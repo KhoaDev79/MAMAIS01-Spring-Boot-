@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';;
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { ChevronDown, Trash2, ArrowLeft, Banknote, Building2, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronDown, Trash2, ArrowLeft, Banknote, Building2, AlertTriangle, Info } from 'lucide-react';
 import { createOrderAPI } from '@/api/orderApi';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
@@ -14,8 +15,8 @@ import { formatVND } from '@/utils/formatCurrency';
 import { PAYMENT_METHODS } from '@/utils/constants';
 
 const PAYMENT_ICONS = {
-  cod: Banknote,
-  bank_transfer: Building2,
+  cod: '/money.svg',
+  bank_transfer: '/banking-bill-card.svg',
 };
 
 const CheckoutPage = () => {
@@ -24,6 +25,7 @@ const CheckoutPage = () => {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isOrderPlaced, setIsOrderPlaced] = useState(false);
+  const [showCodModal, setShowCodModal] = useState(false);
 
   const defaultAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
   const [form, setForm] = useState({
@@ -116,7 +118,12 @@ const CheckoutPage = () => {
     setForm((f) => ({ ...f, ward: name }));
   };
 
-  const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  const handleChange = (e) => {
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    if (e.target.name === 'paymentMethod' && e.target.value === 'cod') {
+      setShowCodModal(true);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -258,7 +265,7 @@ const CheckoutPage = () => {
                 <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">PHƯƠNG THỨC THANH TOÁN</h2>
                 <div className="space-y-3">
                   {PAYMENT_METHODS.map((method) => {
-                    const IconComponent = PAYMENT_ICONS[method.value] || Banknote;
+                    const iconPath = PAYMENT_ICONS[method.value] || '/money.svg';
                     const isSelected = form.paymentMethod === method.value;
                     return (
                       <div key={method.value}>
@@ -281,7 +288,7 @@ const CheckoutPage = () => {
                             onChange={handleChange}
                             className="hidden"
                           />
-                          <IconComponent size={16} strokeWidth={1.5} className="text-[#6B6B6B] flex-shrink-0" />
+                          <img src={iconPath} alt={method.label} className="w-6 h-6 flex-shrink-0 object-contain" />
                           <span className="text-sm text-[#111]">{method.label}</span>
                         </label>
 
@@ -345,7 +352,7 @@ const CheckoutPage = () => {
                             {/* Cảnh báo */}
                             <div className="mt-6 pt-6 text-center flex flex-col items-center justify-center" style={{ borderTop: '1px solid #D4D4D4' }}>
                               <p className="text-[11px] text-[#DC2626] italic mb-4 flex items-start sm:items-center justify-center gap-1.5 font-medium text-left sm:text-center">
-                                <AlertTriangle size={12} strokeWidth={2.5} className="flex-shrink-0 mt-0.5 sm:mt-0" />
+                                <img src="/warning-alert-svgrepo-com.svg" alt="Warning" className="w-3 h-3 flex-shrink-0 mt-0.5 sm:mt-0" />
                                 Mọi trường hợp chuyển khoản sai hoặc không đúng thông tin sẽ không được xác nhận. Mong anh/chị thông cảm ạ.
                               </p>
                               <div className="flex items-center gap-2 opacity-80">
@@ -470,6 +477,49 @@ const CheckoutPage = () => {
             </div>
           </div>
         </form>
+
+        {/* COD Notice Modal */}
+        <AnimatePresence>
+          {showCodModal && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={{ scale: 0.95, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.95, opacity: 0 }}
+                className="bg-white max-w-sm w-full p-6 text-center shadow-xl rounded-none"
+                style={{ borderTop: '2px solid #111' }}
+              >
+                <div className="flex justify-center mb-4 text-[#111]">
+                  <Info size={20} strokeWidth={1.5} />
+                </div>
+                <h3 className="text-xs uppercase tracking-widest font-bold text-[#111] mb-3">
+                  Lưu ý
+                </h3>
+                <p className="text-sm text-[#6B6B6B] mb-6 leading-[1.8] max-w-[280px] mx-auto text-center px-2">
+                  Bạn đang chọn thanh toán khi nhận hàng (COD). Vui lòng để lại số <span className="whitespace-nowrap">Zalo
+                  <img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span> trong phần ghi chú để mình liên hệ xác nhận đơn hàng nhaaa!
+                </p>
+                <div className="flex items-center justify-center gap-2 opacity-80 mb-6 pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
+                  <Logo variant="dark" size="sm" />
+                  <span className="text-[10px] uppercase tracking-wide font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowCodModal(false)}
+                  className="w-full py-3 bg-[#111] text-white text-xs uppercase tracking-wide font-bold hover:bg-[#333] transition-colors"
+                >
+                  Đã hiểu
+                </button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
       </div>
     </div>
   );

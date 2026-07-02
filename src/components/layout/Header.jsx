@@ -243,6 +243,7 @@ const Header = () => {
               <button
                 id="cart-toggle-btn"
                 onClick={toggleCart}
+                suppressHydrationWarning
                 className={`relative transition-colors duration-300 ${iconColor} ${hoverColor}`}
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">

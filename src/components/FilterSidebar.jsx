@@ -22,7 +22,7 @@ const FilterSidebar = ({ filters, setFilter, clearFilters, onClose }) => {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
-        
+
 
         {/* GENDER */}
         <div className="p-8 border-b border-black text-center">
@@ -75,7 +75,7 @@ const FilterSidebar = ({ filters, setFilter, clearFilters, onClose }) => {
         {/* SIZE */}
         <div className="p-8 border-b border-black text-center mb-6">
            <p className="text-[11px] font-bold text-black uppercase tracking-wide mb-6">SIZE</p>
-           <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+           <div className="grid grid-cols-5 gap-3">
              {SIZES.map(size => {
                 const currentSizes = filters.sizes ? filters.sizes.split(',') : [];
                 const active = currentSizes.includes(size);
@@ -104,7 +104,10 @@ const FilterSidebar = ({ filters, setFilter, clearFilters, onClose }) => {
       {/* Sticky Footer */}
       <div className="p-4 border-t border-black bg-white flex items-center gap-4">
         <button
-          onClick={clearFilters}
+          onClick={() => {
+            clearFilters();
+            onClose();
+          }}
           className="flex-1 py-3 text-[11px] font-bold text-black uppercase tracking-wide border border-black hover:bg-gray-50 transition-colors"
         >
           CLEAR
