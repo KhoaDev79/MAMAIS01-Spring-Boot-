@@ -4,6 +4,8 @@ import Product from '@/models/Product';
 import User from '@/models/User';
 import { decodeToken } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request, { params }) {
   try {
     const resolvedParams = await params;
