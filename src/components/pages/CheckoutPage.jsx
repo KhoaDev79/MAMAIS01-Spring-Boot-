@@ -22,6 +22,7 @@ const CheckoutPage = () => {
   const { user } = useAuthStore();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [isOrderPlaced, setIsOrderPlaced] = useState(false);
 
   const [form, setForm] = useState({
     fullName: user?.name || '',
@@ -44,7 +45,7 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     document.title = 'Thanh toán — MAMAIS01';
-    if (items.length === 0) router.push('/shop');
+    if (items.length === 0 && !isOrderPlaced) router.push('/shop');
 
     // Fetch provinces
     axios.get('https://provinces.open-api.vn/api/p/').then((res) => {
@@ -142,6 +143,7 @@ const CheckoutPage = () => {
         couponCode: coupon?.code || '',
       });
 
+      setIsOrderPlaced(true);
       clearCart();
       toast.success('Đặt hàng thành công!');
       router.push(`/orders/${data.order._id}`);
