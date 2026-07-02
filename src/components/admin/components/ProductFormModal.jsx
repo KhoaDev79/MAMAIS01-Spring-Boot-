@@ -96,6 +96,17 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
     setVariants((v) => [...v, { size: 'M', color: '#000000', colorName: 'Đen', stock: 10 }]);
   };
 
+  const addAllSizes = () => {
+    const existingSizes = variants.map(v => v.size);
+    const missingSizes = SIZES.filter(s => !existingSizes.includes(s));
+    if (missingSizes.length === 0) {
+      toast.success('Đã có đủ tất cả các size!');
+      return;
+    }
+    const newVariants = missingSizes.map(size => ({ size, color: '#000000', colorName: 'Đen', stock: 10 }));
+    setVariants(v => [...v, ...newVariants]);
+  };
+
   const updateVariant = (idx, field, value) => {
     setVariants((v) => v.map((item, i) => i === idx ? { ...item, [field]: value } : item));
   };
@@ -106,6 +117,17 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
 
   const addSizeGuide = () => {
     setSizeGuide((v) => [...v, { size: 'M', width: '', sleeveLength: '', length: '' }]);
+  };
+
+  const addAllSizeGuide = () => {
+    const existingSizes = sizeGuide.map(v => v.size);
+    const missingSizes = SIZES.filter(s => !existingSizes.includes(s));
+    if (missingSizes.length === 0) {
+      toast.success('Đã có đủ tất cả các size!');
+      return;
+    }
+    const newGuides = missingSizes.map(size => ({ size, width: '', sleeveLength: '', length: '' }));
+    setSizeGuide(v => [...v, ...newGuides]);
   };
 
   const updateSizeGuide = (idx, field, value) => {
@@ -236,7 +258,10 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         <div>
           <div className="flex items-center justify-between mb-3">
             <label className="text-sm text-gray-400">Biến thể (Size/Kho)</label>
-            <Button type="button" onClick={addVariant} variant="ghost" size="xs">+ Thêm</Button>
+            <div className="flex gap-2">
+              <Button type="button" onClick={addAllSizes} variant="secondary" size="xs">Thêm Full Size</Button>
+              <Button type="button" onClick={addVariant} variant="ghost" size="xs">+ Thêm lẻ</Button>
+            </div>
           </div>
           <div className="space-y-2 max-h-48 overflow-y-auto">
             {variants.map((v, i) => (
@@ -259,7 +284,10 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         <div>
           <div className="flex items-center justify-between mb-3">
             <label className="text-sm text-gray-400">Bảng số đo (Size Guide)</label>
-            <Button type="button" onClick={addSizeGuide} variant="ghost" size="xs">+ Thêm</Button>
+            <div className="flex gap-2">
+              <Button type="button" onClick={addAllSizeGuide} variant="secondary" size="xs">Thêm Full Size</Button>
+              <Button type="button" onClick={addSizeGuide} variant="ghost" size="xs">+ Thêm lẻ</Button>
+            </div>
           </div>
           <div className="space-y-2 max-h-48 overflow-y-auto">
             {sizeGuide.map((sg, i) => (
