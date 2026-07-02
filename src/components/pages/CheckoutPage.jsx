@@ -318,6 +318,10 @@ const CheckoutPage = () => {
                                     <span className="font-medium">1024460156</span>
                                   </p>
                                   <p className="flex justify-start gap-2">
+                                    <span className="text-[#6B6B6B] min-w-[75px]">Chủ TK:</span>
+                                    <span className="font-medium">TRAN NAM MINH KHOA</span>
+                                  </p>
+                                  <p className="flex justify-start gap-2">
                                     <span className="text-[#6B6B6B] min-w-[75px]">Số tiền:</span>
                                     <span className="font-bold">{formatVND(totalPrice)}</span>
                                   </p>
@@ -342,8 +346,8 @@ const CheckoutPage = () => {
                                 </div>
                                 <div className="text-[13px] text-[#111] space-y-2 leading-relaxed">
                                   <p><span className="font-bold">Bước 1:</span> Chụp ảnh màn hình giao dịch thành công.</p>
-                                  <p><span className="font-bold">Bước 2:</span> Truy cập vào app Zalo.</p>
-                                  <p><span className="font-bold">Bước 3:</span> Chọn chức năng quét mã QR và quét mã này để gửi ảnh xác nhận.</p>
+                                  <p><span className="font-bold">Bước 2:</span> Truy cập vào app <span className="whitespace-nowrap">Zalo<img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span>.</p>
+                                  <p><span className="font-bold">Bước 3:</span> Chọn chức năng quét mã QR và quét mã này để gửi ảnh cho mình xác nhận nha.</p>
                                 </div>
                               </div>
 
