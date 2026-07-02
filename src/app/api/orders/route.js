@@ -117,9 +117,9 @@ export async function POST(request) {
           </p>
         </div>
         <div style="text-align: center; margin-top: 24px; border-top: 1px solid #E5E5E5; padding-top: 20px;">
-          <p style="margin: 0 0 6px 0; font-size: 13px; color: #111; font-weight: 500;">Cảm ơn bạn đã tin tưởng MAMAIS01.</p>
+          <p style="margin: 0 0 6px 0; font-size: 13px; color: #111; font-weight: 500;">Cảm ơn bạn đã tin tưởng <span style="font-weight: 900; letter-spacing: -0.04em;"><span style="color: #111;">MAMA</span><span style="color: #999;">IS</span><span style="color: #111;">01</span></span>.</p>
           <p style="margin: 0 0 20px 0; font-size: 13px; color: #6B6B6B;">Đơn hàng sẽ được xử lý trong 1-2 ngày làm việc.</p>
-          <p style="margin: 0; font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.05em;">&copy; 2026 MAMAIS01. ALL RIGHTS RESERVED.</p>
+          <p style="margin: 0; font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.05em;">&copy; 2026 <span style="font-weight: 900; letter-spacing: -0.04em;"><span style="color: #999;">MAMA</span><span style="color: #ccc;">IS</span><span style="color: #999;">01</span></span>. ALL RIGHTS RESERVED.</p>
         </div>
       </div>`;
 
