@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import Product from '@/models/Product';
+import User from '@/models/User';
 
 export const dynamic = 'force-dynamic';
 
