@@ -85,35 +85,41 @@ export async function POST(request) {
       `).join('');
 
       const htmlEmail = `
-      <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #111; line-height: 1.6; padding: 20px;">
-        <div style="text-align: center; margin-bottom: 40px;">
+      <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #111; line-height: 1.4; padding: 20px;">
+        <div style="text-align: center; margin-bottom: 24px;">
           <h1 style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 900; letter-spacing: -0.04em; margin: 0; text-shadow: 0px 2px 4px rgba(0,0,0,0.15);">
             <span style="color: #111;">MAMA</span><span style="color: #999;">IS</span><span style="color: #111;">01</span>
           </h1>
         </div>
-        <div style="border-top: 1px solid #E5E5E5; border-bottom: 1px solid #E5E5E5; padding: 20px 0; margin-bottom: 30px;">
-          <h2 style="font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 8px 0; color: #111;">Đơn hàng đã được xác nhận</h2>
+        <div style="border-top: 1px solid #E5E5E5; border-bottom: 1px solid #E5E5E5; padding: 12px 0; margin-bottom: 20px;">
+          <h2 style="font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 4px 0; color: #111;">Đơn hàng đã được xác nhận</h2>
           <p style="margin: 0; color: #6B6B6B; font-size: 13px;">Mã đơn: <strong style="color: #111; letter-spacing: 0.05em;">#${orderCode}</strong></p>
         </div>
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">${itemsHtml}</table>
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 40px;">
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">${itemsHtml.replace(/padding: 15px 0/g, 'padding: 10px 0')}</table>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
           <tr>
-            <td style="padding: 15px 0; color: #6B6B6B; font-size: 13px; border-top: 1px solid #E5E5E5;">Phí ship:</td>
-            <td style="padding: 15px 0; text-align: right; font-size: 13px; border-top: 1px solid #E5E5E5; color: #111;">${shippingPrice === 0 ? 'Liên hệ' : shippingPrice.toLocaleString() + 'đ'}</td>
+            <td style="padding: 12px 0; color: #6B6B6B; font-size: 13px; border-top: 1px solid #E5E5E5;">Phí ship:</td>
+            <td style="padding: 12px 0; text-align: right; font-size: 13px; border-top: 1px solid #E5E5E5; color: #111;">${shippingPrice === 0 ? 'Liên hệ' : shippingPrice.toLocaleString() + 'đ'}</td>
           </tr>
           <tr>
-            <td style="padding: 15px 0 0 0; font-weight: bold; font-size: 14px; color: #111;">TỔNG CỘNG:</td>
-            <td style="padding: 15px 0 0 0; text-align: right; font-weight: bold; font-size: 15px; color: #111;">${totalPrice.toLocaleString()}đ</td>
+            <td style="padding: 12px 0 0 0; font-weight: bold; font-size: 14px; color: #111;">TỔNG CỘNG:</td>
+            <td style="padding: 12px 0 0 0; text-align: right; font-weight: bold; font-size: 15px; color: #111;">${totalPrice.toLocaleString()}đ</td>
           </tr>
         </table>
-        <div style="margin-bottom: 50px; background-color: #FAFAFA; padding: 20px; border-radius: 4px;">
-          <h3 style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #888; margin: 0 0 10px 0;">Giao đến:</h3>
-          <p style="margin: 0; font-size: 13px; color: #111; line-height: 1.8;">
+        <div style="margin-bottom: 24px; background-color: #FAFAFA; padding: 16px; border-radius: 4px;">
+          <h3 style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #888; margin: 0 0 8px 0;">Giao đến:</h3>
+          <p style="margin: 0; font-size: 13px; color: #111; line-height: 1.6;">
             <strong style="font-weight: 500;">${shippingInfo.fullName}</strong><br>
             ${shippingInfo.phone}<br>
             ${shippingInfo.street}, ${shippingInfo.ward}<br>
             ${shippingInfo.district}, ${shippingInfo.province}
+            ${shippingInfo.note ? `<br><br><strong style="font-weight: 500; color: #666;">Ghi chú:</strong> ${shippingInfo.note}` : ''}
           </p>
+        </div>
+        <div style="text-align: center; margin-top: 24px; border-top: 1px solid #E5E5E5; padding-top: 20px;">
+          <p style="margin: 0 0 6px 0; font-size: 13px; color: #111; font-weight: 500;">Cảm ơn bạn đã tin tưởng MAMAIS01.</p>
+          <p style="margin: 0 0 20px 0; font-size: 13px; color: #6B6B6B;">Đơn hàng sẽ được xử lý trong 1-2 ngày làm việc.</p>
+          <p style="margin: 0; font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 0.05em;">&copy; 2026 MAMAIS01. ALL RIGHTS RESERVED.</p>
         </div>
       </div>`;
 
