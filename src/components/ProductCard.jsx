@@ -64,7 +64,7 @@ const ProductCard = ({ product }) => {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <Link href={`/products/${product.slug}`} className="block relative h-full flex flex-col">
+      <Link href={`/products/${product.slug || product._id}`} className="block relative h-full flex flex-col">
         {/* Product image container */}
         <div className="aspect-[4/5] w-full bg-white relative overflow-hidden flex-shrink-0">
           <img

@@ -1,14 +1,27 @@
 import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import dbConnect from '@/lib/dbConnect';
 import Product from '@/models/Product';
 
 export async function GET(request, { params }) {
   try {
     await dbConnect();
-    const product = await Product.findOne({ slug: params.slug, isActive: true }).populate(
+    
+    // Support finding by either slug or _id (if slug is missing/ObjectId)
+    const query = {
+      $or: [{ slug: params.slug }],
+      isActive: true,
+    };
+    
+    if (mongoose.Types.ObjectId.isValid(params.slug)) {
+      query.$or.push({ _id: params.slug });
+    }
+
+    const product = await Product.findOne(query).populate(
       'reviews.user',
       'name avatar'
     );
+    
     if (!product) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
     return NextResponse.json({ success: true, product });
   } catch (error) {

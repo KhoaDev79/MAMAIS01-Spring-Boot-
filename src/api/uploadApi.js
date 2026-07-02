@@ -7,8 +7,8 @@ import axiosClient from './axiosClient.js';
  */
 export const uploadImageAPI = async (file) => {
   const formData = new FormData();
-  formData.append('image', file);
-  const res = await axiosClient.post('/upload/single', formData, {
+  formData.append('file', file);
+  const res = await axiosClient.post('/admin/upload', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   return res.data;
@@ -19,10 +19,8 @@ export const uploadImageAPI = async (file) => {
  * @param {File[]} files
  */
 export const uploadMultipleImagesAPI = async (files) => {
-  const formData = new FormData();
-  files.forEach((file) => formData.append('images', file));
-  const res = await axiosClient.post('/upload/multiple', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
-  return res.data;
+  const uploadPromises = files.map(file => uploadImageAPI(file));
+  const results = await Promise.all(uploadPromises);
+  // Flatten array of results or adapt based on usage
+  return results;
 };
