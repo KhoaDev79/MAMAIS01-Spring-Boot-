@@ -18,6 +18,7 @@ const Header = () => {
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   const { totalQty, toggleCart } = useCart();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
@@ -27,6 +28,7 @@ const Header = () => {
   const searchRef = useRef(null);
 
   useEffect(() => {
+    setIsMounted(true);
     const handleClickOutside = (event) => {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setIsSearchOpen(false);
@@ -223,7 +225,7 @@ const Header = () => {
                 </AnimatePresence>
               </div>
               {/* User Icon or Dropdown */}
-              {token ? (
+              {isMounted && token ? (
                 <UserMenu iconColor={iconColor} hoverColor={hoverColor} />
               ) : (
                 <Link
@@ -248,8 +250,8 @@ const Header = () => {
                   <line x1="3" y1="6" x2="21" y2="6"></line>
                   <path d="M16 10a4 4 0 0 1-8 0"></path>
                 </svg>
-                {totalQty > 0 && (
-                  <span className={`absolute 1 top-[2px] right-[2px] w-1.5 h-1.5 rounded-full ${badgeBg}`} />
+                {isMounted && totalQty > 0 && (
+                  <span className={`absolute top-[2px] right-[2px] w-1.5 h-1.5 rounded-full ${badgeBg}`} />
                 )}
               </button>
 

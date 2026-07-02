@@ -119,8 +119,7 @@ const CartDrawer = () => {
                   </Link>
                 ) : (
                   <Link
-                    href="/auth"
-                    state={{ from: '/checkout' }}
+                    href="/auth?from=/checkout"
                     onClick={closeCart}
                     className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-wide font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
                   >
