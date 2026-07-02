@@ -1,0 +1,193 @@
+"use client";
+import Link from 'next/link';;
+import { motion, AnimatePresence } from 'framer-motion';
+import toast from 'react-hot-toast';
+import { X, ShoppingBag, Trash2 } from 'lucide-react';
+import useCart from '@/hooks/useCart';
+import { formatVND } from '@/utils/formatCurrency';
+import CouponInput from '@/components/CouponInput';
+import useAuthStore from '@/store/useAuthStore';
+
+const CartDrawer = () => {
+  const {
+    items, isOpen, closeCart, removeFromCart, updateQuantity,
+    itemsPrice, discountAmount, shippingPrice, totalPrice, coupon,
+  } = useCart();
+  const token = useAuthStore((s) => s.token);
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeCart}
+            className="fixed inset-0 bg-black/30 z-[60]"
+          />
+
+          {/* Drawer */}
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'tween', duration: 0.25 }}
+            className="fixed right-0 top-0 h-full w-[460px] max-w-full bg-white z-[70] flex flex-col"
+            style={{ borderLeft: '1px solid #E5E5E5' }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-5" style={{ borderBottom: '1px solid #E5E5E5' }}>
+              <h2 className="text-sm font-semibold tracking-widest text-[#111] uppercase">
+                GIỎ HÀNG
+                {items.length > 0 && (
+                  <span className="text-[#6B6B6B] font-normal ml-2">({items.length})</span>
+                )}
+              </h2>
+              <button
+                onClick={closeCart}
+                className="text-[#111] hover:opacity-60 transition-opacity"
+              >
+                <X size={18} strokeWidth={1.5} />
+              </button>
+            </div>
+
+            {/* Items */}
+            <div className="flex-1 overflow-y-auto">
+              {items.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full">
+                  <ShoppingBag size={32} strokeWidth={1.5} className="text-[#D4D4D4]" />
+                  <p className="text-sm uppercase tracking-widest text-[#6B6B6B] mt-4">GIỎ HÀNG TRỐNG</p>
+                  <p className="text-xs text-[#6B6B6B] mt-1">Chưa có sản phẩm nào trong giỏ</p>
+                  <button
+                    onClick={closeCart}
+                    className="text-xs uppercase tracking-wider text-[#111] px-8 py-3 mt-6 hover:bg-[#F5F5F5] transition-colors duration-150"
+                    style={{ border: '1px solid #111' }}
+                  >
+                    TIẾP TỤC MUA SẮM
+                  </button>
+                </div>
+              ) : (
+                items.map((item) => (
+                  <CartItem
+                    key={`${item.product}-${item.size}-${item.color}`}
+                    item={item}
+                    onRemove={removeFromCart}
+                    onQtyChange={updateQuantity}
+                  />
+                ))
+              )}
+            </div>
+
+            {/* Footer */}
+            {items.length > 0 && (
+              <div className="p-6 bg-white" style={{ borderTop: '1px solid #E5E5E5' }}>
+                {/* Coupon */}
+                <CouponInput />
+
+                {/* Price summary */}
+                <div className="space-y-3 pt-5 mt-4 text-sm" style={{ borderTop: '1px solid #E5E5E5' }}>
+                  <div className="flex justify-between">
+                    <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">Tạm tính</span>
+                    <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
+                  </div>
+                  {discountAmount > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">Giảm giá ({coupon?.code})</span>
+                      <span className="text-xs text-[#111]">-{formatVND(discountAmount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
+                    <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">Phí vận chuyển</span>
+                    <span className="text-xs text-[#111] font-medium">{shippingPrice === 0 ? 'LIÊN HỆ' : formatVND(shippingPrice)}</span>
+                  </div>
+                  <div className="flex justify-between pt-1 pb-2">
+                    <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">TỔNG CỘNG</span>
+                    <span className="text-lg font-semibold text-[#111]">{formatVND(totalPrice)}</span>
+                  </div>
+                </div>
+
+                {/* Checkout button */}
+                {token ? (
+                  <Link
+                    href="/checkout"
+                    onClick={closeCart}
+                    className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-wider font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
+                  >
+                    THANH TOÁN
+                  </Link>
+                ) : (
+                  <Link
+                    href="/auth"
+                    state={{ from: '/checkout' }}
+                    onClick={closeCart}
+                    className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-wider font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
+                  >
+                    ĐĂNG NHẬP ĐỂ THANH TOÁN
+                  </Link>
+                )}
+              </div>
+            )}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+};
+
+const CartItem = ({ item, onRemove, onQtyChange }) => (
+  <div className="flex gap-4 px-6 py-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
+    <img
+      src={item.image}
+      alt={item.name}
+      className="w-16 h-16 object-cover flex-shrink-0 bg-[#F5F5F5]"
+    />
+    <div className="flex-1 min-w-0">
+      <p className="text-xs font-semibold uppercase tracking-wider text-[#111]">{item.name}</p>
+      <p className="text-xs text-[#6B6B6B] mt-0.5">
+        {item.size && `Size ${item.size}`}
+      </p>
+      <p className="text-xs font-semibold text-[#111] mt-1">{formatVND(item.price)}</p>
+
+      {/* Qty controls */}
+      <div className="flex items-center gap-3 mt-2">
+        <div className="flex items-center">
+          <button
+            onClick={() => onQtyChange(item.product, item.size, item.color, item.qty - 1)}
+            className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors"
+            style={{ border: '1px solid #E5E5E5' }}
+          >
+            −
+          </button>
+          <span className="w-6 h-6 flex items-center justify-center text-xs font-medium text-[#111]" style={{ borderTop: '1px solid #E5E5E5', borderBottom: '1px solid #E5E5E5' }}>
+            {item.qty}
+          </span>
+          <button
+            onClick={() => {
+              if (item.qty >= (item.stock || 99)) {
+                toast.error(`Chỉ còn ${item.stock || 99} sản phẩm`);
+                return;
+              }
+              onQtyChange(item.product, item.size, item.color, item.qty + 1);
+            }}
+            disabled={item.qty >= (item.stock || 99)}
+            className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
+            style={{ border: '1px solid #E5E5E5' }}
+          >
+            +
+          </button>
+        </div>
+        <button
+          onClick={() => onRemove(item.product, item.size, item.color, item.name)}
+          className="text-[#6B6B6B] hover:text-[#DC2626] transition-colors"
+          title="Xóa sản phẩm"
+        >
+          <Trash2 size={14} strokeWidth={1.5} />
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
+export default CartDrawer;

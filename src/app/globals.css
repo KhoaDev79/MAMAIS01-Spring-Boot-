@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary-500: #000000;
+  --color-accent-500: #E91E63;
+  --color-dark-900: #1A1A1A;
+  --color-dark-800: #333333;
+  --color-dark-700: #4D4D4D;
+  --color-dark-600: #666666;
+  --color-dark-500: #808080;
+  --color-light-100: #F5F5F5;
+  --color-light-200: #E0E0E0;
+  
+  --font-sans: "Inter", sans-serif;
+  --font-display: "Inter", sans-serif;
+
+  --tracking-widest: 0.1em;
+  --tracking-wider: 0.05em;
+
+  --animate-fade-in: fadeIn 0.3s ease-out;
+  --animate-slide-up: slideUp 0.3s ease-out;
+  --animate-slide-in-right: slideInRight 0.3s ease-out;
+  --animate-shimmer: shimmer 1.5s infinite;
+
+  @keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes slideUp {
+    0% { transform: translateY(20px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes slideInRight {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(0); }
+  }
+  @keyframes shimmer {
+    100% { transform: translateX(100%); }
+  }
+}
+/* ─── CSS Design Tokens ─────────────────────────────────────── */
+:root {
+  --color-primary: #000000;
+  --color-bg: #FFFFFF;
+  --color-surface: #F5F5F5;
+  --color-border: #E0E0E0;
+  --color-text: #000000;
+  --color-muted: #666666;
+}
+
+/* ─── Base ───────────────────────────────────────────────────── */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-white text-black font-sans;
+  background-color: var(--color-bg);
+  min-height: 100vh;
+}
+
+/* ─── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: #FFFFFF;
+}
+::-webkit-scrollbar-thumb {
+  background: #000000;
+}
+
+/* ─── Utilities ──────────────────────────────────────────────── */
+@layer utilities {
+  .glass {
+    @apply bg-white border border-gray-200;
+  }
+
+  .glass-dark {
+    @apply bg-gray-50 border border-gray-200;
+  }
+
+  /* Keep legacy class names for now to avoid breaking existing pages too much, but style them minimalist */
+  .gradient-primary {
+    @apply bg-black text-white;
+  }
+
+  .gradient-text {
+    @apply text-black;
+  }
+
+  .glow-primary {
+    /* No glow */
+  }
+
+  .card-hover {
+    @apply transition-all duration-300;
+  }
+
+  .btn-primary {
+    @apply bg-black text-white border border-black uppercase text-xs font-medium tracking-wider px-6 py-3 rounded-none transition-all duration-300 hover:bg-white hover:text-black active:bg-gray-100;
+  }
+
+  .btn-outline {
+    @apply border border-black text-black uppercase text-xs font-medium tracking-wider px-6 py-3 rounded-none transition-all duration-300 hover:bg-black hover:text-white active:bg-gray-800;
+  }
+
+  .input-field {
+    @apply bg-transparent border-b border-gray-300 rounded-none px-0 py-3 text-black placeholder-gray-400 focus:outline-none focus:border-black focus:ring-0 transition-colors w-full;
+  }
+
+  .section-title {
+    @apply text-2xl font-normal text-black uppercase tracking-widest mb-6;
+  }
+}
+
+/* ─── Animation utilities ────────────────────────────────────── */
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-in-out;
+}
+.animate-slide-up {
+  animation: slideUp 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ─── Number input cleanup ───────────────────────────────────── */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+}
+
+/* ─── Autofill cleanup ───────────────────────────────────────── */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active {
+  transition: background-color 5000s ease-in-out 0s;
+  -webkit-text-fill-color: #111 !important;
+}

@@ -1,0 +1,254 @@
+"use client";
+import { useState, useEffect, useCallback } from 'react';
+import toast from 'react-hot-toast';
+import { Eye, X } from 'lucide-react';
+import AdminHeader from '@/components/admin/components/AdminHeader';
+import Spinner from '@/components/ui/Spinner';
+import { getAllOrdersAPI, updateOrderStatusAPI } from '@/api/orderApi';
+import { formatVND, formatDate } from '@/utils/formatCurrency';
+import { ORDER_STATUS } from '@/utils/constants';
+
+const STATUS_OPTIONS = ['', 'pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
+const STATUS_LABELS = { '': 'Tất cả', ...Object.fromEntries(Object.entries(ORDER_STATUS).map(([k, v]) => [k, v.label])) };
+
+const STATUS_DOT = {
+  pending: 'bg-yellow-500',
+  confirmed: 'bg-blue-500',
+  shipping: 'bg-orange-500',
+  completed: 'bg-green-500',
+  cancelled: 'bg-red-400',
+};
+
+const AdminOrdersPage = () => {
+  const [orders, setOrders] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const [filterStatus, setFilterStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [updatingId, setUpdatingId] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const fetchOrders = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const params = { page, limit: 20 };
+      if (filterStatus) params.status = filterStatus;
+      const { data } = await getAllOrdersAPI(params);
+      setOrders(data.orders);
+      setPagination(data.pagination);
+    } catch {
+      toast.error('Không thể tải đơn hàng');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [page, filterStatus]);
+
+  useEffect(() => {
+    document.title = 'Quản lý đơn hàng — Admin';
+    fetchOrders();
+  }, [fetchOrders]);
+
+  const handleStatusUpdate = async (orderId, newStatus) => {
+    setUpdatingId(orderId);
+    try {
+      await updateOrderStatusAPI(orderId, { orderStatus: newStatus });
+      toast.success('Cập nhật trạng thái thành công');
+      fetchOrders();
+    } catch {
+      toast.error('Cập nhật thất bại');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  return (
+    <div className="flex-1 overflow-auto bg-white">
+      <AdminHeader title="Quản lý đơn hàng" />
+      <div className="p-8 max-w-7xl mx-auto">
+        {/* Status filter tabs */}
+        <div className="flex flex-wrap gap-6 mb-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
+          {STATUS_OPTIONS.map((s) => (
+            <button
+              key={s || 'all'}
+              onClick={() => { setFilterStatus(s); setPage(1); }}
+              className={`pb-3 text-xs uppercase tracking-widest transition-colors duration-150 ${
+                filterStatus === s
+                  ? 'text-[#111] font-medium border-b-2 border-[#111]'
+                  : 'text-[#6B6B6B] hover:text-[#111]'
+              }`}
+              style={filterStatus === s ? { marginBottom: '-1px' } : {}}
+            >
+              {STATUS_LABELS[s]}
+            </button>
+          ))}
+        </div>
+
+        <p className="text-xs text-[#6B6B6B] uppercase tracking-widest mb-6">{pagination.total} đơn hàng</p>
+
+        {isLoading ? (
+          <div className="flex justify-center py-20"><Spinner size="lg" /></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
+                  {['Mã đơn', 'Khách hàng', 'Tổng tiền', 'Thanh toán', 'Ngày đặt', 'Trạng thái', 'Thao tác'].map((h) => (
+                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => {
+                  const status = ORDER_STATUS[order.orderStatus];
+                  return (
+                    <tr key={order._id} className="hover:bg-[#FAFAFA] transition-colors duration-100" style={{ borderBottom: '1px solid #F0F0F0' }}>
+                      <td className="px-4 py-3">
+                        <span className="font-mono text-sm font-semibold text-[#111] tracking-wider">
+                          #{order._id.slice(-8).toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-sm text-[#111]">{order.user?.name || 'N/A'}</p>
+                        <p className="text-xs text-[#6B6B6B]">{order.user?.email}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-sm font-semibold text-[#111]">{formatVND(order.totalPrice)}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-xs text-[#6B6B6B] uppercase">{order.paymentMethod}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="text-xs text-[#6B6B6B]">{formatDate(order.createdAt)}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[#111]">
+                          <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[order.orderStatus]}`} />
+                          {status?.label}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <select
+                            value={order.orderStatus}
+                            onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
+                            disabled={updatingId === order._id}
+                            className="bg-white border-b border-[#E5E5E5] rounded-none px-1 py-1 text-xs text-[#111] focus:outline-none focus:border-[#111] disabled:opacity-50 transition-colors"
+                          >
+                            {['pending', 'confirmed', 'shipping', 'completed', 'cancelled'].map((s) => (
+                              <option key={s} value={s}>{ORDER_STATUS[s]?.label}</option>
+                            ))}
+                          </select>
+                          <button
+                            onClick={() => { setSelectedOrder(order); setIsModalOpen(true); }}
+                            className="p-1.5 text-[#6B6B6B] hover:text-[#111] hover:bg-[#F5F5F5] rounded transition-colors"
+                            title="Xem chi tiết"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {orders.length === 0 && (
+              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-widest">Không có đơn hàng</div>
+            )}
+          </div>
+        )}
+
+        {pagination.pages > 1 && (
+          <div className="flex justify-center items-center gap-4 mt-8">
+            <button
+              onClick={() => setPage((p) => p - 1)}
+              disabled={page === 1}
+              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+            >
+              ← Trước
+            </button>
+            <span className="text-xs text-[#6B6B6B]">{page} / {pagination.pages}</span>
+            <button
+              onClick={() => setPage((p) => p + 1)}
+              disabled={page === pagination.pages}
+              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+            >
+              Sau →
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Order Detail Modal */}
+      {isModalOpen && selectedOrder && (
+        <div className="fixed inset-0 z-50 flex justify-center items-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto" style={{ border: '1px solid #E5E5E5' }}>
+            <div className="sticky top-0 bg-white flex justify-between items-center p-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
+              <h2 className="text-sm uppercase tracking-widest font-semibold text-[#111]">
+                Chi tiết đơn hàng #{selectedOrder._id.slice(-8).toUpperCase()}
+              </h2>
+              <button onClick={() => setIsModalOpen(false)} className="text-[#6B6B6B] hover:text-[#111] transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-8">
+              {/* Customer & Shipping */}
+              <div>
+                <h3 className="text-xs uppercase tracking-widest font-medium text-[#111] mb-4">Thông tin giao hàng</h3>
+                <div className="text-sm text-[#111] space-y-1">
+                  <p><strong>Người nhận:</strong> {selectedOrder.shippingInfo?.fullName}</p>
+                  <p><strong>Điện thoại:</strong> {selectedOrder.shippingInfo?.phone}</p>
+                  <p><strong>Địa chỉ:</strong> {[selectedOrder.shippingInfo?.street, selectedOrder.shippingInfo?.ward, selectedOrder.shippingInfo?.district, selectedOrder.shippingInfo?.province].filter(Boolean).join(', ')}</p>
+                  {selectedOrder.shippingInfo?.note && <p className="italic text-[#6B6B6B]">Ghi chú: {selectedOrder.shippingInfo?.note}</p>}
+                </div>
+              </div>
+
+              {/* Items */}
+              <div>
+                <h3 className="text-xs uppercase tracking-widest font-medium text-[#111] mb-4">Sản phẩm ({selectedOrder.items?.length || 0})</h3>
+                <div className="space-y-4">
+                  {selectedOrder.items?.map((item, i) => (
+                    <div key={i} className="flex gap-4 items-center">
+                      <img src={item.image} alt={item.name} className="w-12 h-12 object-cover bg-[#F5F5F5] flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-[#111] uppercase tracking-wider">{item.name}</p>
+                        <p className="text-xs text-[#6B6B6B]">Size: {item.size} · SL: {item.qty}</p>
+                      </div>
+                      <p className="text-sm font-medium text-[#111]">{formatVND(item.price * item.qty)}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Summary */}
+              <div style={{ borderTop: '1px solid #E5E5E5', paddingTop: '1.5rem' }}>
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-xs text-[#6B6B6B] uppercase tracking-widest">Tạm tính</span>
+                  <span className="text-sm text-[#111]">{formatVND(selectedOrder.itemsPrice)}</span>
+                </div>
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-xs text-[#6B6B6B] uppercase tracking-widest">Phí vận chuyển</span>
+                  <span className="text-sm text-[#111]">{formatVND(selectedOrder.shippingPrice)}</span>
+                </div>
+                {selectedOrder.discountAmount > 0 && (
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs text-[#6B6B6B] uppercase tracking-widest">Giảm giá</span>
+                    <span className="text-sm text-[#111]">-{formatVND(selectedOrder.discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center mt-4">
+                  <span className="text-xs font-semibold text-[#111] uppercase tracking-widest">Tổng cộng</span>
+                  <span className="text-base font-bold text-[#111]">{formatVND(selectedOrder.totalPrice)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AdminOrdersPage;

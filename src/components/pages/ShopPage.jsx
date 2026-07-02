@@ -1,0 +1,188 @@
+"use client";
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import useProducts from '@/hooks/useProducts';
+import FilterSidebar from '@/components/FilterSidebar';
+import SortSidebar from '@/components/SortSidebar';
+import ProductCard from '@/components/ProductCard';
+import Spinner from '@/components/ui/Spinner';
+import { SORT_OPTIONS } from '@/utils/constants';
+
+const ShopPage = () => {
+  const [showFilter, setShowFilter] = useState(false);
+  const [showSort, setShowSort] = useState(false);
+  const { products, pagination, isLoading, error, filters, setFilter, setPage, clearFilters } = useProducts();
+
+  useEffect(() => {
+    document.title = 'MAMAIS01';
+  }, []);
+  const [sortField, sortOrder] = filters.sort
+    ? [filters.sort, filters.order]
+    : ['createdAt', 'desc'];
+  const sortValue = `${sortField}-${sortOrder}`;
+
+  const handleSortChange = (val) => {
+    const [field, order] = val.split('-');
+    setFilter('sort', field);
+    setFilter('order', order);
+  };
+
+  return (
+    <div className="min-h-screen bg-white text-black pt-[52px] sm:pt-[60px]">
+      {/* Top Banner Image */}
+      <div className="w-full h-[60vh] relative mb-4">
+        <img
+          src="https://pos.nvncdn.com/0406df-94299/ps/SSMA-FADED-LOGO-T-SHIRT-WHITE-6.jpg?v=1782364712"
+          alt="Shop Banner"
+          className="w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-black/20 flex flex-col items-center justify-center pointer-events-none">
+           <h1 className="text-white text-5xl font-black uppercase tracking-tighter drop-shadow-md">
+             {filters.category ? filters.category : ''}
+           </h1>
+        </div>
+      </div>
+
+      <div className="w-full">
+        {/* Top Bar (Filter & Sort) */}
+        <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200">
+          <div className="text-[10px] font-bold text-black uppercase tracking-widest">
+            {pagination.total > 0 ? `${pagination.total} Products` : '0 Products'}
+          </div>
+
+          <div className="flex items-center gap-6">
+            <button
+              onClick={() => setShowFilter(true)}
+              className="text-[10px] font-bold text-black uppercase tracking-widest flex items-center gap-1 hover:text-black transition-colors"
+            >
+              FILTER
+            </button>
+            <button
+              onClick={() => setShowSort(true)}
+              className="text-[10px] font-bold text-black uppercase tracking-widest flex items-center gap-1 hover:text-black transition-colors"
+            >
+              SORT BY
+            </button>
+          </div>
+        </div>
+
+        {/* Filter Drawer */}
+        <AnimatePresence>
+          {showFilter && (
+            <>
+              {/* Backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setShowFilter(false)}
+                className="fixed inset-0 bg-black/30 z-[60]"
+              />
+              {/* Drawer */}
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'tween', duration: 0.3 }}
+                className="fixed top-0 right-0 h-full w-[400px] max-w-full bg-white z-[70] flex flex-col shadow-2xl"
+              >
+                 <FilterSidebar filters={filters} setFilter={setFilter} clearFilters={clearFilters} onClose={() => setShowFilter(false)} />
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        {/* Sort Drawer */}
+        <AnimatePresence>
+          {showSort && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setShowSort(false)}
+                className="fixed inset-0 bg-black/30 z-[60]"
+              />
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'tween', duration: 0.3 }}
+                className="fixed top-0 right-0 h-full w-[400px] max-w-full bg-white z-[70] flex flex-col shadow-2xl"
+              >
+                 <SortSidebar sortValue={sortValue} onSortChange={handleSortChange} onClose={() => setShowSort(false)} />
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
+
+        {/* Main content */}
+        <div className="w-full">
+          {/* Products grid */}
+          {isLoading ? (
+            <div className="flex justify-center py-32">
+              <Spinner size="lg" />
+            </div>
+          ) : error ? (
+            <div className="text-center py-32 text-red-500 text-xs font-bold uppercase tracking-widest">{error}</div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-32 border-b border-gray-200">
+              <p className="text-black text-sm uppercase tracking-widest font-bold mb-6">NO RESULTS FOUND</p>
+              <button onClick={clearFilters} className="btn-outline text-xs">
+                CLEAR FILTERS
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-0">
+              {products.map((product) => (
+                <div key={product._id} className="bg-white border-r border-b border-gray-100 last:border-r-0">
+                  <ProductCard product={product} />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Pagination */}
+          {pagination.pages > 1 && (
+            <div className="flex justify-center gap-4 py-12">
+              <button
+                onClick={() => setPage(pagination.page - 1)}
+                disabled={pagination.page === 1}
+                className="text-[10px] font-bold uppercase tracking-widest text-black hover:text-black disabled:opacity-20 transition-colors"
+              >
+                PREV
+              </button>
+
+              <div className="flex items-center gap-6">
+                {Array.from({ length: pagination.pages }, (_, i) => i + 1)
+                  .filter((p) => Math.abs(p - pagination.page) <= 2)
+                  .map((p) => (
+                    <button
+                      key={p}
+                      onClick={() => setPage(p)}
+                      className={`text-[10px] font-bold uppercase tracking-widest transition-colors
+                        ${p === pagination.page
+                          ? 'text-black border-b border-black'
+                          : 'text-black hover:text-black'}`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+              </div>
+
+              <button
+                onClick={() => setPage(pagination.page + 1)}
+                disabled={pagination.page === pagination.pages}
+                className="text-[10px] font-bold uppercase tracking-widest text-black hover:text-black disabled:opacity-20 transition-colors"
+              >
+                NEXT
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ShopPage;

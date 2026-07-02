@@ -1,0 +1,300 @@
+"use client";
+import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
+import Modal from '@/components/ui/Modal';
+import Button from '@/components/ui/Button';
+import { createProductAPI, updateProductAPI } from '@/api/productApi';
+import { CATEGORIES, GENDERS, SIZES } from '@/utils/constants';
+
+const COLORS_PRESET = [
+  { color: '#000000', colorName: 'Đen' },
+  { color: '#FFFFFF', colorName: 'Trắng' },
+  { color: '#C0392B', colorName: 'Đỏ' },
+  { color: '#2980B9', colorName: 'Xanh dương' },
+  { color: '#27AE60', colorName: 'Xanh lá' },
+  { color: '#F39C12', colorName: 'Vàng' },
+  { color: '#8E44AD', colorName: 'Tím' },
+  { color: '#E91E63', colorName: 'Hồng' },
+];
+
+const defaultForm = {
+  name: '', description: '', price: '', originalPrice: '',
+  category: 'ao', gender: 'unisex', isFeatured: false, isActive: true,
+  tags: '', images: [],
+};
+
+const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
+  const isEdit = !!product;
+  const [form, setForm] = useState(defaultForm);
+  const [variants, setVariants] = useState([]);
+  const [sizeGuide, setSizeGuide] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [imageUrl, setImageUrl] = useState('');
+  const [discount, setDiscount] = useState(0);
+
+  useEffect(() => {
+    if (product) {
+      const orig = product.originalPrice || product.price || 0;
+      const curr = product.price || 0;
+      let d = 0;
+      if (orig > 0 && curr < orig) {
+        d = Math.round(((orig - curr) / orig) * 100);
+      }
+      setDiscount(d);
+      setForm({
+        name: product.name || '',
+        description: product.description || '',
+        price: curr,
+        originalPrice: orig,
+        category: product.category || 'ao',
+        gender: product.gender || 'unisex',
+        isFeatured: product.isFeatured || false,
+        isActive: product.isActive ?? true,
+        tags: product.tags?.join(', ') || '',
+        images: product.images || [],
+      });
+      setVariants(product.variants || []);
+      setSizeGuide(product.sizeGuide || []);
+    } else {
+      setForm(defaultForm);
+      setVariants([]);
+      setSizeGuide([]);
+      setDiscount(0);
+    }
+  }, [product, isOpen]);
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }));
+  };
+
+  const handlePriceChange = (e) => {
+    const original = Number(e.target.value);
+    setForm((f) => ({ 
+      ...f, 
+      originalPrice: original, 
+      price: original - (original * discount / 100) 
+    }));
+  };
+
+  const handleDiscountChange = (e) => {
+    const disc = Number(e.target.value);
+    setDiscount(disc);
+    setForm((f) => ({ 
+      ...f, 
+      price: f.originalPrice - (f.originalPrice * disc / 100) 
+    }));
+  };
+
+  const handleAddImageUrl = () => {
+    if (!imageUrl.trim()) return;
+    setForm((f) => ({ ...f, images: [...f.images, imageUrl.trim()] }));
+    setImageUrl('');
+  };
+
+  const addVariant = () => {
+    setVariants((v) => [...v, { size: 'M', color: '#000000', colorName: 'Đen', stock: 10 }]);
+  };
+
+  const updateVariant = (idx, field, value) => {
+    setVariants((v) => v.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+  };
+
+  const removeVariant = (idx) => {
+    setVariants((v) => v.filter((_, i) => i !== idx));
+  };
+
+  const addSizeGuide = () => {
+    setSizeGuide((v) => [...v, { size: 'M', width: '', sleeveLength: '', length: '' }]);
+  };
+
+  const updateSizeGuide = (idx, field, value) => {
+    setSizeGuide((v) => v.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+  };
+
+  const removeSizeGuide = (idx) => {
+    setSizeGuide((v) => v.filter((_, i) => i !== idx));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name || !form.price || !form.description) {
+      toast.error('Vui lòng điền tên, giá và mô tả sản phẩm');
+      return;
+    }
+    
+    // Auto add the current imageUrl if the user forgot to click "Thêm"
+    let finalImages = [...form.images];
+    if (imageUrl.trim()) {
+      finalImages.push(imageUrl.trim());
+      setImageUrl('');
+    }
+
+    setIsLoading(true);
+    try {
+      const payload = {
+        ...form,
+        images: finalImages,
+        price: Number(form.price),
+        originalPrice: Number(form.originalPrice) || undefined,
+        tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
+        variants,
+        sizeGuide,
+      };
+      if (isEdit) {
+        await updateProductAPI(product._id, payload);
+        toast.success('Cập nhật sản phẩm thành công!');
+      } else {
+        await createProductAPI(payload);
+        toast.success('Tạo sản phẩm thành công!');
+      }
+      onSuccess();
+      onClose();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Thao tác thất bại');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'} size="xl">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Basic info */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <label className="block text-sm text-gray-400 mb-2">Tên sản phẩm *</label>
+            <input name="name" value={form.name} onChange={handleChange} className="input-field" placeholder="Áo Thun Basic..." />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Giá gốc (đ) *</label>
+            <input type="number" name="originalPrice" value={form.originalPrice} onChange={handlePriceChange} className="input-field" placeholder="199000" required />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Giảm giá (%)</label>
+            <select value={discount} onChange={handleDiscountChange} className="input-field">
+              <option value={0}>Không giảm (0%)</option>
+              <option value={10}>Giảm 10%</option>
+              <option value={12}>Giảm 12%</option>
+              <option value={15}>Giảm 15%</option>
+              <option value={20}>Giảm 20%</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Giá bán (đ)</label>
+            <input type="number" name="price" value={form.price} className="input-field bg-dark-700 text-gray-400" readOnly />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-sm text-gray-400 mb-2">Mô tả *</label>
+            <textarea name="description" value={form.description} onChange={handleChange} rows={4} className="input-field resize-none" placeholder="Mô tả chi tiết sản phẩm..." />
+          </div>
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Tags (cách nhau bởi dấu phẩy)</label>
+            <input name="tags" value={form.tags} onChange={handleChange} className="input-field" placeholder="ao thun, basic, unisex" />
+          </div>
+          <div className="flex items-center gap-6 pt-6">
+            <div className="flex items-center gap-2">
+              <input type="checkbox" name="isFeatured" id="isFeatured" checked={form.isFeatured} onChange={handleChange} className="w-4 h-4 accent-primary-500" />
+              <label htmlFor="isFeatured" className="text-sm text-gray-300">Sản phẩm nổi bật</label>
+            </div>
+            <div className="flex items-center gap-2">
+              <input type="checkbox" name="isActive" id="isActive" checked={form.isActive} onChange={handleChange} className="w-4 h-4 accent-primary-500" />
+              <label htmlFor="isActive" className="text-sm text-gray-300">Đang bán (Hiển thị trên shop)</label>
+            </div>
+          </div>
+        </div>
+
+        {/* Images */}
+        <div>
+          <label className="block text-sm text-gray-400 mb-2">Hình ảnh</label>
+          <div className="flex flex-wrap gap-3 mb-3">
+            {form.images.map((url, i) => (
+              <div key={i} className="relative group">
+                <img src={url} alt="" className="w-20 h-20 rounded-xl object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, images: f.images.filter((_, j) => j !== i) }))}
+                  className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full text-white text-xs hidden group-hover:flex items-center justify-center"
+                >✕</button>
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <input 
+              type="text" 
+              value={imageUrl} 
+              onChange={(e) => setImageUrl(e.target.value)} 
+              className="input-field flex-1" 
+              placeholder="Nhập link ảnh (URL)..." 
+            />
+            <Button type="button" onClick={handleAddImageUrl} variant="secondary">Thêm</Button>
+          </div>
+        </div>
+
+        {/* Variants */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-sm text-gray-400">Biến thể (Size/Kho)</label>
+            <Button type="button" onClick={addVariant} variant="ghost" size="xs">+ Thêm</Button>
+          </div>
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {variants.map((v, i) => (
+              <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl items-center">
+                <select value={v.size} onChange={(e) => updateVariant(i, 'size', e.target.value)} className="input-field text-xs py-1.5">
+                  {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <div className="flex items-center border border-[#E5E5E5] rounded-md bg-white overflow-hidden">
+                  <button type="button" onClick={() => updateVariant(i, 'stock', Math.max(0, v.stock - 1))} className="px-3 py-1.5 text-[#111] bg-gray-50 hover:bg-gray-100 border-r border-[#E5E5E5] transition-colors">-</button>
+                  <input type="number" value={v.stock} onChange={(e) => updateVariant(i, 'stock', Math.max(0, Number(e.target.value)))} className="w-full text-center text-xs py-1.5 focus:outline-none min-w-[40px]" placeholder="Kho" min="0" />
+                  <button type="button" onClick={() => updateVariant(i, 'stock', v.stock + 1)} className="px-3 py-1.5 text-[#111] bg-gray-50 hover:bg-gray-100 border-l border-[#E5E5E5] transition-colors">+</button>
+                </div>
+                <button type="button" onClick={() => removeVariant(i)} className="text-red-400 hover:text-red-300 text-sm px-2">✕</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Size Guide */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-sm text-gray-400">Bảng số đo (Size Guide)</label>
+            <Button type="button" onClick={addSizeGuide} variant="ghost" size="xs">+ Thêm</Button>
+          </div>
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {sizeGuide.map((sg, i) => (
+              <div key={i} className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl items-center">
+                <select value={sg.size} onChange={(e) => updateSizeGuide(i, 'size', e.target.value)} className="input-field text-xs py-1.5 w-16">
+                  {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <div className="relative">
+                  <input type="text" value={sg.width} onChange={(e) => updateSizeGuide(i, 'width', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Width" />
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
+                </div>
+                <div className="relative">
+                  <input type="text" value={sg.sleeveLength} onChange={(e) => updateSizeGuide(i, 'sleeveLength', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Sleeve" />
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
+                </div>
+                <div className="relative">
+                  <input type="text" value={sg.length} onChange={(e) => updateSizeGuide(i, 'length', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Length" />
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
+                </div>
+                <button type="button" onClick={() => removeSizeGuide(i)} className="text-red-400 hover:text-red-300 text-sm px-2">✕</button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Submit */}
+        <div className="flex gap-3 pt-2">
+          <Button type="submit" isLoading={isLoading} className="flex-1">
+            {isEdit ? 'Cập nhật' : 'Tạo sản phẩm'}
+          </Button>
+          <Button type="button" onClick={onClose} variant="ghost">Hủy</Button>
+        </div>
+      </form>
+    </Modal>
+  );
+};
+
+export default ProductFormModal;

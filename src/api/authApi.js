@@ -1,0 +1,11 @@
+import axiosClient from '@/api/axiosClient';
+
+export const loginAPI = (data) => axiosClient.post('/auth/login', data);
+export const googleLoginAPI = (accessToken) => axiosClient.post('/auth/google', { accessToken });
+export const registerAPI = (data) => axiosClient.post('/auth/register', data);
+export const getMeAPI = () => axiosClient.get('/auth/me');
+export const updateMeAPI = (data) => axiosClient.put('/auth/me', data);
+export const changePasswordAPI = (data) => axiosClient.put('/auth/change-password', data);
+export const toggleWishlistAPI = (productId) => axiosClient.post(`/auth/wishlist/${productId}`);
+export const getAllUsersAPI = (params) => axiosClient.get('/auth/users', { params });
+export const toggleUserActiveAPI = (id) => axiosClient.put(`/auth/users/${id}/toggle-active`);

@@ -1,0 +1,131 @@
+import { NextResponse } from 'next/server';
+import dbConnect from '@/lib/dbConnect';
+import Order from '@/models/Order';
+import Product from '@/models/Product';
+import Coupon from '@/models/Coupon';
+import User from '@/models/User';
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from '@/utils/constants';
+import sendEmail from '@/lib/sendEmail';
+
+export async function POST(request) {
+  try {
+    await dbConnect();
+    const userId = request.headers.get('x-user-id');
+    if (!userId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    
+    const user = await User.findById(userId);
+    if (!user) return NextResponse.json({ message: 'User not found' }, { status: 404 });
+
+    const body = await request.json();
+    const { items, shippingInfo, paymentMethod, couponCode } = body;
+
+    if (!items || items.length === 0) {
+      return NextResponse.json({ message: 'No order items' }, { status: 400 });
+    }
+
+    let itemsPrice = items.reduce((acc, item) => acc + item.price * item.qty, 0);
+    let discountAmount = 0;
+
+    if (couponCode) {
+      const coupon = await Coupon.findOne({ code: couponCode.toUpperCase(), isActive: true });
+      if (coupon) {
+        const now = new Date();
+        if (coupon.expiresAt && coupon.expiresAt < now) return NextResponse.json({ message: 'Coupon has expired' }, { status: 400 });
+        if (coupon.maxUses && coupon.usedCount >= coupon.maxUses) return NextResponse.json({ message: 'Coupon usage limit reached' }, { status: 400 });
+        if (itemsPrice < coupon.minOrderValue) return NextResponse.json({ message: `Minimum order value for this coupon is ${coupon.minOrderValue.toLocaleString()}đ` }, { status: 400 });
+
+        if (coupon.discountType === 'percent') {
+          discountAmount = (itemsPrice * coupon.discountValue) / 100;
+          if (coupon.maxDiscount) discountAmount = Math.min(discountAmount, coupon.maxDiscount);
+        } else {
+          discountAmount = coupon.discountValue;
+        }
+
+        coupon.usedCount += 1;
+        if (!coupon.usedBy.includes(user._id)) {
+          coupon.usedBy.push(user._id);
+        }
+        await coupon.save();
+      }
+    }
+
+    const shippingPrice = itemsPrice - discountAmount >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+    const totalPrice = itemsPrice - discountAmount + shippingPrice;
+
+    const order = await Order.create({
+      user: user._id, items, shippingInfo, paymentMethod,
+      couponCode: couponCode || '', discountAmount, itemsPrice, shippingPrice, totalPrice,
+    });
+
+    for (const item of items) {
+      await Product.findByIdAndUpdate(item.product, { $inc: { sold: item.qty } });
+      await Product.updateOne(
+        { _id: item.product, 'variants.size': item.size, 'variants.color': item.color },
+        { $inc: { 'variants.$.stock': -item.qty } }
+      );
+    }
+
+    if (user.email) {
+      const orderCode = order._id.toString().slice(-6).toUpperCase();
+      const itemsHtml = items.map(item => `
+        <tr>
+          <td style="padding: 15px 0; border-bottom: 1px solid #F0F0F0; font-size: 13px;">
+            <div style="font-weight: 500; color: #111;">${item.name}</div>
+            <div style="color: #888; font-size: 11px; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em;">
+              Size: ${item.size}
+            </div>
+          </td>
+          <td style="padding: 15px 0; border-bottom: 1px solid #F0F0F0; font-size: 13px; text-align: center; color: #6B6B6B;">
+            x${item.qty}
+          </td>
+          <td style="padding: 15px 0; border-bottom: 1px solid #F0F0F0; font-size: 13px; text-align: right; color: #111;">
+            ${item.price.toLocaleString()}đ
+          </td>
+        </tr>
+      `).join('');
+
+      const htmlEmail = `
+      <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #111; line-height: 1.6; padding: 20px;">
+        <div style="text-align: center; margin-bottom: 40px;">
+          <h1 style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 28px; font-weight: 900; letter-spacing: -0.04em; margin: 0; text-shadow: 0px 2px 4px rgba(0,0,0,0.15);">
+            <span style="color: #111;">MAMA</span><span style="color: #999;">IS</span><span style="color: #111;">01</span>
+          </h1>
+        </div>
+        <div style="border-top: 1px solid #E5E5E5; border-bottom: 1px solid #E5E5E5; padding: 20px 0; margin-bottom: 30px;">
+          <h2 style="font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0 8px 0; color: #111;">Đơn hàng đã được xác nhận</h2>
+          <p style="margin: 0; color: #6B6B6B; font-size: 13px;">Mã đơn: <strong style="color: #111; letter-spacing: 0.05em;">#${orderCode}</strong></p>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">${itemsHtml}</table>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 40px;">
+          <tr>
+            <td style="padding: 15px 0; color: #6B6B6B; font-size: 13px; border-top: 1px solid #E5E5E5;">Phí ship:</td>
+            <td style="padding: 15px 0; text-align: right; font-size: 13px; border-top: 1px solid #E5E5E5; color: #111;">${shippingPrice === 0 ? 'Liên hệ' : shippingPrice.toLocaleString() + 'đ'}</td>
+          </tr>
+          <tr>
+            <td style="padding: 15px 0 0 0; font-weight: bold; font-size: 14px; color: #111;">TỔNG CỘNG:</td>
+            <td style="padding: 15px 0 0 0; text-align: right; font-weight: bold; font-size: 15px; color: #111;">${totalPrice.toLocaleString()}đ</td>
+          </tr>
+        </table>
+        <div style="margin-bottom: 50px; background-color: #FAFAFA; padding: 20px; border-radius: 4px;">
+          <h3 style="font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #888; margin: 0 0 10px 0;">Giao đến:</h3>
+          <p style="margin: 0; font-size: 13px; color: #111; line-height: 1.8;">
+            <strong style="font-weight: 500;">${shippingInfo.fullName}</strong><br>
+            ${shippingInfo.phone}<br>
+            ${shippingInfo.street}, ${shippingInfo.ward}<br>
+            ${shippingInfo.district}, ${shippingInfo.province}
+          </p>
+        </div>
+      </div>`;
+
+      sendEmail({
+        to: user.email,
+        subject: `[MAMAIS01] Xác nhận đơn hàng #${orderCode}`,
+        html: htmlEmail
+      }).catch(err => console.error('Email sending failed:', err));
+    }
+
+    return NextResponse.json({ success: true, order }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ message: error.message }, { status: 500 });
+  }
+}
