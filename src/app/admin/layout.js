@@ -1,7 +1,7 @@
 import AdminSidebar from '@/components/admin/components/AdminSidebar';
 
 export const metadata = {
-  title: 'MAMAIS01 - Admin Panel',
+  title: 'MAMAIS01',
 };
 
 export default function AdminLayout({ children }) {

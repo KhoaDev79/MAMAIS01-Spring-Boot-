@@ -9,8 +9,8 @@ import GoogleProvider from '@/components/GoogleProvider';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata = {
-  title: 'MAMAIS01 - Thời trang thiết kế',
-  description: 'MAMAIS01 - Thương hiệu thời trang thiết kế',
+  title: 'MAMAIS01',
+  description: 'MAMAIS01',
 };
 
 export default function RootLayout({ children }) {

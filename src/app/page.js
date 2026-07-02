@@ -1,7 +1,7 @@
 import HomePage from '@/components/pages/HomePage';
 
 export const metadata = {
-  title: 'MAMAIS01 - Trang chủ',
+  title: 'MAMAIS01',
 };
 
 export default function Page() {
