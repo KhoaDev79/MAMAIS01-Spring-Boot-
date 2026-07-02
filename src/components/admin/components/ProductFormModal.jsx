@@ -41,20 +41,28 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         d = Math.round(((orig - curr) / orig) * 100);
       }
       setDiscount(d);
+      const validGenders = ['all', ...GENDERS.map(g => g.value)];
+      
       setForm({
         name: product.name || '',
         description: product.description || '',
         price: curr,
         originalPrice: orig,
-        category: product.category || 'TEES',
-        gender: product.gender || 'all',
+        category: CATEGORIES.some(c => c.value === product.category) ? product.category : 'TEES',
+        gender: validGenders.includes(product.gender) ? product.gender : 'all',
         isFeatured: product.isFeatured || false,
         isActive: product.isActive ?? true,
         tags: product.tags?.join(', ') || '',
         images: product.images || [],
       });
-      setVariants(product.variants || []);
-      setSizeGuide(product.sizeGuide || []);
+      setVariants((product.variants || []).map(v => ({
+        ...v,
+        size: SIZES.includes(v.size) ? v.size : SIZES[0]
+      })));
+      setSizeGuide((product.sizeGuide || []).map(sg => ({
+        ...sg,
+        size: SIZES.includes(sg.size) ? sg.size : SIZES[0]
+      })));
     } else {
       setForm(defaultForm);
       setVariants([]);
