@@ -1,7 +1,7 @@
 // Payment methods
 export const PAYMENT_METHODS = [
-  { value: 'cod', label: 'Cash on Delivery (COD)', icon: '💵' },
-  { value: 'bank_transfer', label: 'Bank Transfer', icon: '🏦' },
+  { value: 'cod', label: 'Thanh toán khi nhận hàng (COD)', icon: '💵' },
+  { value: 'bank_transfer', label: 'Chuyển khoản ngân hàng', icon: '🏦' },
 ];
 
 export const CATEGORIES = [

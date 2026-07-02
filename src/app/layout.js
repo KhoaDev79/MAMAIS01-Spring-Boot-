@@ -15,7 +15,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={`${inter.className} min-h-screen bg-white flex flex-col`}>
         <Toaster
           position="top-right"

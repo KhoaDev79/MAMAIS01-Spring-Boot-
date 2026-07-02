@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';;
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { ChevronDown, Trash2, ArrowLeft, Banknote, Building2 } from 'lucide-react';
+import { ChevronDown, Trash2, ArrowLeft, Banknote, Building2, AlertTriangle } from 'lucide-react';
 import { createOrderAPI } from '@/api/orderApi';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import CouponInput from '@/components/CouponInput';
+import Logo from '@/components/ui/Logo';
 import { formatVND } from '@/utils/formatCurrency';
 import { PAYMENT_METHODS } from '@/utils/constants';
 
@@ -19,18 +20,19 @@ const PAYMENT_ICONS = {
 
 const CheckoutPage = () => {
   const { items, coupon, discountAmount, itemsPrice, shippingPrice, totalPrice, clearCart, updateQuantity, removeFromCart } = useCart();
-  const { user } = useAuthStore();
+  const { user, fetchMe } = useAuthStore();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [isOrderPlaced, setIsOrderPlaced] = useState(false);
 
+  const defaultAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
   const [form, setForm] = useState({
-    fullName: user?.name || '',
-    phone: user?.phone || '',
-    street: '',
-    ward: '',
-    district: '',
-    province: '',
+    fullName: defaultAddress.fullName || user?.name || '',
+    phone: defaultAddress.phone || user?.phone || '',
+    street: defaultAddress.street || '',
+    ward: defaultAddress.ward || '',
+    district: defaultAddress.district || '',
+    province: defaultAddress.province || '',
     note: '',
     paymentMethod: 'cod',
   });
@@ -50,8 +52,30 @@ const CheckoutPage = () => {
     // Fetch provinces
     axios.get('https://provinces.open-api.vn/api/p/').then((res) => {
       setProvinces(res.data);
+      if (defaultAddress.province) {
+        const p = res.data.find(x => x.name === defaultAddress.province);
+        if (p) {
+          setProvinceCode(p.code);
+          axios.get(`https://provinces.open-api.vn/api/p/${p.code}?depth=2`).then((res2) => {
+            setDistricts(res2.data.districts || []);
+            if (defaultAddress.district) {
+              const d = res2.data.districts.find(x => x.name === defaultAddress.district);
+              if (d) {
+                setDistrictCode(d.code);
+                axios.get(`https://provinces.open-api.vn/api/d/${d.code}?depth=2`).then((res3) => {
+                  setWards(res3.data.wards || []);
+                  if (defaultAddress.ward) {
+                    const w = res3.data.wards.find(x => x.name === defaultAddress.ward);
+                    if (w) setWardCode(w.code);
+                  }
+                });
+              }
+            }
+          });
+        }
+      }
     }).catch(err => console.error(err));
-  }, [items, router]);
+  }, [items, router, defaultAddress.province, defaultAddress.district, defaultAddress.ward]);
 
   const handleProvinceChange = (e) => {
     const code = e.target.value;
@@ -145,6 +169,7 @@ const CheckoutPage = () => {
 
       setIsOrderPlaced(true);
       clearCart();
+      await fetchMe();
       toast.success('Đặt hàng thành công!');
       router.push(`/orders/${data.order._id}`);
     } catch (error) {
@@ -156,7 +181,11 @@ const CheckoutPage = () => {
 
   const inputClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] placeholder-[#6B6B6B] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors";
   const selectClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] focus:outline-none focus:border-[#111] focus:ring-0 appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
-  const labelClass = "block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-1";
+  const labelClass = "block text-[10px] uppercase tracking-wide font-semibold text-[#6B6B6B] mb-1";
+
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
 
   return (
     <div className="pt-24 pb-16 md:pb-24 bg-white">
@@ -172,21 +201,21 @@ const CheckoutPage = () => {
                 <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">ĐỊA CHỈ GIAO HÀNG</h2>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-5">
                   <div>
-                    <label className={labelClass}>Họ tên *</label>
+                    <label className={labelClass}>Họ tên <span className="text-[#DC2626]">*</span></label>
                     <input name="fullName" value={form.fullName} onChange={handleChange} className={inputClass} placeholder="Nguyễn Văn A" />
                   </div>
                   <div>
-                    <label className={labelClass}>Số điện thoại *</label>
+                    <label className={labelClass}>Số điện thoại <span className="text-[#DC2626]">*</span></label>
                     <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} placeholder="0901234567" />
                   </div>
                   <div className="col-span-2">
-                    <label className={labelClass}>Địa chỉ *</label>
+                    <label className={labelClass}>Địa chỉ <span className="text-[#DC2626]">*</span></label>
                     <input name="street" value={form.street} onChange={handleChange} className={inputClass} placeholder="Số nhà, tên đường" />
                   </div>
 
                   <div className="col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-5">
                     <div className="relative">
-                      <label className={labelClass}>Tỉnh/Thành phố *</label>
+                      <label className={labelClass}>Tỉnh/Thành phố <span className="text-[#DC2626]">*</span></label>
                       <select name="province" value={provinceCode} onChange={handleProvinceChange} className={selectClass}>
                         <option value="">Chọn Tỉnh/TP</option>
                         {provinces.map(p => (
@@ -196,7 +225,7 @@ const CheckoutPage = () => {
                       <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />
                     </div>
                     <div className="relative">
-                      <label className={labelClass}>Quận/Huyện *</label>
+                      <label className={labelClass}>Quận/Huyện <span className="text-[#DC2626]">*</span></label>
                       <select name="district" value={districtCode} onChange={handleDistrictChange} disabled={!provinceCode} className={selectClass}>
                         <option value="">Chọn Quận/Huyện</option>
                         {districts.map(d => (
@@ -206,7 +235,7 @@ const CheckoutPage = () => {
                       <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />
                     </div>
                     <div className="relative col-span-2 sm:col-span-1">
-                      <label className={labelClass}>Phường/Xã *</label>
+                      <label className={labelClass}>Phường/Xã <span className="text-[#DC2626]">*</span></label>
                       <select name="ward" value={wardCode} onChange={handleWardChange} disabled={!districtCode} className={selectClass}>
                         <option value="">Chọn Phường/Xã</option>
                         {wards.map(w => (
@@ -232,29 +261,101 @@ const CheckoutPage = () => {
                     const IconComponent = PAYMENT_ICONS[method.value] || Banknote;
                     const isSelected = form.paymentMethod === method.value;
                     return (
-                      <label
-                        key={method.value}
-                        className="flex items-center gap-4 p-4 cursor-pointer transition-colors duration-150 hover:bg-[#FAFAFA]"
-                        style={{ border: `1px solid ${isSelected ? '#111' : '#E5E5E5'}` }}
-                      >
-                        {/* Custom radio */}
-                        <div
-                          className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
-                          style={{ border: `1px solid ${isSelected ? '#111' : '#D4D4D4'}` }}
+                      <div key={method.value}>
+                        <label
+                          className="flex items-center gap-4 p-4 cursor-pointer transition-colors duration-150 hover:bg-[#FAFAFA]"
+                          style={{ border: `1px solid ${isSelected ? '#111' : '#E5E5E5'}` }}
                         >
-                          {isSelected && <div className="w-2 h-2 rounded-full bg-[#111]" />}
-                        </div>
-                        <input
-                          type="radio"
-                          name="paymentMethod"
-                          value={method.value}
-                          checked={isSelected}
-                          onChange={handleChange}
-                          className="hidden"
-                        />
-                        <IconComponent size={16} strokeWidth={1.5} className="text-[#6B6B6B] flex-shrink-0" />
-                        <span className="text-sm text-[#111]">{method.label}</span>
-                      </label>
+                          {/* Custom radio */}
+                          <div
+                            className="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
+                            style={{ border: `1px solid ${isSelected ? '#111' : '#D4D4D4'}` }}
+                          >
+                            {isSelected && <div className="w-2 h-2 rounded-full bg-[#111]" />}
+                          </div>
+                          <input
+                            type="radio"
+                            name="paymentMethod"
+                            value={method.value}
+                            checked={isSelected}
+                            onChange={handleChange}
+                            className="hidden"
+                          />
+                          <IconComponent size={16} strokeWidth={1.5} className="text-[#6B6B6B] flex-shrink-0" />
+                          <span className="text-sm text-[#111]">{method.label}</span>
+                        </label>
+
+                        {isSelected && method.value === 'bank_transfer' && (
+                          <div className="p-6 mt-3 bg-white" style={{ border: '1px solid #E5E5E5' }}>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                              {/* Cột 1: QR Thanh toán */}
+                              <div>
+                                <h3 className="text-[11px] uppercase tracking-wide font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
+                                  QUÉT MÃ THANH TOÁN
+                                </h3>
+                                <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
+                                  <img
+                                    src={`https://vietqr.app/img?acc=1024460156&bank=Vietcombank&holder=TRAN+NAM+MINH+KHOA&template=compact&showinfo=false&amount=${totalPrice}&addInfo=${encodeURIComponent(items.length > 0 ? items[0].name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D') : 'THANH TOAN')}`}
+                                    alt="VietQR Payment"
+                                    className="w-32 h-32 object-contain"
+                                  />
+                                </div>
+                                <div className="text-[13px] text-[#111] space-y-2 w-full">
+                                  <p className="flex justify-start gap-2">
+                                    <span className="text-[#6B6B6B] min-w-[75px]">Ngân hàng:</span>
+                                    <span className="font-medium">Vietcombank</span>
+                                  </p>
+                                  <p className="flex justify-start gap-2">
+                                    <span className="text-[#6B6B6B] min-w-[75px]">STK:</span>
+                                    <span className="font-medium">1024460156</span>
+                                  </p>
+                                  <p className="flex justify-start gap-2">
+                                    <span className="text-[#6B6B6B] min-w-[75px]">Số tiền:</span>
+                                    <span className="font-bold">{formatVND(totalPrice)}</span>
+                                  </p>
+                                  <p className="flex items-start gap-2">
+                                    <span className="text-[#6B6B6B] min-w-[75px]">Nội dung:</span>
+                                    <span className="font-bold break-words">{items.length > 0 ? items[0].name : 'THANH TOAN'}</span>
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Cột 2: Xác nhận đơn hàng */}
+                              <div>
+                                <h3 className="text-[11px] uppercase tracking-wide font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
+                                  XÁC NHẬN ĐƠN HÀNG
+                                </h3>
+                                <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
+                                  <img
+                                    src="https://res.cloudinary.com/bziesgty/image/upload/v1783027193/z8001581559973_bf2ae33c6d3df7b5ec185bfe5dc13402_pwmybn.jpg"
+                                    alt="Zalo QR"
+                                    className="w-32 h-32 object-contain"
+                                  />
+                                </div>
+                                <div className="text-[13px] text-[#111] space-y-2 leading-relaxed">
+                                  <p><span className="font-bold">Bước 1:</span> Chụp ảnh màn hình giao dịch thành công.</p>
+                                  <p><span className="font-bold">Bước 2:</span> Truy cập vào app Zalo.</p>
+                                  <p><span className="font-bold">Bước 3:</span> Chọn chức năng quét mã QR và quét mã này để gửi ảnh xác nhận.</p>
+                                </div>
+                              </div>
+
+                            </div>
+
+                            {/* Cảnh báo */}
+                            <div className="mt-6 pt-6 text-center flex flex-col items-center justify-center" style={{ borderTop: '1px solid #D4D4D4' }}>
+                              <p className="text-[11px] text-[#DC2626] italic mb-4 flex items-start sm:items-center justify-center gap-1.5 font-medium text-left sm:text-center">
+                                <AlertTriangle size={12} strokeWidth={2.5} className="flex-shrink-0 mt-0.5 sm:mt-0" />
+                                Mọi trường hợp chuyển khoản sai hoặc không đúng thông tin sẽ không được xác nhận. Mong anh/chị thông cảm ạ.
+                              </p>
+                              <div className="flex items-center gap-2 opacity-80">
+                                <Logo variant="dark" size="sm" />
+                                <span className="text-[10px] uppercase tracking-wide font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>

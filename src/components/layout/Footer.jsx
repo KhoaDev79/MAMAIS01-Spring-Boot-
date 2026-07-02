@@ -4,7 +4,11 @@ import Logo from '../ui/Logo.jsx';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
-  const socials = ['Facebook', 'Instagram', 'TikTok'];
+  const socials = [
+    { name: 'Facebook', icon: '/facebook-svgrepo-com.svg', url: 'https://www.facebook.com/minh.khoa.908020/' },
+    { name: 'Instagram', icon: '/instagram-1-svgrepo-com.svg', url: 'https://www.instagram.com/_oow.kah?igsh=MzlwYXp3YjRhejZo&utm_source=qr' },
+    { name: 'TikTok', icon: '/tiktok-svgrepo-com.svg', url: 'https://www.tiktok.com/@_oow.kah?_r=1&_t=ZS-97hxiIRSJ76' },
+  ];
 
   return (
     <footer className="bg-white" style={{ borderTop: '1px solid #E5E5E5' }}>
@@ -19,13 +23,13 @@ const Footer = () => {
             <p className="text-[11px] tracking-wide text-[#6B6B6B] uppercase">
               STREETWEAR. MADE FOR EVERYDAY STRESS.
             </p>
-            <div className="flex items-center mt-6 text-[#6B6B6B] text-[11px] uppercase tracking-wide">
-              {socials.map((social, idx) => (
-                <div key={social} className="flex items-center">
-                  <a href="#" className="hover:text-[#111] transition-colors duration-150">
-                    {social}
+            <div className="flex items-center gap-6 mt-6 text-[#6B6B6B] text-[11px] uppercase tracking-wide">
+              {socials.map((social) => (
+                <div key={social.name} className="flex items-center">
+                  <a href={social.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-[#111] transition-colors duration-150 group">
+                    <img src={social.icon} alt={social.name} className="w-4 h-4 transition-transform duration-150 group-hover:scale-110" />
+                    <span>{social.name}</span>
                   </a>
-                  {idx < socials.length - 1 && <span className="mx-3">·</span>}
                 </div>
               ))}
             </div>
@@ -83,6 +87,7 @@ const Footer = () => {
                 type="email"
                 placeholder="EMAIL ADDRESS"
                 className="bg-transparent border-0 border-b border-[#E5E5E5] px-0 py-2 text-xs text-[#111] uppercase tracking-wide placeholder-[#D4D4D4] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors"
+                suppressHydrationWarning
               />
               <button className="bg-[#111] text-white text-[10px] uppercase tracking-wide font-medium px-6 py-3 mt-2 hover:bg-[#333] transition-colors duration-150">
                 SUBSCRIBE

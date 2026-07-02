@@ -1,27 +1,124 @@
 "use client";
 import { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ChevronDown } from 'lucide-react';
+import axios from 'axios';
 import useAuthStore from '@/store/useAuthStore';
 import { changePasswordAPI } from '@/api/authApi';
 
 const ProfilePage = () => {
   const { user, updateProfile } = useAuthStore();
-  const [profileForm, setProfileForm] = useState({ name: '', phone: '' });
+  const [profileForm, setProfileForm] = useState({ name: '', phone: '', street: '', province: '', district: '', ward: '' });
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [isSaving, setIsSaving] = useState(false);
   const [isChangingPw, setIsChangingPw] = useState(false);
   const [showPw, setShowPw] = useState({ current: false, new: false, confirm: false });
 
+  const [provinces, setProvinces] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [wards, setWards] = useState([]);
+
+  const [provinceCode, setProvinceCode] = useState('');
+  const [districtCode, setDistrictCode] = useState('');
+  const [wardCode, setWardCode] = useState('');
+
   useEffect(() => {
     document.title = 'Tài khoản — MAMAIS01';
-    if (user) setProfileForm({ name: user.name || '', phone: user.phone || '' });
+    if (user) {
+      const addr = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
+      setProfileForm({ 
+        name: user.name || '', 
+        phone: user.phone || '',
+        street: addr.street || '',
+        ward: addr.ward || '',
+        district: addr.district || '',
+        province: addr.province || ''
+      });
+
+      axios.get('https://provinces.open-api.vn/api/p/').then((res) => {
+        setProvinces(res.data);
+        if (addr.province) {
+          const p = res.data.find(x => x.name === addr.province);
+          if (p) {
+            setProvinceCode(p.code);
+            axios.get(`https://provinces.open-api.vn/api/p/${p.code}?depth=2`).then((res2) => {
+              setDistricts(res2.data.districts || []);
+              if (addr.district) {
+                const d = res2.data.districts.find(x => x.name === addr.district);
+                if (d) {
+                  setDistrictCode(d.code);
+                  axios.get(`https://provinces.open-api.vn/api/d/${d.code}?depth=2`).then((res3) => {
+                    setWards(res3.data.wards || []);
+                    if (addr.ward) {
+                      const w = res3.data.wards.find(x => x.name === addr.ward);
+                      if (w) setWardCode(w.code);
+                    }
+                  });
+                }
+              }
+            });
+          }
+        }
+      }).catch(err => console.error(err));
+    }
   }, [user]);
+
+  const handleProvinceChange = (e) => {
+    const code = e.target.value;
+    const name = e.target.options[e.target.selectedIndex].text;
+    setProvinceCode(code);
+    setDistrictCode('');
+    setWardCode('');
+    setProfileForm((f) => ({ ...f, province: name, district: '', ward: '' }));
+
+    setDistricts([]);
+    setWards([]);
+    if (code) {
+      axios.get(`https://provinces.open-api.vn/api/p/${code}?depth=2`).then((res) => {
+        setDistricts(res.data.districts || []);
+      });
+    }
+  };
+
+  const handleDistrictChange = (e) => {
+    const code = e.target.value;
+    const name = e.target.options[e.target.selectedIndex].text;
+    setDistrictCode(code);
+    setWardCode('');
+    setProfileForm((f) => ({ ...f, district: name, ward: '' }));
+
+    setWards([]);
+    if (code) {
+      axios.get(`https://provinces.open-api.vn/api/d/${code}?depth=2`).then((res) => {
+        setWards(res.data.wards || []);
+      });
+    }
+  };
+
+  const handleWardChange = (e) => {
+    const code = e.target.value;
+    const name = e.target.options[e.target.selectedIndex].text;
+    setWardCode(code);
+    setProfileForm((f) => ({ ...f, ward: name }));
+  };
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
     setIsSaving(true);
-    const result = await updateProfile(profileForm);
+    const updatedData = {
+      name: profileForm.name,
+      phone: profileForm.phone,
+      addresses: [{
+        fullName: profileForm.name,
+        phone: profileForm.phone,
+        street: profileForm.street,
+        ward: profileForm.ward,
+        district: profileForm.district,
+        province: profileForm.province,
+        isDefault: true
+      }]
+    };
+    const result = await updateProfile(updatedData);
     setIsSaving(false);
     if (result.success) toast.success('Cập nhật thành công!');
     else toast.error(result.message);
@@ -53,6 +150,10 @@ const ProfilePage = () => {
     setShowPw((prev) => ({ ...prev, [field]: !prev[field] }));
   };
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+
   return (
     <div className="min-h-screen pt-24 pb-16 bg-white">
       <div className="max-w-xl mx-auto px-4 sm:px-6">
@@ -80,7 +181,7 @@ const ProfilePage = () => {
           <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] mb-6">THÔNG TIN CÁ NHÂN</h2>
           <form onSubmit={handleProfileSave} className="space-y-5">
             <div>
-              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Họ tên</label>
+              <label className="block text-[10px] uppercase tracking-wide font-semibold text-[#6B6B6B] mb-3">Họ tên</label>
               <input
                 value={profileForm.name}
                 onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
@@ -89,7 +190,7 @@ const ProfilePage = () => {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Email</label>
+              <label className="block text-[10px] uppercase tracking-wide font-semibold text-[#6B6B6B] mb-3">Email</label>
               <input
                 value={user?.email}
                 disabled
@@ -105,10 +206,47 @@ const ProfilePage = () => {
                 placeholder="0901234567"
               />
             </div>
+            <div>
+              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Địa chỉ</label>
+              <input
+                value={profileForm.street}
+                onChange={(e) => setProfileForm((f) => ({ ...f, street: e.target.value }))}
+                className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 text-sm text-[#111] placeholder-[#D4D4D4] focus:outline-none focus:border-[#111] transition-colors"
+                placeholder="Số nhà, tên đường"
+              />
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="relative">
+                <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Tỉnh/TP</label>
+                <select value={provinceCode} onChange={handleProvinceChange} className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 pr-6 text-sm text-[#111] focus:outline-none focus:border-[#111] appearance-none cursor-pointer transition-colors">
+                  <option value="">Chọn</option>
+                  {provinces.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
+                </select>
+                <ChevronDown size={14} className="absolute right-0 top-9 text-[#6B6B6B] pointer-events-none" />
+              </div>
+              <div className="relative">
+                <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Quận/Huyện</label>
+                <select value={districtCode} onChange={handleDistrictChange} disabled={!provinceCode} className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 pr-6 text-sm text-[#111] focus:outline-none focus:border-[#111] appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  <option value="">Chọn</option>
+                  {districts.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}
+                </select>
+                <ChevronDown size={14} className="absolute right-0 top-9 text-[#6B6B6B] pointer-events-none" />
+              </div>
+              <div className="relative">
+                <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Phường/Xã</label>
+                <select value={wardCode} onChange={handleWardChange} disabled={!districtCode} className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 pr-6 text-sm text-[#111] focus:outline-none focus:border-[#111] appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  <option value="">Chọn</option>
+                  {wards.map(w => <option key={w.code} value={w.code}>{w.name}</option>)}
+                </select>
+                <ChevronDown size={14} className="absolute right-0 top-9 text-[#6B6B6B] pointer-events-none" />
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={isSaving}
-              className="mt-2 bg-[#111] text-white text-xs uppercase tracking-wide font-medium px-8 py-3 hover:bg-[#333] disabled:opacity-50 transition-colors duration-150"
+              className="mt-6 bg-[#111] text-white text-xs uppercase tracking-wide font-medium px-8 py-3 hover:bg-[#333] disabled:opacity-50 transition-colors duration-150"
             >
               {isSaving ? 'ĐANG LƯU...' : 'LƯU THAY ĐỔI'}
             </button>

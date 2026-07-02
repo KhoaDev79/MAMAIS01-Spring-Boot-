@@ -60,13 +60,14 @@ const CartDrawer = () => {
                   <ShoppingBag size={32} strokeWidth={1.5} className="text-[#D4D4D4]" />
                   <p className="text-sm uppercase tracking-wide text-[#6B6B6B] mt-4">GIỎ HÀNG TRỐNG</p>
                   <p className="text-xs text-[#6B6B6B] mt-1">Chưa có sản phẩm nào trong giỏ</p>
-                  <button
+                  <Link
+                    href="/shop"
                     onClick={closeCart}
                     className="text-xs uppercase tracking-wide text-[#111] px-8 py-3 mt-6 hover:bg-[#F5F5F5] transition-colors duration-150"
                     style={{ border: '1px solid #111' }}
                   >
                     TIẾP TỤC MUA SẮM
-                  </button>
+                  </Link>
                 </div>
               ) : (
                 items.map((item) => (

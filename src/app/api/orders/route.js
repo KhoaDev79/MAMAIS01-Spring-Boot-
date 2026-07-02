@@ -65,6 +65,21 @@ export async function POST(request) {
       );
     }
 
+    // Update user profile with latest shipping info
+    const newAddress = {
+      fullName: shippingInfo.fullName,
+      phone: shippingInfo.phone,
+      street: shippingInfo.street,
+      ward: shippingInfo.ward,
+      district: shippingInfo.district,
+      province: shippingInfo.province,
+      isDefault: true
+    };
+    user.addresses = [newAddress];
+    user.name = shippingInfo.fullName;
+    user.phone = shippingInfo.phone;
+    await user.save({ validateModifiedOnly: true });
+
     if (user.email) {
       const orderCode = order._id.toString().slice(-6).toUpperCase();
       const itemsHtml = items.map(item => `
@@ -100,6 +115,10 @@ export async function POST(request) {
           <tr>
             <td style="padding: 12px 0; color: #6B6B6B; font-size: 13px; border-top: 1px solid #E5E5E5;">Phí ship:</td>
             <td style="padding: 12px 0; text-align: right; font-size: 13px; border-top: 1px solid #E5E5E5; color: #111;">${shippingPrice === 0 ? 'Liên hệ' : shippingPrice.toLocaleString() + 'đ'}</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0; color: #6B6B6B; font-size: 13px; border-top: 1px solid #E5E5E5;">Thanh toán:</td>
+            <td style="padding: 12px 0; text-align: right; font-size: 13px; border-top: 1px solid #E5E5E5; color: #111;">${paymentMethod === 'cod' ? 'Thanh toán khi nhận hàng' : 'Chuyển khoản ngân hàng'}</td>
           </tr>
           <tr>
             <td style="padding: 12px 0 0 0; font-weight: bold; font-size: 14px; color: #111;">TỔNG CỘNG:</td>
