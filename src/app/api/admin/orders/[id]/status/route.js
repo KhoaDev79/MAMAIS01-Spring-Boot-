@@ -7,6 +7,7 @@ import { decodeToken } from '@/lib/auth';
 
 export async function PUT(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     
     const authHeader = request.headers.get('authorization');
@@ -19,7 +20,7 @@ export async function PUT(request, { params }) {
 
     const body = await request.json();
     const { orderStatus, paymentStatus } = body;
-    const order = await Order.findById(params.id);
+    const order = await Order.findById(resolvedParams.id);
 
     if (!order) return NextResponse.json({ message: 'Order not found' }, { status: 404 });
     const previousStatus = order.orderStatus;

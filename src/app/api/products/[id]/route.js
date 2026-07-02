@@ -6,8 +6,9 @@ import { decodeToken } from '@/lib/auth';
 
 export async function GET(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
-    const product = await Product.findById(params.id);
+    const product = await Product.findById(resolvedParams.id);
     if (!product) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
     return NextResponse.json({ success: true, product });
   } catch (error) {
@@ -17,6 +18,7 @@ export async function GET(request, { params }) {
 
 export async function PUT(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     
     const authHeader = request.headers.get('authorization');
@@ -28,7 +30,7 @@ export async function PUT(request, { params }) {
     if (!user || user.role !== 'admin') return NextResponse.json({ message: 'Not authorized as an admin' }, { status: 403 });
 
     const body = await request.json();
-    const updated = await Product.findByIdAndUpdate(params.id, body, { new: true, runValidators: true });
+    const updated = await Product.findByIdAndUpdate(resolvedParams.id, body, { new: true, runValidators: true });
     
     if (!updated) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
 
@@ -40,6 +42,7 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     
     const authHeader = request.headers.get('authorization');
@@ -50,7 +53,7 @@ export async function DELETE(request, { params }) {
     const user = await User.findById(decoded.id);
     if (!user || user.role !== 'admin') return NextResponse.json({ message: 'Not authorized as an admin' }, { status: 403 });
 
-    const product = await Product.findById(params.id);
+    const product = await Product.findById(resolvedParams.id);
     if (!product) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
 
     await Product.deleteOne({ _id: product._id });

@@ -4,6 +4,7 @@ import User from '@/models/User';
 
 export async function PUT(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     const currentUserId = request.headers.get('x-user-id');
     if (!currentUserId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
@@ -13,7 +14,7 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ message: 'Not authorized as an admin' }, { status: 403 });
     }
 
-    const targetUserId = params.id;
+    const targetUserId = resolvedParams.id;
     const user = await User.findById(targetUserId);
     
     if (!user) {

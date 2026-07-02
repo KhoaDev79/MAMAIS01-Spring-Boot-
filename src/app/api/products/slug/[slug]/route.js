@@ -6,15 +6,17 @@ import Product from '@/models/Product';
 export async function GET(request, { params }) {
   try {
     await dbConnect();
+    const resolvedParams = await params;
+    const slug = resolvedParams.slug;
     
     // Support finding by either slug or _id (if slug is missing/ObjectId)
     const query = {
-      $or: [{ slug: params.slug }],
+      $or: [{ slug: slug }],
       isActive: true,
     };
     
-    if (mongoose.Types.ObjectId.isValid(params.slug)) {
-      query.$or.push({ _id: params.slug });
+    if (mongoose.Types.ObjectId.isValid(slug)) {
+      query.$or.push({ _id: slug });
     }
 
     const product = await Product.findOne(query).populate(

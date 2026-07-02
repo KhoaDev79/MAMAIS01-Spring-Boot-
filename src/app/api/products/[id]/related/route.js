@@ -4,8 +4,9 @@ import Product from '@/models/Product';
 
 export async function GET(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
-    const product = await Product.findById(params.id);
+    const product = await Product.findById(resolvedParams.id);
     if (!product) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
 
     const related = await Product.find({

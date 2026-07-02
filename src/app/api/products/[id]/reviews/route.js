@@ -6,6 +6,7 @@ import { decodeToken } from '@/lib/auth';
 
 export async function POST(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     
     const authHeader = request.headers.get('authorization');
@@ -19,7 +20,7 @@ export async function POST(request, { params }) {
     const body = await request.json();
     const { rating, comment } = body;
     
-    const product = await Product.findById(params.id);
+    const product = await Product.findById(resolvedParams.id);
     if (!product) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
 
     const alreadyReviewed = product.reviews.find(

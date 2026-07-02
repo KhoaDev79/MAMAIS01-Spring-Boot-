@@ -5,11 +5,12 @@ import User from '@/models/User';
 
 export async function GET(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     const userId = request.headers.get('x-user-id');
     if (!userId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
-    const order = await Order.findById(params.id).populate('user', 'name email');
+    const order = await Order.findById(resolvedParams.id).populate('user', 'name email');
     if (!order) return NextResponse.json({ message: 'Order not found' }, { status: 404 });
 
     const user = await User.findById(userId);

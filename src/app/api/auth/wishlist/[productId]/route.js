@@ -4,11 +4,12 @@ import User from '@/models/User';
 
 export async function POST(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     const userId = request.headers.get('x-user-id');
     if (!userId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
-    const productId = params.productId;
+    const productId = resolvedParams.productId;
     const user = await User.findById(userId);
     
     if (!user) return NextResponse.json({ message: 'User not found' }, { status: 404 });

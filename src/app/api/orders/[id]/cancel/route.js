@@ -5,11 +5,12 @@ import Product from '@/models/Product';
 
 export async function PUT(request, { params }) {
   try {
+    const resolvedParams = await params;
     await dbConnect();
     const userId = request.headers.get('x-user-id');
     if (!userId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
-    const order = await Order.findById(params.id);
+    const order = await Order.findById(resolvedParams.id);
     if (!order) return NextResponse.json({ message: 'Order not found' }, { status: 404 });
 
     if (order.user.toString() !== userId) {
