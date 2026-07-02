@@ -35,6 +35,7 @@ const ProductDetailPage = () => {
 
   useEffect(() => {
     const fetchProduct = async () => {
+      if (!slug) return;
       setIsLoading(true);
       try {
         const { data } = await getProductBySlugAPI(slug);
@@ -54,7 +55,7 @@ const ProductDetailPage = () => {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  if (isLoading) return (
+  if (!slug || isLoading) return (
     <div className="min-h-screen pt-24 flex justify-center items-center bg-white">
       <Spinner size="lg" />
     </div>
