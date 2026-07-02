@@ -68,7 +68,7 @@ const ProfilePage = () => {
             <p className="text-xs text-[#6B6B6B]">{user?.email}</p>
           </div>
           <span
-            className="ml-auto text-[10px] uppercase tracking-wider px-2 py-0.5 text-[#111]"
+            className="ml-auto text-[10px] uppercase tracking-wide px-2 py-0.5 text-[#111]"
             style={{ border: '1px solid #E5E5E5' }}
           >
             {user?.role === 'admin' ? 'Admin' : 'Thành viên'}
@@ -77,10 +77,10 @@ const ProfilePage = () => {
 
         {/* Profile form */}
         <div className="py-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
-          <h2 className="text-xs uppercase tracking-widest text-[#6B6B6B] mb-6">THÔNG TIN CÁ NHÂN</h2>
+          <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] mb-6">THÔNG TIN CÁ NHÂN</h2>
           <form onSubmit={handleProfileSave} className="space-y-5">
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-[#6B6B6B] mb-3">Họ tên</label>
+              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Họ tên</label>
               <input
                 value={profileForm.name}
                 onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
@@ -89,7 +89,7 @@ const ProfilePage = () => {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-[#6B6B6B] mb-3">Email</label>
+              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Email</label>
               <input
                 value={user?.email}
                 disabled
@@ -97,7 +97,7 @@ const ProfilePage = () => {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-widest text-[#6B6B6B] mb-3">Số điện thoại</label>
+              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Số điện thoại</label>
               <input
                 value={profileForm.phone}
                 onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
@@ -108,7 +108,7 @@ const ProfilePage = () => {
             <button
               type="submit"
               disabled={isSaving}
-              className="mt-2 bg-[#111] text-white text-xs uppercase tracking-widest font-medium px-8 py-3 hover:bg-[#333] disabled:opacity-50 transition-colors duration-150"
+              className="mt-2 bg-[#111] text-white text-xs uppercase tracking-wide font-medium px-8 py-3 hover:bg-[#333] disabled:opacity-50 transition-colors duration-150"
             >
               {isSaving ? 'ĐANG LƯU...' : 'LƯU THAY ĐỔI'}
             </button>
@@ -117,10 +117,10 @@ const ProfilePage = () => {
 
         {/* Password form */}
         <div className="py-8">
-          <h2 className="text-xs uppercase tracking-widest text-[#6B6B6B] mb-6">BẢO MẬT</h2>
+          <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] mb-6">BẢO MẬT</h2>
           <form onSubmit={handlePasswordChange} className="space-y-5">
             <div className="relative">
-              <label className="block text-[10px] uppercase tracking-widest text-[#6B6B6B] mb-3">Mật khẩu hiện tại</label>
+              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Mật khẩu hiện tại</label>
               <input
                 type={showPw.current ? 'text' : 'password'}
                 value={pwForm.currentPassword}
@@ -137,7 +137,7 @@ const ProfilePage = () => {
               </button>
             </div>
             <div className="relative">
-              <label className="block text-[10px] uppercase tracking-widest text-[#6B6B6B] mb-3">Mật khẩu mới</label>
+              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Mật khẩu mới</label>
               <input
                 type={showPw.new ? 'text' : 'password'}
                 value={pwForm.newPassword}
@@ -154,7 +154,7 @@ const ProfilePage = () => {
               </button>
             </div>
             <div className="relative">
-              <label className="block text-[10px] uppercase tracking-widest text-[#6B6B6B] mb-3">Xác nhận mật khẩu mới</label>
+              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Xác nhận mật khẩu mới</label>
               <input
                 type={showPw.confirm ? 'text' : 'password'}
                 value={pwForm.confirmPassword}
@@ -173,7 +173,7 @@ const ProfilePage = () => {
             <button
               type="submit"
               disabled={isChangingPw}
-              className="mt-2 bg-transparent text-[#111] text-xs uppercase tracking-widest font-medium px-8 py-3 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150"
+              className="mt-2 bg-transparent text-[#111] text-xs uppercase tracking-wide font-medium px-8 py-3 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150"
               style={{ border: '1px solid #111' }}
             >
               {isChangingPw ? 'ĐANG CẬP NHẬT...' : 'CẬP NHẬT MẬT KHẨU'}

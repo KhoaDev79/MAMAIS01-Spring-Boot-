@@ -10,7 +10,7 @@ const CouponInput = () => {
     return (
       <div className="flex items-center justify-between py-3" style={{ border: '1px solid #E5E5E5' }}>
         <div className="px-4">
-          <p className="text-xs font-semibold text-[#111] uppercase tracking-wider">{coupon.code}</p>
+          <p className="text-xs font-semibold text-[#111] uppercase tracking-wide">{coupon.code}</p>
           <p className="text-[10px] text-[#6B6B6B] mt-0.5">{coupon.description} — -{formatVND(discountAmount)}</p>
         </div>
         <button
@@ -37,7 +37,7 @@ const CouponInput = () => {
       <button
         onClick={apply}
         disabled={isLoading}
-        className="text-xs uppercase tracking-wider text-[#111] px-5 py-2 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150 flex-shrink-0"
+        className="text-xs uppercase tracking-wide text-[#111] px-5 py-2 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150 flex-shrink-0"
         style={{ border: '1px solid #111' }}
       >
         ÁP DỤNG

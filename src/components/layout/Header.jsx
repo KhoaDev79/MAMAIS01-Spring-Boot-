@@ -125,7 +125,7 @@ const Header = () => {
                   <Link
                     key={link.to + link.label}
                     href={link.to}
-                    className={`text-sm font-normal uppercase tracking-widest transition-colors duration-300 ${textColor} ${hoverColor}`}
+                    className={`text-sm font-normal uppercase tracking-wide transition-colors duration-300 ${textColor} ${hoverColor}`}
                   >
                     {link.label}
                   </Link>
@@ -311,7 +311,7 @@ const Header = () => {
                   key={link.to + link.label}
                   href={link.to}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-white text-3xl font-bold uppercase tracking-widest hover:text-gray-300 active:scale-95 transition-all duration-200"
+                  className="text-white text-3xl font-bold uppercase tracking-wide hover:text-gray-300 active:scale-95 transition-all duration-200"
                 >
                   {link.label}
                 </Link>
@@ -324,14 +324,14 @@ const Header = () => {
                   <Link
                     href="/profile"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="text-white/80 text-lg font-medium uppercase tracking-widest hover:text-white active:scale-95 transition-all duration-200"
+                    className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
                   >
                     ACCOUNT
                   </Link>
                   <Link
                     href="/orders"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="text-white/80 text-lg font-medium uppercase tracking-widest hover:text-white active:scale-95 transition-all duration-200"
+                    className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
                   >
                     MY ORDERS
                   </Link>
@@ -341,7 +341,7 @@ const Header = () => {
                       logout();
                       router.push('/');
                     }}
-                    className="text-white/80 text-lg font-medium uppercase tracking-widest hover:text-white active:scale-95 transition-all duration-200"
+                    className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
                   >
                     LOGOUT
                   </button>
@@ -350,7 +350,7 @@ const Header = () => {
                 <Link
                   href="/auth"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-white/80 text-lg font-medium uppercase tracking-widest hover:text-white active:scale-95 transition-all duration-200"
+                  className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
                 >
                   LOGIN
                 </Link>

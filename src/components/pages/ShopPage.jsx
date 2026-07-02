@@ -36,31 +36,42 @@ const ShopPage = () => {
           alt="Shop Banner"
           className="w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-black/20 flex flex-col items-center justify-center pointer-events-none">
-           <h1 className="text-white text-5xl font-black uppercase tracking-tighter drop-shadow-md">
-             {filters.category ? filters.category : ''}
-           </h1>
-        </div>
+        <div className="absolute inset-0 bg-black/20 pointer-events-none" />
       </div>
 
       <div className="w-full">
         {/* Top Bar (Filter & Sort) */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200">
-          <div className="text-[10px] font-bold text-black uppercase tracking-widest">
+          <div className="text-[10px] font-bold text-black uppercase tracking-wide">
             {pagination.total > 0 ? `${pagination.total} Products` : '0 Products'}
           </div>
 
           <div className="flex items-center gap-6">
             <button
               onClick={() => setShowFilter(true)}
-              className="text-[10px] font-bold text-black uppercase tracking-widest flex items-center gap-1 hover:text-black transition-colors"
+              className="text-[10px] font-bold text-black uppercase tracking-wide flex items-center gap-2 hover:opacity-70 transition-colors"
             >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="4" y1="21" x2="4" y2="14"></line>
+                <line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line>
+                <line x1="20" y1="12" x2="20" y2="3"></line>
+                <line x1="1" y1="14" x2="7" y2="14"></line>
+                <line x1="9" y1="8" x2="15" y2="8"></line>
+                <line x1="17" y1="16" x2="23" y2="16"></line>
+              </svg>
               FILTER
             </button>
             <button
               onClick={() => setShowSort(true)}
-              className="text-[10px] font-bold text-black uppercase tracking-widest flex items-center gap-1 hover:text-black transition-colors"
+              className="text-[10px] font-bold text-black uppercase tracking-wide flex items-center gap-2 hover:opacity-70 transition-colors"
             >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <polyline points="19 12 12 19 5 12"></polyline>
+              </svg>
               SORT BY
             </button>
           </div>
@@ -124,10 +135,10 @@ const ShopPage = () => {
               <Spinner size="lg" />
             </div>
           ) : error ? (
-            <div className="text-center py-32 text-red-500 text-xs font-bold uppercase tracking-widest">{error}</div>
+            <div className="text-center py-32 text-red-500 text-xs font-bold uppercase tracking-wide">{error}</div>
           ) : products.length === 0 ? (
             <div className="text-center py-32 border-b border-gray-200">
-              <p className="text-black text-sm uppercase tracking-widest font-bold mb-6">NO RESULTS FOUND</p>
+              <p className="text-black text-sm uppercase tracking-wide font-bold mb-6">NO RESULTS FOUND</p>
               <button onClick={clearFilters} className="btn-outline text-xs">
                 CLEAR FILTERS
               </button>
@@ -148,7 +159,7 @@ const ShopPage = () => {
               <button
                 onClick={() => setPage(pagination.page - 1)}
                 disabled={pagination.page === 1}
-                className="text-[10px] font-bold uppercase tracking-widest text-black hover:text-black disabled:opacity-20 transition-colors"
+                className="text-[10px] font-bold uppercase tracking-wide text-black hover:text-black disabled:opacity-20 transition-colors"
               >
                 PREV
               </button>
@@ -160,7 +171,7 @@ const ShopPage = () => {
                     <button
                       key={p}
                       onClick={() => setPage(p)}
-                      className={`text-[10px] font-bold uppercase tracking-widest transition-colors
+                      className={`text-[10px] font-bold uppercase tracking-wide transition-colors
                         ${p === pagination.page
                           ? 'text-black border-b border-black'
                           : 'text-black hover:text-black'}`}
@@ -173,7 +184,7 @@ const ShopPage = () => {
               <button
                 onClick={() => setPage(pagination.page + 1)}
                 disabled={pagination.page === pagination.pages}
-                className="text-[10px] font-bold uppercase tracking-widest text-black hover:text-black disabled:opacity-20 transition-colors"
+                className="text-[10px] font-bold uppercase tracking-wide text-black hover:text-black disabled:opacity-20 transition-colors"
               >
                 NEXT
               </button>

@@ -59,7 +59,7 @@ const AdminCustomersPage = () => {
           />
         </div>
 
-        <p className="text-xs text-[#6B6B6B] uppercase tracking-widest mb-6">{pagination.total} khách hàng</p>
+        <p className="text-xs text-[#6B6B6B] uppercase tracking-wide mb-6">{pagination.total} khách hàng</p>
 
         {isLoading ? (
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
@@ -69,7 +69,7 @@ const AdminCustomersPage = () => {
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
                   {['Khách hàng', 'Email', 'Vai trò', 'Ngày tạo', 'Trạng thái', 'Thao tác'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -89,7 +89,7 @@ const AdminCustomersPage = () => {
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className="text-[10px] uppercase tracking-widest px-2 py-0.5 text-[#111]"
+                        className="text-[10px] uppercase tracking-wide px-2 py-0.5 text-[#111]"
                         style={{ border: '1px solid #E5E5E5' }}
                       >
                         {user.role === 'admin' ? 'Admin' : 'User'}
@@ -108,7 +108,7 @@ const AdminCustomersPage = () => {
                       {user.role !== 'admin' && (
                         <button
                           onClick={() => handleToggleActive(user)}
-                          className={`text-xs uppercase tracking-widest transition-colors ${
+                          className={`text-xs uppercase tracking-wide transition-colors ${
                             user.isActive
                               ? 'text-[#6B6B6B] hover:text-red-500'
                               : 'text-[#6B6B6B] hover:text-green-600'
@@ -123,7 +123,7 @@ const AdminCustomersPage = () => {
               </tbody>
             </table>
             {users.length === 0 && (
-              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-widest">Không tìm thấy khách hàng</div>
+              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-wide">Không tìm thấy khách hàng</div>
             )}
           </div>
         )}
@@ -133,7 +133,7 @@ const AdminCustomersPage = () => {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               ← Trước
             </button>
@@ -141,7 +141,7 @@ const AdminCustomersPage = () => {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page === pagination.pages}
-              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               Sau →
             </button>

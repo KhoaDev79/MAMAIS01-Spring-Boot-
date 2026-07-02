@@ -70,7 +70,7 @@ const AdminProductsPage = () => {
           />
           <button
             onClick={openCreate}
-            className="text-xs uppercase tracking-widest font-medium text-[#111] px-6 py-3 hover:bg-[#F5F5F5] transition-colors duration-150"
+            className="text-xs uppercase tracking-wide font-medium text-[#111] px-6 py-3 hover:bg-[#F5F5F5] transition-colors duration-150"
             style={{ border: '1px solid #111' }}
           >
             + Thêm sản phẩm
@@ -78,7 +78,7 @@ const AdminProductsPage = () => {
         </div>
 
         {/* Summary */}
-        <p className="text-xs text-[#6B6B6B] uppercase tracking-widest mb-6">{pagination.total} sản phẩm</p>
+        <p className="text-xs text-[#6B6B6B] uppercase tracking-wide mb-6">{pagination.total} sản phẩm</p>
 
         {/* Table */}
         {isLoading ? (
@@ -88,12 +88,12 @@ const AdminProductsPage = () => {
             <table className="w-full">
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
-                  <th className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest">Sản phẩm</th>
-                  <th className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest hidden sm:table-cell">STOCK</th>
-                  <th className="text-right px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest">Giá</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest hidden md:table-cell">Bán</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest hidden md:table-cell">Trạng thái</th>
-                  <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest">Thao tác</th>
+                  <th className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">Sản phẩm</th>
+                  <th className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide hidden sm:table-cell">STOCK</th>
+                  <th className="text-right px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">Giá</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide hidden md:table-cell">Bán</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide hidden md:table-cell">Trạng thái</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -109,7 +109,7 @@ const AdminProductsPage = () => {
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-[#111] whitespace-nowrap">{product.name}</p>
                           {product.isFeatured && (
-                            <span className="inline-block text-[10px] uppercase tracking-widest px-2 py-0.5 mt-1 text-[#111] bg-white" style={{ border: '1px solid #111' }}>
+                            <span className="inline-block text-[10px] uppercase tracking-wide px-2 py-0.5 mt-1 text-[#111] bg-white" style={{ border: '1px solid #111' }}>
                               Nổi bật
                             </span>
                           )}
@@ -152,10 +152,10 @@ const AdminProductsPage = () => {
                     </td>
                     <td className="px-4 py-3 text-center">
                       <div className="flex items-center justify-center gap-3">
-                        <button onClick={() => openEdit(product)} className="text-xs text-[#6B6B6B] hover:text-[#111] transition-colors uppercase tracking-wider">
+                        <button onClick={() => openEdit(product)} className="text-xs text-[#6B6B6B] hover:text-[#111] transition-colors uppercase tracking-wide">
                           Sửa
                         </button>
-                        <button onClick={() => handleDelete(product)} className="text-xs text-[#6B6B6B] hover:text-red-500 transition-colors uppercase tracking-wider">
+                        <button onClick={() => handleDelete(product)} className="text-xs text-[#6B6B6B] hover:text-red-500 transition-colors uppercase tracking-wide">
                           Xóa
                         </button>
                       </div>
@@ -166,7 +166,7 @@ const AdminProductsPage = () => {
             </table>
 
             {products.length === 0 && (
-              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-widest">Không tìm thấy sản phẩm</div>
+              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-wide">Không tìm thấy sản phẩm</div>
             )}
           </div>
         )}
@@ -177,7 +177,7 @@ const AdminProductsPage = () => {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               ← Trước
             </button>
@@ -185,7 +185,7 @@ const AdminProductsPage = () => {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page === pagination.pages}
-              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               Sau →
             </button>

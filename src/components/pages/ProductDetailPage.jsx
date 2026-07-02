@@ -62,7 +62,7 @@ const ProductDetailPage = () => {
 
   if (!product) return (
     <div className="min-h-screen pt-24 text-center bg-white">
-      <p className="text-black text-xl uppercase tracking-widest">Product not found</p>
+      <p className="text-black text-xl uppercase tracking-wide">Product not found</p>
       <Link href="/shop" className="btn-outline mt-8 inline-block">Return to Shop</Link>
     </div>
   );
@@ -140,7 +140,7 @@ const ProductDetailPage = () => {
     <div className="min-h-screen pt-24 pb-32 bg-white text-black">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-black mb-12">
+        <div className="flex items-center gap-2 text-xs font-semibold tracking-wide uppercase text-black mb-12">
           <Link href="/" className="hover:text-black transition-colors">HOME</Link>
           <span>/</span>
           <Link href="/shop" className="hover:text-black transition-colors">SHOP</Link>
@@ -203,7 +203,7 @@ const ProductDetailPage = () => {
             <div className="relative pt-2">
               {/* Size Guide Link */}
               {product.sizeGuide?.length > 0 && (
-                <button onClick={() => setShowSizeGuide(true)} className="absolute top-2 right-0 text-[10px] text-black underline uppercase tracking-widest hover:text-black">
+                <button onClick={() => setShowSizeGuide(true)} className="absolute top-2 right-0 text-[10px] text-black underline uppercase tracking-wide hover:text-black">
                   Size Guide
                 </button>
               )}
@@ -212,7 +212,7 @@ const ProductDetailPage = () => {
                 {/* Size selector */}
                 <div>
                   <div className="flex items-center mb-3 h-4">
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-black">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-black">
                       SIZE: {selectedSize && <span className="text-black">{selectedSize}</span>}
                     </p>
                   </div>
@@ -226,7 +226,7 @@ const ProductDetailPage = () => {
               {/* Quantity selector */}
               <div>
                 <div className="flex items-center mb-3 h-4">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-black">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-black">
                     QUANTITY
                   </p>
                 </div>
@@ -241,10 +241,10 @@ const ProductDetailPage = () => {
 
             {/* Action buttons */}
             <div className="flex flex-col gap-4 pt-4">
-              <Button onClick={handleAddToCart} variant="outline" fullWidth className="py-4 font-bold tracking-widest text-xs">
+              <Button onClick={handleAddToCart} variant="outline" fullWidth className="py-4 font-bold tracking-wide text-xs">
                 ADD TO BAG
               </Button>
-              <Button onClick={handleBuyNow} variant="primary" fullWidth className="py-4 font-bold tracking-widest text-xs">
+              <Button onClick={handleBuyNow} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs">
                 BUY IT NOW
               </Button>
             </div>
@@ -253,7 +253,7 @@ const ProductDetailPage = () => {
 
             {/* Details */}
             <div>
-               <h3 className="text-xs font-bold uppercase tracking-widest mb-4">DETAILS</h3>
+               <h3 className="text-xs font-bold uppercase tracking-wide mb-4">DETAILS</h3>
                <p className="text-sm text-black leading-relaxed whitespace-pre-line">
                  {product.description}
                </p>
@@ -263,7 +263,7 @@ const ProductDetailPage = () => {
             {product.tags?.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-4">
                 {product.tags.map((tag) => (
-                  <span key={tag} className="text-[10px] font-bold uppercase tracking-widest border border-gray-200 px-3 py-1">#{tag}</span>
+                  <span key={tag} className="text-[10px] font-bold uppercase tracking-wide border border-gray-200 px-3 py-1">#{tag}</span>
                 ))}
               </div>
             )}
@@ -273,7 +273,7 @@ const ProductDetailPage = () => {
         {/* ─── Related ─── */}
         {relatedProducts.length > 0 && (
           <div className="mt-16 border-t border-gray-200 pt-16">
-            <h2 className="text-center text-xs font-bold uppercase tracking-[0.2em] mb-16">YOU MAY ALSO LIKE</h2>
+            <h2 className="text-center text-xs font-bold uppercase tracking-wide mb-16">YOU MAY ALSO LIKE</h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
               {relatedProducts.slice(0, 4).map((p) => (
                 <ProductCard key={p._id} product={p} />
@@ -302,7 +302,7 @@ const ProductDetailPage = () => {
             >
               {/* Header */}
               <div className="relative flex items-center justify-center p-4">
-                <h3 className="text-sm font-bold uppercase tracking-widest text-black">SIZE GUIDE</h3>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-black">SIZE GUIDE</h3>
                 <button
                   onClick={() => setShowSizeGuide(false)}
                   className="absolute right-4 text-black hover:text-black transition-colors"
@@ -320,10 +320,10 @@ const ProductDetailPage = () => {
                 <table className="w-full text-center border-collapse border border-gray-200 text-xs text-black">
                   <thead>
                     <tr>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-widest">SIZE</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-widest">WIDTH (CM)</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-widest">SLEEVE LENGTH (CM)</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-widest">LENGTH (CM)</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">SIZE</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">WIDTH (CM)</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">SLEEVE LENGTH (CM)</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">LENGTH (CM)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -350,9 +350,9 @@ const ProductDetailPage = () => {
             <div className="flex gap-4">
               <img src={addedItemInfo.image} alt={addedItemInfo.name} className="w-20 h-24 object-cover" />
               <div className="flex flex-col gap-1 flex-1">
-                <h4 className="text-[11px] font-bold uppercase tracking-widest text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
-                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-widest mt-1">SIZE: {addedItemInfo.size}</p>
-                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-widest">SỐ LƯỢNG: {addedItemInfo.qty}</p>
+                <h4 className="text-[11px] font-bold uppercase tracking-wide text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
+                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-wide mt-1">SIZE: {addedItemInfo.size}</p>
+                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-wide">SỐ LƯỢNG: {addedItemInfo.qty}</p>
                 <p className="text-[11px] font-bold mt-auto text-[#111]">{formatVND(addedItemInfo.price * addedItemInfo.qty)}</p>
               </div>
             </div>
@@ -362,11 +362,11 @@ const ProductDetailPage = () => {
                   setShowCartModal(false);
                   openCart();
                 }} 
-                variant="outline" fullWidth className="py-4 font-bold tracking-widest text-[10px]"
+                variant="outline" fullWidth className="py-4 font-bold tracking-wide text-[10px]"
               >
                 XEM GIỎ HÀNG
               </Button>
-              <Button onClick={() => setShowCartModal(false)} variant="primary" fullWidth className="py-4 font-bold tracking-widest text-[10px]">
+              <Button onClick={() => setShowCartModal(false)} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-[10px]">
                 TIẾP TỤC MUA SẮM
               </Button>
             </div>

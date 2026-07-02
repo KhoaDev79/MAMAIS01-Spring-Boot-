@@ -18,7 +18,7 @@ const useAuthStore = create(
           return { success: true };
         } catch (error) {
           set({ isLoading: false });
-          return { success: false, message: error.response?.data?.message || 'Đăng nhập thất bại' };
+          return { success: false, message: error.response?.data?.message || 'Login failed' };
         }
       },
 
@@ -31,7 +31,7 @@ const useAuthStore = create(
           return { success: true };
         } catch (error) {
           set({ isLoading: false });
-          return { success: false, message: error.response?.data?.message || 'Đăng nhập Google thất bại' };
+          return { success: false, message: error.response?.data?.message || 'Google login failed' };
         }
       },
 

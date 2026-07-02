@@ -29,9 +29,9 @@ const productSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: ['ao', 'quan', 'vay', 'dam', 'ao-khoac', 'phu-kien'],
+      enum: ['TEES', 'SHORTS', 'SHIRTS', 'PANTS', 'HOODIES', 'SWEATERS', 'OUTERWEAR', 'ACCESSORIES'],
     },
-    gender: { type: String, enum: ['nam', 'nu', 'unisex'], default: 'unisex' },
+    gender: { type: String, enum: ['nam', 'nu', 'unisex', 'all'], default: 'all' },
     variants: [variantSchema],
     tags: [{ type: String }],
     isFeatured: { type: Boolean, default: false },

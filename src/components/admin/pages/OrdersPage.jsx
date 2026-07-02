@@ -72,7 +72,7 @@ const AdminOrdersPage = () => {
             <button
               key={s || 'all'}
               onClick={() => { setFilterStatus(s); setPage(1); }}
-              className={`pb-3 text-xs uppercase tracking-widest transition-colors duration-150 ${
+              className={`pb-3 text-xs uppercase tracking-wide transition-colors duration-150 ${
                 filterStatus === s
                   ? 'text-[#111] font-medium border-b-2 border-[#111]'
                   : 'text-[#6B6B6B] hover:text-[#111]'
@@ -84,7 +84,7 @@ const AdminOrdersPage = () => {
           ))}
         </div>
 
-        <p className="text-xs text-[#6B6B6B] uppercase tracking-widest mb-6">{pagination.total} đơn hàng</p>
+        <p className="text-xs text-[#6B6B6B] uppercase tracking-wide mb-6">{pagination.total} đơn hàng</p>
 
         {isLoading ? (
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
@@ -94,7 +94,7 @@ const AdminOrdersPage = () => {
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
                   {['Mã đơn', 'Khách hàng', 'Tổng tiền', 'Thanh toán', 'Ngày đặt', 'Trạng thái', 'Thao tác'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -104,7 +104,7 @@ const AdminOrdersPage = () => {
                   return (
                     <tr key={order._id} className="hover:bg-[#FAFAFA] transition-colors duration-100" style={{ borderBottom: '1px solid #F0F0F0' }}>
                       <td className="px-4 py-3">
-                        <span className="font-mono text-sm font-semibold text-[#111] tracking-wider">
+                        <span className="font-mono text-sm font-semibold text-[#111] tracking-wide">
                           #{order._id.slice(-8).toUpperCase()}
                         </span>
                       </td>
@@ -154,7 +154,7 @@ const AdminOrdersPage = () => {
               </tbody>
             </table>
             {orders.length === 0 && (
-              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-widest">Không có đơn hàng</div>
+              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-wide">Không có đơn hàng</div>
             )}
           </div>
         )}
@@ -164,7 +164,7 @@ const AdminOrdersPage = () => {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               ← Trước
             </button>
@@ -172,7 +172,7 @@ const AdminOrdersPage = () => {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page === pagination.pages}
-              className="text-xs uppercase tracking-widest text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               Sau →
             </button>
@@ -185,7 +185,7 @@ const AdminOrdersPage = () => {
         <div className="fixed inset-0 z-50 flex justify-center items-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto" style={{ border: '1px solid #E5E5E5' }}>
             <div className="sticky top-0 bg-white flex justify-between items-center p-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
-              <h2 className="text-sm uppercase tracking-widest font-semibold text-[#111]">
+              <h2 className="text-sm uppercase tracking-wide font-semibold text-[#111]">
                 Chi tiết đơn hàng #{selectedOrder._id.slice(-8).toUpperCase()}
               </h2>
               <button onClick={() => setIsModalOpen(false)} className="text-[#6B6B6B] hover:text-[#111] transition-colors">
@@ -196,7 +196,7 @@ const AdminOrdersPage = () => {
             <div className="p-6 space-y-8">
               {/* Customer & Shipping */}
               <div>
-                <h3 className="text-xs uppercase tracking-widest font-medium text-[#111] mb-4">Thông tin giao hàng</h3>
+                <h3 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-4">Thông tin giao hàng</h3>
                 <div className="text-sm text-[#111] space-y-1">
                   <p><strong>Người nhận:</strong> {selectedOrder.shippingInfo?.fullName}</p>
                   <p><strong>Điện thoại:</strong> {selectedOrder.shippingInfo?.phone}</p>
@@ -207,13 +207,13 @@ const AdminOrdersPage = () => {
 
               {/* Items */}
               <div>
-                <h3 className="text-xs uppercase tracking-widest font-medium text-[#111] mb-4">Sản phẩm ({selectedOrder.items?.length || 0})</h3>
+                <h3 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-4">Sản phẩm ({selectedOrder.items?.length || 0})</h3>
                 <div className="space-y-4">
                   {selectedOrder.items?.map((item, i) => (
                     <div key={i} className="flex gap-4 items-center">
                       <img src={item.image} alt={item.name} className="w-12 h-12 object-cover bg-[#F5F5F5] flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[#111] uppercase tracking-wider">{item.name}</p>
+                        <p className="text-xs font-semibold text-[#111] uppercase tracking-wide">{item.name}</p>
                         <p className="text-xs text-[#6B6B6B]">Size: {item.size} · SL: {item.qty}</p>
                       </div>
                       <p className="text-sm font-medium text-[#111]">{formatVND(item.price * item.qty)}</p>
@@ -225,21 +225,21 @@ const AdminOrdersPage = () => {
               {/* Summary */}
               <div style={{ borderTop: '1px solid #E5E5E5', paddingTop: '1.5rem' }}>
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-xs text-[#6B6B6B] uppercase tracking-widest">Tạm tính</span>
+                  <span className="text-xs text-[#6B6B6B] uppercase tracking-wide">Tạm tính</span>
                   <span className="text-sm text-[#111]">{formatVND(selectedOrder.itemsPrice)}</span>
                 </div>
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-xs text-[#6B6B6B] uppercase tracking-widest">Phí vận chuyển</span>
+                  <span className="text-xs text-[#6B6B6B] uppercase tracking-wide">Phí vận chuyển</span>
                   <span className="text-sm text-[#111]">{formatVND(selectedOrder.shippingPrice)}</span>
                 </div>
                 {selectedOrder.discountAmount > 0 && (
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs text-[#6B6B6B] uppercase tracking-widest">Giảm giá</span>
+                    <span className="text-xs text-[#6B6B6B] uppercase tracking-wide">Giảm giá</span>
                     <span className="text-sm text-[#111]">-{formatVND(selectedOrder.discountAmount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center mt-4">
-                  <span className="text-xs font-semibold text-[#111] uppercase tracking-widest">Tổng cộng</span>
+                  <span className="text-xs font-semibold text-[#111] uppercase tracking-wide">Tổng cộng</span>
                   <span className="text-base font-bold text-[#111]">{formatVND(selectedOrder.totalPrice)}</span>
                 </div>
               </div>

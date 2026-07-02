@@ -12,7 +12,7 @@ import { formatVND } from '@/utils/formatCurrency';
 
 const StatCard = ({ label, value, sub }) => (
   <div className="bg-white p-6" style={{ border: '1px solid #E5E5E5' }}>
-    <p className="text-xs uppercase tracking-widest text-[#6B6B6B]">{label}</p>
+    <p className="text-xs uppercase tracking-wide text-[#6B6B6B]">{label}</p>
     <div className="mt-4">
       <p className="text-3xl font-bold text-[#111]">{value}</p>
       {sub && <p className="text-xs text-[#6B6B6B] mt-2">{sub}</p>}
@@ -97,7 +97,7 @@ const DashboardPage = () => {
 
         {/* Revenue chart */}
         <div className="bg-white p-8" style={{ border: '1px solid #E5E5E5' }}>
-          <h2 className="text-xs uppercase tracking-widest text-[#6B6B6B] font-medium mb-8">REVENUE — LAST 30 DAYS</h2>
+          <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] font-medium mb-8">REVENUE — LAST 30 DAYS</h2>
           {chartData.length > 0 ? (
             <>
               <ResponsiveContainer width="100%" height={320}>
@@ -113,7 +113,7 @@ const DashboardPage = () => {
               <CustomLegend />
             </>
           ) : (
-            <p className="text-xs text-[#6B6B6B] uppercase tracking-widest text-center py-20">No Data Available</p>
+            <p className="text-xs text-[#6B6B6B] uppercase tracking-wide text-center py-20">No Data Available</p>
           )}
         </div>
 
@@ -121,7 +121,7 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Top Products */}
           <div className="bg-white p-8" style={{ border: '1px solid #E5E5E5' }}>
-            <h2 className="text-xs uppercase tracking-widest text-[#6B6B6B] font-medium mb-8">TOP PRODUCTS</h2>
+            <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] font-medium mb-8">TOP PRODUCTS</h2>
             <div className="space-y-0">
               {reports?.topProducts?.slice(0, 5).map((p, i) => (
                 <div key={i} className="flex items-center gap-4 py-4" style={{ borderBottom: '1px solid #F0F0F0' }}>
@@ -133,20 +133,20 @@ const DashboardPage = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-[#111] truncate">{p.name}</p>
-                    <p className="text-[10px] text-[#6B6B6B] uppercase tracking-widest mt-0.5">SOLD: {p.totalSold}</p>
+                    <p className="text-[10px] text-[#6B6B6B] uppercase tracking-wide mt-0.5">SOLD: {p.totalSold}</p>
                   </div>
                   <span className="text-xs font-semibold text-[#111]">{formatVND(p.totalRevenue)}</span>
                 </div>
               ))}
               {(!reports?.topProducts || reports.topProducts.length === 0) && (
-                <p className="text-xs text-[#6B6B6B] uppercase tracking-widest text-center py-10">No Data Available</p>
+                <p className="text-xs text-[#6B6B6B] uppercase tracking-wide text-center py-10">No Data Available</p>
               )}
             </div>
           </div>
 
           {/* Order Status */}
           <div className="bg-white p-8" style={{ border: '1px solid #E5E5E5' }}>
-            <h2 className="text-xs uppercase tracking-widest text-[#6B6B6B] font-medium mb-8">ORDER STATUS</h2>
+            <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] font-medium mb-8">ORDER STATUS</h2>
             {reports?.ordersByStatus && reports.ordersByStatus.length > 0 ? (
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={reports.ordersByStatus.map((s) => ({ ...s, name: s._id }))}>
@@ -158,7 +158,7 @@ const DashboardPage = () => {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <p className="text-xs text-[#6B6B6B] uppercase tracking-widest text-center py-20">No Data Available</p>
+              <p className="text-xs text-[#6B6B6B] uppercase tracking-wide text-center py-20">No Data Available</p>
             )}
           </div>
         </div>
@@ -172,8 +172,8 @@ const DashboardPage = () => {
             { to: '/admin/reports', label: 'VIEW REPORTS', sub: 'ANALYTICS' },
           ].map((item) => (
             <Link key={item.to} href={item.to} className="bg-white p-6 hover:bg-[#FAFAFA] transition-colors duration-150 flex flex-col items-center justify-center text-center">
-              <p className="text-xs font-medium uppercase tracking-widest text-[#111]">{item.label}</p>
-              <p className="text-[10px] text-[#6B6B6B] uppercase tracking-widest mt-2">{item.sub}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-[#111]">{item.label}</p>
+              <p className="text-[10px] text-[#6B6B6B] uppercase tracking-wide mt-2">{item.sub}</p>
             </Link>
           ))}
         </div>

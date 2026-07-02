@@ -19,7 +19,7 @@ const AdminHeader = ({ title }) => {
       <div className="flex items-center gap-3">
         <div className="text-right hidden sm:block">
           <p className="text-xs font-medium text-[#111]">{user?.name}</p>
-          <p className="text-[10px] tracking-widest text-[#6B6B6B] uppercase">Administrator</p>
+          <p className="text-[10px] tracking-wide text-[#6B6B6B] uppercase">Administrator</p>
         </div>
         <div className="w-8 h-8 rounded-full bg-[#111] flex items-center justify-center text-white text-xs font-semibold">
           {user?.name?.charAt(0)?.toUpperCase()}

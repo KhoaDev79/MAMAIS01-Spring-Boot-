@@ -1,9 +1,5 @@
 "use client";
-const SORT_OPTIONS_MOCK = [
-  { label: 'Latest Arrivals', value: 'createdAt-desc' },
-  { label: 'Ascending Price', value: 'price-asc' },
-  { label: 'Descending Price', value: 'price-desc' },
-];
+import { SORT_OPTIONS } from '@/utils/constants';
 
 const SortSidebar = ({ sortValue, onSortChange, onClose }) => {
   // sortValue is `${sortField}-${sortOrder}`
@@ -22,7 +18,7 @@ const SortSidebar = ({ sortValue, onSortChange, onClose }) => {
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-black">
         <div className="flex-1"></div>
-        <h3 className="text-[11px] font-bold uppercase tracking-widest text-black">SORT BY</h3>
+        <h3 className="text-[11px] font-bold uppercase tracking-wide text-black">SORT BY</h3>
         <div className="flex-1 flex justify-end">
           <button onClick={onClose} className="p-2 text-black hover:opacity-50">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -34,19 +30,25 @@ const SortSidebar = ({ sortValue, onSortChange, onClose }) => {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="grid grid-cols-2 gap-2">
-          {SORT_OPTIONS_MOCK.map((opt) => (
+      <div className="flex-1 overflow-y-auto p-6">
+        <p className="text-[11px] font-medium text-black uppercase tracking-wide mb-6 text-center">SORT OPTIONS</p>
+        <div className="flex flex-col gap-3">
+          {SORT_OPTIONS.map((opt) => (
             <button
               key={opt.value}
               onClick={() => onSortChange(opt.value)}
-              className={`py-3 px-2 text-center text-[10px] border transition-colors ${
+              className={`flex items-center justify-between p-4 border transition-all duration-300 ${
                 sortValue === opt.value
-                  ? 'border-black font-bold text-black'
-                  : 'border-gray-200 text-black hover:border-black'
+                  ? 'border-black bg-black text-white shadow-md'
+                  : 'border-gray-200 text-black hover:border-black hover:bg-gray-50'
               }`}
             >
-              {opt.label}
+              <span className="text-xs uppercase font-medium tracking-wide">{opt.label}</span>
+              {sortValue === opt.value && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              )}
             </button>
           ))}
         </div>
@@ -56,13 +58,13 @@ const SortSidebar = ({ sortValue, onSortChange, onClose }) => {
       <div className="p-4 border-t border-black bg-white flex items-center gap-4">
         <button
           onClick={handleClear}
-          className="flex-1 py-3 text-[11px] font-bold text-black uppercase tracking-widest border border-black hover:bg-gray-50 transition-colors"
+          className="flex-1 py-3 text-[11px] font-bold text-black uppercase tracking-wide border border-black hover:bg-gray-50 transition-colors"
         >
           CLEAR
         </button>
         <button
           onClick={handleApply}
-          className="flex-1 py-3 text-[11px] font-bold text-white uppercase tracking-widest bg-black border border-black hover:bg-black/90 transition-colors"
+          className="flex-1 py-3 text-[11px] font-bold text-white uppercase tracking-wide bg-black border border-black hover:bg-black/90 transition-colors"
         >
           APPLY
         </button>

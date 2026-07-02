@@ -32,8 +32,11 @@ export async function GET(request) {
         { tags: { $in: [new RegExp(search, 'i')] } },
       ];
     }
-    if (category) query.category = category;
-    if (gender) query.gender = gender;
+    if (category) {
+      const catArr = category.split(',');
+      query.category = { $in: catArr };
+    }
+    if (gender) query.gender = { $in: [gender, 'all'] };
     if (featured === 'true') query.isFeatured = true;
     if (minPrice || maxPrice) {
       query.price = {};

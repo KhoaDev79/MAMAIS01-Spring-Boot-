@@ -19,7 +19,7 @@ const COLORS_PRESET = [
 
 const defaultForm = {
   name: '', description: '', price: '', originalPrice: '',
-  category: 'ao', gender: 'unisex', isFeatured: false, isActive: true,
+  category: 'TEES', gender: 'all', isFeatured: false, isActive: true,
   tags: '', images: [],
 };
 
@@ -46,8 +46,8 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         description: product.description || '',
         price: curr,
         originalPrice: orig,
-        category: product.category || 'ao',
-        gender: product.gender || 'unisex',
+        category: product.category || 'TEES',
+        gender: product.gender || 'all',
         isFeatured: product.isFeatured || false,
         isActive: product.isActive ?? true,
         tags: product.tags?.join(', ') || '',
@@ -212,10 +212,27 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
             <textarea name="description" value={form.description} onChange={handleChange} rows={4} className="input-field resize-none" placeholder="Mô tả chi tiết sản phẩm..." />
           </div>
           <div>
+            <label className="block text-sm text-gray-400 mb-2">Danh mục (Category)</label>
+            <select name="category" value={form.category} onChange={handleChange} className="input-field">
+              {CATEGORIES.map(c => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Giới tính (Gender)</label>
+            <select name="gender" value={form.gender} onChange={handleChange} className="input-field">
+              <option value="all">All (Men/Women/Unisex)</option>
+              {GENDERS.map(g => (
+                <option key={g.value} value={g.value}>{g.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-2">
             <label className="block text-sm text-gray-400 mb-2">Tags (cách nhau bởi dấu phẩy)</label>
             <input name="tags" value={form.tags} onChange={handleChange} className="input-field" placeholder="ao thun, basic, unisex" />
           </div>
-          <div className="flex items-center gap-6 pt-6">
+          <div className="sm:col-span-2 flex items-center gap-6 pt-2">
             <div className="flex items-center gap-2">
               <input type="checkbox" name="isFeatured" id="isFeatured" checked={form.isFeatured} onChange={handleChange} className="w-4 h-4 accent-primary-500" />
               <label htmlFor="isFeatured" className="text-sm text-gray-300">Sản phẩm nổi bật</label>

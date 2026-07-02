@@ -23,7 +23,7 @@ const AdminSidebar = () => {
           <Link href="/admin">
             <Logo variant="dark" size="sm" />
           </Link>
-          <span className="text-[10px] tracking-widest text-[#6B6B6B] uppercase mt-1">
+          <span className="text-[10px] tracking-wide text-[#6B6B6B] uppercase mt-1">
             Admin Panel
           </span>
         </div>
@@ -37,7 +37,7 @@ const AdminSidebar = () => {
             <Link
               key={item.href}
               href={item.href}
-              className={`block py-3 px-6 text-xs tracking-widest uppercase transition-all duration-150 ${
+              className={`block py-3 px-6 text-xs tracking-wide uppercase transition-all duration-150 ${
                 isActive
                   ? 'text-[#111] font-medium border-l-2 border-[#111]'
                   : 'text-[#6B6B6B] hover:bg-[#F5F5F5] border-l-2 border-transparent'
@@ -51,7 +51,7 @@ const AdminSidebar = () => {
 
       {/* Footer */}
       <div className="px-6 py-6" style={{ borderTop: '1px solid #E5E5E5' }}>
-        <Link href="/" className="text-[10px] tracking-widest text-[#6B6B6B] uppercase hover:text-[#111] transition-colors duration-150">
+        <Link href="/" className="text-[10px] tracking-wide text-[#6B6B6B] uppercase hover:text-[#111] transition-colors duration-150">
           ← RETURN TO STORE
         </Link>
       </div>

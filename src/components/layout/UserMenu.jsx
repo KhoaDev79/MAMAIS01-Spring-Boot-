@@ -51,7 +51,7 @@ const UserMenu = ({ iconColor, hoverColor }) => {
           >
             {/* Profile summary */}
             <div className="px-4 py-4 border-b border-gray-100 bg-gray-50">
-              <p className="text-[11px] font-bold text-black uppercase tracking-widest">{user?.name}</p>
+              <p className="text-[11px] font-bold text-black uppercase tracking-wide">{user?.name}</p>
               <p className="text-[10px] text-black truncate mt-1">{user?.email}</p>
             </div>
 
@@ -62,7 +62,7 @@ const UserMenu = ({ iconColor, hoverColor }) => {
                   key={item.to}
                   href={item.to}
                   onClick={() => setIsOpen(false)}
-                  className="flex items-center px-4 py-2 text-[11px] font-bold text-black uppercase tracking-widest hover:text-black hover:bg-gray-50 transition-colors"
+                  className="flex items-center px-4 py-2 text-[11px] font-bold text-black uppercase tracking-wide hover:text-black hover:bg-gray-50 transition-colors"
                 >
                   {item.label}
                 </Link>
@@ -72,7 +72,7 @@ const UserMenu = ({ iconColor, hoverColor }) => {
             <div className="border-t border-gray-100 py-2">
               <button
                 onClick={handleLogout}
-                className="flex items-center w-full px-4 py-2 text-[11px] font-bold text-red-500 uppercase tracking-widest hover:bg-red-50 transition-colors"
+                className="flex items-center w-full px-4 py-2 text-[11px] font-bold text-red-500 uppercase tracking-wide hover:bg-red-50 transition-colors"
               >
                 Đăng xuất
               </button>

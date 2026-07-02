@@ -51,7 +51,7 @@ const FloatingInput = forwardRef(({ id, name, type = 'text', label, icon: Icon, 
         className={`absolute left-8 transition-all duration-300 pointer-events-none
           ${error ? 'text-red-500' : ''}
           ${isActive
-            ? '-top-1 text-[9px] uppercase tracking-[0.2em] font-medium ' + (error ? 'text-red-500' : 'text-[#111]')
+            ? '-top-1 text-[9px] uppercase tracking-wide font-medium ' + (error ? 'text-red-500' : 'text-[#111]')
             : 'top-1/2 -translate-y-1/2 text-[13px] ' + (error ? 'text-red-500' : 'text-[#BBBBBB]')
           }`}
       >
@@ -98,14 +98,14 @@ const AuthPage = () => {
     onSuccess: async (tokenResponse) => {
       const result = await googleLogin(tokenResponse.access_token);
       if (result.success) {
-        toast.success('Đăng nhập Google thành công!');
+        toast.success('Google login successful!');
         router.replace(from);
       } else {
-        setErrorMsg(result.message || 'Đăng nhập Google thất bại');
+        setErrorMsg(result.message || 'Google login failed');
       }
     },
     onError: () => {
-      setErrorMsg('Đăng nhập Google thất bại');
+      setErrorMsg('Google login failed');
     },
   });
 
@@ -114,13 +114,13 @@ const AuthPage = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!form.email || !form.password) { setErrorMsg('Vui lòng điền đầy đủ thông tin'); return; }
+    if (!form.email || !form.password) { setErrorMsg('Please fill in all fields'); return; }
     const result = await login({ email: form.email, password: form.password });
     if (result.success) {
-      toast.success('Đăng nhập thành công!');
+      toast.success('Login successful!');
       router.replace(from);
     } else {
-      setErrorMsg(result.message || 'Sai email hoặc mật khẩu');
+      setErrorMsg(result.message || 'Invalid email or password');
       if (passwordRef.current) {
         passwordRef.current.focus();
         passwordRef.current.select();
@@ -131,16 +131,16 @@ const AuthPage = () => {
   const handleRegister = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!form.name || !form.email || !form.password) { setErrorMsg('Vui lòng điền đầy đủ thông tin'); return; }
-    if (form.password !== form.confirmPassword) { setErrorMsg('Mật khẩu không khớp'); return; }
-    if (form.password.length < 6) { setErrorMsg('Mật khẩu phải từ 6 ký tự trở lên'); return; }
+    if (!form.name || !form.email || !form.password) { setErrorMsg('Please fill in all fields'); return; }
+    if (form.password !== form.confirmPassword) { setErrorMsg('Passwords do not match'); return; }
+    if (form.password.length < 6) { setErrorMsg('Password must be at least 6 characters'); return; }
     const result = await register({ name: form.name, email: form.email, password: form.password });
     if (result.success) {
-      toast.success('Đăng ký thành công!');
+      toast.success('Registration successful!');
       setTab('login');
       setForm((f) => ({ ...f, password: '', confirmPassword: '' }));
     } else {
-      setErrorMsg(result.message || 'Đăng ký thất bại');
+      setErrorMsg(result.message || 'Registration failed');
     }
   };
 
@@ -172,7 +172,7 @@ const AuthPage = () => {
               transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
               className="text-left"
             >
-              <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.4em] text-white/50 mb-2 sm:mb-6">
+              <p className="text-[9px] sm:text-[11px] uppercase tracking-[0.1em] text-white/50 mb-2 sm:mb-6">
                 Welcome to
               </p>
               <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white uppercase leading-[1.1] tracking-tight mb-2 sm:mb-6" style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif" }}>
@@ -182,13 +182,13 @@ const AuthPage = () => {
                 <br />
                 fashion
               </h1>
-              <p className="hidden sm:block text-[11px] sm:text-xs text-white/40 uppercase tracking-[0.2em] leading-relaxed max-w-[280px] mx-auto lg:mx-0">
+              <p className="hidden sm:block text-[11px] sm:text-xs text-white/40 uppercase tracking-wide leading-relaxed max-w-[280px] mx-auto lg:mx-0">
                 Discover curated collections that define your style identity.
               </p>
             </motion.div>
           </div>
 
-          <div className="hidden lg:flex items-center gap-6 text-white/25 text-[10px] uppercase tracking-[0.3em]">
+          <div className="hidden lg:flex items-center gap-6 text-white/25 text-[10px] uppercase tracking-[0.05em]">
             <span>EST. 2026</span>
             <span className="w-8 h-[1px] bg-white/20" />
             <span>Fashion & Lifestyle</span>
@@ -229,7 +229,7 @@ const AuthPage = () => {
               <button
                 key={t.key}
                 onClick={() => { setTab(t.key); setErrorMsg(''); }}
-                className={`relative flex-1 pb-3 text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 ${
+                className={`relative flex-1 pb-3 text-[11px] uppercase tracking-wide transition-colors duration-300 ${
                   tab === t.key
                     ? 'text-[#111] font-semibold'
                     : 'text-[#BBBBBB] hover:text-[#888]'
@@ -299,7 +299,7 @@ const AuthPage = () => {
                   disabled={isLoading}
                   className="group relative w-full h-[52px] bg-[#111] text-white overflow-hidden transition-all duration-300 hover:bg-[#222] disabled:opacity-50"
                 >
-                  <span className="relative z-10 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.2em] font-medium">
+                  <span className="relative z-10 flex items-center justify-center gap-2 text-[11px] uppercase tracking-wide font-medium">
                     {isLoading ? (
                       <span className="flex items-center gap-2">
                         <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
@@ -317,7 +317,7 @@ const AuthPage = () => {
                 {/* Divider */}
                 <div className="flex items-center gap-4 py-2">
                   <div className="flex-1 h-[1px] bg-[#F0F0F0]" />
-                  <span className="text-[10px] text-[#CCC] uppercase tracking-[0.15em]">or</span>
+                  <span className="text-[10px] text-[#CCC] uppercase tracking-wide">or</span>
                   <div className="flex-1 h-[1px] bg-[#F0F0F0]" />
                 </div>
 
@@ -329,18 +329,18 @@ const AuthPage = () => {
                   style={{ border: '1px solid #E5E5E5' }}
                 >
                   <GoogleIcon />
-                  <span className="text-[11px] uppercase tracking-[0.2em] font-medium text-[#111]">ĐĂNG NHẬP VỚI GOOGLE</span>
+                  <span className="text-[11px] uppercase tracking-wide font-medium text-[#111]">SIGN IN WITH GOOGLE</span>
                 </button>
 
                 {/* Switch to register */}
                 <p className="text-center text-xs text-[#6B6B6B]">
-                  Chưa có tài khoản?{' '}
+                  Don't have an account?{' '}
                   <button
                     type="button"
                     onClick={() => { setTab('register'); setErrorMsg(''); }}
                     className="text-[#111] underline underline-offset-2 hover:text-[#000] transition-all"
                   >
-                    Đăng ký
+                    Sign up
                   </button>
                 </p>
               </motion.form>
@@ -357,7 +357,7 @@ const AuthPage = () => {
                 <FloatingInput
                   id="register-name"
                   name="name"
-                  label="Full Name"
+                  label="FULL NAME"
                   icon={User}
                   value={form.name}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -367,7 +367,7 @@ const AuthPage = () => {
                   id="register-email"
                   name="email"
                   type="email"
-                  label="Email Address"
+                  label="EMAIL ADDRESS"
                   icon={Mail}
                   value={form.email}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -376,7 +376,7 @@ const AuthPage = () => {
                 <FloatingInput
                   id="register-password"
                   name="password"
-                  label="Password"
+                  label="PASSWORD"
                   icon={Lock}
                   value={form.password}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -388,7 +388,7 @@ const AuthPage = () => {
                 <FloatingInput
                   id="register-confirm-password"
                   name="confirmPassword"
-                  label="Confirm Password"
+                  label="CONFIRM PASSWORD"
                   icon={Lock}
                   value={form.confirmPassword}
                   onChange={handleChange}
@@ -405,7 +405,7 @@ const AuthPage = () => {
                     disabled={isLoading}
                     className="group relative w-full h-[52px] bg-[#111] text-white overflow-hidden transition-all duration-300 hover:bg-[#222] disabled:opacity-50"
                   >
-                    <span className="relative z-10 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.2em] font-medium">
+                    <span className="relative z-10 flex items-center justify-center gap-2 text-[11px] uppercase tracking-wide font-medium">
                       {isLoading ? (
                         <span className="flex items-center gap-2">
                           <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
@@ -432,7 +432,7 @@ const AuthPage = () => {
                 {/* Divider */}
                 <div className="flex items-center gap-4 py-2">
                   <div className="flex-1 h-[1px] bg-[#F0F0F0]" />
-                  <span className="text-[10px] text-[#CCC] uppercase tracking-[0.15em]">or</span>
+                  <span className="text-[10px] text-[#CCC] uppercase tracking-wide">or</span>
                   <div className="flex-1 h-[1px] bg-[#F0F0F0]" />
                 </div>
 
@@ -444,18 +444,18 @@ const AuthPage = () => {
                   style={{ border: '1px solid #E5E5E5' }}
                 >
                   <GoogleIcon />
-                  <span className="text-[11px] uppercase tracking-[0.2em] font-medium text-[#111]">ĐĂNG NHẬP VỚI GOOGLE</span>
+                  <span className="text-[11px] uppercase tracking-wide font-medium text-[#111]">SIGN IN WITH GOOGLE</span>
                 </button>
 
                 {/* Switch to login */}
                 <p className="text-center text-xs text-[#6B6B6B]">
-                  Đã có tài khoản?{' '}
+                  Already have an account?{' '}
                   <button
                     type="button"
                     onClick={() => setTab('login')}
                     className="text-[#111] underline underline-offset-2 hover:text-[#000] transition-all"
                   >
-                    Đăng nhập
+                    Sign in
                   </button>
                 </p>
               </motion.form>

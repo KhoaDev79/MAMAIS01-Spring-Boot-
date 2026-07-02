@@ -16,10 +16,10 @@ const Footer = () => {
             <Link href="/" className="inline-block mb-4">
               <Logo variant="dark" size="sm" />
             </Link>
-            <p className="text-[11px] tracking-wider text-[#6B6B6B] uppercase">
+            <p className="text-[11px] tracking-wide text-[#6B6B6B] uppercase">
               STREETWEAR. MADE FOR EVERYDAY STRESS.
             </p>
-            <div className="flex items-center mt-6 text-[#6B6B6B] text-[11px] uppercase tracking-wider">
+            <div className="flex items-center mt-6 text-[#6B6B6B] text-[11px] uppercase tracking-wide">
               {socials.map((social, idx) => (
                 <div key={social} className="flex items-center">
                   <a href="#" className="hover:text-[#111] transition-colors duration-150">
@@ -33,7 +33,7 @@ const Footer = () => {
 
           {/* Navigation */}
           <div className="md:w-1/4 py-8 md:py-0">
-            <h4 className="text-[10px] font-medium text-[#111] uppercase tracking-widest mb-4">Navigation</h4>
+            <h4 className="text-[10px] font-medium text-[#111] uppercase tracking-wide mb-4">Navigation</h4>
             <ul className="flex flex-col">
               {[
                 { to: '/', label: 'Home' },
@@ -41,7 +41,7 @@ const Footer = () => {
                 { to: '/auth', label: 'Account' },
               ].map((link) => (
                 <li key={link.to}>
-                  <Link href={link.to} className="block py-2 text-xs text-[#6B6B6B] hover:text-[#111] uppercase tracking-wider transition-colors duration-150">
+                  <Link href={link.to} className="block py-2 text-xs text-[#6B6B6B] hover:text-[#111] uppercase tracking-wide transition-colors duration-150">
                     {link.label}
                   </Link>
                 </li>
@@ -51,10 +51,10 @@ const Footer = () => {
 
           {/* Contact */}
           <div className="md:w-1/4 py-8 md:py-0">
-            <h4 className="text-[10px] font-medium text-[#111] uppercase tracking-widest mb-4">Contact</h4>
+            <h4 className="text-[10px] font-medium text-[#111] uppercase tracking-wide mb-4">Contact</h4>
             <ul className="space-y-4">
               <li>
-                <span className="text-[10px] uppercase tracking-widest text-[#6B6B6B] block mb-1">
+                <span className="text-[10px] uppercase tracking-wide text-[#6B6B6B] block mb-1">
                   Address:
                 </span>
                 <span className="text-xs text-[#111] leading-relaxed">
@@ -64,7 +64,7 @@ const Footer = () => {
                 </span>
               </li>
               <li>
-                <span className="text-[10px] uppercase tracking-widest text-[#6B6B6B] block mb-1">
+                <span className="text-[10px] uppercase tracking-wide text-[#6B6B6B] block mb-1">
                   Hotline:
                 </span>
                 <a href="tel:+84387466222" className="text-xs text-[#111] hover:text-[#6B6B6B] transition-colors duration-150">
@@ -76,15 +76,15 @@ const Footer = () => {
 
           {/* Newsletter */}
           <div className="md:w-1/4 py-8 md:py-0">
-            <h4 className="text-[10px] font-medium text-[#111] uppercase tracking-widest mb-4">Newsletter</h4>
-            <p className="text-[10px] text-[#6B6B6B] uppercase tracking-wider mb-4">Subscribe for exclusive updates</p>
+            <h4 className="text-[10px] font-medium text-[#111] uppercase tracking-wide mb-4">Newsletter</h4>
+            <p className="text-[10px] text-[#6B6B6B] uppercase tracking-wide mb-4">Subscribe for exclusive updates</p>
             <div className="flex flex-col gap-3">
               <input
                 type="email"
                 placeholder="EMAIL ADDRESS"
-                className="bg-transparent border-0 border-b border-[#E5E5E5] px-0 py-2 text-xs text-[#111] uppercase tracking-widest placeholder-[#D4D4D4] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors"
+                className="bg-transparent border-0 border-b border-[#E5E5E5] px-0 py-2 text-xs text-[#111] uppercase tracking-wide placeholder-[#D4D4D4] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors"
               />
-              <button className="bg-[#111] text-white text-[10px] uppercase tracking-widest font-medium px-6 py-3 mt-2 hover:bg-[#333] transition-colors duration-150">
+              <button className="bg-[#111] text-white text-[10px] uppercase tracking-wide font-medium px-6 py-3 mt-2 hover:bg-[#333] transition-colors duration-150">
                 SUBSCRIBE
               </button>
             </div>
@@ -94,7 +94,7 @@ const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="mt-6 pt-6 text-center" style={{ borderTop: '1px solid #E5E5E5' }}>
-          <p className="text-[10px] text-[#6B6B6B] uppercase tracking-wider">
+          <p className="text-[10px] text-[#6B6B6B] uppercase tracking-wide">
             &copy; {currentYear} MAMAIS01. ALL RIGHTS RESERVED.
           </p>
         </div>

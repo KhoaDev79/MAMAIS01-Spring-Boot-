@@ -84,16 +84,16 @@ const HomePage = () => {
               <h2 className="text-white text-2xl md:text-3xl font-black tracking-[0.5em] uppercase drop-shadow-lg ml-[0.5em]" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
                 FALL 26
               </h2>
-              <p className="text-[10px] text-white/70 uppercase tracking-widest mt-3 ml-[0.1em]">NEW COLLECTION — NOW AVAILABLE</p>
+              <p className="text-[10px] text-white/70 uppercase tracking-wide mt-3 ml-[0.1em]">NEW COLLECTION — NOW AVAILABLE</p>
             </div>
 
             <div className="flex flex-row gap-3 w-full justify-center">
               {/* Primary CTA */}
-              <Link href="/shop" className="flex-1 max-w-[160px] bg-white text-[#111] text-xs font-bold uppercase tracking-widest py-3.5 hover:bg-[#F5F5F5] transition-colors duration-150">
+              <Link href="/shop" className="flex-1 max-w-[160px] bg-white text-[#111] text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-[#F5F5F5] transition-colors duration-150">
                 SHOP
               </Link>
               {/* Secondary CTA */}
-              <Link href="/shop" className="flex-1 max-w-[160px] bg-transparent text-white text-xs font-bold uppercase tracking-widest py-3.5 hover:bg-white/10 transition-colors duration-150" style={{ border: '1px solid white' }}>
+              <Link href="/shop" className="flex-1 max-w-[160px] bg-transparent text-white text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-white/10 transition-colors duration-150" style={{ border: '1px solid white' }}>
                 NEW ARRIVALS
               </Link>
             </div>
@@ -121,7 +121,7 @@ const HomePage = () => {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                 </div>
-                <h3 className="text-[10px] font-bold text-black uppercase tracking-widest mt-4">
+                <h3 className="text-[10px] font-bold text-black uppercase tracking-wide mt-4">
                   {cat.label}
                 </h3>
               </Link>
@@ -152,7 +152,7 @@ const HomePage = () => {
       {/* ─── New Arrivals ─── */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20">
         <div className="text-center mb-8">
-          <h2 className="text-1xl md:text-2xl font-black text-black uppercase tracking-widest" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
+          <h2 className="text-1xl md:text-2xl font-black text-black uppercase tracking-wide" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
             NEW ARRIVALS
           </h2>
         </div>
@@ -175,7 +175,7 @@ const HomePage = () => {
 
                   </div>
                   <div className="text-center">
-                    <h3 className="text-[9px] font-black text-black uppercase tracking-widest" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
+                    <h3 className="text-[9px] font-black text-black uppercase tracking-wide" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
                       {product.name}
                     </h3>
                   </div>

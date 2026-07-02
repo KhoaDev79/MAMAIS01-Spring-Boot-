@@ -156,7 +156,7 @@ const CheckoutPage = () => {
 
   const inputClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] placeholder-[#6B6B6B] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors";
   const selectClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] focus:outline-none focus:border-[#111] focus:ring-0 appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
-  const labelClass = "block text-[10px] uppercase tracking-widest text-[#6B6B6B] mb-1";
+  const labelClass = "block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-1";
 
   return (
     <div className="pt-24 pb-16 md:pb-24 bg-white">
@@ -169,7 +169,7 @@ const CheckoutPage = () => {
             <div className="lg:col-span-2 space-y-0">
               {/* Shipping info */}
               <div className="pb-8 mb-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-widest font-medium text-[#111] mb-6">ĐỊA CHỈ GIAO HÀNG</h2>
+                <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">ĐỊA CHỈ GIAO HÀNG</h2>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-5">
                   <div>
                     <label className={labelClass}>Họ tên *</label>
@@ -226,7 +226,7 @@ const CheckoutPage = () => {
 
               {/* Payment method */}
               <div className="pb-8">
-                <h2 className="text-xs uppercase tracking-widest font-medium text-[#111] mb-6">PHƯƠNG THỨC THANH TOÁN</h2>
+                <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">PHƯƠNG THỨC THANH TOÁN</h2>
                 <div className="space-y-3">
                   {PAYMENT_METHODS.map((method) => {
                     const IconComponent = PAYMENT_ICONS[method.value] || Banknote;
@@ -264,7 +264,7 @@ const CheckoutPage = () => {
             {/* ─── Right: Order summary ─── */}
             <div>
               <div className="sticky top-24 p-6" style={{ border: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-widest font-medium text-[#111] mb-6">ĐƠN HÀNG CỦA BẠN</h2>
+                <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">ĐƠN HÀNG CỦA BẠN</h2>
 
                 {/* Items */}
                 <div className="space-y-0 mb-6">
@@ -330,21 +330,21 @@ const CheckoutPage = () => {
                 {/* Price breakdown */}
                 <div className="space-y-3 text-sm pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <div className="flex justify-between">
-                    <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">Tạm tính</span>
+                    <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Tạm tính</span>
                     <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between">
-                      <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">Giảm giá</span>
+                      <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Giảm giá</span>
                       <span className="text-xs text-[#111]">-{formatVND(discountAmount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between pb-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                    <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">Phí ship</span>
+                    <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Phí ship</span>
                     <span className="text-xs font-medium text-[#111]">{shippingPrice === 0 ? 'LIÊN HỆ' : formatVND(shippingPrice)}</span>
                   </div>
                   <div className="flex justify-between pt-1">
-                    <span className="text-xs uppercase tracking-widest text-[#6B6B6B]">Tổng cộng</span>
+                    <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Tổng cộng</span>
                     <span className="text-base font-bold text-[#111]">{formatVND(totalPrice)}</span>
                   </div>
                 </div>
@@ -352,14 +352,14 @@ const CheckoutPage = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-4 bg-[#111] text-white text-xs uppercase tracking-widest font-medium hover:bg-[#333] disabled:opacity-50 transition-colors duration-150 mt-6"
+                  className="w-full py-4 bg-[#111] text-white text-xs uppercase tracking-wide font-medium hover:bg-[#333] disabled:opacity-50 transition-colors duration-150 mt-6"
                 >
                   {isLoading ? 'ĐANG XỬ LÝ...' : 'ĐẶT HÀNG NGAY'}
                 </button>
 
                 <Link
                   href="/shop"
-                  className="flex items-center justify-center gap-2 w-full py-3 text-xs uppercase tracking-wider text-[#111] hover:bg-[#F5F5F5] transition-colors duration-150 mt-3"
+                  className="flex items-center justify-center gap-2 w-full py-3 text-xs uppercase tracking-wide text-[#111] hover:bg-[#F5F5F5] transition-colors duration-150 mt-3"
                   style={{ border: '1px solid #111' }}
                 >
                   <ArrowLeft size={14} strokeWidth={1.5} />

@@ -77,7 +77,7 @@ const ProductCard = ({ product }) => {
           {/* Sold Out Overlay */}
           {product.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) === 0 && isHovered && (
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center z-10 transition-all duration-300 pointer-events-none">
-              <span className="text-black font-black text-sm tracking-[0.2em] uppercase">
+              <span className="text-black font-black text-sm tracking-wide uppercase">
                 SOLD OUT
               </span>
             </div>
@@ -112,14 +112,14 @@ const ProductCard = ({ product }) => {
 
         {/* Info */}
         <div className="pt-4 pb-6 px-4 text-center flex-1 flex flex-col justify-start">
-          <h3 className="text-[11px] font-bold text-black uppercase tracking-widest line-clamp-1" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
+          <h3 className="text-[11px] font-bold text-black uppercase tracking-wide line-clamp-1" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
             {product.name}
           </h3>
 
           <div className="relative h-8 mt-2 w-full">
             {/* Default State */}
             <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${isHovered ? 'opacity-0' : 'opacity-100'}`}>
-              <span className="text-[10px] font-bold text-black tracking-widest">
+              <span className="text-[10px] font-bold text-black tracking-wide">
                 {formatVND(product.price)}
               </span>
             </div>
@@ -127,7 +127,7 @@ const ProductCard = ({ product }) => {
             {/* Hover State */}
             <div className={`absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
               {product.variants?.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-1.5 text-[9px] text-black uppercase tracking-widest mb-1.5">
+                <div className="flex flex-wrap justify-center gap-1.5 text-[9px] text-black uppercase tracking-wide mb-1.5">
                   {[...new Set(product.variants.map(v => v.size))]
                     .sort((a, b) => (SIZE_ORDER[a] || 99) - (SIZE_ORDER[b] || 99))
                     .map(size => (
@@ -135,7 +135,7 @@ const ProductCard = ({ product }) => {
                   ))}
                 </div>
               )}
-              <span className="text-[10px] font-bold text-black tracking-widest">
+              <span className="text-[10px] font-bold text-black tracking-wide">
                 {formatVND(product.price)}
               </span>
             </div>

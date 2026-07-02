@@ -66,7 +66,7 @@ const AdminReportsPage = () => {
             <button
               key={d}
               onClick={() => setDays(d)}
-              className={`pb-3 text-xs uppercase tracking-widest transition-colors duration-150 ${
+              className={`pb-3 text-xs uppercase tracking-wide transition-colors duration-150 ${
                 days === d
                   ? 'text-[#111] font-medium border-b-2 border-[#111]'
                   : 'text-[#6B6B6B] hover:text-[#111]'
@@ -85,22 +85,22 @@ const AdminReportsPage = () => {
             {/* Summary cards */}
             <div className="grid grid-cols-3 gap-px bg-[#E5E5E5]" style={{ border: '1px solid #E5E5E5' }}>
               <div className="bg-white p-6">
-                <p className="text-xs uppercase tracking-widest text-[#6B6B6B]">Tổng doanh thu ({days} ngày)</p>
+                <p className="text-xs uppercase tracking-wide text-[#6B6B6B]">Tổng doanh thu ({days} ngày)</p>
                 <p className="text-3xl font-bold text-[#111] mt-3">{formatVND(totalRevenue)}</p>
               </div>
               <div className="bg-white p-6">
-                <p className="text-xs uppercase tracking-widest text-[#6B6B6B]">Tổng đơn hàng</p>
+                <p className="text-xs uppercase tracking-wide text-[#6B6B6B]">Tổng đơn hàng</p>
                 <p className="text-3xl font-bold text-[#111] mt-3">{totalOrders}</p>
               </div>
               <div className="bg-white p-6">
-                <p className="text-xs uppercase tracking-widest text-[#6B6B6B]">Giá trị đơn TB</p>
+                <p className="text-xs uppercase tracking-wide text-[#6B6B6B]">Giá trị đơn TB</p>
                 <p className="text-3xl font-bold text-[#111] mt-3">{formatVND(Math.round(avgOrder))}</p>
               </div>
             </div>
 
             {/* Revenue + orders chart */}
             <div className="bg-white p-8" style={{ border: '1px solid #E5E5E5' }}>
-              <h2 className="text-xs uppercase tracking-widest text-[#6B6B6B] font-medium mb-8">Doanh thu & Đơn hàng theo ngày</h2>
+              <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] font-medium mb-8">Doanh thu & Đơn hàng theo ngày</h2>
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={revenueData}>
                   <CartesianGrid strokeDasharray="4 4" stroke="#E5E5E5" vertical={false} />
@@ -126,13 +126,13 @@ const AdminReportsPage = () => {
 
             {/* Top products table */}
             <div className="bg-white p-8" style={{ border: '1px solid #E5E5E5' }}>
-              <h2 className="text-xs uppercase tracking-widest text-[#6B6B6B] font-medium mb-8">Top 10 sản phẩm bán chạy</h2>
+              <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] font-medium mb-8">Top 10 sản phẩm bán chạy</h2>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
                       {['#', 'Sản phẩm', 'Đã bán', 'Doanh thu'].map((h) => (
-                        <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-widest">{h}</th>
+                        <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -153,7 +153,7 @@ const AdminReportsPage = () => {
                       </tr>
                     ))}
                     {(!reports?.topProducts || reports.topProducts.length === 0) && (
-                      <tr><td colSpan={4} className="text-center py-10 text-xs text-[#6B6B6B] uppercase tracking-widest">Chưa có dữ liệu</td></tr>
+                      <tr><td colSpan={4} className="text-center py-10 text-xs text-[#6B6B6B] uppercase tracking-wide">Chưa có dữ liệu</td></tr>
                     )}
                   </tbody>
                 </table>
