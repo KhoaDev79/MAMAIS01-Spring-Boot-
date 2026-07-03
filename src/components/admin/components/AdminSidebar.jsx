@@ -6,6 +6,7 @@ import Logo from '@/components/ui/Logo';
 const NAV_ITEMS = [
   { href: '/admin', label: 'DASHBOARD', exact: true },
   { href: '/admin/products', label: 'PRODUCTS' },
+  { href: '/admin/product-grid', label: 'PRODUCT GRID' },
   { href: '/admin/orders', label: 'ORDERS' },
   { href: '/admin/customers', label: 'CUSTOMERS' },
   { href: '/admin/coupons', label: 'COUPONS' },

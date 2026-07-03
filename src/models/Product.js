@@ -32,6 +32,11 @@ const productSchema = new mongoose.Schema(
       enum: ['TEES', 'SHORTS', 'SHIRTS', 'PANTS', 'HOODIES', 'SWEATERS', 'OUTERWEAR', 'ACCESSORIES'],
     },
     gender: { type: String, enum: ['nam', 'nu', 'unisex', 'all'], default: 'all' },
+    condition: { 
+      type: String, 
+      enum: ['New 100% (còn nguyên tag)', 'like new 99% (mặc lướt, như mới)', 'độ mới>90% (đồ dùng ít, còn rất tốt)', 'Hàng pick store (new)'],
+    },
+    position: { type: Number, default: 9999 },
     variants: [variantSchema],
     tags: [{ type: String }],
     isFeatured: { type: Boolean, default: false },

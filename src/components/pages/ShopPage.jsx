@@ -18,7 +18,7 @@ const ShopPage = () => {
   }, []);
   const [sortField, sortOrder] = filters.sort
     ? [filters.sort, filters.order]
-    : ['createdAt', 'desc'];
+    : ['position', 'asc'];
   const sortValue = `${sortField}-${sortOrder}`;
 
   const handleSortChange = (val) => {
@@ -121,7 +121,7 @@ const ShopPage = () => {
                 transition={{ type: 'tween', duration: 0.3 }}
                 className="fixed top-0 right-0 h-full w-[400px] max-w-full bg-white z-[70] flex flex-col shadow-2xl"
               >
-                 <SortSidebar sortValue={sortValue} onSortChange={handleSortChange} onClose={() => setShowSort(false)} />
+                 <SortSidebar sortValue={sortValue} onSortChange={handleSortChange} filters={filters} setFilter={setFilter} onClose={() => setShowSort(false)} />
               </motion.div>
             </>
           )}

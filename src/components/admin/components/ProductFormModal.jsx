@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import { createProductAPI, updateProductAPI } from '@/api/productApi';
-import { CATEGORIES, GENDERS, SIZES } from '@/utils/constants';
+import { CATEGORIES, GENDERS, SIZES, CONDITIONS } from '@/utils/constants';
 
 const COLORS_PRESET = [
   { color: '#000000', colorName: 'Đen' },
@@ -19,7 +19,8 @@ const COLORS_PRESET = [
 
 const defaultForm = {
   name: '', description: '', price: '', originalPrice: '',
-  category: 'TEES', gender: 'all', isFeatured: false, isActive: true,
+  category: 'TEES', gender: 'all', condition: CONDITIONS[0].value, position: 9999,
+  isFeatured: false, isActive: true,
   tags: '', images: [],
 };
 
@@ -50,6 +51,8 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         originalPrice: orig,
         category: CATEGORIES.some(c => c.value === product.category) ? product.category : 'TEES',
         gender: validGenders.includes(product.gender) ? product.gender : 'all',
+        condition: CONDITIONS.some(c => c.value === product.condition) ? product.condition : CONDITIONS[0].value,
+        position: product.position || 0,
         isFeatured: product.isFeatured || false,
         isActive: product.isActive ?? true,
         tags: product.tags?.join(', ') || '',
@@ -167,6 +170,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         images: finalImages,
         price: Number(form.price),
         originalPrice: Number(form.originalPrice) || undefined,
+        position: Number(form.position) || 0,
         tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
         variants,
         sizeGuide,
@@ -236,10 +240,34 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
               ))}
             </select>
           </div>
-          <div className="sm:col-span-2">
-            <label className="block text-sm text-gray-400 mb-2">Tags (cách nhau bởi dấu phẩy)</label>
-            <input name="tags" value={form.tags} onChange={handleChange} className="input-field" placeholder="ao thun, basic, unisex" />
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Loại hàng (Pick/Sẵn)</label>
+            <select 
+              value={form.condition === 'Hàng pick store (new)' ? 'pick' : 'ready'} 
+              onChange={(e) => {
+                if (e.target.value === 'pick') {
+                  handleChange({ target: { name: 'condition', value: 'Hàng pick store (new)' } });
+                } else {
+                  handleChange({ target: { name: 'condition', value: 'New 100% (còn nguyên tag)' } });
+                }
+              }} 
+              className="input-field"
+            >
+              <option value="ready">Hàng có sẵn</option>
+              <option value="pick">Hàng Pick Store</option>
+            </select>
           </div>
+          {form.condition !== 'Hàng pick store (new)' && (
+            <div>
+              <label className="block text-sm text-gray-400 mb-2">Tình trạng chi tiết</label>
+              <select name="condition" value={form.condition} onChange={handleChange} className="input-field">
+                {CONDITIONS.filter(c => c.value !== 'Hàng pick store (new)').map(c => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <div className="sm:col-span-2 flex items-center gap-6 pt-2">
             <div className="flex items-center gap-2">
               <input type="checkbox" name="isFeatured" id="isFeatured" checked={form.isFeatured} onChange={handleChange} className="w-4 h-4 accent-primary-500" />

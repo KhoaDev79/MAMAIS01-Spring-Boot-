@@ -1,7 +1,5 @@
 "use client";
-import { SIZES, CATEGORIES, GENDERS } from '@/utils/constants';
-
-const MOCK_LINES = ['3XL', '6XL', 'Basketball', 'Hamptons', 'Jet', 'Monday', 'Pocket', 'Radar', 'Runner', 'Speed'];
+import { SIZES, CATEGORIES, GENDERS, CONDITIONS, AVAILABILITY } from '@/utils/constants';
 
 const FilterSidebar = ({ filters, setFilter, clearFilters, onClose }) => {
   return (
@@ -99,6 +97,37 @@ const FilterSidebar = ({ filters, setFilter, clearFilters, onClose }) => {
            </div>
         </div>
 
+        {/* Condition Filter */}
+        <div className="px-8 pb-8 border-b border-black">
+          <h3 className="text-[11px] font-bold uppercase tracking-wide text-black mb-4">CONDITION</h3>
+          <div className="space-y-3">
+            {CONDITIONS.map((cond) => {
+              const currentConds = filters.condition ? filters.condition.split(',') : [];
+              const isActive = currentConds.includes(cond.value);
+              return (
+                <label key={cond.value} className="flex items-center gap-3 cursor-pointer group">
+                  <div className={`w-4 h-4 border flex items-center justify-center transition-colors ${isActive ? 'bg-black border-black' : 'border-gray-300 group-hover:border-black'}`}>
+                    {isActive && <span className="text-white text-[10px]">✓</span>}
+                  </div>
+                  <input
+                    type="checkbox"
+                    className="hidden"
+                    checked={isActive}
+                    onChange={() => {
+                      const newConds = isActive
+                        ? currentConds.filter((c) => c !== cond.value)
+                        : [...currentConds, cond.value];
+                      setFilter('condition', newConds.join(','));
+                    }}
+                  />
+                  <span className={`text-[10px] font-bold uppercase tracking-wide ${isActive ? 'text-black' : 'text-gray-400 group-hover:text-black transition-colors'}`}>
+                    {cond.label}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+      </div>
       </div>
 
       {/* Sticky Footer */}

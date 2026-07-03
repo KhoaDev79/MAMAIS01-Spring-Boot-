@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import ProductFormModal from '@/components/admin/components/ProductFormModal';
 import Spinner from '@/components/ui/Spinner';
-import { getProductsAPI, deleteProductAPI } from '@/api/productApi';
+import { getProductsAPI, deleteProductAPI, updateProductAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
 
 const STATUS_DOT = {
@@ -20,6 +20,7 @@ const AdminProductsPage = () => {
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
+  const [positionChanges, setPositionChanges] = useState({});
 
   const fetchProducts = useCallback(async () => {
     setIsLoading(true);
@@ -52,6 +53,22 @@ const AdminProductsPage = () => {
     }
   };
 
+  const handleBatchUpdatePositions = async () => {
+    setIsLoading(true);
+    try {
+      const promises = Object.entries(positionChanges).map(([id, newPos]) => {
+        return updateProductAPI(id, { position: Number(newPos) });
+      });
+      await Promise.all(promises);
+      toast.success('Đã cập nhật các vị trí thành công!');
+      setPositionChanges({});
+      fetchProducts();
+    } catch {
+      toast.error('Có lỗi xảy ra khi cập nhật vị trí');
+      setIsLoading(false);
+    }
+  };
+
   const openCreate = () => { setEditProduct(null); setModalOpen(true); };
   const openEdit = (p) => { setEditProduct(p); setModalOpen(true); };
 
@@ -68,6 +85,17 @@ const AdminProductsPage = () => {
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="flex-1 bg-transparent border-b border-[#E5E5E5] px-0 py-3 text-sm text-[#111] placeholder-[#6B6B6B] focus:outline-none focus:border-[#111] transition-colors"
           />
+          <button
+            onClick={handleBatchUpdatePositions}
+            disabled={Object.keys(positionChanges).length === 0}
+            className={`text-xs uppercase tracking-wide font-medium px-6 py-3 transition-colors duration-150 ${
+              Object.keys(positionChanges).length > 0
+                ? 'text-white bg-black hover:bg-black/80'
+                : 'text-gray-400 bg-gray-100 cursor-not-allowed'
+            }`}
+          >
+            Lưu Vị Trí {Object.keys(positionChanges).length > 0 ? `(${Object.keys(positionChanges).length})` : ''}
+          </button>
           <button
             onClick={openCreate}
             className="text-xs uppercase tracking-wide font-medium text-[#111] px-6 py-3 hover:bg-[#F5F5F5] transition-colors duration-150"
@@ -89,6 +117,7 @@ const AdminProductsPage = () => {
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
                   <th className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">Sản phẩm</th>
+                  <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide hidden sm:table-cell">Vị trí</th>
                   <th className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide hidden sm:table-cell">STOCK</th>
                   <th className="text-right px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">Giá</th>
                   <th className="text-center px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide hidden md:table-cell">Bán</th>
@@ -115,6 +144,19 @@ const AdminProductsPage = () => {
                           )}
                         </div>
                       </div>
+                    </td>
+                    <td className="px-4 py-3 text-center hidden sm:table-cell">
+                      <input
+                        type="number"
+                        className="w-16 text-center text-xs p-1.5 border border-gray-300 rounded bg-white text-black focus:border-black focus:outline-none transition-colors"
+                        value={positionChanges[product._id] !== undefined ? positionChanges[product._id] : (product.position !== undefined ? product.position : 9999)}
+                        onChange={(e) => {
+                          setPositionChanges(prev => ({
+                            ...prev,
+                            [product._id]: e.target.value
+                          }));
+                        }}
+                      />
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
                       <div className="flex flex-col gap-0.5">

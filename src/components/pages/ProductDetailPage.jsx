@@ -74,7 +74,8 @@ const ProductDetailPage = () => {
   const selectedVariant = product.variants.find(
     (v) => v.size === selectedSize
   );
-  const inStock = selectedVariant ? selectedVariant.stock > 0 : false;
+  const isVariantInStock = selectedVariant ? selectedVariant.stock > 0 : false;
+  const isProductInStock = product.variants.reduce((sum, v) => sum + (v.stock || 0), 0) > 0;
   const discount = calcDiscount(product.price, product.originalPrice);
   const inWishlist = isInWishlist(product._id);
 
@@ -98,7 +99,7 @@ const ProductDetailPage = () => {
 
   const handleAddToCart = () => {
     if (!selectedSize) { toast.error('Please select a size'); return; }
-    if (!inStock) { toast.error('Out of stock'); return; }
+    if (!isVariantInStock) { toast.error('Out of stock for this size'); return; }
     
     const addedItem = {
       product: product._id,
@@ -120,7 +121,7 @@ const ProductDetailPage = () => {
 
   const handleBuyNow = () => {
     if (!selectedSize) { toast.error('Please select a size'); return; }
-    if (!inStock) { toast.error('Out of stock'); return; }
+    if (!isVariantInStock) { toast.error('Out of stock for this size'); return; }
     
     addToCart({
       product: product._id,
@@ -242,12 +243,20 @@ const ProductDetailPage = () => {
 
             {/* Action buttons */}
             <div className="flex flex-col gap-4 pt-4">
-              <Button onClick={handleAddToCart} variant="outline" fullWidth className="py-4 font-bold tracking-wide text-xs">
-                ADD TO BAG
-              </Button>
-              <Button onClick={handleBuyNow} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs">
-                BUY IT NOW
-              </Button>
+              {isProductInStock ? (
+                <>
+                  <Button onClick={handleAddToCart} variant="outline" fullWidth className="py-4 font-bold tracking-wide text-xs">
+                    ADD TO BAG
+                  </Button>
+                  <Button onClick={handleBuyNow} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs">
+                    BUY IT NOW
+                  </Button>
+                </>
+              ) : (
+                <Button disabled variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs disabled:opacity-100 cursor-not-allowed">
+                  SOLD OUT
+                </Button>
+              )}
             </div>
 
             <div className="w-full h-px bg-gray-200 my-8" />
@@ -259,6 +268,16 @@ const ProductDetailPage = () => {
                  {product.description}
                </p>
             </div>
+
+            {/* Condition */}
+            {product.condition && (
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wide mb-2 mt-4">CONDITION</h3>
+                <p className="text-sm text-black leading-relaxed">
+                  {product.condition}
+                </p>
+              </div>
+            )}
 
             {/* Tags */}
             {product.tags?.length > 0 && (

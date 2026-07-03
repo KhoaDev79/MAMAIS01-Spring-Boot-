@@ -22,11 +22,26 @@ export const GENDERS = [
   { value: 'unisex', label: 'Unisex' },
 ];
 
+// Available conditions
+export const CONDITIONS = [
+  { value: 'New 100% (còn nguyên tag)', label: 'Brand New (With Tags)' },
+  { value: 'like new 99% (mặc lướt, như mới)', label: 'Like New (99%)' },
+  { value: 'độ mới>90% (đồ dùng ít, còn rất tốt)', label: 'Excellent Condition (>90%)' },
+  { value: 'Hàng pick store (new)', label: 'Store Picked (New)' },
+];
+
 // Available sizes
 export const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
 
+// Availability
+export const AVAILABILITY = [
+  { value: 'in-stock', label: 'In Stock' },
+  { value: 'out-of-stock', label: 'Sold Out' },
+];
+
 // Sort options for shop page
 export const SORT_OPTIONS = [
+  { value: 'position-asc', label: 'Default Sorting' },
   { value: 'createdAt-desc', label: 'Latest Arrivals' },
   { value: 'createdAt-asc', label: 'Oldest' },
   { value: 'price-asc', label: 'Price: Low to High' },

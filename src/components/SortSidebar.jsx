@@ -1,7 +1,7 @@
 "use client";
-import { SORT_OPTIONS } from '@/utils/constants';
+import { SORT_OPTIONS, AVAILABILITY } from '@/utils/constants';
 
-const SortSidebar = ({ sortValue, onSortChange, onClose }) => {
+const SortSidebar = ({ sortValue, onSortChange, filters = {}, setFilter = () => {}, onClose }) => {
   // sortValue is `${sortField}-${sortOrder}`
 
   const handleApply = () => {
@@ -31,6 +31,35 @@ const SortSidebar = ({ sortValue, onSortChange, onClose }) => {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-6">
+        {/* Availability Filter */}
+        <div className="mb-8">
+          <p className="text-[11px] font-medium text-black uppercase tracking-wide mb-6 text-center">AVAILABILITY</p>
+          <div className="flex gap-2 justify-center">
+            {AVAILABILITY.map(avail => {
+              const currentAvail = filters.availability ? filters.availability.split(',') : [];
+              const active = currentAvail.includes(avail.value);
+              return (
+                <button
+                  key={avail.value}
+                  onClick={() => {
+                    const newAvail = active
+                      ? currentAvail.filter((a) => a !== avail.value)
+                      : [...currentAvail, avail.value];
+                    setFilter('availability', newAvail.join(','));
+                  }}
+                  className={`flex-1 py-3 text-[10px] font-bold uppercase tracking-wide border transition-all duration-300 ${
+                    active ? 'border-black bg-black text-white shadow-md' : 'border-gray-200 text-black hover:border-black'
+                  }`}
+                >
+                  {avail.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="w-full h-px bg-gray-200 mb-8" />
+
         <p className="text-[11px] font-medium text-black uppercase tracking-wide mb-6 text-center">SORT OPTIONS</p>
         <div className="flex flex-col gap-3">
           {SORT_OPTIONS.map((opt) => (
@@ -57,7 +86,7 @@ const SortSidebar = ({ sortValue, onSortChange, onClose }) => {
       {/* Sticky Footer */}
       <div className="p-4 border-t border-black bg-white flex items-center gap-4">
         <button
-          onClick={handleClear}
+          onClick={() => { handleClear(); setFilter('availability', ''); }}
           className="flex-1 py-3 text-[11px] font-bold text-black uppercase tracking-wide border border-black hover:bg-gray-50 transition-colors"
         >
           CLEAR

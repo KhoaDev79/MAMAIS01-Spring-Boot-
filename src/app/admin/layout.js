@@ -6,7 +6,7 @@ export const metadata = {
 
 export default function AdminLayout({ children }) {
   return (
-    <div className="flex min-h-screen bg-white">
+    <div className="flex min-h-screen bg-white pt-[52px] sm:pt-[60px]">
       <AdminSidebar />
       <main className="flex-1">
         {children}

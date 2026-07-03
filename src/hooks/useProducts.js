@@ -22,12 +22,14 @@ const useProducts = () => {
     search: searchParams.get('search') || '',
     category: searchParams.get('category') || '',
     gender: searchParams.get('gender') || '',
+    condition: searchParams.get('condition') || '',
+    availability: searchParams.get('availability') || '',
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',
     sizes: searchParams.get('sizes') || '',
     colors: searchParams.get('colors') || '',
-    sort: searchParams.get('sort') || 'createdAt',
-    order: searchParams.get('order') || 'desc',
+    sort: searchParams.get('sort') || 'position',
+    order: searchParams.get('order') || 'asc',
     page: parseInt(searchParams.get('page')) || 1,
   };
 
