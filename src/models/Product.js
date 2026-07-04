@@ -56,14 +56,13 @@ const productSchema = new mongoose.Schema(
 );
 
 // Auto-generate slug from name if not provided
-productSchema.pre('validate', function (next) {
+productSchema.pre('validate', function () {
   if (this.isModified('name') && !this.slug) {
     this.slug = this.name
       .toLowerCase()
       .replace(/[^a-z0-9\s-]/g, '')
       .replace(/\s+/g, '-');
   }
-  next();
 });
 
 const Product = mongoose.models.Product || mongoose.model('Product', productSchema);
