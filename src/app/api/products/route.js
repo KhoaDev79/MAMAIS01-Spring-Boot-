@@ -104,6 +104,10 @@ export async function POST(request) {
     const body = await request.json();
     const { name, description, price, originalPrice, category, gender, condition, position, variants, tags, isFeatured, isActive, images, sizeGuide } = body;
 
+    if (!name || price === undefined || !description) {
+      return NextResponse.json({ message: 'Vui lòng cung cấp tên, giá và mô tả sản phẩm' }, { status: 400 });
+    }
+
     const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-') + '-' + Date.now();
 
     const product = await Product.create({
@@ -112,8 +116,9 @@ export async function POST(request) {
       isFeatured: isFeatured || false, isActive: isActive !== undefined ? isActive : true,
     });
 
-    return NextResponse.json({ success: true, product }, { status: 201 });
+    return NextResponse.json({ success: true, product: product.toObject() }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ message: error.message }, { status: 500 });
+    console.error('Lỗi khi tạo sản phẩm:', error);
+    return NextResponse.json({ message: error.message || 'Lỗi server' }, { status: 500 });
   }
 }

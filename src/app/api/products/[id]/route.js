@@ -12,7 +12,7 @@ export async function GET(request, { params }) {
     await dbConnect();
     const product = await Product.findById(resolvedParams.id);
     if (!product) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
-    return NextResponse.json({ success: true, product });
+    return NextResponse.json({ success: true, product: product.toObject() });
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
@@ -36,7 +36,7 @@ export async function PUT(request, { params }) {
     
     if (!updated) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
 
-    return NextResponse.json({ success: true, product: updated });
+    return NextResponse.json({ success: true, product: updated.toObject() });
   } catch (error) {
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
