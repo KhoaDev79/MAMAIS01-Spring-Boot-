@@ -193,12 +193,14 @@ const CheckoutPage = () => {
 
       isOrderPlacedRef.current = true;
       clearCart();
-      if (user) {
+      const isGuestCheckout = !user || (typeof document !== 'undefined' && document.cookie.includes('guestMode=true'));
+
+      if (!isGuestCheckout && user) {
         await fetchMe();
       }
       toast.success('Đặt hàng thành công!');
       
-      if (!user) {
+      if (isGuestCheckout) {
         setGuestOrderSuccess({
           orderCode: data.order._id.toString().slice(-6).toUpperCase(),
           items: orderItems,
