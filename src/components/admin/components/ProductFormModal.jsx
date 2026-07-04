@@ -40,6 +40,9 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
       let d = 0;
       if (orig > 0 && curr < orig) {
         d = Math.round(((orig - curr) / orig) * 100);
+        if (![10, 12, 15, 20, 25, 30].includes(d)) {
+          d = 'custom';
+        }
       }
       setDiscount(d);
       const validGenders = ['all', ...GENDERS.map(g => g.value)];
@@ -84,17 +87,28 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
     setForm((f) => ({ 
       ...f, 
       originalPrice: original, 
-      price: original - (original * discount / 100) 
+      price: discount === 'custom' ? f.price : original - (original * (Number(discount) || 0) / 100) 
     }));
   };
 
   const handleDiscountChange = (e) => {
-    const disc = Number(e.target.value);
-    setDiscount(disc);
-    setForm((f) => ({ 
-      ...f, 
-      price: f.originalPrice - (f.originalPrice * disc / 100) 
-    }));
+    const value = e.target.value;
+    if (value === 'custom') {
+      setDiscount('custom');
+    } else {
+      const disc = Number(value);
+      setDiscount(disc);
+      setForm((f) => ({ 
+        ...f, 
+        price: f.originalPrice - (f.originalPrice * disc / 100) 
+      }));
+    }
+  };
+
+  const handleSellingPriceChange = (e) => {
+    const newPrice = Number(e.target.value);
+    setForm((f) => ({ ...f, price: newPrice }));
+    setDiscount('custom');
   };
 
   const handleAddImageUrl = () => {
@@ -212,11 +226,14 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
               <option value={12}>Giảm 12%</option>
               <option value={15}>Giảm 15%</option>
               <option value={20}>Giảm 20%</option>
+              <option value={25}>Giảm 25%</option>
+              <option value={30}>Giảm 30%</option>
+              <option value="custom">Tùy chỉnh</option>
             </select>
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Giá bán (đ)</label>
-            <input type="number" name="price" value={form.price} className="input-field bg-dark-700 text-gray-400" readOnly />
+            <input type="number" name="price" value={form.price} onChange={handleSellingPriceChange} className="input-field" placeholder="Nhập giá bán" required />
           </div>
 
           <div className="sm:col-span-2">
