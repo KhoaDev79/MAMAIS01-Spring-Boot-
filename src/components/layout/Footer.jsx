@@ -1,14 +1,25 @@
 "use client";
 import Link from 'next/link';;
 import Logo from '../ui/Logo.jsx';
+import { useState, useEffect } from 'react';
 
 const Footer = () => {
+  const [isGuestMode, setIsGuestMode] = useState(false);
+
+  useEffect(() => {
+    if (document.cookie.includes('guestMode=true')) {
+      setIsGuestMode(true);
+    }
+  }, []);
+
   const currentYear = new Date().getFullYear();
   const socials = [
     { name: 'Facebook', icon: '/facebook-svgrepo-com.svg', url: 'https://www.facebook.com/minh.khoa.908020/' },
     { name: 'Instagram', icon: '/instagram-1-svgrepo-com.svg', url: 'https://www.instagram.com/_oow.kah?igsh=MzlwYXp3YjRhejZo&utm_source=qr' },
     { name: 'TikTok', icon: '/tiktok-svgrepo-com.svg', url: 'https://www.tiktok.com/@_oow.kah?_r=1&_t=ZS-97hxiIRSJ76' },
   ];
+
+  if (isGuestMode) return null;
 
   return (
     <footer className="bg-white" style={{ borderTop: '1px solid #E5E5E5' }}>

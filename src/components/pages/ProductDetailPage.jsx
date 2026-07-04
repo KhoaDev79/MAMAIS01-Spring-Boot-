@@ -29,11 +29,15 @@ const ProductDetailPage = () => {
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [showCartModal, setShowCartModal] = useState(false);
   const [addedItemInfo, setAddedItemInfo] = useState(null);
+  const [isGuestMode, setIsGuestMode] = useState(false);
 
   const { addToCart, openCart } = useCart();
   const { toggleWishlist, isInWishlist, token } = useAuthStore();
 
   useEffect(() => {
+    if (document.cookie.includes('guestMode=true')) {
+      setIsGuestMode(true);
+    }
     const fetchProduct = async () => {
       if (!slug) return;
       setIsLoading(true);
@@ -133,7 +137,7 @@ const ProductDetailPage = () => {
       colorName: selectedVariant?.colorName || 'Đen',
       qty,
       stock: selectedVariant?.stock || 0,
-    });
+    }, { showToast: false });
     
     router.push('/checkout');
   };
@@ -245,11 +249,13 @@ const ProductDetailPage = () => {
             <div className="flex flex-col gap-4 pt-4">
               {isProductInStock ? (
                 <>
-                  <Button onClick={handleAddToCart} variant="outline" fullWidth className="py-4 font-bold tracking-wide text-xs">
-                    ADD TO BAG
-                  </Button>
-                  <Button onClick={handleBuyNow} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs">
-                    BUY IT NOW
+                  {!isGuestMode && (
+                    <Button onClick={handleAddToCart} variant="outline" fullWidth className="py-4 font-bold tracking-wide text-xs">
+                      ADD TO BAG
+                    </Button>
+                  )}
+                  <Button onClick={handleBuyNow} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs bg-black text-white hover:bg-gray-800">
+                    BUY NOW
                   </Button>
                 </>
               ) : (

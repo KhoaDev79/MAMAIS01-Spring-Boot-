@@ -25,7 +25,7 @@ export async function middleware(request) {
 
   // Nếu là Guest, giới hạn quyền truy cập các trang
   // Không áp dụng luật chặn này cho các tài nguyên tĩnh, _next, và API
-  if (isGuest && !pathname.startsWith('/api') && !pathname.startsWith('/_next') && !pathname.startsWith('/images') && !pathname.endsWith('.jpg') && !pathname.endsWith('.png')) {
+  if (isGuest && !pathname.startsWith('/api') && !pathname.startsWith('/_next') && !pathname.startsWith('/images')) {
     // Các trang Guest được phép vào
     const allowedGuestPaths = ['/shop', '/product', '/cart', '/checkout'];
     
@@ -88,5 +88,5 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 };

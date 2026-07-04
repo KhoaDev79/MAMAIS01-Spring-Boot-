@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';;
 import axios from 'axios';
@@ -11,6 +11,7 @@ import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import CouponInput from '@/components/CouponInput';
 import Logo from '@/components/ui/Logo';
+import Modal from '@/components/ui/Modal';
 import { formatVND } from '@/utils/formatCurrency';
 import { PAYMENT_METHODS } from '@/utils/constants';
 
@@ -24,8 +25,9 @@ const CheckoutPage = () => {
   const { user, fetchMe } = useAuthStore();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [isOrderPlaced, setIsOrderPlaced] = useState(false);
+  const isOrderPlacedRef = useRef(false);
   const [showCodModal, setShowCodModal] = useState(false);
+  const [guestOrderSuccess, setGuestOrderSuccess] = useState(null);
 
   const defaultAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
   const [form, setForm] = useState({
@@ -49,8 +51,15 @@ const CheckoutPage = () => {
 
   useEffect(() => {
     document.title = 'Thanh toán — MAMAIS01';
-    if (items.length === 0 && !isOrderPlaced) router.push('/shop');
+  }, []);
 
+  useEffect(() => {
+    if (items.length === 0 && !isOrderPlacedRef.current) {
+      router.push('/shop');
+    }
+  }, [items.length, router]);
+
+  useEffect(() => {
     // Fetch provinces
     axios.get('https://provinces.open-api.vn/api/p/').then((res) => {
       setProvinces(res.data);
@@ -77,7 +86,7 @@ const CheckoutPage = () => {
         }
       }
     }).catch(err => console.error(err));
-  }, [items, router, defaultAddress.province, defaultAddress.district, defaultAddress.ward]);
+  }, [defaultAddress.province, defaultAddress.district, defaultAddress.ward]);
 
   const handleProvinceChange = (e) => {
     const code = e.target.value;
@@ -146,6 +155,14 @@ const CheckoutPage = () => {
       }
     }
 
+    const noteDigitsCount = (form.note || '').replace(/\D/g, '').length;
+    if (!form.note || form.note.trim() === '' || noteDigitsCount < 10) {
+      setShowCodModal(true);
+      const el = document.querySelector(`[name="note"]`);
+      if (el) el.focus();
+      return;
+    }
+
     const orderItems = items.map((item) => ({
       product: item.product,
       name: item.name,
@@ -174,11 +191,30 @@ const CheckoutPage = () => {
         couponCode: coupon?.code || '',
       });
 
-      setIsOrderPlaced(true);
+      isOrderPlacedRef.current = true;
       clearCart();
-      await fetchMe();
+      if (user) {
+        await fetchMe();
+      }
       toast.success('Đặt hàng thành công!');
-      router.push(`/orders/${data.order._id}`);
+      
+      if (!user) {
+        setGuestOrderSuccess({
+          orderCode: data.order._id.toString().slice(-6).toUpperCase(),
+          items: orderItems,
+          totalPrice,
+          shippingPrice,
+          discountAmount,
+          shippingInfo: {
+            fullName: form.fullName,
+            phone: form.phone,
+            address: `${form.street}, ${form.ward}, ${form.district}, ${form.province}`,
+            note: form.note
+          }
+        });
+      } else {
+        router.push(`/orders/${data.order._id}`);
+      }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Đặt hàng thất bại');
     } finally {
@@ -505,7 +541,8 @@ const CheckoutPage = () => {
                   Lưu ý
                 </h3>
                 <p className="text-sm text-[#6B6B6B] mb-6 leading-[1.8] max-w-[280px] mx-auto text-center px-2">
-                  Bạn đang chọn thanh toán khi nhận hàng (COD). Vui lòng để lại số <span className="whitespace-nowrap">Zalo
+                  {form.paymentMethod === 'cod' && 'Bạn đang chọn thanh toán khi nhận hàng (COD). '}
+                  Vui lòng để lại số <span className="whitespace-nowrap">Zalo
                   <img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span> trong phần ghi chú để mình liên hệ xác nhận đơn hàng nhaaa!
                 </p>
                 <div className="flex items-center justify-center gap-2 opacity-80 mb-6 pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
@@ -523,6 +560,66 @@ const CheckoutPage = () => {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Guest Success Modal */}
+        <Modal isOpen={!!guestOrderSuccess} onClose={() => {}} size="lg">
+          {guestOrderSuccess && (
+            <div className="p-4 sm:p-6 text-center max-h-[90vh] overflow-y-auto custom-scrollbar">
+              <div className="flex justify-center mb-5 sm:mb-6">
+                <Logo variant="dark" size="lg" />
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold uppercase tracking-wide text-[#111] mb-2">Cảm ơn bạn đã đặt hàng!</h2>
+              <p className="text-[#666] text-xs sm:text-sm mb-5 sm:mb-6">Mã đơn hàng: <strong className="text-black">#{guestOrderSuccess.orderCode}</strong></p>
+              
+              <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-left mb-5 sm:mb-6 space-y-4">
+                <div>
+                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">Thông tin nhận hàng</h3>
+                  <p className="text-sm"><strong>Người nhận:</strong> {guestOrderSuccess.shippingInfo.fullName}</p>
+                  <p className="text-sm"><strong>Số điện thoại:</strong> {guestOrderSuccess.shippingInfo.phone}</p>
+                  <p className="text-sm"><strong>Địa chỉ:</strong> {guestOrderSuccess.shippingInfo.address}</p>
+                  {guestOrderSuccess.shippingInfo.note && (
+                    <p className="text-sm"><strong>Ghi chú:</strong> {guestOrderSuccess.shippingInfo.note}</p>
+                  )}
+                </div>
+                <div className="border-t border-gray-200 pt-4">
+                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">Sản phẩm đã đặt ({guestOrderSuccess.items.length})</h3>
+                  <div className="space-y-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
+                    {guestOrderSuccess.items.map((item, idx) => (
+                      <div key={idx} className="flex items-center gap-2.5 sm:gap-3 bg-white p-2.5 rounded-lg border border-gray-100 shadow-sm">
+                        <div className="w-12 h-14 sm:w-14 sm:h-16 bg-gray-50 rounded overflow-hidden flex-shrink-0 border border-gray-100">
+                          <img src={item.image || '/placeholder.png'} alt={item.name} className="w-full h-full object-cover object-top" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-semibold text-gray-900 text-[12px] sm:text-[13px] leading-snug pr-1">{item.name}</h4>
+                          <div className="flex flex-wrap items-center justify-between gap-y-1 mt-1.5 sm:mt-2">
+                            <div className="flex items-center gap-2.5 sm:gap-3">
+                              <p className="text-gray-500 text-[10px] sm:text-[11px]">Size: <span className="font-medium text-gray-900">{item.size}</span></p>
+                              <p className="text-gray-500 text-[10px] sm:text-[11px]">SL: <span className="font-medium text-gray-900">{item.qty}</span></p>
+                            </div>
+                            <div className="text-right">
+                              <span className="font-bold text-gray-900 text-[12px] sm:text-[13px]">{formatVND(item.price * item.qty)}</span>
+                              {item.qty > 1 && (
+                                <span className="text-[10px] text-gray-400 font-medium block">{formatVND(item.price)}/sp</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+              </div>
+
+              <button
+                onClick={() => router.push('/shop')}
+                className="w-full bg-black text-white py-3 rounded-md text-sm font-bold uppercase tracking-wide hover:bg-gray-800 transition-colors"
+              >
+                Tiếp tục mua hàng
+              </button>
+            </div>
+          )}
+        </Modal>
 
       </div>
     </div>

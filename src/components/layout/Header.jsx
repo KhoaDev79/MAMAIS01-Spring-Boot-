@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';;
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search } from 'lucide-react';
+import { Search, Hand, Settings, ShoppingCart } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
 import useCart from '@/hooks/useCart';
 import UserMenu from '@/components/layout/UserMenu';
 import Logo from '../ui/Logo.jsx';
+import Modal from '@/components/ui/Modal';
 import { getProductsAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
 
@@ -20,6 +21,7 @@ const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [isGuestMode, setIsGuestMode] = useState(false);
+  const [showGuestModal, setShowGuestModal] = useState(false);
   const { totalQty, toggleCart } = useCart();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
@@ -32,6 +34,10 @@ const Header = () => {
     setIsMounted(true);
     if (document.cookie.includes('guestMode=true')) {
       setIsGuestMode(true);
+      if (!sessionStorage.getItem('guestWelcomeShown')) {
+        setShowGuestModal(true);
+        sessionStorage.setItem('guestWelcomeShown', 'true');
+      }
     }
     const handleClickOutside = (event) => {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
@@ -111,15 +117,43 @@ const Header = () => {
 
   return (
     <>
+      <Modal isOpen={showGuestModal} onClose={() => setShowGuestModal(false)}>
+        <div className="p-6 text-center flex flex-col items-center">
+          <div className="mb-6">
+            <Logo variant="dark" size="lg" />
+          </div>
+          <div className="text-left text-sm text-[#111] space-y-4 mb-6 leading-relaxed">
+            <p className="flex items-start gap-3">
+              <Hand size={18} className="text-black shrink-0 mt-0.5" strokeWidth={2} />
+              <span><strong>Xin chào!</strong> Bạn đang trải nghiệm website với tư cách Khách.</span>
+            </p>
+            <p className="flex items-start gap-3">
+              <Settings size={18} className="text-black shrink-0 mt-0.5" strokeWidth={2} />
+              <span>Website hiện tại đang được sử dụng cho mục đích học tập, vì vậy một số chức năng hệ thống nâng cao tạm thời bị hạn chế. Thành thật xin lỗi bạn vì sự bất tiện này.</span>
+            </p>
+            <p className="flex items-start gap-3">
+              <ShoppingCart size={18} className="text-black shrink-0 mt-0.5" strokeWidth={2} />
+              <span>Bạn vẫn có thể xem sản phẩm và nhấn <strong>Mua ngay</strong> để đặt hàng bình thường nhé!</span>
+            </p>
+          </div>
+          <button 
+            onClick={() => setShowGuestModal(false)}
+            className="bg-black text-white px-8 py-2.5 rounded-md text-sm font-semibold hover:bg-gray-800 transition-colors"
+          >
+            Tôi đã hiểu
+          </button>
+        </div>
+      </Modal>
+
       <header className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
         {isTransparent && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
 
         <div className="relative z-10 w-full mx-auto px-4 sm:px-6 lg:px-12 py-1 sm:py-2">
-          <div className="flex items-center justify-between lg:grid lg:grid-cols-3">
+          <div className={`flex items-center lg:grid lg:grid-cols-3 ${isGuestMode ? 'justify-center' : 'justify-between'}`}>
 
             {/* Left: Mobile Logo & Desktop Nav */}
-            <div className="flex items-center">
+            <div className={`flex items-center ${isGuestMode ? 'w-full justify-center lg:w-auto lg:justify-start' : ''}`}>
               {/* Mobile Logo */}
               <Link href={isGuestMode ? "/shop" : "/"} className="flex items-center lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
                 <Logo variant="auto" isTransparent={isTransparent} size="md" />
@@ -145,7 +179,7 @@ const Header = () => {
             </Link>
 
             {/* Right: Actions */}
-            <div className="flex items-center justify-end gap-3 sm:gap-6">
+            <div className={`flex items-center justify-end gap-3 sm:gap-6 ${isGuestMode ? 'hidden lg:flex' : ''}`}>
 
               {/* Search Bar & Dropdown */}
               <div className="relative flex items-center h-10" ref={searchRef}>
@@ -154,7 +188,7 @@ const Header = () => {
                     <motion.div
                       key="search-input"
                       initial={{ width: 0, opacity: 0 }}
-                      animate={{ width: typeof window !== 'undefined' && window.innerWidth < 640 ? 140 : 240, opacity: 1 }}
+                      animate={{ width: isMounted && window.innerWidth < 640 ? 140 : 240, opacity: 1 }}
                       exit={{ width: 0, opacity: 0 }}
                       transition={{ duration: 0.3, ease: "easeOut" }}
                       className="relative origin-right"

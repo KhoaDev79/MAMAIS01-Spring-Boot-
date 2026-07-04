@@ -6,7 +6,7 @@ import useAuthStore from '@/store/useAuthStore';
 import useCart from '@/hooks/useCart';
 import Modal from '@/components/ui/Modal';
 import Logo from '@/components/ui/Logo';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 const ProductCard = ({ product }) => {
@@ -18,8 +18,16 @@ const ProductCard = ({ product }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalImageIndex, setModalImageIndex] = useState(0);
+  const [isGuestMode, setIsGuestMode] = useState(false);
+
+  useEffect(() => {
+    if (document.cookie.includes('guestMode=true')) {
+      setIsGuestMode(true);
+    }
+  }, []);
 
   const handleImageClick = (e) => {
+    if (isGuestMode) return;
     e.preventDefault();
     setModalImageIndex(0);
     setIsModalOpen(true);
@@ -72,7 +80,7 @@ const ProductCard = ({ product }) => {
       colorName: firstVariant.colorName,
       qty: 1,
       stock: firstVariant.stock || 0,
-    });
+    }, { showToast: false });
     router.push('/checkout');
   };
 
@@ -114,9 +122,11 @@ const ProductCard = ({ product }) => {
           )}
 
           {/* Top Right Bookmark Icon */}
-          <button
+          <div
+            role="button"
+            tabIndex={0}
             onClick={handleWishlist}
-            className="absolute top-3 right-3 md:top-4 md:right-4 text-black opacity-40 hover:opacity-100 transition-opacity z-10 p-1"
+            className="absolute top-3 right-3 md:top-4 md:right-4 text-black opacity-40 hover:opacity-100 transition-opacity z-10 p-1 cursor-pointer"
           >
             {inWishlist ? (
               <svg className="w-2.5 h-2.5 md:w-3 md:h-3" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
@@ -127,15 +137,15 @@ const ProductCard = ({ product }) => {
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
               </svg>
             )}
-          </button>
+          </div>
           {hasSecondImage && isHovered && (
             <>
-              <button className="absolute left-2 top-1/2 -translate-y-1/2 text-black opacity-50 hover:opacity-100 z-10 p-2" onClick={handlePrevImage}>
+              <div role="button" tabIndex={0} className="absolute left-2 top-1/2 -translate-y-1/2 text-black opacity-50 hover:opacity-100 z-10 p-2 cursor-pointer" onClick={(e) => { e.preventDefault(); handlePrevImage(e); }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-              </button>
-              <button className="absolute right-2 top-1/2 -translate-y-1/2 text-black opacity-50 hover:opacity-100 z-10 p-2" onClick={handleNextImage}>
+              </div>
+              <div role="button" tabIndex={0} className="absolute right-2 top-1/2 -translate-y-1/2 text-black opacity-50 hover:opacity-100 z-10 p-2 cursor-pointer" onClick={(e) => { e.preventDefault(); handleNextImage(e); }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </button>
+              </div>
             </>
           )}
         </div>

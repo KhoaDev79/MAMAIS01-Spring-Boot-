@@ -73,23 +73,24 @@ export async function POST(request) {
     }
 
     // Update user profile with latest shipping info
-    const newAddress = {
-      fullName: shippingInfo.fullName,
-      phone: shippingInfo.phone,
-      street: shippingInfo.street,
-      ward: shippingInfo.ward,
-      district: shippingInfo.district,
-      province: shippingInfo.province,
-      isDefault: true
-    };
-    user.addresses = [newAddress];
-    user.name = shippingInfo.fullName;
-    user.phone = shippingInfo.phone;
-    await user.save({ validateModifiedOnly: true });
+    if (user) {
+      const newAddress = {
+        fullName: shippingInfo.fullName,
+        phone: shippingInfo.phone,
+        street: shippingInfo.street,
+        ward: shippingInfo.ward,
+        district: shippingInfo.district,
+        province: shippingInfo.province,
+        isDefault: true
+      };
+      user.addresses = [newAddress];
+      user.name = shippingInfo.fullName;
+      user.phone = shippingInfo.phone;
+      await user.save({ validateModifiedOnly: true });
+    }
 
-    if (user.email) {
-      const orderCode = order._id.toString().slice(-6).toUpperCase();
-      const itemsHtml = items.map(item => `
+    const orderCode = order._id.toString().slice(-6).toUpperCase();
+    const itemsHtml = items.map(item => `
         <tr>
           <td style="padding: 15px 0; border-bottom: 1px solid #F0F0F0; font-size: 13px;">
             <div style="font-weight: 500; color: #111;">${item.name}</div>
@@ -149,12 +150,20 @@ export async function POST(request) {
         </div>
       </div>`;
 
+    if (user?.email) {
       sendEmail({
         to: user.email,
         subject: `[MAMAIS01] Xác nhận đơn hàng #${orderCode}`,
         html: htmlEmail
-      }).catch(err => console.error('Email sending failed:', err));
+      }).catch(err => console.error('Customer Email sending failed:', err));
     }
+
+    // Luôn gửi email thông báo cho Admin
+    sendEmail({
+      to: process.env.EMAIL_USER,
+      subject: `[ĐƠN HÀNG MỚI] Khách hàng ${shippingInfo.fullName} vừa đặt hàng #${orderCode}`,
+      html: htmlEmail
+    }).catch(err => console.error('Admin Email sending failed:', err));
 
     return NextResponse.json({ success: true, order }, { status: 201 });
   } catch (error) {
