@@ -25,7 +25,7 @@ const Footer = () => {
     <footer className="bg-white" style={{ borderTop: '1px solid #E5E5E5' }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-6 md:pt-16 md:pb-6">
         <div className="flex flex-col md:flex-row gap-0 md:gap-12 divide-y md:divide-y-0 divide-[#E5E5E5]">
-          
+
           {/* Brand */}
           <div className="md:w-1/4 py-8 md:py-0">
             <Link href="/" className="inline-block mb-4">

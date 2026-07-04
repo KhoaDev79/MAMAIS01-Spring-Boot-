@@ -28,7 +28,7 @@ const ShopPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white text-black pt-[52px] sm:pt-[60px]">
+    <div className="min-h-screen bg-white text-black pt-[49px] sm:pt-[60px]">
       {/* Top Banner Image */}
       <div className="w-full h-[60vh] relative mb-4">
         <img

@@ -103,8 +103,9 @@ const Header = () => {
     };
   }, [isMobileMenuOpen]);
 
-  const navLinks = isGuestMode ? [] : [
+  const navLinks = [
     { to: '/shop', label: 'SHOP' },
+    { to: '/about', label: 'ABOUT' },
   ];
 
   // Determine styles based on scroll position and route
@@ -136,7 +137,7 @@ const Header = () => {
               <span>Bạn vẫn có thể xem sản phẩm và nhấn <strong>Mua ngay</strong> để đặt hàng bình thường nhé!</span>
             </p>
           </div>
-          <button 
+          <button
             onClick={() => setShowGuestModal(false)}
             className="bg-black text-white px-8 py-2.5 rounded-md text-sm font-semibold hover:bg-gray-800 transition-colors"
           >
@@ -150,14 +151,22 @@ const Header = () => {
         {isTransparent && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
 
         <div className="relative z-10 w-full mx-auto px-4 sm:px-6 lg:px-12 py-1 sm:py-2">
-          <div className={`flex items-center lg:grid lg:grid-cols-3 ${isGuestMode ? 'justify-center' : 'justify-between'}`}>
+          <div className="flex items-center justify-between lg:grid lg:grid-cols-3">
 
-            {/* Left: Mobile Logo & Desktop Nav */}
-            <div className={`flex items-center ${isGuestMode ? 'w-full justify-center lg:w-auto lg:justify-start' : ''}`}>
-              {/* Mobile Logo */}
-              <Link href={isGuestMode ? "/shop" : "/"} className="flex items-center lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
-                <Logo variant="auto" isTransparent={isTransparent} size="md" />
-              </Link>
+            {/* Left: Mobile Menu Toggle & Desktop Nav */}
+            <div className="flex items-center lg:w-auto lg:justify-start w-auto">
+
+              {/* Mobile menu toggle */}
+              <button
+                onClick={() => setIsMobileMenuOpen(true)}
+                className={`lg:hidden transition-colors duration-300 ${iconColor} ${hoverColor} p-2 -ml-2`}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="3" y1="12" x2="21" y2="12"></line>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+              </button>
 
               {/* Desktop Nav */}
               <nav className="hidden lg:flex items-center gap-10">
@@ -178,8 +187,13 @@ const Header = () => {
               <Logo variant="auto" isTransparent={isTransparent} size="md" />
             </Link>
 
+            {/* Center: Mobile Logo */}
+            <Link href={isGuestMode ? "/shop" : "/"} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
+              <Logo variant="auto" isTransparent={isTransparent} size="md" />
+            </Link>
+
             {/* Right: Actions */}
-            <div className={`flex items-center justify-end gap-3 sm:gap-6 ${isGuestMode ? 'hidden lg:flex' : ''}`}>
+            <div className="flex items-center justify-end gap-3 sm:gap-6">
 
               {/* Search Bar & Dropdown */}
               <div className="relative flex items-center h-10" ref={searchRef}>
@@ -255,14 +269,14 @@ const Header = () => {
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => setIsSearchOpen(!isSearchOpen)}
-                      className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-2 -mr-2`}
+                      className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-2 ${isGuestMode ? '-mr-2' : ''}`}
                     >
                       <Search size={24} strokeWidth={1} />
                     </motion.button>
                   )}
                 </AnimatePresence>
               </div>
-              
+
               {/* User Icon or Dropdown */}
               {!isGuestMode && isMounted && token ? (
                 <UserMenu iconColor={iconColor} hoverColor={hoverColor} />
@@ -278,8 +292,9 @@ const Header = () => {
                 </Link>
               ) : null}
               {/* Cart button */}
-              <button
-                id="cart-toggle-btn"
+              {!isGuestMode && (
+                <button
+                  id="cart-toggle-btn"
                 onClick={toggleCart}
                 suppressHydrationWarning
                 className={`relative transition-colors duration-300 ${iconColor} ${hoverColor}`}
@@ -293,18 +308,7 @@ const Header = () => {
                   <span className={`absolute top-[2px] right-[2px] w-1.5 h-1.5 rounded-full ${badgeBg}`} />
                 )}
               </button>
-
-              {/* Mobile menu toggle */}
-              <button
-                onClick={() => setIsMobileMenuOpen(true)}
-                className={`lg:hidden transition-colors duration-300 ${iconColor} ${hoverColor}`}
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="3" y1="12" x2="21" y2="12"></line>
-                  <line x1="3" y1="6" x2="21" y2="6"></line>
-                  <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-              </button>
+              )}
             </div>
           </div>
         </div>
@@ -387,7 +391,7 @@ const Header = () => {
                     LOGOUT
                   </button>
                 </div>
-              ) : (
+              ) : isGuestMode ? null : (
                 <Link
                   href="/auth"
                   onClick={() => setIsMobileMenuOpen(false)}
