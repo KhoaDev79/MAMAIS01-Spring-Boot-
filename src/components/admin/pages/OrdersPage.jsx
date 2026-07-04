@@ -109,8 +109,18 @@ const AdminOrdersPage = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-sm text-[#111]">{order.user?.name || 'N/A'}</p>
-                        <p className="text-xs text-[#6B6B6B]">{order.user?.email}</p>
+                        {order.user ? (
+                          <>
+                            <p className="text-sm text-[#111]">{order.user.name}</p>
+                            <p className="text-xs text-[#6B6B6B]">{order.user.email}</p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-sm text-[#111]">{order.shippingInfo?.fullName || 'Khách vãng lai'}</p>
+                            <p className="text-xs text-[#6B6B6B]">{order.shippingInfo?.phone || 'Không có SĐT'}</p>
+                            <span className="text-[10px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded uppercase mt-1 inline-block">Guest</span>
+                          </>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-sm font-semibold text-[#111]">{formatVND(order.totalPrice)}</span>

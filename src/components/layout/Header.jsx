@@ -19,6 +19,7 @@ const Header = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [isGuestMode, setIsGuestMode] = useState(false);
   const { totalQty, toggleCart } = useCart();
   const token = useAuthStore((s) => s.token);
   const user = useAuthStore((s) => s.user);
@@ -29,6 +30,9 @@ const Header = () => {
 
   useEffect(() => {
     setIsMounted(true);
+    if (document.cookie.includes('guestMode=true')) {
+      setIsGuestMode(true);
+    }
     const handleClickOutside = (event) => {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setIsSearchOpen(false);
@@ -93,7 +97,7 @@ const Header = () => {
     };
   }, [isMobileMenuOpen]);
 
-  const navLinks = [
+  const navLinks = isGuestMode ? [] : [
     { to: '/shop', label: 'SHOP' },
   ];
 
@@ -117,7 +121,7 @@ const Header = () => {
             {/* Left: Mobile Logo & Desktop Nav */}
             <div className="flex items-center">
               {/* Mobile Logo */}
-              <Link href="/" className="flex items-center lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
+              <Link href={isGuestMode ? "/shop" : "/"} className="flex items-center lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
                 <Logo variant="auto" isTransparent={isTransparent} size="md" />
               </Link>
 
@@ -136,7 +140,7 @@ const Header = () => {
             </div>
 
             {/* Center: Desktop Logo */}
-            <Link href="/" className="hidden lg:flex items-center justify-center" onClick={() => setIsMobileMenuOpen(false)}>
+            <Link href={isGuestMode ? "/shop" : "/"} className="hidden lg:flex items-center justify-center" onClick={() => setIsMobileMenuOpen(false)}>
               <Logo variant="auto" isTransparent={isTransparent} size="md" />
             </Link>
 
@@ -216,7 +220,7 @@ const Header = () => {
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.2 }}
-                      onClick={() => setIsSearchOpen(true)}
+                      onClick={() => setIsSearchOpen(!isSearchOpen)}
                       className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-2 -mr-2`}
                     >
                       <Search size={24} strokeWidth={1} />
@@ -224,10 +228,11 @@ const Header = () => {
                   )}
                 </AnimatePresence>
               </div>
+              
               {/* User Icon or Dropdown */}
-              {isMounted && token ? (
+              {!isGuestMode && isMounted && token ? (
                 <UserMenu iconColor={iconColor} hoverColor={hoverColor} />
-              ) : (
+              ) : !isGuestMode ? (
                 <Link
                   href="/auth"
                   className={`hidden sm:block transition-colors duration-300 ${iconColor} ${hoverColor}`}
@@ -237,8 +242,7 @@ const Header = () => {
                     <circle cx="12" cy="7" r="4"></circle>
                   </svg>
                 </Link>
-              )}
-
+              ) : null}
               {/* Cart button */}
               <button
                 id="cart-toggle-btn"

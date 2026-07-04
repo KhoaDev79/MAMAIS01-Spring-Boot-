@@ -6,45 +6,81 @@ const protectedRoutes = ['/api/auth/me', '/api/auth/change-password', '/api/orde
 const adminRoutes = ['/api/auth/users', '/api/admin']; // Ví dụ các route admin
 
 export async function middleware(request) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
+  
+  // 1. Logic Guest Mode
+  if (searchParams.get('guest') === '1') {
+    const response = NextResponse.redirect(new URL('/shop', request.url));
+    response.cookies.set('guestMode', 'true', { path: '/', maxAge: 2592000 });
+    return response;
+  }
+  
+  if (searchParams.get('admin') === '1') {
+    const response = NextResponse.redirect(new URL('/', request.url));
+    response.cookies.delete('guestMode');
+    return response;
+  }
 
-  // Kiểm tra xem route hiện tại có nằm trong danh sách cần bảo vệ không
-  const isProtected = protectedRoutes.some(route => pathname.startsWith(route));
-  const isAdmin = adminRoutes.some(route => pathname.startsWith(route));
+  const isGuest = request.cookies.get('guestMode')?.value === 'true';
 
-  if (isProtected || isAdmin) {
-    const authHeader = request.headers.get('authorization');
-    let token = null;
-
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.substring(7);
+  // Nếu là Guest, giới hạn quyền truy cập các trang
+  // Không áp dụng luật chặn này cho các tài nguyên tĩnh, _next, và API
+  if (isGuest && !pathname.startsWith('/api') && !pathname.startsWith('/_next') && !pathname.startsWith('/images') && !pathname.endsWith('.jpg') && !pathname.endsWith('.png')) {
+    // Các trang Guest được phép vào
+    const allowedGuestPaths = ['/shop', '/product', '/cart', '/checkout'];
+    
+    // Nếu pathname === '/' thì isAllowed sẽ false vì nó không startsWith bất kỳ cái nào ngoại trừ '/' 
+    // Wait, startsWith('/shop') sẽ khớp '/shop/abc'. pathname === '/' không startsWith('/shop')
+    let isAllowed = false;
+    for (const p of allowedGuestPaths) {
+      if (pathname.startsWith(p)) {
+        isAllowed = true;
+        break;
+      }
     }
-
-    if (!token) {
-      return NextResponse.json({ message: 'Not authorized, no token' }, { status: 401 });
+    
+    if (!isAllowed) {
+      return NextResponse.redirect(new URL('/shop', request.url));
     }
+  }
 
-    try {
-      // Xác thực JWT bằng jose (vì jsonwebtoken không chạy được trên Edge Runtime)
-      const secret = new TextEncoder().encode(process.env.JWT_SECRET);
-      const { payload } = await jwtVerify(token, secret);
+  // 2. Logic API Auth
+  if (pathname.startsWith('/api/')) {
+    // Khách hàng có thể tạo đơn hàng (POST /api/orders) mà không cần đăng nhập
+    if (pathname === '/api/orders' && request.method === 'POST') {
+      // Do nothing, let it pass to NextResponse.next() at the end
+    } else {
+      const isProtected = protectedRoutes.some(route => pathname.startsWith(route));
+      const isAdmin = adminRoutes.some(route => pathname.startsWith(route));
 
-      // Thêm userId vào header để các Route Handlers phía sau có thể dùng
-      const requestHeaders = new Headers(request.headers);
-      requestHeaders.set('x-user-id', payload.id);
+      if (isProtected || isAdmin) {
+        const authHeader = request.headers.get('authorization');
+        let token = null;
 
-      // Nếu là admin route, ta không thể check role trực tiếp từ token nếu token không chứa role.
-      // Giải pháp: Có thể fetch user DB ở Route Handler hoặc đảm bảo JWT payload có chứa role.
-      // Ở file generateToken.js cũ, payload chỉ có { id }. 
-      // Do đó check admin thực sự sẽ phải làm ở Route Handler, middleware chỉ đảm bảo đã login.
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+          token = authHeader.substring(7);
+        }
 
-      return NextResponse.next({
-        request: {
-          headers: requestHeaders,
-        },
-      });
-    } catch (error) {
-      return NextResponse.json({ message: 'Not authorized, token failed' }, { status: 401 });
+        if (!token) {
+          return NextResponse.json({ message: 'Not authorized, no token' }, { status: 401 });
+        }
+
+        try {
+          const secret = new TextEncoder().encode(process.env.JWT_SECRET);
+          const { payload } = await jwtVerify(token, secret);
+
+          const requestHeaders = new Headers(request.headers);
+          requestHeaders.set('x-user-id', payload.id);
+
+          return NextResponse.next({
+            request: {
+              headers: requestHeaders,
+            },
+          });
+        } catch (error) {
+          return NextResponse.json({ message: 'Not authorized, token failed' }, { status: 401 });
+        }
+      }
     }
   }
 
@@ -52,5 +88,5 @@ export async function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/api/:path*'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };

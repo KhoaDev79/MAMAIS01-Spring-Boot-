@@ -23,7 +23,8 @@ const shippingInfoSchema = new mongoose.Schema({
 
 const orderSchema = new mongoose.Schema(
   {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    isGuest: { type: Boolean, default: false },
     items: [orderItemSchema],
     shippingInfo: { type: shippingInfoSchema, required: true },
     paymentMethod: {

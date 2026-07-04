@@ -11,10 +11,11 @@ export async function POST(request) {
   try {
     await dbConnect();
     const userId = request.headers.get('x-user-id');
-    if (!userId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
-    
-    const user = await User.findById(userId);
-    if (!user) return NextResponse.json({ message: 'User not found' }, { status: 404 });
+    let user = null;
+    if (userId) {
+      user = await User.findById(userId);
+      if (!user) return NextResponse.json({ message: 'User not found' }, { status: 404 });
+    }
 
     const body = await request.json();
     const { items, shippingInfo, paymentMethod, couponCode } = body;
@@ -42,7 +43,7 @@ export async function POST(request) {
         }
 
         coupon.usedCount += 1;
-        if (!coupon.usedBy.includes(user._id)) {
+        if (user && !coupon.usedBy.includes(user._id)) {
           coupon.usedBy.push(user._id);
         }
         await coupon.save();
@@ -52,10 +53,16 @@ export async function POST(request) {
     const shippingPrice = itemsPrice - discountAmount >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
     const totalPrice = itemsPrice - discountAmount + shippingPrice;
 
-    const order = await Order.create({
-      user: user._id, items, shippingInfo, paymentMethod,
+    const orderData = {
+      items, shippingInfo, paymentMethod,
       couponCode: couponCode || '', discountAmount, itemsPrice, shippingPrice, totalPrice,
-    });
+    };
+    if (user) {
+      orderData.user = user._id;
+    } else {
+      orderData.isGuest = true;
+    }
+    const order = await Order.create(orderData);
 
     for (const item of items) {
       await Product.findByIdAndUpdate(item.product, { $inc: { sold: item.qty } });
