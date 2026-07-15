@@ -30,6 +30,22 @@ export default function RootLayout({ children }) {
           <main className="flex-grow">{children}</main>
           <Footer />
           <CartDrawer />
+          
+          {/* Messenger Button */}
+          <a 
+            href="https://www.facebook.com/minh.khoa.908020/" 
+            target="_blank" 
+            rel="noopener noreferrer" 
+            className="fixed bottom-6 right-6 z-50 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center hover:scale-110 transition-transform duration-300 mix-blend-difference"
+            aria-label="Chat on Messenger"
+          >
+            <img 
+              src="/messenger-color.svg" 
+              alt="Messenger" 
+              className="w-full h-full" 
+              style={{ filter: 'brightness(0) invert(1)' }} 
+            />
+          </a>
         </GoogleProvider>
       </body>
     </html>

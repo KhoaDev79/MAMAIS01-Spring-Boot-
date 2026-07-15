@@ -137,6 +137,14 @@ body {
   to { transform: translateY(0); opacity: 1; }
 }
 
+@keyframes colorCycle {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+.animate-color-cycle {
+  animation: colorCycle 4s linear infinite;
+}
+
 /* ─── Number input cleanup ───────────────────────────────────── */
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {

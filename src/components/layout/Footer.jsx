@@ -34,15 +34,18 @@ const Footer = () => {
             <p className="text-[11px] tracking-wide text-[#6B6B6B] uppercase">
               STREETWEAR. MADE FOR EVERYDAY STRESS.
             </p>
-            <div className="flex items-center gap-6 mt-6 text-[#6B6B6B] text-[11px] uppercase tracking-wide">
-              {socials.map((social) => (
-                <div key={social.name} className="flex items-center">
-                  <a href={social.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-[#111] transition-colors duration-150 group">
-                    <img src={social.icon} alt={social.name} className="w-4 h-4 transition-transform duration-150 group-hover:scale-110" />
-                    <span>{social.name}</span>
-                  </a>
-                </div>
-              ))}
+            <div className="mt-6">
+              <h4 className="text-[10px] font-medium text-[#111] uppercase tracking-wide mb-3">Follow Us</h4>
+              <div className="flex items-center gap-6 text-[#6B6B6B] text-[11px] uppercase tracking-wide">
+                {socials.map((social) => (
+                  <div key={social.name} className="flex items-center">
+                    <a href={social.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-[#111] transition-colors duration-150 group">
+                      <img src={social.icon} alt={social.name} className="w-4 h-4 transition-transform duration-150 group-hover:scale-110" />
+                      <span>{social.name}</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -52,6 +55,7 @@ const Footer = () => {
             <ul className="flex flex-col">
               {[
                 { to: '/', label: 'Home' },
+                { to: '/about', label: 'About' },
                 { to: '/shop', label: 'Shop' },
                 { to: '/auth', label: 'Account' },
               ].map((link) => (

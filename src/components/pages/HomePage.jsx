@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from 'react';
-import Link from 'next/link';;
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useAnimation } from 'framer-motion';
 import { getFeaturedProductsAPI } from '@/api/productApi';
 import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/ui/Spinner';
@@ -20,6 +21,20 @@ const CATEGORY_ITEMS = [
   { img: 'https://pos.nvncdn.com/0406df-94299/ps/20250730_eGSwgULjfx.jpeg?v=1753866083', label: 'SSMA COWHIDE LEATHER BAG', link: '/shop' },
   { img: 'https://pos.nvncdn.com/0406df-94299/ps/20250810_z2CXe5kAyc.jpeg?v=1754804969', label: 'MAMAFIA EMBELLISHED LEATHER JACKET ', link: '/shop' },
 ];
+
+const JumpLink = ({ href, children, className, style }) => {
+  const combinedClass = `${className} group relative overflow-hidden flex items-center justify-center`.replace(/\s+/g, ' ').trim();
+  return (
+    <Link href={href} className={combinedClass} style={style}>
+      <span className="transition-transform duration-[400ms] ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:-translate-y-[200%]">
+        {children}
+      </span>
+      <span className="absolute transition-transform duration-[400ms] ease-[cubic-bezier(0.76,0,0.24,1)] translate-y-[200%] group-hover:translate-y-0">
+        {children}
+      </span>
+    </Link>
+  );
+};
 
 const HomePage = () => {
   const [featuredProducts, setFeaturedProducts] = useState([]);
@@ -89,13 +104,13 @@ const HomePage = () => {
 
             <div className="flex flex-row gap-3 w-full justify-center">
               {/* Primary CTA */}
-              <Link href="/shop" className="flex-1 max-w-[160px] bg-white text-[#111] text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-[#F5F5F5] transition-colors duration-150">
+              <JumpLink href="/shop" className="flex-1 max-w-[160px] bg-white text-[#111] text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-[#F5F5F5] transition-colors duration-150">
                 SHOP
-              </Link>
+              </JumpLink>
               {/* Secondary CTA */}
-              <Link href="/shop" className="flex-1 max-w-[160px] bg-transparent text-white text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-white/10 transition-colors duration-150" style={{ border: '1px solid white' }}>
+              <JumpLink href="/shop" className="flex-1 max-w-[160px] bg-transparent text-white text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-white/10 transition-colors duration-150" style={{ border: '1px solid white' }}>
                 NEW ARRIVALS
-              </Link>
+              </JumpLink>
             </div>
           </motion.div>
         </div>
@@ -205,6 +220,15 @@ const HomePage = () => {
             </>
           )}
         </div>
+      </section>
+
+      {/* ─── Third Banner (Horizontal Image) ─── */}
+      <section className="w-full">
+        <img
+          src="https://res.cloudinary.com/bziesgty/image/upload/v1784154296/20260715_gufWk62W_jzbgst.jpg"
+          alt="Bottom Banner"
+          className="w-full h-[50vh] md:h-[80vh] object-cover object-center"
+        />
       </section>
 
     </div>
