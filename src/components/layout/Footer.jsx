@@ -104,7 +104,7 @@ const Footer = () => {
                 className="bg-transparent border-0 border-b border-[#E5E5E5] px-0 py-2 text-xs text-[#111] uppercase tracking-wide placeholder-[#D4D4D4] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors"
                 suppressHydrationWarning
               />
-              <button className="bg-[#111] text-white text-[10px] uppercase tracking-wide font-medium px-6 py-3 mt-2 hover:bg-[#333] transition-colors duration-150">
+              <button suppressHydrationWarning className="bg-[#111] text-white text-[10px] uppercase tracking-wide font-medium px-6 py-3 mt-2 hover:bg-[#333] transition-colors duration-150">
                 SUBSCRIBE
               </button>
             </div>

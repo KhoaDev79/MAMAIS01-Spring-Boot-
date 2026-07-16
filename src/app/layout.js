@@ -5,6 +5,7 @@ import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/layout/CartDrawer';
 import { Toaster } from 'react-hot-toast';
 import GoogleProvider from '@/components/GoogleProvider';
+import Chatbot from '@/components/ui/Chatbot';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -46,6 +47,9 @@ export default function RootLayout({ children }) {
               style={{ filter: 'brightness(0) invert(1)' }} 
             />
           </a>
+
+          {/* AI Chatbot */}
+          <Chatbot />
         </GoogleProvider>
       </body>
     </html>
