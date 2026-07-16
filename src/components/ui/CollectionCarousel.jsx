@@ -167,14 +167,14 @@ const CollectionCarousel = ({ collections }) => {
       {/* Navigation arrows */}
       <button
         onClick={scrollPrev}
-        className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 w-10 h-10 border border-[#E5E5E5] bg-white rounded-full flex items-center justify-center text-[#111] hover:bg-[#111] hover:text-white transition-colors duration-150 z-[60] opacity-0 group-hover:opacity-100"
+        className="hidden md:flex absolute left-4 md:left-8 top-1/2 -translate-y-1/2 w-10 h-10 border border-[#E5E5E5] bg-white rounded-full items-center justify-center text-[#111] hover:bg-[#111] hover:text-white transition-colors duration-150 z-[60] opacity-0 group-hover:opacity-100"
         style={{ opacity: isHovered ? 1 : 0, transition: 'opacity 0.2s' }}
       >
         <ChevronLeft size={16} strokeWidth={1.5} />
       </button>
       <button
         onClick={scrollNext}
-        className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-10 h-10 border border-[#E5E5E5] bg-white rounded-full flex items-center justify-center text-[#111] hover:bg-[#111] hover:text-white transition-colors duration-150 z-[60] opacity-0 group-hover:opacity-100"
+        className="hidden md:flex absolute right-4 md:right-8 top-1/2 -translate-y-1/2 w-10 h-10 border border-[#E5E5E5] bg-white rounded-full items-center justify-center text-[#111] hover:bg-[#111] hover:text-white transition-colors duration-150 z-[60] opacity-0 group-hover:opacity-100"
         style={{ opacity: isHovered ? 1 : 0, transition: 'opacity 0.2s' }}
       >
         <ChevronRight size={16} strokeWidth={1.5} />

@@ -32,7 +32,7 @@ const ShopPage = () => {
       {/* Top Banner Image */}
       <div className="w-full h-[60vh] relative mb-4">
         <img
-          src="https://pos.nvncdn.com/0406df-94299/ps/SSMA-FADED-LOGO-T-SHIRT-WHITE-6.jpg?v=1782364712"
+          src="https://res.cloudinary.com/bziesgty/image/upload/v1784216323/660728981_18316083463273739_2767582169846288979_n_cqn70z.jpg"
           alt="Shop Banner"
           className="w-full h-full object-cover object-center"
         />
