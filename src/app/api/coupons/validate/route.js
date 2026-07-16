@@ -5,8 +5,6 @@ import Coupon from '@/models/Coupon';
 export async function POST(request) {
   try {
     await dbConnect();
-    const userId = request.headers.get('x-user-id');
-    if (!userId) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
     const { code, orderTotal } = body;

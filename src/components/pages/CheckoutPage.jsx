@@ -169,8 +169,6 @@ const CheckoutPage = () => {
       image: item.image,
       price: item.price,
       size: item.size,
-      color: item.color,
-      colorName: item.colorName,
       qty: item.qty,
     }));
 
@@ -419,7 +417,7 @@ const CheckoutPage = () => {
                 {/* Items */}
                 <div className="space-y-0 mb-6">
                   {items.map((item) => (
-                    <div key={`${item.product}-${item.size}-${item.color}`} className="flex gap-3 py-4" style={{ borderBottom: '1px solid #F0F0F0' }}>
+                    <div key={`${item.product}-${item.size}`} className="flex gap-3 py-4" style={{ borderBottom: '1px solid #F0F0F0' }}>
                       <img src={item.image} alt={item.name} className="w-14 h-14 object-cover bg-[#F5F5F5] flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold uppercase text-[#111] truncate">{item.name}</p>

@@ -5,18 +5,6 @@ import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import { createProductAPI, updateProductAPI } from '@/api/productApi';
 import { CATEGORIES, GENDERS, SIZES, CONDITIONS } from '@/utils/constants';
-
-const COLORS_PRESET = [
-  { color: '#000000', colorName: 'Đen' },
-  { color: '#FFFFFF', colorName: 'Trắng' },
-  { color: '#C0392B', colorName: 'Đỏ' },
-  { color: '#2980B9', colorName: 'Xanh dương' },
-  { color: '#27AE60', colorName: 'Xanh lá' },
-  { color: '#F39C12', colorName: 'Vàng' },
-  { color: '#8E44AD', colorName: 'Tím' },
-  { color: '#E91E63', colorName: 'Hồng' },
-];
-
 const defaultForm = {
   name: '', description: '', price: '', originalPrice: '',
   category: 'TEES', gender: 'all', condition: CONDITIONS[0].value, position: 9999,
@@ -118,7 +106,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   };
 
   const addVariant = () => {
-    setVariants((v) => [...v, { size: 'M', color: '#000000', colorName: 'Đen', stock: 10 }]);
+    setVariants((v) => [...v, { size: 'M', stock: 10 }]);
   };
 
   const addAllSizes = () => {
@@ -128,7 +116,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
       toast.success('Đã có đủ tất cả các size!');
       return;
     }
-    const newVariants = missingSizes.map(size => ({ size, color: '#000000', colorName: 'Đen', stock: 10 }));
+    const newVariants = missingSizes.map(size => ({ size, stock: 10 }));
     setVariants(v => [...v, ...newVariants]);
   };
 

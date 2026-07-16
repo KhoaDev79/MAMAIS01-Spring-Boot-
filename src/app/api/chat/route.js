@@ -1,5 +1,5 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText } from 'ai';
+import { streamText } from 'ai';
 import dbConnect from '@/lib/dbConnect';
 import Product from '@/models/Product';
 
@@ -17,7 +17,7 @@ export async function POST(req) {
     const products = await Product.find({ isActive: true }).select('name price category condition variants').lean();
     
     const productsContext = products.map(p => {
-      const stockInfo = p.variants.map(v => `${v.colorName} ${v.size} (còn ${v.stock})`).join(', ');
+      const stockInfo = p.variants.map(v => `Size ${v.size} (còn ${v.stock})`).join(', ');
       return `- ${p.name}: Giá ${p.price}đ. Danh mục: ${p.category}. Tình trạng: ${p.condition}. Phân loại kho: ${stockInfo}.`;
     }).join('\n');
 
@@ -31,16 +31,13 @@ export async function POST(req) {
       
       Keep your answers concise and well-formatted. Do not use overly enthusiastic punctuation (e.g. too many exclamation marks). Keep it classy.`;
 
-    const { text } = await generateText({
-      model: google('gemini-flash-latest'),
+    const result = await streamText({
+      model: google('gemini-flash-lite-latest'),
       system: systemInstruction,
       messages: messages,
     });
 
-    return new Response(text, { 
-      status: 200,
-      headers: { 'Content-Type': 'text/plain' }
-    });
+    return result.toTextStreamResponse();
   } catch (error) {
     console.error('Chat API Error:', error);
     return new Response(JSON.stringify({ error: error.message || 'Internal Server Error' }), { status: 500 });

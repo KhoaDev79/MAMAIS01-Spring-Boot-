@@ -8,7 +8,6 @@ import { getProductBySlugAPI, getRelatedProductsAPI } from '@/api/productApi';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import SizeSelector from '@/components/SizeSelector';
-import ColorSelector from '@/components/ColorSelector';
 import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/ui/Spinner';
 import Button from '@/components/ui/Button';
@@ -23,7 +22,6 @@ const ProductDetailPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
-  const [selectedColor, setSelectedColor] = useState(null);
   const [qty, setQty] = useState(1);
   const [tab, setTab] = useState('description');
   const [showSizeGuide, setShowSizeGuide] = useState(false);
@@ -111,8 +109,6 @@ const ProductDetailPage = () => {
       image: product.images?.[0] || '',
       price: product.price,
       size: selectedSize,
-      color: selectedVariant?.color || '#000000',
-      colorName: selectedVariant?.colorName || 'Đen',
       qty,
       stock: selectedVariant?.stock || 0,
     };
@@ -133,8 +129,6 @@ const ProductDetailPage = () => {
       image: product.images?.[0] || '',
       price: product.price,
       size: selectedSize,
-      color: selectedVariant?.color || '#000000',
-      colorName: selectedVariant?.colorName || 'Đen',
       qty,
       stock: selectedVariant?.stock || 0,
     }, { showToast: false });

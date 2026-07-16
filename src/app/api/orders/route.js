@@ -62,12 +62,30 @@ export async function POST(request) {
     } else {
       orderData.isGuest = true;
     }
+
+    // Kiểm tra kho trước khi chốt đơn (Chống bán lố)
+    for (const item of items) {
+      const product = await Product.findById(item.product);
+      if (!product) {
+        return NextResponse.json({ message: `Sản phẩm "${item.name}" không còn tồn tại.` }, { status: 400 });
+      }
+      const variant = product.variants.find(v => v.size === item.size);
+      if (!variant) {
+        return NextResponse.json({ message: `Sản phẩm "${item.name}" không có size ${item.size}.` }, { status: 400 });
+      }
+      if (variant.stock < item.qty) {
+        return NextResponse.json({ 
+          message: `Rất tiếc! "${item.name}" (Size ${item.size}) vừa hết hoặc chỉ còn ${variant.stock} chiếc. Vui lòng giảm số lượng.` 
+        }, { status: 400 });
+      }
+    }
+
     const order = await Order.create(orderData);
 
     for (const item of items) {
       await Product.findByIdAndUpdate(item.product, { $inc: { sold: item.qty } });
       await Product.updateOne(
-        { _id: item.product, 'variants.size': item.size, 'variants.color': item.color },
+        { _id: item.product, 'variants.size': item.size },
         { $inc: { 'variants.$.stock': -item.qty } }
       );
     }

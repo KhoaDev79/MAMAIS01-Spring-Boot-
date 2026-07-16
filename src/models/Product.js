@@ -12,8 +12,7 @@ const reviewSchema = new mongoose.Schema(
 
 const variantSchema = new mongoose.Schema({
   size: { type: String, required: true },   // e.g. "S", "M", "L", "XL"
-  color: { type: String, required: true },  // e.g. "#000000" or "black"
-  colorName: { type: String, required: true },
+
   stock: { type: Number, required: true, default: 0 },
   sku: String,
 });

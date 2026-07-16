@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send } from 'lucide-react';
+import useCartStore from '@/store/useCartStore';
 import Logo from './Logo';
 
 export default function Chatbot() {
@@ -13,6 +14,7 @@ export default function Chatbot() {
   const [error, setError] = useState(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [hasDismissedPrompt, setHasDismissedPrompt] = useState(false);
+  const isCartOpen = useCartStore((state) => state.isOpen);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -30,7 +32,7 @@ export default function Chatbot() {
     }
   }, [isOpen]);
 
-  const handleSubmit = async (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
@@ -48,23 +50,58 @@ export default function Chatbot() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: newMessages })
       });
+
       if (!res.ok) {
         let errData = {};
         try { errData = await res.json(); } catch (e) {}
 
-        if (errData.error?.includes('exceeded your current quota')) {
-          throw new Error('Đã đạt giới hạn tin nhắn miễn phí của Google (15 tin/phút). Vui lòng đợi 1 phút và thử lại.');
+        if (errData.error?.includes('exceeded your current quota') || errData.error?.includes('429')) {
+          throw new Error('Đã đạt giới hạn tin nhắn miễn phí của Google. Vui lòng đợi 1 phút và thử lại.');
         }
         throw new Error(errData.error || 'Lỗi mạng. Vui lòng thử lại.');
       }
-      const text = await res.text();
-      setMessages([...newMessages, { id: Date.now().toString(), role: 'assistant', content: text }]);
+
+      const assistantId = Date.now().toString();
+      setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: '' }]);
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let done = false;
+      let assistantText = '';
+
+      while (!done) {
+        const { value, done: doneReading } = await reader.read();
+        done = doneReading;
+        if (value) {
+          const chunkValue = decoder.decode(value, { stream: true });
+          assistantText += chunkValue;
+
+          setMessages(prev => {
+            const newMsg = [...prev];
+            const lastIndex = newMsg.length - 1;
+            if (newMsg[lastIndex].role === 'assistant' && newMsg[lastIndex].id === assistantId) {
+              newMsg[lastIndex] = { ...newMsg[lastIndex], content: assistantText };
+            }
+            return newMsg;
+          });
+        }
+      }
+
+      if (assistantText.trim() === '') {
+        setMessages(prev => prev.filter(m => m.id !== assistantId));
+        throw new Error('AI đang quá tải. Vui lòng thử lại sau ít phút!');
+      }
     } catch (err) {
       setError({ message: err.message });
+      // Remove the user message if it failed to get any response
+      if (messages.length > 0) {
+        setMessages(messages); // Revert to old messages
+      }
     } finally {
       setIsLoading(false);
     }
   };
+
   const messagesEndRef = useRef(null);
 
   // Auto scroll to bottom
@@ -73,7 +110,7 @@ export default function Chatbot() {
   }, [messages]);
 
   return (
-    <>
+    <div style={{ display: isCartOpen ? 'none' : 'block' }}>
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -121,7 +158,7 @@ export default function Chatbot() {
                   </div>
                 </div>
               ))}
-              {isLoading && (
+              {isLoading && messages.length > 0 && messages[messages.length - 1].role === 'user' && (
                 <div className="flex justify-start">
                   <div className="bg-white border border-[#E5E5E5] text-gray-500 rounded-2xl rounded-bl-none px-4 py-3 text-sm shadow-sm flex gap-1">
                     <span className="animate-bounce">.</span>
@@ -140,7 +177,7 @@ export default function Chatbot() {
 
             {/* Input */}
             <form
-              onSubmit={handleSubmit}
+              onSubmit={onSubmit}
               className="p-3 bg-white border-t border-[#E5E5E5] flex items-center gap-2"
             >
               <input
@@ -149,6 +186,7 @@ export default function Chatbot() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Nhắn tin cho MAMAIS01..."
+                autoComplete="off"
               />
               <button
                 type="submit"
@@ -200,6 +238,6 @@ export default function Chatbot() {
       >
         {isOpen ? <X className="w-6 h-6 md:w-7 md:h-7" /> : <MessageCircle className="w-6 h-6 md:w-7 md:h-7" />}
       </motion.button>
-    </>
+    </div>
   );
 }
