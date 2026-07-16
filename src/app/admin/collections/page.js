@@ -1,0 +1,227 @@
+"use client";
+import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
+import { getCollectionsAPI, createCollectionAPI, updateCollectionAPI, deleteCollectionAPI } from '@/api/collectionApi';
+import Spinner from '@/components/ui/Spinner';
+
+export default function CollectionsAdminPage() {
+  const [collections, setCollections] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form state
+  const [editingId, setEditingId] = useState(null);
+  const [title, setTitle] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [link, setLink] = useState('/shop');
+  const [position, setPosition] = useState(0);
+
+  useEffect(() => {
+    fetchCollections();
+  }, []);
+
+  const fetchCollections = async () => {
+    try {
+      const { data } = await getCollectionsAPI({ admin: true });
+      setCollections(data.collections || []);
+    } catch (error) {
+      toast.error('Lỗi khi tải danh sách bộ sưu tập');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!title || !imageUrl) return toast.error('Vui lòng nhập tiêu đề và URL ảnh');
+
+    setIsSubmitting(true);
+    try {
+      if (editingId) {
+        await updateCollectionAPI(editingId, { title, imageUrl, link, position: Number(position) });
+        toast.success('Cập nhật bộ sưu tập thành công');
+      } else {
+        await createCollectionAPI({ title, imageUrl, link, position: Number(position) });
+        toast.success('Thêm bộ sưu tập thành công');
+      }
+      resetForm();
+      fetchCollections();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Lỗi khi lưu bộ sưu tập');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleEdit = (item) => {
+    setEditingId(item._id);
+    setTitle(item.title);
+    setImageUrl(item.imageUrl);
+    setLink(item.link || '/shop');
+    setPosition(item.position || 0);
+  };
+
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle('');
+    setImageUrl('');
+    setLink('/shop');
+    setPosition(0);
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm('Bạn có chắc chắn muốn xóa bộ sưu tập này?')) return;
+    try {
+      await deleteCollectionAPI(id);
+      toast.success('Xóa bộ sưu tập thành công');
+      fetchCollections();
+    } catch (error) {
+      toast.error('Lỗi khi xóa bộ sưu tập');
+    }
+  };
+
+  if (isLoading) return <div className="p-8 flex justify-center"><Spinner /></div>;
+
+  return (
+    <div className="p-4 sm:p-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
+        <div>
+          <h1 className="text-2xl font-black tracking-wider uppercase">Collections</h1>
+          <p className="text-sm text-gray-500 mt-1">Manage your homepage collections</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Form Add New */}
+        <div className="lg:col-span-1">
+          <div className="bg-white p-6" style={{ border: '1px solid #E5E5E5' }}>
+            <h2 className="text-lg font-bold mb-4 uppercase tracking-wide">
+              {editingId ? 'Sửa Bộ Sưu Tập' : 'Thêm Bộ Sưu Tập Mới'}
+            </h2>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide mb-1">Tiêu đề *</label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
+                  placeholder="VD: Mùa Hè 2026"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide mb-1">URL Ảnh *</label>
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
+                  placeholder="https://..."
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide mb-1">Đường dẫn Link</label>
+                <input
+                  type="text"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
+                  placeholder="/shop"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide mb-1">Vị trí (sắp xếp)</label>
+                <input
+                  type="number"
+                  value={position}
+                  onChange={(e) => setPosition(e.target.value)}
+                  className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
+                />
+              </div>
+              
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex-1 bg-black text-white text-xs font-bold uppercase tracking-wide py-3 hover:bg-gray-800 transition-colors disabled:bg-gray-400"
+                >
+                  {isSubmitting ? 'Đang lưu...' : (editingId ? 'Cập Nhật' : 'Thêm Mới')}
+                </button>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="flex-1 bg-gray-200 text-black text-xs font-bold uppercase tracking-wide py-3 hover:bg-gray-300 transition-colors"
+                  >
+                    Hủy
+                  </button>
+                )}
+              </div>
+            </form>
+
+            {/* Preview Image */}
+            {imageUrl && (
+              <div className="mt-4">
+                <p className="text-xs font-bold uppercase tracking-wide mb-2">Ảnh xem trước:</p>
+                <img src={imageUrl} alt="Preview" className="w-full h-auto object-cover max-h-48 border border-gray-200" onError={(e) => e.target.src = 'https://via.placeholder.com/400x300?text=Invalid+Image+URL'} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* List Collections */}
+        <div className="lg:col-span-2">
+          <div className="bg-white" style={{ border: '1px solid #E5E5E5' }}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm whitespace-nowrap">
+                <thead className="bg-[#F5F5F5] text-[10px] uppercase tracking-wider text-[#6B6B6B]">
+                  <tr>
+                    <th className="p-4 font-medium border-b border-[#E5E5E5]">Ảnh</th>
+                    <th className="p-4 font-medium border-b border-[#E5E5E5]">Tiêu đề</th>
+                    <th className="p-4 font-medium border-b border-[#E5E5E5]">Link</th>
+                    <th className="p-4 font-medium border-b border-[#E5E5E5]">Vị trí</th>
+                    <th className="p-4 font-medium border-b border-[#E5E5E5] text-right">Hành động</th>
+                  </tr>
+                </thead>
+                <tbody className="text-[#111]">
+                  {collections.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="p-8 text-center text-gray-500">
+                        Chưa có bộ sưu tập nào.
+                      </td>
+                    </tr>
+                  ) : (
+                    collections.map((item) => (
+                      <tr key={item._id} className="border-b border-[#E5E5E5] hover:bg-[#FAFAFA] transition-colors">
+                        <td className="p-4">
+                          <img src={item.imageUrl} alt={item.title} className="w-16 h-16 object-cover border border-gray-200" />
+                        </td>
+                        <td className="p-4 font-medium">{item.title}</td>
+                        <td className="p-4 text-gray-500">{item.link}</td>
+                        <td className="p-4 text-gray-500">{item.position}</td>
+                        <td className="p-4 text-right">
+                          <button
+                            onClick={() => handleEdit(item)}
+                            className="text-blue-500 hover:text-blue-700 font-bold text-xs uppercase tracking-wide mr-4"
+                          >
+                            Sửa
+                          </button>
+                          <button
+                            onClick={() => handleDelete(item._id)}
+                            className="text-red-500 hover:text-red-700 font-bold text-xs uppercase tracking-wide"
+                          >
+                            Xóa
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

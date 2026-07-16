@@ -8,6 +8,8 @@ import { getFeaturedProductsAPI } from '@/api/productApi';
 import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/ui/Spinner';
 import WelcomeModal from '@/components/ui/WelcomeModal';
+import CollectionCarousel from '@/components/ui/CollectionCarousel';
+import { getCollectionsAPI } from '@/api/collectionApi';
 import { CATEGORIES } from '@/utils/constants';
 
 const HERO_SLIDES = [
@@ -38,6 +40,7 @@ const JumpLink = ({ href, children, className, style }) => {
 
 const HomePage = () => {
   const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [collections, setCollections] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [heroIdx, setHeroIdx] = useState(0);
   const [startIndex, setStartIndex] = useState(0);
@@ -56,8 +59,12 @@ const HomePage = () => {
     document.title = 'MAMAIS01';
     const fetchFeatured = async () => {
       try {
-        const { data } = await getFeaturedProductsAPI();
-        setFeaturedProducts(data.products || []);
+        const [productsRes, collectionsRes] = await Promise.all([
+          getFeaturedProductsAPI(),
+          getCollectionsAPI({})
+        ]);
+        setFeaturedProducts(productsRes.data.products || []);
+        setCollections(collectionsRes.data.collections || []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -79,7 +86,7 @@ const HomePage = () => {
         {/* Background Image */}
         <div className="absolute inset-0 z-0 bg-[#111]">
           <img
-            src="https://pos.nvncdn.com/0406df-94299/ps/SSMA-FADED-LOGO-T-SHIRT-WHITE-7.jpg?v=1782300420"
+            src="https://res.cloudinary.com/bziesgty/image/upload/v1784216323/660728981_18316083463273739_2767582169846288979_n_cqn70z.jpg"
             alt="Fashion Background"
             className="w-full h-full object-cover object-center"
           />
@@ -166,8 +173,8 @@ const HomePage = () => {
 
       {/* ─── New Arrivals ─── */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20">
-        <div className="text-center mb-8">
-          <h2 className="text-1xl md:text-2xl font-black text-black uppercase tracking-wide" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
+        <div className="flex justify-center mb-8">
+          <h2 className="text-sm md:text-base font-semibold text-[#111] uppercase tracking-widest text-center">
             NEW ARRIVALS
           </h2>
         </div>
@@ -230,6 +237,18 @@ const HomePage = () => {
           className="w-full h-[50vh] md:h-[80vh] object-cover object-center"
         />
       </section>
+
+      {/* ─── Collections Carousel ─── */}
+      {!isLoading && collections.length > 0 && (
+        <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
+          <div className="flex justify-center mb-2">
+            <h2 className="text-sm md:text-base font-semibold text-[#111] uppercase tracking-widest text-center">
+              COLLECTIONS
+            </h2>
+          </div>
+          <CollectionCarousel collections={collections} />
+        </section>
+      )}
 
     </div>
   );
