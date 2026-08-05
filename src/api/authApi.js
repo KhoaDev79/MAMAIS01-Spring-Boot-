@@ -9,3 +9,5 @@ export const changePasswordAPI = (data) => axiosClient.put('/auth/change-passwor
 export const toggleWishlistAPI = (productId) => axiosClient.post(`/auth/wishlist/${productId}`);
 export const getAllUsersAPI = (params) => axiosClient.get('/auth/users', { params });
 export const toggleUserActiveAPI = (id) => axiosClient.put(`/auth/users/${id}/toggle-active`);
+export const updateUserRoleAPI = (id, role) => axiosClient.put(`/auth/users/${id}/role`, { role });
+export const updateUserInfoAPI = (id, data) => axiosClient.put(`/auth/users/${id}`, data);

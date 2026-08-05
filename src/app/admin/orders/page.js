@@ -1,9 +1,9 @@
-import OrdersPage from '@/components/pages/OrdersPage';
+import AdminOrdersPage from '@/components/admin/pages/OrdersPage';
 
 export const metadata = {
   title: 'MAMAIS01 - Quản lý Đơn hàng',
 };
 
 export default function Page() {
-  return <OrdersPage />;
+  return <AdminOrdersPage />;
 }

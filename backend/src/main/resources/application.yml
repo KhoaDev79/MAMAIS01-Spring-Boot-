@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  config:
+    import: optional:file:../.env[.properties]
+  data:
+    mongodb:
+      uri: mongodb+srv://minhkhoatrannam_db_user:k6UgbBREtEUGElyy@cluster0.tksxjzp.mongodb.net/clothesshop_db?appName=Cluster0
+
+  mail:
+    host: smtp.gmail.com
+    port: 465
+    username: ${EMAIL_USER:}
+    password: ${EMAIL_PASS:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+        transport:
+          protocol: smtp
+
+# JWT Configuration
+jwt:
+  secret: mamais01_secret_jwt_key_2025_super_secure
+  expiration: 604800000  # 7 days in milliseconds
+
+# Cloudinary Configuration
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
+
+# CORS
+app:
+  cors:
+    allowed-origins: http://localhost:3000,http://localhost:3001

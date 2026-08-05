@@ -169,7 +169,7 @@ const ProfilePage = () => {
             <p className="text-xs text-[#6B6B6B]">{user?.email}</p>
           </div>
           <span
-            className="ml-auto text-[10px] uppercase tracking-wide px-2 py-0.5 text-[#111]"
+            className="ml-auto text-[10px] uppercase tracking-normal px-2 py-0.5 text-[#111]"
             style={{ border: '1px solid #E5E5E5' }}
           >
             {user?.role === 'admin' ? 'Admin' : 'Thành viên'}
@@ -178,10 +178,10 @@ const ProfilePage = () => {
 
         {/* Profile form */}
         <div className="py-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
-          <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] mb-6">THÔNG TIN CÁ NHÂN</h2>
+          <h2 className="text-xs uppercase tracking-normal text-[#6B6B6B] mb-6">THÔNG TIN CÁ NHÂN</h2>
           <form onSubmit={handleProfileSave} className="space-y-5">
             <div>
-              <label className="block text-[10px] uppercase tracking-wide font-semibold text-[#6B6B6B] mb-3">Họ tên</label>
+              <label className="block text-[10px] uppercase tracking-normal font-semibold text-[#6B6B6B] mb-3">Họ tên</label>
               <input
                 value={profileForm.name}
                 onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
@@ -190,7 +190,7 @@ const ProfilePage = () => {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-wide font-semibold text-[#6B6B6B] mb-3">Email</label>
+              <label className="block text-[10px] uppercase tracking-normal font-semibold text-[#6B6B6B] mb-3">Email</label>
               <input
                 value={user?.email}
                 disabled
@@ -198,7 +198,7 @@ const ProfilePage = () => {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Số điện thoại</label>
+              <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Số điện thoại</label>
               <input
                 value={profileForm.phone}
                 onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
@@ -207,7 +207,7 @@ const ProfilePage = () => {
               />
             </div>
             <div>
-              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Địa chỉ</label>
+              <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Địa chỉ</label>
               <input
                 value={profileForm.street}
                 onChange={(e) => setProfileForm((f) => ({ ...f, street: e.target.value }))}
@@ -218,7 +218,7 @@ const ProfilePage = () => {
             
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="relative">
-                <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Tỉnh/TP</label>
+                <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Tỉnh/TP</label>
                 <select value={provinceCode} onChange={handleProvinceChange} className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 pr-6 text-sm text-[#111] focus:outline-none focus:border-[#111] appearance-none cursor-pointer transition-colors">
                   <option value="">Chọn</option>
                   {provinces.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}
@@ -226,7 +226,7 @@ const ProfilePage = () => {
                 <ChevronDown size={14} className="absolute right-0 top-9 text-[#6B6B6B] pointer-events-none" />
               </div>
               <div className="relative">
-                <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Quận/Huyện</label>
+                <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Quận/Huyện</label>
                 <select value={districtCode} onChange={handleDistrictChange} disabled={!provinceCode} className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 pr-6 text-sm text-[#111] focus:outline-none focus:border-[#111] appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="">Chọn</option>
                   {districts.map(d => <option key={d.code} value={d.code}>{d.name}</option>)}
@@ -234,7 +234,7 @@ const ProfilePage = () => {
                 <ChevronDown size={14} className="absolute right-0 top-9 text-[#6B6B6B] pointer-events-none" />
               </div>
               <div className="relative">
-                <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Phường/Xã</label>
+                <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Phường/Xã</label>
                 <select value={wardCode} onChange={handleWardChange} disabled={!districtCode} className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 pr-6 text-sm text-[#111] focus:outline-none focus:border-[#111] appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   <option value="">Chọn</option>
                   {wards.map(w => <option key={w.code} value={w.code}>{w.name}</option>)}
@@ -246,7 +246,7 @@ const ProfilePage = () => {
             <button
               type="submit"
               disabled={isSaving}
-              className="mt-6 bg-[#111] text-white text-xs uppercase tracking-wide font-medium px-8 py-3 hover:bg-[#333] disabled:opacity-50 transition-colors duration-150"
+              className="mt-6 bg-[#111] text-white text-xs uppercase tracking-normal font-medium px-8 py-3 hover:bg-[#333] disabled:opacity-50 transition-colors duration-150"
             >
               {isSaving ? 'ĐANG LƯU...' : 'LƯU THAY ĐỔI'}
             </button>
@@ -255,10 +255,10 @@ const ProfilePage = () => {
 
         {/* Password form */}
         <div className="py-8">
-          <h2 className="text-xs uppercase tracking-wide text-[#6B6B6B] mb-6">BẢO MẬT</h2>
+          <h2 className="text-xs uppercase tracking-normal text-[#6B6B6B] mb-6">BẢO MẬT</h2>
           <form onSubmit={handlePasswordChange} className="space-y-5">
             <div className="relative">
-              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Mật khẩu hiện tại</label>
+              <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Mật khẩu hiện tại</label>
               <input
                 type={showPw.current ? 'text' : 'password'}
                 value={pwForm.currentPassword}
@@ -275,7 +275,7 @@ const ProfilePage = () => {
               </button>
             </div>
             <div className="relative">
-              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Mật khẩu mới</label>
+              <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Mật khẩu mới</label>
               <input
                 type={showPw.new ? 'text' : 'password'}
                 value={pwForm.newPassword}
@@ -292,7 +292,7 @@ const ProfilePage = () => {
               </button>
             </div>
             <div className="relative">
-              <label className="block text-[10px] uppercase tracking-wide text-[#6B6B6B] mb-3">Xác nhận mật khẩu mới</label>
+              <label className="block text-[10px] uppercase tracking-normal text-[#6B6B6B] mb-3">Xác nhận mật khẩu mới</label>
               <input
                 type={showPw.confirm ? 'text' : 'password'}
                 value={pwForm.confirmPassword}
@@ -311,7 +311,7 @@ const ProfilePage = () => {
             <button
               type="submit"
               disabled={isChangingPw}
-              className="mt-2 bg-transparent text-[#111] text-xs uppercase tracking-wide font-medium px-8 py-3 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150"
+              className="mt-2 bg-transparent text-[#111] text-xs uppercase tracking-normal font-medium px-8 py-3 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150"
               style={{ border: '1px solid #111' }}
             >
               {isChangingPw ? 'ĐANG CẬP NHẬT...' : 'CẬP NHẬT MẬT KHẨU'}

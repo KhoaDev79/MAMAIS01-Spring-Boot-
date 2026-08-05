@@ -15,10 +15,13 @@ import { formatVND } from '@/utils/formatCurrency';
 const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isShopHovered, setIsShopHovered] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const lastScrollY = useRef(0);
   const [isMounted, setIsMounted] = useState(false);
   const [isGuestMode, setIsGuestMode] = useState(false);
   const [showGuestModal, setShowGuestModal] = useState(false);
@@ -29,9 +32,12 @@ const Header = () => {
   const location = usePathname();
   const router = useRouter();
   const searchRef = useRef(null);
+  const [windowHeight, setWindowHeight] = useState(800);
+  const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
+    setWindowHeight(window.innerHeight);
     if (document.cookie.includes('guestMode=true')) {
       setIsGuestMode(true);
       if (!sessionStorage.getItem('guestWelcomeShown')) {
@@ -82,14 +88,28 @@ const Header = () => {
   // Check if we are on the homepage
   const isHomePage = location === '/';
 
-  // Handle scroll to change nav appearance
+  // Transform values for Logo are now handled via Framer Motion's animate prop
+
+  // Handle scroll to change nav appearance and auto-hide
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      const currentScrollY = window.scrollY;
+      setIsScrolled(currentScrollY > 10);
+
+      if (currentScrollY > 20 && !introDone) {
+        setIntroDone(true);
+      }
+
+      if (currentScrollY > lastScrollY.current && currentScrollY > 60) {
+        setIsVisible(false);
+      } else {
+        setIsVisible(true);
+      }
+      lastScrollY.current = currentScrollY;
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [introDone]);
 
   // Lock body scroll when mobile menu is open
   useEffect(() => {
@@ -109,7 +129,7 @@ const Header = () => {
   ];
 
   // Determine styles based on scroll position and route
-  const isTransparent = isHomePage && !isScrolled;
+  const isTransparent = isHomePage && !isScrolled && !isShopHovered && !isSearchOpen;
   const navBg = isTransparent ? 'bg-transparent border-transparent' : 'bg-white border-gray-200';
   const textColor = isTransparent ? 'text-white' : 'text-black';
   const iconColor = isTransparent ? 'text-white' : 'text-black';
@@ -146,11 +166,11 @@ const Header = () => {
         </div>
       </Modal>
 
-      <header className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg}`}>
+      <header className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
         {isTransparent && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
 
-        <div className="relative z-10 w-full mx-auto px-4 sm:px-6 lg:px-12 py-1 sm:py-2">
+        <div className="relative z-10 w-full mx-auto px-4 sm:px-6 lg:px-12 h-8 flex flex-col justify-center">
           <div className="flex items-center justify-between lg:grid lg:grid-cols-3">
 
             {/* Left: Mobile Menu Toggle & Desktop Nav */}
@@ -169,12 +189,14 @@ const Header = () => {
               </button>
 
               {/* Desktop Nav */}
-              <nav className="hidden lg:flex items-center gap-10">
+              <nav className="hidden lg:flex items-center gap-10 h-8">
                 {navLinks.map((link) => (
                   <Link
                     key={link.to + link.label}
                     href={link.to}
-                    className={`text-sm font-normal uppercase tracking-wide transition-colors duration-300 ${textColor} ${hoverColor}`}
+                    className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}
+                    onMouseEnter={() => link.label === 'SHOP' && setIsShopHovered(true)}
+                    onMouseLeave={() => link.label === 'SHOP' && setIsShopHovered(false)}
                   >
                     {link.label}
                   </Link>
@@ -183,20 +205,42 @@ const Header = () => {
             </div>
 
             {/* Center: Desktop Logo */}
-            <Link href={isGuestMode ? "/shop" : "/"} className="hidden lg:flex items-center justify-center" onClick={() => setIsMobileMenuOpen(false)}>
-              <Logo variant="auto" isTransparent={isTransparent} size="md" />
-            </Link>
+            <div className="hidden lg:flex items-center justify-center">
+              <motion.div
+                initial={false}
+                animate={{
+                  y: isHomePage && !introDone ? windowHeight * 0.35 : 0,
+                  scale: isHomePage && !introDone ? 3.5 : 1
+                }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto"
+              >
+                <Link href={isGuestMode ? "/shop" : "/"} onClick={() => setIsMobileMenuOpen(false)}>
+                  <Logo variant="auto" isTransparent={isTransparent} size="md" />
+                </Link>
+              </motion.div>
+            </div>
 
             {/* Center: Mobile Logo */}
-            <Link href={isGuestMode ? "/shop" : "/"} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
-              <Logo variant="auto" isTransparent={isTransparent} size="md" />
-            </Link>
+            <motion.div
+              initial={false}
+              animate={{
+                y: isHomePage && !introDone ? windowHeight * 0.35 : 0,
+                scale: isHomePage && !introDone ? 3.5 : 1
+              }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center lg:hidden pointer-events-auto"
+            >
+              <Link href={isGuestMode ? "/shop" : "/"} onClick={() => setIsMobileMenuOpen(false)}>
+                <Logo variant="auto" isTransparent={isTransparent} size="md" />
+              </Link>
+            </motion.div>
 
             {/* Right: Actions */}
             <div className="flex items-center justify-end gap-3 sm:gap-6">
 
               {/* Search Bar & Dropdown */}
-              <div className="relative flex items-center h-10" ref={searchRef}>
+              <div className="relative flex items-center h-8" ref={searchRef}>
                 <AnimatePresence mode="wait">
                   {isSearchOpen ? (
                     <motion.div
@@ -207,7 +251,7 @@ const Header = () => {
                       transition={{ duration: 0.3, ease: "easeOut" }}
                       className="relative origin-right"
                     >
-                      <form onSubmit={handleSearch} className="flex items-center bg-[#1A1A1A] rounded-full px-3 sm:px-4 py-2 border border-[#333] w-full">
+                      <form onSubmit={handleSearch} className="flex items-center bg-[#1A1A1A] rounded-full px-3 sm:px-4 py-1.5 border border-[#333] w-full">
                         <Search size={16} className="text-[#888] mr-1.5 shrink-0" />
                         <input
                           type="text"
@@ -269,9 +313,10 @@ const Header = () => {
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.2 }}
                       onClick={() => setIsSearchOpen(!isSearchOpen)}
-                      className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-2 ${isGuestMode ? '-mr-2' : ''}`}
+                      className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
                     >
-                      <Search size={24} strokeWidth={1} />
+                      <span className="hidden lg:inline">SEARCH</span>
+                      <Search size={24} strokeWidth={1} className="lg:hidden" />
                     </motion.button>
                   )}
                 </AnimatePresence>
@@ -283,9 +328,10 @@ const Header = () => {
               ) : !isGuestMode ? (
                 <Link
                   href="/auth"
-                  className={`hidden sm:block transition-colors duration-300 ${iconColor} ${hoverColor}`}
+                  className={`hidden sm:flex items-center transition-colors duration-300 ${iconColor} ${hoverColor} p-1 text-[11px] font-normal uppercase tracking-normal`}
                 >
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+                  <span className="hidden lg:inline">ACCOUNT</span>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="lg:hidden">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
                   </svg>
@@ -295,20 +341,68 @@ const Header = () => {
               {!isGuestMode && (
                 <button
                   id="cart-toggle-btn"
-                onClick={toggleCart}
-                suppressHydrationWarning
-                className={`relative transition-colors duration-300 ${iconColor} ${hoverColor}`}
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                  <line x1="3" y1="6" x2="21" y2="6"></line>
-                  <path d="M16 10a4 4 0 0 1-8 0"></path>
-                </svg>
-                {isMounted && totalQty > 0 && (
-                  <span className={`absolute top-[2px] right-[2px] w-1.5 h-1.5 rounded-full ${badgeBg}`} />
-                )}
-              </button>
+                  onClick={toggleCart}
+                  suppressHydrationWarning
+                  className={`relative transition-colors duration-300 ${iconColor} ${hoverColor} p-1 flex items-center text-[11px] font-normal uppercase tracking-normal`}
+                >
+                  <span className="hidden lg:inline">BAG</span>
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="lg:hidden">
+                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <path d="M16 10a4 4 0 0 1-8 0"></path>
+                  </svg>
+                  {isMounted && totalQty > 0 && (
+                    <span className={`absolute lg:top-1.5 lg:right-0 top-[2px] right-[2px] w-1.5 h-1.5 rounded-full ${badgeBg}`} />
+                  )}
+                </button>
               )}
+            </div>
+          </div>
+        </div>
+
+        {/* SHOP Mega Menu */}
+        <div
+          className={`absolute top-full left-0 right-0 bg-white border-t transition-all duration-300 overflow-hidden shadow-2xl origin-top ${isShopHovered ? 'max-h-[600px] opacity-100 border-[#E5E5E5] pointer-events-auto' : 'max-h-0 opacity-0 border-transparent pointer-events-none'}`}
+          onMouseEnter={() => setIsShopHovered(true)}
+          onMouseLeave={() => setIsShopHovered(false)}
+        >
+          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-10 flex justify-between">
+            {/* Left: Link List */}
+            <div className="w-1/4 flex flex-col gap-5">
+              <Link onClick={() => setIsShopHovered(false)} href="/shop" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">ALL CLOTHING</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">NEW ARRIVALS</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=TEE" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">TEE</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=SHIRT" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">SHIRT</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=HOODIE" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">HOODIE</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=JACKET" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">JACKET</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=PANT" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">PANT</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=SHORT" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">SHORT</Link>
+              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=ACCESSORIES" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">ACCESSORIES</Link>
+            </div>
+
+            {/* Right: Featured Images */}
+            <div className="w-3/4 flex justify-end gap-4">
+              <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
+                <Link onClick={() => setIsShopHovered(false)} href="/shop?gender=nam" className="block w-full h-full">
+                  <img src="https://res.cloudinary.com/bziesgty/image/upload/v1785924652/758396234_1484308900378319_2600780570346748470_n_osq5rp.jpg" alt="Menswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
+                  <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
+                  <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">MENSWEAR</p>
+                </Link>
+              </div>
+              <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
+                <Link onClick={() => setIsShopHovered(false)} href="/shop?gender=nu" className="block w-full h-full">
+                  <img src="https://res.cloudinary.com/bziesgty/image/upload/v1785945196/SSMA-BODY-LANGUAGE-TANKTOP-WHITE-5_isswyp.jpg" alt="Womenswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
+                  <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
+                  <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">WOMENSWEAR</p>
+                </Link>
+              </div>
+              <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
+                <Link onClick={() => setIsShopHovered(false)} href="/shop?category=ACCESSORIES" className="block w-full h-full">
+                  <img src="https://res.cloudinary.com/bziesgty/image/upload/v1784216322/20250821_4dSyWBcz_gjeiku.jpg" alt="Accessories" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
+                  <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
+                  <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">ACCESSORIES</p>
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -356,7 +450,7 @@ const Header = () => {
                   key={link.to + link.label}
                   href={link.to}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-white text-3xl font-bold uppercase tracking-wide hover:text-gray-300 active:scale-95 transition-all duration-200"
+                  className="text-white text-3xl font-bold uppercase tracking-normal hover:text-gray-300 active:scale-95 transition-all duration-200"
                 >
                   {link.label}
                 </Link>
@@ -369,14 +463,14 @@ const Header = () => {
                   <Link
                     href="/profile"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
+                    className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                   >
                     ACCOUNT
                   </Link>
                   <Link
                     href="/orders"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
+                    className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                   >
                     MY ORDERS
                   </Link>
@@ -386,7 +480,7 @@ const Header = () => {
                       logout();
                       router.push('/');
                     }}
-                    className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
+                    className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                   >
                     LOGOUT
                   </button>
@@ -395,7 +489,7 @@ const Header = () => {
                 <Link
                   href="/auth"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="text-white/80 text-lg font-medium uppercase tracking-wide hover:text-white active:scale-95 transition-all duration-200"
+                  className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                 >
                   LOGIN
                 </Link>

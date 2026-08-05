@@ -1,0 +1,499 @@
+package com.mamais01.backend.service;
+
+import com.mamais01.backend.exception.ApiException;
+import com.mamais01.backend.model.*;
+import com.mamais01.backend.repository.CouponRepository;
+import com.mamais01.backend.repository.OrderRepository;
+import com.mamais01.backend.repository.ProductRepository;
+import com.mamais01.backend.repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.DoubleSummaryStatistics;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+@Service
+public class OrderService {
+
+    private final OrderRepository orderRepository;
+    private final ProductRepository productRepository;
+    private final CouponRepository couponRepository;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
+
+    public OrderService(OrderRepository orderRepository,
+                        ProductRepository productRepository,
+                        CouponRepository couponRepository,
+                        UserRepository userRepository,
+                        EmailService emailService) {
+        this.orderRepository = orderRepository;
+        this.productRepository = productRepository;
+        this.couponRepository = couponRepository;
+        this.userRepository = userRepository;
+        this.emailService = emailService;
+    }
+
+    @Transactional
+    public Order createOrder(Order orderRequest, User currentUser) {
+        if (orderRequest.getItems() == null || orderRequest.getItems().isEmpty()) {
+            throw ApiException.badRequest("Không có sản phẩm nào trong đơn hàng");
+        }
+        if (orderRequest.getShippingInfo() == null) {
+            throw ApiException.badRequest("Thiếu thông tin giao hàng");
+        }
+
+        if (currentUser != null) {
+            orderRequest.setUser(currentUser.getId());
+            orderRequest.setGuest(false);
+            
+            // Sync phone number to User profile if it's missing
+            if (orderRequest.getShippingInfo() != null && 
+                orderRequest.getShippingInfo().getPhone() != null &&
+                !orderRequest.getShippingInfo().getPhone().isEmpty()) {
+                
+                if (currentUser.getPhone() == null || currentUser.getPhone().isEmpty()) {
+                    currentUser.setPhone(orderRequest.getShippingInfo().getPhone());
+                    userRepository.save(currentUser);
+                }
+            }
+        } else {
+            orderRequest.setGuest(true);
+        }
+
+        // Verify items and calculate price
+        double itemsPrice = 0.0;
+        for (OrderItem item : orderRequest.getItems()) {
+            Product product = productRepository.findById(item.getProduct())
+                    .orElseThrow(() -> ApiException.badRequest("Không tìm thấy sản phẩm " + item.getName()));
+
+            // Find variant
+            Variant variant = product.getVariants().stream()
+                    .filter(v -> v.getSize().equals(item.getSize()))
+                    .findFirst()
+                    .orElseThrow(() -> ApiException.badRequest("Không tìm thấy size " + item.getSize() + " cho sản phẩm " + product.getName()));
+
+            if (variant.getStock() < item.getQty()) {
+                throw ApiException.badRequest("Sản phẩm " + product.getName() + " (Size " + item.getSize() + ") không đủ hàng trong kho (Còn: " + variant.getStock() + ")");
+            }
+
+            // Reduce stock and increase sold
+            variant.setStock(variant.getStock() - item.getQty());
+            product.setSold(product.getSold() + item.getQty());
+            productRepository.save(product);
+
+            itemsPrice += item.getPrice() * item.getQty();
+        }
+
+        orderRequest.setItemsPrice(itemsPrice);
+
+        // Shipping logic
+        double shippingPrice = itemsPrice >= 500000 ? 0.0 : 30000.0;
+        orderRequest.setShippingPrice(shippingPrice);
+
+        // Coupon logic
+        double discountAmount = 0.0;
+        if (orderRequest.getCouponCode() != null && !orderRequest.getCouponCode().isEmpty()) {
+            Optional<Coupon> optCoupon = couponRepository.findByCodeIgnoreCaseAndIsActiveTrue(orderRequest.getCouponCode());
+            if (optCoupon.isPresent()) {
+                Coupon coupon = optCoupon.get();
+                if (coupon.getExpiresAt() == null || coupon.getExpiresAt().isAfter(Instant.now())) {
+                    if (coupon.getMaxUses() == null || coupon.getUsedCount() < coupon.getMaxUses()) {
+                        if (itemsPrice >= coupon.getMinOrderValue()) {
+                            if ("percent".equals(coupon.getDiscountType())) {
+                                discountAmount = (itemsPrice * coupon.getDiscountValue()) / 100.0;
+                                if (coupon.getMaxDiscount() != null) {
+                                    discountAmount = Math.min(discountAmount, coupon.getMaxDiscount());
+                                }
+                            } else {
+                                discountAmount = coupon.getDiscountValue();
+                            }
+                            
+                            // Update coupon usage
+                            coupon.setUsedCount(coupon.getUsedCount() + 1);
+                            if (currentUser != null) {
+                                coupon.getUsedBy().add(currentUser.getId());
+                            }
+                            couponRepository.save(coupon);
+                        }
+                    }
+                }
+            }
+        }
+
+        orderRequest.setDiscountAmount(discountAmount);
+        orderRequest.setTotalPrice(itemsPrice + shippingPrice - discountAmount);
+
+        Order createdOrder = orderRepository.save(orderRequest);
+
+        // Send confirmation email
+        sendOrderConfirmationEmail(createdOrder);
+
+        return createdOrder;
+    }
+
+    public Page<Order> getMyOrders(User currentUser, String status, int page, int limit) {
+        Pageable pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
+        if (status != null && !status.isEmpty()) {
+            return orderRepository.findByUserAndOrderStatus(currentUser.getId(), status, pageable);
+        }
+        return orderRepository.findByUser(currentUser.getId(), pageable);
+    }
+
+    public Order getOrderById(String id, User currentUser) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Order not found"));
+
+        if (!order.getUser().equals(currentUser.getId()) && !"admin".equals(currentUser.getRole())) {
+            throw ApiException.forbidden("Not authorized");
+        }
+        
+        populateUserObj(order);
+        return order;
+    }
+
+    @Transactional
+    public Order cancelOrder(String id, String reason, User currentUser) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Order not found"));
+
+        if (!order.getUser().equals(currentUser.getId())) {
+            throw ApiException.forbidden("Not authorized");
+        }
+
+        if (!"pending".equals(order.getOrderStatus()) && !"confirmed".equals(order.getOrderStatus())) {
+            throw ApiException.badRequest("Cannot cancel order at this stage");
+        }
+
+        order.setOrderStatus("cancelled");
+        order.setCancelledAt(Instant.now());
+        order.setCancelledReason(reason != null ? reason : "Cancelled by user");
+
+        // Restore stock
+        restoreStock(order);
+
+        return orderRepository.save(order);
+    }
+
+    public Page<Order> getAllOrders(String status, String paymentStatus, String search, String sortField, String orderDir, int page, int limit) {
+        Sort.Direction direction = "asc".equalsIgnoreCase(orderDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort sort = Sort.by(direction, sortField != null ? sortField : "createdAt");
+        Pageable pageable = PageRequest.of(page - 1, limit, sort);
+
+        Page<Order> result;
+        if (search != null && !search.isEmpty()) {
+            result = orderRepository.findByCouponCodeContainingIgnoreCase(search, pageable);
+        } else if (status != null && paymentStatus != null) {
+            result = orderRepository.findByOrderStatusAndPaymentStatus(status, paymentStatus, pageable);
+        } else if (status != null) {
+            result = orderRepository.findByOrderStatus(status, pageable);
+        } else if (paymentStatus != null) {
+            result = orderRepository.findByPaymentStatus(paymentStatus, pageable);
+        } else {
+            result = orderRepository.findAll(pageable);
+        }
+
+        result.forEach(this::populateUserObj);
+        return result;
+    }
+
+    @Transactional
+    public Order updateOrderStatus(String id, String orderStatus, String paymentStatus) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Order not found"));
+
+        String previousStatus = order.getOrderStatus();
+
+        if (orderStatus != null) order.setOrderStatus(orderStatus);
+        if (paymentStatus != null) order.setPaymentStatus(paymentStatus);
+
+        if ("completed".equals(orderStatus)) {
+            order.setDeliveredAt(Instant.now());
+        }
+
+        if ("cancelled".equals(orderStatus) && !"cancelled".equals(previousStatus)) {
+            order.setCancelledAt(Instant.now());
+            restoreStock(order);
+        }
+        
+        Order saved = orderRepository.save(order);
+        
+        // Notify user if status changed to confirmed or shipping
+        if (orderStatus != null && !orderStatus.equals(previousStatus) && 
+            ("confirmed".equals(orderStatus) || "shipping".equals(orderStatus))) {
+            try {
+                sendStatusUpdateEmail(saved);
+            } catch (Exception e) {
+                System.err.println("Failed to send status update email: " + e.getMessage());
+            }
+        }
+
+        return saved;
+    }
+
+    @Transactional
+    public Order updateOrderShippingInfo(String id, ShippingInfo newShippingInfo) {
+        Order order = orderRepository.findById(id)
+                .orElseThrow(() -> ApiException.notFound("Order not found"));
+
+        ShippingInfo currentShippingInfo = order.getShippingInfo();
+        if (currentShippingInfo == null) {
+            currentShippingInfo = new ShippingInfo();
+        }
+
+        // Update fields if provided
+        if (newShippingInfo.getFullName() != null) currentShippingInfo.setFullName(newShippingInfo.getFullName());
+        if (newShippingInfo.getEmail() != null) currentShippingInfo.setEmail(newShippingInfo.getEmail());
+        if (newShippingInfo.getPhone() != null) currentShippingInfo.setPhone(newShippingInfo.getPhone());
+        if (newShippingInfo.getStreet() != null) currentShippingInfo.setStreet(newShippingInfo.getStreet());
+        if (newShippingInfo.getWard() != null) currentShippingInfo.setWard(newShippingInfo.getWard());
+        if (newShippingInfo.getDistrict() != null) currentShippingInfo.setDistrict(newShippingInfo.getDistrict());
+        if (newShippingInfo.getProvince() != null) currentShippingInfo.setProvince(newShippingInfo.getProvince());
+        if (newShippingInfo.getNote() != null) currentShippingInfo.setNote(newShippingInfo.getNote());
+
+        order.setShippingInfo(currentShippingInfo);
+        
+        return orderRepository.save(order);
+    }
+
+    public Map<String, Object> getAdminStats() {
+        // We do simple counts and aggregations here. In a real highly scalable app, use MongoTemplate for aggregations.
+        // For migration purpose, simple count works since we're using MongoRepository
+        long totalOrders = orderRepository.count();
+        long pendingOrders = orderRepository.countByOrderStatus("pending");
+        long totalProducts = productRepository.count();
+
+        // Revenue (simplified, using findAll - in real world use MongoTemplate aggregation)
+        // Since we didn't implement complex Aggregation in repository, we just use a simplified approach
+        List<Order> validOrders = orderRepository.findAll().stream()
+                .filter(o -> !"cancelled".equals(o.getOrderStatus()))
+                .toList();
+        double totalRevenue = validOrders.stream().mapToDouble(o -> o.getTotalPrice() != null ? o.getTotalPrice() : 0.0).sum();
+
+        return Map.of(
+                "totalRevenue", totalRevenue,
+                "monthRevenue", totalRevenue, // simplified
+                "revenueGrowth", 0, // simplified
+                "totalOrders", totalOrders,
+                "pendingOrders", pendingOrders,
+                "totalProducts", totalProducts
+        );
+    }
+    
+    // Admin reports method (simplified for brevity)
+    public Map<String, Object> getAdminReports(int days) {
+        List<Order> allOrders = orderRepository.findAll();
+        Instant threshold = Instant.now().minus(days, ChronoUnit.DAYS);
+
+        // Revenue by day
+        Map<String, DoubleSummaryStatistics> revByDay = allOrders.stream()
+            .filter(o -> o.getCreatedAt() != null && o.getCreatedAt().isAfter(threshold))
+            .filter(o -> !"cancelled".equals(o.getOrderStatus()))
+            .collect(Collectors.groupingBy(
+                o -> LocalDate.ofInstant(o.getCreatedAt(), ZoneId.systemDefault()).toString(),
+                Collectors.summarizingDouble(o -> o.getTotalPrice() != null ? o.getTotalPrice() : 0.0)
+            ));
+            
+        List<Map<String, Object>> revenueByDay = revByDay.entrySet().stream()
+            .sorted(Map.Entry.comparingByKey())
+            .map(e -> Map.<String, Object>of(
+                "_id", e.getKey(),
+                "revenue", e.getValue().getSum(),
+                "orders", e.getValue().getCount()
+            ))
+            .toList();
+
+        // Orders by status
+        Map<String, Long> statusCounts = allOrders.stream()
+            .filter(o -> o.getOrderStatus() != null)
+            .collect(Collectors.groupingBy(Order::getOrderStatus, Collectors.counting()));
+            
+        List<Map<String, Object>> ordersByStatus = statusCounts.entrySet().stream()
+            .map(e -> Map.<String, Object>of("_id", e.getKey(), "count", e.getValue()))
+            .toList();
+
+        // Top products
+        List<Map<String, Object>> topProducts = productRepository.findAll().stream()
+            .sorted((p1, p2) -> Integer.compare(p2.getSold(), p1.getSold()))
+            .limit(5)
+            .map(p -> Map.<String, Object>of(
+                "name", p.getName() != null ? p.getName() : "Unknown",
+                "image", p.getImages() != null && !p.getImages().isEmpty() ? p.getImages().get(0) : "",
+                "totalSold", p.getSold(),
+                "totalRevenue", (p.getPrice() != null ? p.getPrice() : 0.0) * p.getSold()
+            ))
+            .toList();
+
+        return Map.of(
+            "revenueByDay", revenueByDay,
+            "topProducts", topProducts,
+            "ordersByStatus", ordersByStatus
+        );
+    }
+
+    private void restoreStock(Order order) {
+        for (OrderItem item : order.getItems()) {
+            Product product = productRepository.findById(item.getProduct()).orElse(null);
+            if (product != null) {
+                product.setSold(product.getSold() - item.getQty());
+                product.getVariants().stream()
+                        .filter(v -> v.getSize().equals(item.getSize()))
+                        .findFirst()
+                        .ifPresent(v -> v.setStock(v.getStock() + item.getQty()));
+                productRepository.save(product);
+            }
+        }
+    }
+    
+    private void populateUserObj(Order order) {
+        if (order.getUser() != null) {
+            userRepository.findById(order.getUser()).ifPresent(u -> {
+                Order.UserDto dto = new Order.UserDto();
+                dto.setId(u.getId());
+                dto.setName(u.getName());
+                dto.setEmail(u.getEmail());
+                order.setUserObj(dto);
+            });
+        }
+    }
+
+    private void sendOrderConfirmationEmail(Order order) {
+        String email = order.isGuest() ? "minhkhoatrannam@gmail.com" : 
+            (order.getUserObj() != null ? order.getUserObj().getEmail() : "minhkhoatrannam@gmail.com");
+            
+        String html = buildOrderHtmlTemplate(order);
+        emailService.sendEmail(email, "[MAMAIS01] Xác nhận đơn hàng #" + getShortId(order.getId()), html);
+    }
+    
+    private void sendStatusUpdateEmail(Order order) {
+        String email = order.isGuest() ? "minhkhoatrannam@gmail.com" : 
+            (order.getUserObj() != null ? order.getUserObj().getEmail() : "minhkhoatrannam@gmail.com");
+            
+        String statusText = "confirmed".equals(order.getOrderStatus()) ? "Đã xác nhận" : "Đang giao hàng";
+        
+        String html = "<h2>Cập nhật đơn hàng MAMAIS01</h2>" +
+                      "<p>Đơn hàng <strong>" + getShortId(order.getId()) + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
+                      
+        emailService.sendEmail(email, "[MAMAIS01] Cập nhật đơn hàng #" + getShortId(order.getId()), html);
+    }
+    
+    private String getShortId(String id) {
+        if (id == null || id.length() < 6) return id;
+        return id.substring(id.length() - 6).toUpperCase();
+    }
+    
+    private String formatCurrency(Double amount) {
+        if (amount == null) return "0đ";
+        java.text.NumberFormat format = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));
+        return format.format(amount) + "đ";
+    }
+
+    private String buildOrderHtmlTemplate(Order order) {
+        StringBuilder itemsHtml = new StringBuilder();
+        if (order.getItems() != null) {
+            for (OrderItem item : order.getItems()) {
+                itemsHtml.append(String.format("""
+                    <tr>
+                        <td style="padding-bottom: 15px;">
+                            <p style="margin: 0 0 5px 0; font-weight: bold; font-size: 14px;">%s</p>
+                            <p style="margin: 0; color: #9ca3af; font-size: 12px;">SIZE: %s</p>
+                        </td>
+                        <td align="center" style="padding-bottom: 15px; color: #9ca3af; font-size: 14px;">x%d</td>
+                        <td align="right" style="padding-bottom: 15px; font-size: 14px;">%s</td>
+                    </tr>
+                """, item.getName(), item.getSize(), item.getQty(), formatCurrency(item.getPrice())));
+            }
+        }
+        
+        ShippingInfo ship = order.getShippingInfo();
+        String fullName = ship != null && ship.getFullName() != null ? ship.getFullName() : "";
+        String phone = ship != null && ship.getPhone() != null ? ship.getPhone() : "";
+        String address = ship != null ? String.format("%s, %s, %s, %s", ship.getStreet(), ship.getWard(), ship.getDistrict(), ship.getProvince()) : "";
+        String note = ship != null && ship.getNote() != null && !ship.getNote().isEmpty() ? ship.getNote() : "Không có";
+        
+        String shippingText = order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Freeship" : formatCurrency(order.getShippingPrice());
+        String paymentText = "cod".equals(order.getPaymentMethod()) ? "Thanh toán khi nhận hàng" : 
+                             ("momo".equals(order.getPaymentMethod()) ? "Thanh toán qua MoMo" : "Chuyển khoản ngân hàng");
+
+        return String.format("""
+            <table width="100%%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; font-family: 'Inter', Arial, sans-serif; color: #000; line-height: 1.5;">
+                <tr>
+                    <td align="center" style="padding-bottom: 20px;">
+                        <h1 style="margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -1px;">MAMA<span style="color: #9ca3af;">IS</span>01</h1>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px; padding-bottom: 20px;">
+                        <h2 style="font-size: 16px; margin: 0 0 5px 0; text-transform: uppercase;">ĐƠN HÀNG ĐÃ ĐƯỢC XÁC NHẬN</h2>
+                        <p style="margin: 0; color: #6b7280; font-size: 14px;">Mã đơn: <strong style="color: #000;">#%s</strong></p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
+                        <table width="100%%" cellpadding="0" cellspacing="0">
+                            %s
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px; padding-bottom: 20px;">
+                        <table width="100%%" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="color: #6b7280; font-size: 14px; padding-bottom: 10px;">Phí ship:</td>
+                                <td align="right" style="font-size: 14px; padding-bottom: 10px;">%s</td>
+                            </tr>
+                            <tr>
+                                <td style="color: #6b7280; font-size: 14px;">Thanh toán:</td>
+                                <td align="right" style="font-size: 14px;">%s</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding-bottom: 30px;">
+                        <table width="100%%" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="font-size: 16px; font-weight: bold;">TỔNG CỘNG:</td>
+                                <td align="right" style="font-size: 18px; font-weight: bold;">%s</td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding-bottom: 30px;">
+                        <div style="background-color: #f9fafb; padding: 24px; border-radius: 8px;">
+                            <p style="font-size: 12px; font-weight: bold; color: #9ca3af; margin: 0 0 12px 0; letter-spacing: 1px;">GIAO ĐẾN:</p>
+                            <p style="margin: 0 0 6px 0; font-weight: bold; font-size: 15px;">%s</p>
+                            <p style="margin: 0 0 6px 0; font-size: 14px;">%s</p>
+                            <p style="margin: 0 0 8px 0; font-size: 14px; color: #374151;">%s</p>
+                            <p style="margin: 0; color: #6b7280; font-size: 14px;">Ghi chú: %s</p>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="border-top: 1px solid #e5e7eb; padding-top: 24px; text-align: center;">
+                        <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: 500;">Cảm ơn bạn đã tin tưởng <strong style="font-weight: 900;">MAMA<span style="color: #9ca3af;">IS</span>01</strong>.</p>
+                        <p style="margin: 0 0 24px 0; font-size: 14px; color: #6b7280;">Đơn hàng sẽ được xử lý trong 1-2 ngày làm việc.</p>
+                        <p style="margin: 0; font-size: 12px; color: #9ca3af; letter-spacing: 0.5px;">&copy; 2026 MAMAIS01. ALL RIGHTS RESERVED.</p>
+                    </td>
+                </tr>
+            </table>
+        """, 
+        getShortId(order.getId()), 
+        itemsHtml.toString(), 
+        shippingText, 
+        paymentText, 
+        formatCurrency(order.getTotalPrice()), 
+        fullName, phone, address, note);
+    }
+}

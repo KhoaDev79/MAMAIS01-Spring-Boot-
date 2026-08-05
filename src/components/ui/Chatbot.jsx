@@ -110,7 +110,7 @@ export default function Chatbot() {
   }, [messages]);
 
   return (
-    <div style={{ display: isCartOpen ? 'none' : 'block' }}>
+    <div id="chatbot-wrapper" style={{ display: isCartOpen ? 'none' : 'block' }}>
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -125,7 +125,7 @@ export default function Chatbot() {
               <div>
                 <div className="flex items-baseline gap-1.5">
                   <Logo variant="light" size="sm" />
-                  <span className="font-bold text-xs tracking-widest uppercase text-white/90">Assistant</span>
+                  <span className="font-bold text-xs tracking-normal uppercase text-white/90">Assistant</span>
                 </div>
                 <p className="text-[10px] text-gray-400 mt-0.5">Powered by AI</p>
               </div>

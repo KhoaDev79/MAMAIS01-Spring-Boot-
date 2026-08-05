@@ -10,7 +10,7 @@
   --color-dark-500: #808080;
   --color-light-100: #F5F5F5;
   --color-light-200: #E0E0E0;
-  
+
   --font-sans: "Inter", sans-serif;
   --font-display: "Inter", sans-serif;
 
@@ -23,21 +23,44 @@
   --animate-shimmer: shimmer 1.5s infinite;
 
   @keyframes fadeIn {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
+    0% {
+      opacity: 0;
+    }
+
+    100% {
+      opacity: 1;
+    }
   }
+
   @keyframes slideUp {
-    0% { transform: translateY(20px); opacity: 0; }
-    100% { transform: translateY(0); opacity: 1; }
+    0% {
+      transform: translateY(20px);
+      opacity: 0;
+    }
+
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
   }
+
   @keyframes slideInRight {
-    0% { transform: translateX(100%); }
-    100% { transform: translateX(0); }
+    0% {
+      transform: translateX(100%);
+    }
+
+    100% {
+      transform: translateX(0);
+    }
   }
+
   @keyframes shimmer {
-    100% { transform: translateX(100%); }
+    100% {
+      transform: translateX(100%);
+    }
   }
 }
+
 /* ─── CSS Design Tokens ─────────────────────────────────────── */
 :root {
   --color-primary: #000000;
@@ -68,9 +91,11 @@ body {
   width: 4px;
   height: 4px;
 }
+
 ::-webkit-scrollbar-track {
   background: #FFFFFF;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #000000;
 }
@@ -123,24 +148,43 @@ body {
 .animate-fade-in {
   animation: fadeIn 0.4s ease-in-out;
 }
+
 .animate-slide-up {
   animation: slideUp 0.5s ease-in-out;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
-  from { transform: translateY(16px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 @keyframes colorCycle {
-  0% { filter: hue-rotate(0deg); }
-  100% { filter: hue-rotate(360deg); }
+  0% {
+    filter: hue-rotate(0deg);
+  }
+
+  100% {
+    filter: hue-rotate(360deg);
+  }
 }
+
 .animate-color-cycle {
   animation: colorCycle 4s linear infinite;
 }
@@ -153,9 +197,14 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* ─── Autofill cleanup ───────────────────────────────────────── */
 input:-webkit-autofill,
-input:-webkit-autofill:hover, 
-input:-webkit-autofill:focus, 
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
   transition: background-color 5000s ease-in-out 0s;
   -webkit-text-fill-color: #111 !important;
+}
+
+/* Hide Chatbot */
+body.hide-chatbot #chatbot-wrapper {
+  display: none !important;
 }

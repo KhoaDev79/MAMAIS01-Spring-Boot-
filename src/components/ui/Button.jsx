@@ -13,7 +13,7 @@ const Button = ({
   onClick,
   ...rest
 }) => {
-  const base = 'inline-flex items-center justify-center gap-2 uppercase tracking-wide font-medium rounded-none transition-all duration-300 disabled:opacity-50 disabled:pointer-events-none border';
+  const base = 'inline-flex items-center justify-center gap-2 uppercase tracking-normal font-medium rounded-none transition-all duration-300 disabled:opacity-50 disabled:pointer-events-none border';
 
   const variants = {
     primary: 'bg-black text-white border-black hover:bg-white hover:text-black',

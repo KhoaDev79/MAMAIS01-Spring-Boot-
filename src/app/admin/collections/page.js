@@ -86,7 +86,7 @@ export default function CollectionsAdminPage() {
     <div className="p-4 sm:p-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-wider uppercase">Collections</h1>
+          <h1 className="text-2xl font-black tracking-normal uppercase">Collections</h1>
           <p className="text-sm text-gray-500 mt-1">Manage your homepage collections</p>
         </div>
       </div>
@@ -95,12 +95,12 @@ export default function CollectionsAdminPage() {
         {/* Form Add New */}
         <div className="lg:col-span-1">
           <div className="bg-white p-6" style={{ border: '1px solid #E5E5E5' }}>
-            <h2 className="text-lg font-bold mb-4 uppercase tracking-wide">
+            <h2 className="text-lg font-bold mb-4 uppercase tracking-normal">
               {editingId ? 'Sửa Bộ Sưu Tập' : 'Thêm Bộ Sưu Tập Mới'}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide mb-1">Tiêu đề *</label>
+                <label className="block text-xs font-bold uppercase tracking-normal mb-1">Tiêu đề *</label>
                 <input
                   type="text"
                   value={title}
@@ -110,7 +110,7 @@ export default function CollectionsAdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide mb-1">URL Ảnh *</label>
+                <label className="block text-xs font-bold uppercase tracking-normal mb-1">URL Ảnh *</label>
                 <input
                   type="text"
                   value={imageUrl}
@@ -120,7 +120,7 @@ export default function CollectionsAdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide mb-1">Đường dẫn Link</label>
+                <label className="block text-xs font-bold uppercase tracking-normal mb-1">Đường dẫn Link</label>
                 <input
                   type="text"
                   value={link}
@@ -130,7 +130,7 @@ export default function CollectionsAdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide mb-1">Vị trí (sắp xếp)</label>
+                <label className="block text-xs font-bold uppercase tracking-normal mb-1">Vị trí (sắp xếp)</label>
                 <input
                   type="number"
                   value={position}
@@ -143,7 +143,7 @@ export default function CollectionsAdminPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 bg-black text-white text-xs font-bold uppercase tracking-wide py-3 hover:bg-gray-800 transition-colors disabled:bg-gray-400"
+                  className="flex-1 bg-black text-white text-xs font-bold uppercase tracking-normal py-3 hover:bg-gray-800 transition-colors disabled:bg-gray-400"
                 >
                   {isSubmitting ? 'Đang lưu...' : (editingId ? 'Cập Nhật' : 'Thêm Mới')}
                 </button>
@@ -151,7 +151,7 @@ export default function CollectionsAdminPage() {
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="flex-1 bg-gray-200 text-black text-xs font-bold uppercase tracking-wide py-3 hover:bg-gray-300 transition-colors"
+                    className="flex-1 bg-gray-200 text-black text-xs font-bold uppercase tracking-normal py-3 hover:bg-gray-300 transition-colors"
                   >
                     Hủy
                   </button>
@@ -162,7 +162,7 @@ export default function CollectionsAdminPage() {
             {/* Preview Image */}
             {imageUrl && (
               <div className="mt-4">
-                <p className="text-xs font-bold uppercase tracking-wide mb-2">Ảnh xem trước:</p>
+                <p className="text-xs font-bold uppercase tracking-normal mb-2">Ảnh xem trước:</p>
                 <img src={imageUrl} alt="Preview" className="w-full h-auto object-cover max-h-48 border border-gray-200" onError={(e) => e.target.src = 'https://via.placeholder.com/400x300?text=Invalid+Image+URL'} />
               </div>
             )}
@@ -174,7 +174,7 @@ export default function CollectionsAdminPage() {
           <div className="bg-white" style={{ border: '1px solid #E5E5E5' }}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
-                <thead className="bg-[#F5F5F5] text-[10px] uppercase tracking-wider text-[#6B6B6B]">
+                <thead className="bg-[#F5F5F5] text-[10px] uppercase tracking-normal text-[#6B6B6B]">
                   <tr>
                     <th className="p-4 font-medium border-b border-[#E5E5E5]">Ảnh</th>
                     <th className="p-4 font-medium border-b border-[#E5E5E5]">Tiêu đề</th>
@@ -202,13 +202,13 @@ export default function CollectionsAdminPage() {
                         <td className="p-4 text-right">
                           <button
                             onClick={() => handleEdit(item)}
-                            className="text-blue-500 hover:text-blue-700 font-bold text-xs uppercase tracking-wide mr-4"
+                            className="text-blue-500 hover:text-blue-700 font-bold text-xs uppercase tracking-normal mr-4"
                           >
                             Sửa
                           </button>
                           <button
                             onClick={() => handleDelete(item._id)}
-                            className="text-red-500 hover:text-red-700 font-bold text-xs uppercase tracking-wide"
+                            className="text-red-500 hover:text-red-700 font-bold text-xs uppercase tracking-normal"
                           >
                             Xóa
                           </button>

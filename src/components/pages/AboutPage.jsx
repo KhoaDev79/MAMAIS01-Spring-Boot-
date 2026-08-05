@@ -1,6 +1,5 @@
 "use client";
 import React, { useEffect } from 'react';
-import { Gift, Clock, ShieldCheck, Heart } from 'lucide-react';
 
 const AboutPage = () => {
   useEffect(() => {
@@ -31,7 +30,7 @@ const AboutPage = () => {
             Mình lập ra chỗ này với một mong muốn rất đơn giản: giúp các bạn yêu thích Stressmama có thể sở hữu sản phẩm chính hãng với mức giá dễ chịu nhất, mà không cần phải "săn sale" hay lo lắng về nguồn gốc hàng hóa.
           </p>
 
-          <h2 className="text-xl font-bold text-black uppercase tracking-wide mt-12 mb-4">
+          <h2 className="text-xl font-bold text-black uppercase tracking-normal mt-12 mb-4">
             Câu chuyện bắt đầu như thế nào?
           </h2>
 
@@ -52,14 +51,14 @@ const AboutPage = () => {
             />
           </div>
 
-          <h2 className="text-xl font-bold text-black uppercase tracking-wide mt-12 mb-6">
+          <h2 className="text-xl font-bold text-black uppercase tracking-normal mt-12 mb-6">
             Vậy bạn nhận được gì khi mua hàng ở đây?
           </h2>
 
           <div className="space-y-6">
             <div>
               <h3 className="font-bold text-black flex items-center gap-2 mb-2">
-                <Gift size={20} strokeWidth={1.5} className="text-black" /> Giá tốt hơn tới 15%
+                Giá tốt hơn tới 15%
               </h3>
               <p>
                 Nhờ hạng thẻ VIP, mình được chiết khấu 15% trên mọi đơn hàng từ Stressmama — và mình chuyển thẳng phần ưu đãi này đến bạn, không giữ lại gì cho riêng mình.
@@ -68,7 +67,7 @@ const AboutPage = () => {
 
             <div>
               <h3 className="font-bold text-black flex items-center gap-2 mb-2">
-                <Clock size={20} strokeWidth={1.5} className="text-black" /> Có hàng sớm hơn, không lo cháy hàng
+                Có hàng sớm hơn, không lo cháy hàng
               </h3>
               <p>
                 Quyền Early Access giúp mình tiếp cận các sản phẩm mới, bản giới hạn trước khi ra mắt đại trà — nên bạn luôn có cơ hội sở hữu hàng hot trước khi hết hàng.
@@ -77,7 +76,7 @@ const AboutPage = () => {
 
             <div>
               <h3 className="font-bold text-black flex items-center gap-2 mb-2">
-                <ShieldCheck size={20} strokeWidth={1.5} className="text-black" /> 100% chính hãng, yên tâm tuyệt đối
+                100% chính hãng, yên tâm tuyệt đối
               </h3>
               <p>
                 Không hàng trôi nổi, không qua trung gian không rõ nguồn gốc. Mọi sản phẩm đều được đặt trực tiếp từ hệ thống chính thức của Stressmama.
@@ -87,7 +86,7 @@ const AboutPage = () => {
 
 
 
-          <h2 className="text-xl font-bold text-black uppercase tracking-wide mt-12 mb-4">
+          <h2 className="text-xl font-bold text-black uppercase tracking-normal mt-12 mb-4">
             Tại sao mọi người chọn mua ở đây?
           </h2>
 
@@ -96,7 +95,7 @@ const AboutPage = () => {
           </p>
 
           <p>
-            Nếu bạn đang tìm một nơi mua Stressmama chính hãng, giá tốt, và yên tâm — hy vọng đây sẽ là điểm dừng chân phù hợp. <Heart size={16} className="inline text-black fill-black ml-1 -mt-0.5" />
+            Nếu bạn đang tìm một nơi mua Stressmama chính hãng, giá tốt, và yên tâm — hy vọng đây sẽ là điểm dừng chân phù hợp.
           </p>
 
           <p className="pt-4">

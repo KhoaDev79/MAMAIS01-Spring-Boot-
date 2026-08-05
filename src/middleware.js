@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { jwtVerify } from 'jose';
+
 
 // Các route cần bảo vệ
 const protectedRoutes = ['/api/auth/me', '/api/auth/change-password', '/api/orders', '/api/auth/wishlist'];
@@ -44,44 +44,10 @@ export async function middleware(request) {
     }
   }
 
-  // 2. Logic API Auth
+  // 2. Logic API Auth (Migrated to Spring Boot)
+  // Backend now runs on port 8080 and handles its own JWT validation via Spring Security.
   if (pathname.startsWith('/api/')) {
-    // Khách hàng có thể tạo đơn hàng (POST /api/orders) mà không cần đăng nhập
-    if (pathname === '/api/orders' && request.method === 'POST') {
-      // Do nothing, let it pass to NextResponse.next() at the end
-    } else {
-      const isProtected = protectedRoutes.some(route => pathname.startsWith(route));
-      const isAdmin = adminRoutes.some(route => pathname.startsWith(route));
-
-      if (isProtected || isAdmin) {
-        const authHeader = request.headers.get('authorization');
-        let token = null;
-
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-          token = authHeader.substring(7);
-        }
-
-        if (!token) {
-          return NextResponse.json({ message: 'Not authorized, no token' }, { status: 401 });
-        }
-
-        try {
-          const secret = new TextEncoder().encode(process.env.JWT_SECRET);
-          const { payload } = await jwtVerify(token, secret);
-
-          const requestHeaders = new Headers(request.headers);
-          requestHeaders.set('x-user-id', payload.id);
-
-          return NextResponse.next({
-            request: {
-              headers: requestHeaders,
-            },
-          });
-        } catch (error) {
-          return NextResponse.json({ message: 'Not authorized, token failed' }, { status: 401 });
-        }
-      }
-    }
+    return NextResponse.next();
   }
 
   return NextResponse.next();

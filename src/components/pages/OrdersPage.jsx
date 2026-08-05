@@ -57,7 +57,7 @@ const OrdersPage = () => {
             <button
               key={t.value}
               onClick={() => setActiveTab(t.value)}
-              className={`pb-3 text-xs uppercase tracking-wide transition-colors duration-150 ${
+              className={`pb-3 text-xs uppercase tracking-normal transition-colors duration-150 ${
                 activeTab === t.value
                   ? 'text-[#111] font-medium border-b-2 border-[#111]'
                   : 'text-[#6B6B6B] hover:text-[#111]'
@@ -73,10 +73,10 @@ const OrdersPage = () => {
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
         ) : orders.length === 0 ? (
           <div className="text-center py-20">
-            <p className="text-xs text-[#6B6B6B] uppercase tracking-wide mb-6">Không có đơn hàng nào</p>
+            <p className="text-xs text-[#6B6B6B] uppercase tracking-normal mb-6">Không có đơn hàng nào</p>
             <Link
               href="/shop"
-              className="inline-block bg-[#111] text-white text-xs uppercase tracking-wide font-medium px-8 py-3 hover:bg-[#333] transition-colors duration-150"
+              className="inline-block bg-[#111] text-white text-xs uppercase tracking-normal font-medium px-8 py-3 hover:bg-[#333] transition-colors duration-150"
             >
               Mua sắm ngay
             </Link>
@@ -110,7 +110,7 @@ const OrdersPage = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-sm font-semibold tracking-wide text-[#111]">
+                        <p className="text-sm font-semibold tracking-normal text-[#111]">
                           #{order._id.slice(-8).toUpperCase()}
                         </p>
                         <p className="text-xs text-[#6B6B6B] mt-0.5">{formatDate(order.createdAt)}</p>
@@ -128,7 +128,7 @@ const OrdersPage = () => {
                       <span className="text-sm font-semibold text-[#111]">{formatVND(order.totalPrice)}</span>
                       <Link
                         href={`/orders/${order._id}`}
-                        className="text-xs uppercase tracking-wide text-[#111] hover:underline transition-colors"
+                        className="text-xs uppercase tracking-normal text-[#111] hover:underline transition-colors"
                       >
                         Xem chi tiết →
                       </Link>

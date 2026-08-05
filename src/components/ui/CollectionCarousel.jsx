@@ -148,7 +148,7 @@ const CollectionCarousel = ({ collections }) => {
 
                   {/* Title */}
                   <div className="absolute bottom-0 left-0 w-full p-4 text-white text-center">
-                    <h3 className="text-xs font-bold uppercase tracking-widest drop-shadow-lg">
+                    <h3 className="text-xs font-bold uppercase tracking-normal drop-shadow-lg">
                       {col.title}
                     </h3>
                   </div>
@@ -186,9 +186,8 @@ const CollectionCarousel = ({ collections }) => {
           <button
             key={index}
             onClick={() => goTo(index)}
-            className={`h-1 transition-all duration-300 rounded-full ${
-              index === activeIndex ? 'w-4 bg-[#111]' : 'w-1 bg-[#D4D4D4]'
-            }`}
+            className={`h-1 transition-all duration-300 rounded-full ${index === activeIndex ? 'w-4 bg-[#111]' : 'w-1 bg-[#D4D4D4]'
+              }`}
             aria-label={`Go to slide ${index + 1}`}
           />
         ))}

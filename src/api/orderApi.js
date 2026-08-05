@@ -10,3 +10,4 @@ export const getAllOrdersAPI = (params) => axiosClient.get('/admin/orders', { pa
 export const getAdminStatsAPI = () => axiosClient.get('/admin/orders/stats');
 export const getDetailedReportsAPI = (params) => axiosClient.get('/admin/orders/reports', { params });
 export const updateOrderStatusAPI = (id, data) => axiosClient.put(`/admin/orders/${id}/status`, data);
+export const updateOrderShippingAPI = (id, data) => axiosClient.put(`/admin/orders/${id}/shipping`, data);

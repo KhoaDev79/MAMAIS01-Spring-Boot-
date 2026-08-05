@@ -55,7 +55,7 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
         minOrderValue: Number(form.minOrderValue) || 0,
         maxDiscount: form.maxDiscount ? Number(form.maxDiscount) : null,
         maxUses: form.maxUses ? Number(form.maxUses) : null,
-        expiresAt: form.expiresAt || null,
+        expiresAt: form.expiresAt ? new Date(`${form.expiresAt}T23:59:59`).toISOString() : null,
       };
       if (isEdit) {
         await updateCouponAPI(coupon._id, payload);
@@ -116,8 +116,26 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
             <input type="number" name="maxUses" value={form.maxUses} onChange={handleChange} className="input-field" placeholder="Không giới hạn" />
           </div>
           <div>
-            <label className="block text-sm text-gray-400 mb-2">Hết hạn</label>
-            <input type="date" name="expiresAt" value={form.expiresAt} onChange={handleChange} className="input-field" />
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm text-gray-400">Hết hạn</label>
+              <label className="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer hover:text-white transition-colors">
+                <input 
+                  type="checkbox" 
+                  checked={!form.expiresAt} 
+                  onChange={(e) => setForm({...form, expiresAt: e.target.checked ? '' : new Date().toISOString().slice(0,10) })}
+                  className="accent-primary-500"
+                />
+                Không bao giờ
+              </label>
+            </div>
+            <input 
+              type="date" 
+              name="expiresAt" 
+              value={form.expiresAt} 
+              onChange={handleChange} 
+              disabled={!form.expiresAt}
+              className="input-field disabled:opacity-30 disabled:cursor-not-allowed" 
+            />
           </div>
         </div>
         <div className="flex items-center gap-3">

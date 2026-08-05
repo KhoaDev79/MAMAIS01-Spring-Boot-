@@ -1,0 +1,90 @@
+package com.mamais01.backend.controller;
+
+import com.mamais01.backend.model.Order;
+import com.mamais01.backend.service.OrderService;
+import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/admin/orders")
+@PreAuthorize("hasRole('ADMIN')")
+public class AdminOrderController {
+
+    private final OrderService orderService;
+
+    public AdminOrderController(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
+    // GET /api/admin/orders
+    @GetMapping
+    public ResponseEntity<Map<String, Object>> getAllOrders(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String paymentStatus,
+            @RequestParam(required = false) String search,
+            @RequestParam(defaultValue = "createdAt") String sort,
+            @RequestParam(defaultValue = "desc") String order,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int limit) {
+
+        Page<Order> orderPage = orderService.getAllOrders(status, paymentStatus, search, sort, order, page, limit);
+
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "orders", orderPage.getContent(),
+                "pagination", Map.of(
+                        "page", page,
+                        "limit", limit,
+                        "total", orderPage.getTotalElements(),
+                        "pages", orderPage.getTotalPages()
+                )
+        ));
+    }
+
+    // PUT /api/admin/orders/{id}/status
+    @PutMapping("/{id}/status")
+    public ResponseEntity<Map<String, Object>> updateOrderStatus(
+            @PathVariable String id,
+            @RequestBody Map<String, String> body) {
+        String orderStatus = body.get("orderStatus");
+        String paymentStatus = body.get("paymentStatus");
+
+        Order updated = orderService.updateOrderStatus(id, orderStatus, paymentStatus);
+        return ResponseEntity.ok(Map.of("success", true, "order", updated));
+    }
+
+    // PUT /api/admin/orders/{id}/shipping
+    @PutMapping("/{id}/shipping")
+    public ResponseEntity<Map<String, Object>> updateOrderShippingInfo(
+            @PathVariable String id,
+            @RequestBody com.mamais01.backend.model.ShippingInfo shippingInfo) {
+
+        Order updated = orderService.updateOrderShippingInfo(id, shippingInfo);
+        return ResponseEntity.ok(Map.of("success", true, "order", updated));
+    }
+
+    // GET /api/admin/orders/stats
+    @GetMapping("/stats")
+    public ResponseEntity<Map<String, Object>> getAdminStats() {
+        Map<String, Object> stats = orderService.getAdminStats();
+        return ResponseEntity.ok(Map.of("success", true, "stats", stats));
+    }
+
+    // GET /api/admin/orders/reports
+    @GetMapping("/reports")
+    public ResponseEntity<Map<String, Object>> getAdminReports(
+            @RequestParam(defaultValue = "30") int days) {
+        Map<String, Object> reports = orderService.getAdminReports(days);
+        
+        return ResponseEntity.ok(Map.of(
+            "success", true,
+            "revenueByDay", reports.get("revenueByDay"),
+            "topProducts", reports.get("topProducts"),
+            "ordersByStatus", reports.get("ordersByStatus")
+        ));
+    }
+}

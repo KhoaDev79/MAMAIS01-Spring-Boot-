@@ -71,7 +71,7 @@ const WelcomeModal = ({ isLoading }) => {
                 </h2>
 
                 {/* Subtext */}
-                <p className="text-[10px] md:text-[11px] lg:text-xs uppercase tracking-wide text-[#6B6B6B] mb-8 lg:mb-10">
+                <p className="text-[10px] md:text-[11px] lg:text-xs uppercase tracking-normal text-[#6B6B6B] mb-8 lg:mb-10">
                   Đang chuẩn bị trải nghiệm...
                 </p>
               </div>
@@ -95,7 +95,7 @@ const WelcomeModal = ({ isLoading }) => {
                 {/* CTA Button */}
                 <button
                   onClick={handleClose}
-                  className={`w-full py-3.5 md:py-4 px-4 text-[11px] md:text-xs font-medium tracking-wide uppercase transition-all duration-300 flex items-center justify-center gap-2 ${
+                  className={`w-full py-3.5 md:py-4 px-4 text-[11px] md:text-xs font-medium tracking-normal uppercase transition-all duration-300 flex items-center justify-center gap-2 ${
                     isLoading 
                       ? 'bg-[#F5F5F5] text-[#6B6B6B] cursor-wait' 
                       : 'bg-[#111] text-white hover:bg-black'
@@ -115,7 +115,7 @@ const WelcomeModal = ({ isLoading }) => {
                 <div className="w-full mt-5 lg:mt-6 flex justify-center">
                   <button 
                     onClick={handleClose}
-                    className="text-[10px] md:text-[11px] lg:text-xs uppercase tracking-wide text-[#999] hover:text-[#111] transition-all duration-300 relative after:content-[''] after:absolute after:w-full after:scale-x-0 after:h-[1px] after:bottom-0 after:left-0 after:bg-[#111] after:origin-bottom-right hover:after:scale-x-100 hover:after:origin-bottom-left"
+                    className="text-[10px] md:text-[11px] lg:text-xs uppercase tracking-normal text-[#999] hover:text-[#111] transition-all duration-300 relative after:content-[''] after:absolute after:w-full after:scale-x-0 after:h-[1px] after:bottom-0 after:left-0 after:bg-[#111] after:origin-bottom-right hover:after:scale-x-100 hover:after:origin-bottom-left"
                   >
                     Bỏ qua
                   </button>
@@ -125,7 +125,7 @@ const WelcomeModal = ({ isLoading }) => {
 
             {/* Bottom layout / Footer */}
             <div className="w-full border-t border-[#F5F5F5] py-3.5 md:py-4 flex justify-center bg-[#FAFAFA]/50">
-              <span className="text-[9px] md:text-[10px] tracking-[0.05em] text-[#C0C0C0] uppercase font-light">
+              <span className="text-[9px] md:text-[10px] tracking-normal text-[#C0C0C0] uppercase font-light">
                 SS26 COLLECTION
               </span>
             </div>

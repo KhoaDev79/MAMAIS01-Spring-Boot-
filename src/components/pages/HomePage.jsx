@@ -17,12 +17,6 @@ const HERO_SLIDES = [
   { tag: 'SUMMER SALE — UP TO 50% OFF', title: 'SUMMER\nESSENTIALS', sub: 'Up to 50% off all summer items', cta: 'DISCOVER', link: '/shop?sort=price&order=asc' },
 ];
 
-const CATEGORY_ITEMS = [
-  { img: 'https://pos.nvncdn.com/0406df-94299/ps/20251120_jDMJvn7LE3.png?v=1763651462', label: 'SIGNATURE LEATHER TOTE BAG', link: '/shop' },
-  { img: 'https://pos.nvncdn.com/0406df-94299/ps/20250730_YU13jbUIW1.jpeg?v=1753866419', label: 'SSMA LEATHER BELT', link: '/shop' },
-  { img: 'https://pos.nvncdn.com/0406df-94299/ps/20250730_eGSwgULjfx.jpeg?v=1753866083', label: 'SSMA COWHIDE LEATHER BAG', link: '/shop' },
-  { img: 'https://pos.nvncdn.com/0406df-94299/ps/20250810_z2CXe5kAyc.jpeg?v=1754804969', label: 'MAMAFIA EMBELLISHED LEATHER JACKET ', link: '/shop' },
-];
 
 const JumpLink = ({ href, children, className, style }) => {
   const combinedClass = `${className} group relative overflow-hidden flex items-center justify-center`.replace(/\s+/g, ' ').trim();
@@ -57,6 +51,13 @@ const HomePage = () => {
 
   useEffect(() => {
     document.title = 'MAMAIS01';
+
+    // Force scroll to top on reload
+    if (typeof window !== 'undefined') {
+      window.history.scrollRestoration = 'manual';
+      window.scrollTo(0, 0);
+    }
+
     const fetchFeatured = async () => {
       try {
         const [productsRes, collectionsRes] = await Promise.all([
@@ -95,86 +96,121 @@ const HomePage = () => {
         {/* Dark Gradient Overlay for better readability */}
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-0 pointer-events-none" />
 
-        <div className="relative z-10 w-full text-center mt-auto px-4 mb-16">
+        <div className="relative z-10 w-full text-center mt-auto px-4 mb-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: 'easeInOut' }}
-            className="flex flex-col items-center max-w-lg mx-auto"
+            className="flex flex-col items-center max-w-5xl mx-auto px-4"
           >
-            <div className="mb-10 flex flex-col items-center text-center">
-              <h2 className="text-white text-2xl md:text-3xl font-black tracking-[0.5em] uppercase drop-shadow-lg ml-[0.5em]" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
-                FALL 26
+            <div className="mb-10 flex flex-col items-center text-center w-full">
+              <h2 className="text-white text-4xl md:text-5xl lg:text-[64px] font-normal tracking-normal uppercase drop-shadow-lg" style={{ fontFamily: 'Optima, "Times New Roman", serif', letterSpacing: '0.05em' }}>
+                Stressmama summer
               </h2>
-              <p className="text-[10px] text-white/70 uppercase tracking-wide mt-3 ml-[0.1em]">NEW COLLECTION — NOW AVAILABLE</p>
             </div>
 
-            <div className="flex flex-row gap-3 w-full justify-center">
+            <div className="flex flex-row w-full justify-center mt-2">
               {/* Primary CTA */}
-              <JumpLink href="/shop" className="flex-1 max-w-[160px] bg-white text-[#111] text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-[#F5F5F5] transition-colors duration-150">
+              <JumpLink href="/shop" className="w-[280px] md:w-[320px] bg-black text-white text-xs font-normal uppercase tracking-normal py-4 hover:bg-gray-900 transition-colors duration-150">
                 SHOP
-              </JumpLink>
-              {/* Secondary CTA */}
-              <JumpLink href="/shop" className="flex-1 max-w-[160px] bg-transparent text-white text-xs font-bold uppercase tracking-wide py-3.5 hover:bg-white/10 transition-colors duration-150" style={{ border: '1px solid white' }}>
-                NEW ARRIVALS
               </JumpLink>
             </div>
           </motion.div>
         </div>
       </section>
 
-      {/* ─── Categories ─── */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-          {CATEGORY_ITEMS.map((cat, i) => (
-            <motion.div
-              key={cat.label}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.6 }}
-              className="text-center group"
-            >
-              <Link href={cat.link} className="block">
-                <div className="aspect-[3/4] overflow-hidden bg-[#E5E7EB] mb-4">
-                  <img
-                    src={cat.img}
-                    alt={cat.label}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                  />
-                </div>
-                <h3 className="text-[10px] font-bold text-black uppercase tracking-wide mt-4">
-                  {cat.label}
-                </h3>
+      {/* ─── Mens / Womens Split Section ─── */}
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+          {/* MENS */}
+          <div className="flex flex-col items-center">
+            <div className="w-full aspect-[4/5] overflow-hidden bg-[#F5F5F5] mb-6 relative group cursor-pointer">
+              <Link href="/shop?gender=nam,unisex" className="block w-full h-full">
+                <img
+                  src="https://res.cloudinary.com/bziesgty/image/upload/v1785920798/520602190_1196132479195964_3081963841725541482_n_oiqgez.jpg"
+                  alt="Shop Mens"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                />
               </Link>
-            </motion.div>
-          ))}
+            </div>
+            <JumpLink href="/shop?gender=nam,unisex" className="w-[80%] max-w-[320px] bg-transparent text-black text-xs font-normal uppercase tracking-normal py-4 transition-colors duration-300" style={{ border: '1px solid black' }}>
+              SHOP MENS
+            </JumpLink>
+          </div>
+
+          {/* WOMENS */}
+          <div className="flex flex-col items-center">
+            <div className="w-full aspect-[4/5] overflow-hidden bg-[#F5F5F5] mb-6 relative group cursor-pointer">
+              <Link href="/shop?gender=nu,unisex" className="block w-full h-full">
+                <img
+                  src="https://res.cloudinary.com/bziesgty/image/upload/v1785920794/534891348_1196132409195971_1682188736430038741_n_ldjdfw.jpg"
+                  alt="Shop Womens"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                />
+              </Link>
+            </div>
+            <JumpLink href="/shop?gender=nu,unisex" className="w-[80%] max-w-[320px] bg-transparent text-black text-xs font-normal uppercase tracking-normal py-4 transition-colors duration-300" style={{ border: '1px solid black' }}>
+              SHOP WOMENS
+            </JumpLink>
+          </div>
         </div>
       </section>
 
-      {/* ─── Second Banner ─── */}
+      {/* ─── Video Section ─── */}
       <section className="w-full">
-        {/* Desktop: Full wide image */}
-        <img
-          src="https://pos.nvncdn.com/0406df-94299/bn/20260616_Nc53AyZ7.jpg?v=1781598213"
-          alt="Campaign Banner"
-          className="hidden md:block w-full h-auto"
-        />
+        <div className="w-full aspect-[16/9] md:aspect-auto md:h-[85vh] lg:h-[95vh] relative overflow-hidden bg-black group">
+          <video
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="absolute inset-0 w-full h-full object-cover scale-[1.35]"
+          >
+            {/* Video từ Cloudinary của bạn */}
+            <source src="https://res.cloudinary.com/bziesgty/video/upload/v1785922891/FSave.com_Reels_Mama-Winter-has-given-her-approval-STRES_Media_788561107483496_001_1080p_ru1zmq.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </section>
 
-        {/* Mobile: Only show left half (1 image) for cleaner look */}
-        <div className="md:hidden w-full aspect-[4/5] relative overflow-hidden">
+      {/* ─── Collections Carousel ─── */}
+      {!isLoading && collections.length > 0 && (
+        <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+          <div className="flex justify-center mb-2">
+            <h2 className="text-sm md:text-base font-normal text-[#111] uppercase tracking-normal text-center">
+              COLLECTIONS
+            </h2>
+          </div>
+          <CollectionCarousel collections={collections} />
+        </section>
+      )}
+
+
+      {/* ─── Second Banner (3 Seamless Images) ─── */}
+      <section className="w-full overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-3 w-full">
+          {/* Bạn có thể thay 3 link ảnh dưới đây bằng ảnh của bạn */}
           <img
-            src="https://pos.nvncdn.com/0406df-94299/bn/20260616_Nc53AyZ7.jpg?v=1781598213"
-            alt="Campaign Banner"
-            className="w-full h-full object-cover object-left"
+            src="https://res.cloudinary.com/bziesgty/image/upload/v1785924660/764719523_18332981026273739_6343204300786241289_n_lsmykw.jpg"
+            alt="Banner 1"
+            className="w-full h-[50vh] md:h-[70vh] object-cover block"
+          />
+          <img
+            src="https://res.cloudinary.com/bziesgty/image/upload/v1785924652/758396234_1484308900378319_2600780570346748470_n_osq5rp.jpg"
+            alt="Banner 2"
+            className="w-full h-[50vh] md:h-[70vh] object-cover block"
+          />
+          <img
+            src="https://res.cloudinary.com/bziesgty/image/upload/v1785924782/762629700_18332980993273739_538260781484211148_n_xnqfxu.jpg"
+            alt="Banner 3"
+            className="w-full h-[50vh] md:h-[70vh] object-cover block"
           />
         </div>
       </section>
 
       {/* ─── New Arrivals ─── */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20">
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-12">
         <div className="flex justify-center mb-8">
-          <h2 className="text-sm md:text-base font-semibold text-[#111] uppercase tracking-widest text-center">
+          <h2 className="text-sm md:text-base font-normal text-[#111] uppercase tracking-normal text-center">
             NEW ARRIVALS
           </h2>
         </div>
@@ -197,7 +233,7 @@ const HomePage = () => {
 
                   </div>
                   <div className="text-center">
-                    <h3 className="text-[9px] font-black text-black uppercase tracking-wide" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
+                    <h3 className="text-[9px] font-black text-black uppercase tracking-normal" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
                       {product.name}
                     </h3>
                   </div>
@@ -229,26 +265,35 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ─── Third Banner (Horizontal Image) ─── */}
-      <section className="w-full">
+      {/* ─── Footer Banner ─── */}
+      <section className="relative w-full flex flex-col md:flex-row">
+        {/* Banner 1 */}
         <img
-          src="https://res.cloudinary.com/bziesgty/image/upload/v1784154296/20260715_gufWk62W_jzbgst.jpg"
-          alt="Bottom Banner"
-          className="w-full h-[50vh] md:h-[80vh] object-cover object-center"
+          src="https://res.cloudinary.com/bziesgty/image/upload/v1784218200/705771708_18322567018273739_5545006753633393492_n_s2apjm.jpg"
+          alt="Footer Banner 1"
+          className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
         />
+        {/* Banner 2 */}
+        <img
+          src="https://res.cloudinary.com/bziesgty/image/upload/v1785944194/705520868_18322567027273739_8118436313203481236_n_sverws.jpg"
+          alt="Footer Banner 2"
+          className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
+        />
+
+        {/* Centered Button */}
+        <div className="absolute inset-0 flex items-end justify-center pb-8 md:pb-16 pointer-events-none">
+          <Link
+            href="/shop"
+            className="group pointer-events-auto flex items-center justify-center bg-transparent border border-white text-white text-xs font-normal uppercase tracking-normal w-48 md:w-52 h-[50px] hover:bg-white hover:text-[#111] transition-colors duration-300 overflow-hidden"
+          >
+            <div className="relative overflow-hidden h-[12px] leading-none">
+              <span className="block transition-transform duration-500 ease-out group-hover:-translate-y-full">SHOP NOW</span>
+              <span className="block absolute top-full left-0 w-full text-center transition-transform duration-500 ease-out group-hover:-translate-y-full">SHOP NOW</span>
+            </div>
+          </Link>
+        </div>
       </section>
 
-      {/* ─── Collections Carousel ─── */}
-      {!isLoading && collections.length > 0 && (
-        <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-16">
-          <div className="flex justify-center mb-2">
-            <h2 className="text-sm md:text-base font-semibold text-[#111] uppercase tracking-widest text-center">
-              COLLECTIONS
-            </h2>
-          </div>
-          <CollectionCarousel collections={collections} />
-        </section>
-      )}
 
     </div>
   );

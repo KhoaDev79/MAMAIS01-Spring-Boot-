@@ -71,7 +71,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   };
 
   const handlePriceChange = (e) => {
-    const original = Number(e.target.value);
+    const original = Number(e.target.value.replace(/\D/g, ''));
     setForm((f) => ({ 
       ...f, 
       originalPrice: original, 
@@ -94,7 +94,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   };
 
   const handleSellingPriceChange = (e) => {
-    const newPrice = Number(e.target.value);
+    const newPrice = Number(e.target.value.replace(/\D/g, ''));
     setForm((f) => ({ ...f, price: newPrice }));
     setDiscount('custom');
   };
@@ -204,7 +204,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Giá gốc (đ) *</label>
-            <input type="number" name="originalPrice" value={form.originalPrice} onChange={handlePriceChange} className="input-field" placeholder="199000" required />
+            <input type="text" name="originalPrice" value={form.originalPrice ? new Intl.NumberFormat('vi-VN').format(form.originalPrice) : ''} onChange={handlePriceChange} className="input-field" placeholder="199.000" required />
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Giảm giá (%)</label>
@@ -221,7 +221,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Giá bán (đ)</label>
-            <input type="number" name="price" value={form.price} onChange={handleSellingPriceChange} className="input-field" placeholder="Nhập giá bán" required />
+            <input type="text" name="price" value={form.price ? new Intl.NumberFormat('vi-VN').format(form.price) : ''} onChange={handleSellingPriceChange} className="input-field" placeholder="Nhập giá bán" required />
           </div>
 
           <div className="sm:col-span-2">

@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { Eye, X } from 'lucide-react';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
-import { getAllOrdersAPI, updateOrderStatusAPI } from '@/api/orderApi';
+import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI } from '@/api/orderApi';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS } from '@/utils/constants';
 
@@ -28,6 +28,9 @@ const AdminOrdersPage = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditingShipping, setIsEditingShipping] = useState(false);
+  const [editShippingForm, setEditShippingForm] = useState({});
+  const [isSavingShipping, setIsSavingShipping] = useState(false);
 
   const fetchOrders = useCallback(async () => {
     setIsLoading(true);
@@ -62,6 +65,35 @@ const AdminOrdersPage = () => {
     }
   };
 
+  const handleEditShippingClick = () => {
+    setEditShippingForm({
+      fullName: selectedOrder.shippingInfo?.fullName || '',
+      email: selectedOrder.shippingInfo?.email || '',
+      phone: selectedOrder.shippingInfo?.phone || '',
+      street: selectedOrder.shippingInfo?.street || '',
+      ward: selectedOrder.shippingInfo?.ward || '',
+      district: selectedOrder.shippingInfo?.district || '',
+      province: selectedOrder.shippingInfo?.province || '',
+      note: selectedOrder.shippingInfo?.note || '',
+    });
+    setIsEditingShipping(true);
+  };
+
+  const handleSaveShipping = async () => {
+    setIsSavingShipping(true);
+    try {
+      const { data } = await updateOrderShippingAPI(selectedOrder._id, editShippingForm);
+      setSelectedOrder(data.order);
+      setOrders(orders.map(o => o._id === data.order._id ? data.order : o));
+      setIsEditingShipping(false);
+      toast.success('Cập nhật địa chỉ thành công');
+    } catch {
+      toast.error('Lỗi khi cập nhật địa chỉ');
+    } finally {
+      setIsSavingShipping(false);
+    }
+  };
+
   return (
     <div className="flex-1 overflow-auto bg-white">
       <AdminHeader title="Quản lý đơn hàng" />
@@ -72,7 +104,7 @@ const AdminOrdersPage = () => {
             <button
               key={s || 'all'}
               onClick={() => { setFilterStatus(s); setPage(1); }}
-              className={`pb-3 text-xs uppercase tracking-wide transition-colors duration-150 ${
+              className={`pb-3 text-xs uppercase tracking-normal transition-colors duration-150 ${
                 filterStatus === s
                   ? 'text-[#111] font-medium border-b-2 border-[#111]'
                   : 'text-[#6B6B6B] hover:text-[#111]'
@@ -84,7 +116,7 @@ const AdminOrdersPage = () => {
           ))}
         </div>
 
-        <p className="text-xs text-[#6B6B6B] uppercase tracking-wide mb-6">{pagination.total} đơn hàng</p>
+        <p className="text-xs text-[#6B6B6B] uppercase tracking-normal mb-6">{pagination.total} đơn hàng</p>
 
         {isLoading ? (
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
@@ -94,7 +126,7 @@ const AdminOrdersPage = () => {
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
                   {['Mã đơn', 'Khách hàng', 'Tổng tiền', 'Thanh toán', 'Ngày đặt', 'Trạng thái', 'Thao tác'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-normal">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -104,21 +136,21 @@ const AdminOrdersPage = () => {
                   return (
                     <tr key={order._id} className="hover:bg-[#FAFAFA] transition-colors duration-100" style={{ borderBottom: '1px solid #F0F0F0' }}>
                       <td className="px-4 py-3">
-                        <span className="font-mono text-sm font-semibold text-[#111] tracking-wide">
+                        <span className="font-mono text-sm font-semibold text-[#111] tracking-normal">
                           #{order._id.slice(-8).toUpperCase()}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        {order.user ? (
+                        {(order.userObj || (typeof order.user === 'object' && order.user)) ? (
                           <>
-                            <p className="text-sm text-[#111]">{order.user.name}</p>
-                            <p className="text-xs text-[#6B6B6B]">{order.user.email}</p>
+                            <p className="text-sm text-[#111]">{(order.userObj || order.user).name}</p>
+                            <p className="text-xs text-[#6B6B6B]">{(order.userObj || order.user).email}</p>
                           </>
                         ) : (
                           <>
                             <p className="text-sm text-[#111]">{order.shippingInfo?.fullName || 'Khách vãng lai'}</p>
                             <p className="text-xs text-[#6B6B6B]">{order.shippingInfo?.phone || 'Không có SĐT'}</p>
-                            <span className="text-[10px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded uppercase mt-1 inline-block">Guest</span>
+                            {(!order.user || order.isGuest) && <span className="text-[10px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded uppercase mt-1 inline-block">Guest</span>}
                           </>
                         )}
                       </td>
@@ -164,7 +196,7 @@ const AdminOrdersPage = () => {
               </tbody>
             </table>
             {orders.length === 0 && (
-              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-wide">Không có đơn hàng</div>
+              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-normal">Không có đơn hàng</div>
             )}
           </div>
         )}
@@ -174,7 +206,7 @@ const AdminOrdersPage = () => {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-normal text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               ← Trước
             </button>
@@ -182,7 +214,7 @@ const AdminOrdersPage = () => {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page === pagination.pages}
-              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-normal text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               Sau →
             </button>
@@ -195,7 +227,7 @@ const AdminOrdersPage = () => {
         <div className="fixed inset-0 z-50 flex justify-center items-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto" style={{ border: '1px solid #E5E5E5' }}>
             <div className="sticky top-0 bg-white flex justify-between items-center p-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
-              <h2 className="text-sm uppercase tracking-wide font-semibold text-[#111]">
+              <h2 className="text-sm uppercase tracking-normal font-semibold text-[#111]">
                 Chi tiết đơn hàng #{selectedOrder._id.slice(-8).toUpperCase()}
               </h2>
               <button onClick={() => setIsModalOpen(false)} className="text-[#6B6B6B] hover:text-[#111] transition-colors">
@@ -206,24 +238,73 @@ const AdminOrdersPage = () => {
             <div className="p-6 space-y-8">
               {/* Customer & Shipping */}
               <div>
-                <h3 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-4">Thông tin giao hàng</h3>
-                <div className="text-sm text-[#111] space-y-1">
-                  <p><strong>Người nhận:</strong> {selectedOrder.shippingInfo?.fullName}</p>
-                  <p><strong>Điện thoại:</strong> {selectedOrder.shippingInfo?.phone}</p>
-                  <p><strong>Địa chỉ:</strong> {[selectedOrder.shippingInfo?.street, selectedOrder.shippingInfo?.ward, selectedOrder.shippingInfo?.district, selectedOrder.shippingInfo?.province].filter(Boolean).join(', ')}</p>
-                  {selectedOrder.shippingInfo?.note && <p className="italic text-[#6B6B6B]">Ghi chú: {selectedOrder.shippingInfo?.note}</p>}
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="text-xs uppercase tracking-normal font-medium text-[#111]">Thông hiện giao hàng</h3>
+                  {!isEditingShipping ? (
+                    <button onClick={handleEditShippingClick} className="text-[10px] uppercase font-medium text-[#6B6B6B] hover:text-[#111] underline">Sửa</button>
+                  ) : (
+                    <div className="flex gap-3">
+                      <button onClick={() => setIsEditingShipping(false)} disabled={isSavingShipping} className="text-[10px] uppercase font-medium text-[#6B6B6B] hover:text-[#111]">Hủy</button>
+                      <button onClick={handleSaveShipping} disabled={isSavingShipping} className="text-[10px] uppercase font-medium text-[#111] hover:underline">{isSavingShipping ? 'Đang lưu...' : 'Lưu'}</button>
+                    </div>
+                  )}
                 </div>
+                
+                {isEditingShipping ? (
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Người nhận</label>
+                      <input type="text" value={editShippingForm.fullName} onChange={(e) => setEditShippingForm({...editShippingForm, fullName: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Số điện thoại</label>
+                      <input type="text" value={editShippingForm.phone} onChange={(e) => setEditShippingForm({...editShippingForm, phone: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Email</label>
+                      <input type="email" value={editShippingForm.email} onChange={(e) => setEditShippingForm({...editShippingForm, email: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Số nhà / Đường</label>
+                      <input type="text" value={editShippingForm.street} onChange={(e) => setEditShippingForm({...editShippingForm, street: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Phường / Xã</label>
+                      <input type="text" value={editShippingForm.ward} onChange={(e) => setEditShippingForm({...editShippingForm, ward: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Quận / Huyện</label>
+                      <input type="text" value={editShippingForm.district} onChange={(e) => setEditShippingForm({...editShippingForm, district: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Tỉnh / Thành phố</label>
+                      <input type="text" value={editShippingForm.province} onChange={(e) => setEditShippingForm({...editShippingForm, province: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Ghi chú</label>
+                      <input type="text" value={editShippingForm.note} onChange={(e) => setEditShippingForm({...editShippingForm, note: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-sm text-[#111] space-y-1">
+                    <p><strong>Người nhận:</strong> {selectedOrder.shippingInfo?.fullName}</p>
+                    <p><strong>Điện thoại:</strong> {selectedOrder.shippingInfo?.phone}</p>
+                    {selectedOrder.shippingInfo?.email && <p><strong>Email:</strong> {selectedOrder.shippingInfo?.email}</p>}
+                    <p><strong>Địa chỉ:</strong> {[selectedOrder.shippingInfo?.street, selectedOrder.shippingInfo?.ward, selectedOrder.shippingInfo?.district, selectedOrder.shippingInfo?.province].filter(Boolean).join(', ')}</p>
+                    {selectedOrder.shippingInfo?.note && <p className="italic text-[#6B6B6B]">Ghi chú: {selectedOrder.shippingInfo?.note}</p>}
+                  </div>
+                )}
               </div>
 
               {/* Items */}
               <div>
-                <h3 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-4">Sản phẩm ({selectedOrder.items?.length || 0})</h3>
+                <h3 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-4">Sản phẩm ({selectedOrder.items?.length || 0})</h3>
                 <div className="space-y-4">
                   {selectedOrder.items?.map((item, i) => (
                     <div key={i} className="flex gap-4 items-center">
                       <img src={item.image} alt={item.name} className="w-12 h-12 object-cover bg-[#F5F5F5] flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-[#111] uppercase tracking-wide">{item.name}</p>
+                        <p className="text-xs font-semibold text-[#111] uppercase tracking-normal">{item.name}</p>
                         <p className="text-xs text-[#6B6B6B]">Size: {item.size} · SL: {item.qty}</p>
                       </div>
                       <p className="text-sm font-medium text-[#111]">{formatVND(item.price * item.qty)}</p>
@@ -235,21 +316,21 @@ const AdminOrdersPage = () => {
               {/* Summary */}
               <div style={{ borderTop: '1px solid #E5E5E5', paddingTop: '1.5rem' }}>
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-xs text-[#6B6B6B] uppercase tracking-wide">Tạm tính</span>
+                  <span className="text-xs text-[#6B6B6B] uppercase tracking-normal">Tạm tính</span>
                   <span className="text-sm text-[#111]">{formatVND(selectedOrder.itemsPrice)}</span>
                 </div>
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-xs text-[#6B6B6B] uppercase tracking-wide">Phí vận chuyển</span>
+                  <span className="text-xs text-[#6B6B6B] uppercase tracking-normal">Phí vận chuyển</span>
                   <span className="text-sm text-[#111]">{formatVND(selectedOrder.shippingPrice)}</span>
                 </div>
                 {selectedOrder.discountAmount > 0 && (
                   <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs text-[#6B6B6B] uppercase tracking-wide">Giảm giá</span>
+                    <span className="text-xs text-[#6B6B6B] uppercase tracking-normal">Giảm giá</span>
                     <span className="text-sm text-[#111]">-{formatVND(selectedOrder.discountAmount)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center mt-4">
-                  <span className="text-xs font-semibold text-[#111] uppercase tracking-wide">Tổng cộng</span>
+                  <span className="text-xs font-semibold text-[#111] uppercase tracking-normal">Tổng cộng</span>
                   <span className="text-base font-bold text-[#111]">{formatVND(selectedOrder.totalPrice)}</span>
                 </div>
               </div>

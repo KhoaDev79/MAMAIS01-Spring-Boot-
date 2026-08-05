@@ -54,7 +54,7 @@ const ProductGridPage = () => {
       <div className="p-8 max-w-[1600px] mx-auto">
         {/* Summary and Filters */}
         <div className="flex flex-col md:flex-row md:items-start justify-between mb-8 gap-6">
-          <p className="text-xs font-semibold text-[#111] uppercase tracking-wide mt-2">
+          <p className="text-xs font-semibold text-[#111] uppercase tracking-normal mt-2">
             Tổng cộng: {pagination.total} sản phẩm
           </p>
 
@@ -200,12 +200,12 @@ const ProductGridPage = () => {
                   {/* Status Badges */}
                   <div className="absolute top-2 left-2 flex flex-col gap-1">
                     {!product.isActive && (
-                      <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.5 uppercase tracking-wide font-bold">
+                      <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.5 uppercase tracking-normal font-bold">
                         Đã ẩn
                       </span>
                     )}
                     {product.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) === 0 && (
-                      <span className="bg-black text-white text-[9px] px-1.5 py-0.5 uppercase tracking-wide font-bold">
+                      <span className="bg-black text-white text-[9px] px-1.5 py-0.5 uppercase tracking-normal font-bold">
                         Hết hàng
                       </span>
                     )}
@@ -214,7 +214,7 @@ const ProductGridPage = () => {
 
                 {/* Info */}
                 <div className="flex flex-col flex-1">
-                  <h3 className="text-[11px] font-bold text-[#111] line-clamp-2 leading-tight uppercase tracking-wide mb-2">
+                  <h3 className="text-[11px] font-bold text-[#111] line-clamp-2 leading-tight uppercase tracking-normal mb-2">
                     {product.name}
                   </h3>
                   
@@ -234,7 +234,7 @@ const ProductGridPage = () => {
                           } else if (sizeDisplayMode === 'instock') {
                             const inStockVariants = product.variants.filter(v => (v.stock || 0) > 0);
                             sizesToRender = [...new Set(inStockVariants.map(v => v.size))];
-                            if (sizesToRender.length === 0) return <span className="text-[9px] text-red-500 font-bold uppercase tracking-wide">Hết hàng</span>;
+                            if (sizesToRender.length === 0) return <span className="text-[9px] text-red-500 font-bold uppercase tracking-normal">Hết hàng</span>;
                           } else if (sizeDisplayMode === 'max') {
                             const sizeMap = product.variants.reduce((acc, v) => {
                               acc[v.size] = (acc[v.size] || 0) + (v.stock || 0);
@@ -244,7 +244,7 @@ const ProductGridPage = () => {
                             for (const count of Object.values(sizeMap)) {
                               if (count > maxStock) maxStock = count;
                             }
-                            if (maxStock === 0) return <span className="text-[9px] text-red-500 font-bold uppercase tracking-wide">Hết hàng</span>;
+                            if (maxStock === 0) return <span className="text-[9px] text-red-500 font-bold uppercase tracking-normal">Hết hàng</span>;
                             sizesToRender = Object.entries(sizeMap)
                               .filter(([_, count]) => count === maxStock)
                               .map(([size, _]) => size);
@@ -281,7 +281,7 @@ const ProductGridPage = () => {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-normal text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               ← Trước
             </button>
@@ -289,7 +289,7 @@ const ProductGridPage = () => {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page === pagination.pages}
-              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-normal text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               Sau →
             </button>

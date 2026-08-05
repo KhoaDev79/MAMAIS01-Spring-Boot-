@@ -1,0 +1,100 @@
+package com.mamais01.backend.repository;
+
+import com.mamais01.backend.model.Product;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+
+import java.util.List;
+
+public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
+
+    private final MongoTemplate mongoTemplate;
+
+    public ProductRepositoryCustomImpl(MongoTemplate mongoTemplate) {
+        this.mongoTemplate = mongoTemplate;
+    }
+
+    @Override
+    public Page<Product> findProductsWithFilters(
+            String search,
+            List<String> categories,
+            List<String> genders,
+            List<String> conditions,
+            String availability,
+            Double minPrice,
+            Double maxPrice,
+            List<String> sizes,
+            Boolean isFeatured,
+            Boolean isAdmin,
+            Pageable pageable) {
+
+        Query query = new Query();
+
+        if (isAdmin == null || !isAdmin) {
+            query.addCriteria(Criteria.where("isActive").is(true));
+        }
+
+        if (search != null && !search.trim().isEmpty()) {
+            Criteria searchCriteria = new Criteria().orOperator(
+                    Criteria.where("name").regex(search, "i"),
+                    Criteria.where("description").regex(search, "i"),
+                    Criteria.where("tags").regex(search, "i")
+            );
+            query.addCriteria(searchCriteria);
+        }
+
+        if (categories != null && !categories.isEmpty()) {
+            query.addCriteria(Criteria.where("category").in(categories));
+        }
+
+        if (genders != null && !genders.isEmpty()) {
+            // Include 'all' alongside specific genders to match the Node.js logic
+            List<String> genderQuery = new java.util.ArrayList<>(genders);
+            if (!genderQuery.contains("all")) {
+                genderQuery.add("all");
+            }
+            query.addCriteria(Criteria.where("gender").in(genderQuery));
+        }
+
+        if (conditions != null && !conditions.isEmpty()) {
+            query.addCriteria(Criteria.where("condition").in(conditions));
+        }
+
+        if (availability != null && !availability.isEmpty()) {
+            boolean inStock = availability.contains("in-stock");
+            boolean outOfStock = availability.contains("out-of-stock");
+
+            if (inStock && !outOfStock) {
+                query.addCriteria(Criteria.where("variants.stock").gt(0));
+            } else if (outOfStock && !inStock) {
+                query.addCriteria(Criteria.where("variants.stock").not().gt(0));
+            }
+        }
+
+        if (isFeatured != null && isFeatured) {
+            query.addCriteria(Criteria.where("isFeatured").is(true));
+        }
+
+        if (minPrice != null || maxPrice != null) {
+            Criteria priceCriteria = Criteria.where("price");
+            if (minPrice != null) priceCriteria.gte(minPrice);
+            if (maxPrice != null) priceCriteria.lte(maxPrice);
+            query.addCriteria(priceCriteria);
+        }
+
+        if (sizes != null && !sizes.isEmpty()) {
+            query.addCriteria(Criteria.where("variants.size").in(sizes));
+        }
+
+        long count = mongoTemplate.count(query, Product.class);
+        
+        query.with(pageable);
+        List<Product> products = mongoTemplate.find(query, Product.class);
+
+        return new PageImpl<>(products, pageable, count);
+    }
+}

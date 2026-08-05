@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
-import { getAllUsersAPI, toggleUserActiveAPI } from '@/api/authApi';
+import { getAllUsersAPI, toggleUserActiveAPI, updateUserRoleAPI, updateUserInfoAPI } from '@/api/authApi';
 import { formatDate } from '@/utils/formatCurrency';
 
 const AdminCustomersPage = () => {
@@ -12,6 +12,9 @@ const AdminCustomersPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+
+  const [editingUser, setEditingUser] = useState(null);
+  const [editForm, setEditForm] = useState({ name: '', email: '', phone: '' });
 
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
@@ -45,6 +48,52 @@ const AdminCustomersPage = () => {
     }
   };
 
+  const handleToggleRole = async (user) => {
+    const newRole = user.role === 'admin' ? 'user' : 'admin';
+    if (!window.confirm(`Chuyển "${user.name}" thành ${newRole.toUpperCase()}?`)) return;
+    try {
+      await updateUserRoleAPI(user._id, newRole);
+      toast.success(`Đã cập nhật quyền ${newRole.toUpperCase()}`);
+      fetchUsers();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Thao tác thất bại');
+    }
+  };
+
+  const handleEditSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await updateUserInfoAPI(editingUser._id, editForm);
+      
+      let changed = false;
+      if (editForm.isActive !== editingUser.isActive) {
+        await toggleUserActiveAPI(editingUser._id);
+        changed = true;
+      }
+      if (editForm.role !== editingUser.role) {
+        await updateUserRoleAPI(editingUser._id, editForm.role);
+        changed = true;
+      }
+      
+      toast.success('Đã cập nhật thông tin');
+      setEditingUser(null);
+      fetchUsers();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Cập nhật thất bại');
+    }
+  };
+
+  const openEditModal = (user) => {
+    setEditingUser(user);
+    setEditForm({ 
+      name: user.name || '', 
+      email: user.email || '', 
+      phone: user.phone || '', 
+      isActive: user.isActive,
+      role: user.role
+    });
+  };
+
   return (
     <div className="flex-1 overflow-auto bg-white">
       <AdminHeader title="Quản lý khách hàng" />
@@ -59,7 +108,7 @@ const AdminCustomersPage = () => {
           />
         </div>
 
-        <p className="text-xs text-[#6B6B6B] uppercase tracking-wide mb-6">{pagination.total} khách hàng</p>
+        <p className="text-xs text-[#6B6B6B] uppercase tracking-normal mb-6">{pagination.total} khách hàng</p>
 
         {isLoading ? (
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
@@ -68,8 +117,8 @@ const AdminCustomersPage = () => {
             <table className="w-full">
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
-                  {['Khách hàng', 'Email', 'Vai trò', 'Ngày tạo', 'Trạng thái', 'Thao tác'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">{h}</th>
+                  {['Khách hàng', 'Email', 'SĐT', 'Ngày tạo', 'Thao tác'].map((h) => (
+                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-normal">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -88,42 +137,27 @@ const AdminCustomersPage = () => {
                       <span className="text-xs text-[#6B6B6B]">{user.email}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className="text-[10px] uppercase tracking-wide px-2 py-0.5 text-[#111]"
-                        style={{ border: '1px solid #E5E5E5' }}
-                      >
-                        {user.role === 'admin' ? 'Admin' : 'User'}
-                      </span>
+                      <span className="text-xs text-[#6B6B6B]">{user.phone || 'Chưa cập nhật'}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-xs text-[#6B6B6B]">{formatDate(user.createdAt)}</span>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#111]">
-                        <span className={`w-1.5 h-1.5 rounded-full ${user.isActive ? 'bg-green-500' : 'bg-red-400'}`} />
-                        {user.isActive ? 'Hoạt động' : 'Bị khóa'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      {user.role !== 'admin' && (
+                      <div className="flex items-center gap-3">
                         <button
-                          onClick={() => handleToggleActive(user)}
-                          className={`text-xs uppercase tracking-wide transition-colors ${
-                            user.isActive
-                              ? 'text-[#6B6B6B] hover:text-red-500'
-                              : 'text-[#6B6B6B] hover:text-green-600'
-                          }`}
+                          onClick={() => openEditModal(user)}
+                          className="text-xs uppercase tracking-normal text-[#6B6B6B] hover:text-blue-600 transition-colors"
                         >
-                          {user.isActive ? 'Khóa' : 'Mở khóa'}
+                          Sửa
                         </button>
-                      )}
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {users.length === 0 && (
-              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-wide">Không tìm thấy khách hàng</div>
+              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-normal">Không tìm thấy khách hàng</div>
             )}
           </div>
         )}
@@ -133,7 +167,7 @@ const AdminCustomersPage = () => {
             <button
               onClick={() => setPage((p) => p - 1)}
               disabled={page === 1}
-              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-normal text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               ← Trước
             </button>
@@ -141,13 +175,119 @@ const AdminCustomersPage = () => {
             <button
               onClick={() => setPage((p) => p + 1)}
               disabled={page === pagination.pages}
-              className="text-xs uppercase tracking-wide text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
+              className="text-xs uppercase tracking-normal text-[#6B6B6B] hover:text-[#111] disabled:opacity-30 transition-colors"
             >
               Sau →
             </button>
           </div>
         )}
       </div>
+      {/* Edit Modal */}
+      {editingUser && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white p-8 max-w-md w-full shadow-2xl relative">
+            <button 
+              onClick={() => setEditingUser(null)}
+              className="absolute top-4 right-4 text-[#6B6B6B] hover:text-[#111]"
+            >
+              ✕
+            </button>
+            <h2 className="text-sm font-bold uppercase tracking-normal mb-6">Chỉnh sửa thông tin</h2>
+            <form onSubmit={handleEditSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs text-[#6B6B6B] uppercase tracking-normal mb-2">Họ tên</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({...editForm, name: e.target.value})}
+                  className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-2 text-sm focus:outline-none focus:border-[#111] transition-colors"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#6B6B6B] uppercase tracking-normal mb-2">Email</label>
+                <input
+                  type="email"
+                  value={editForm.email}
+                  onChange={(e) => setEditForm({...editForm, email: e.target.value})}
+                  className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-2 text-sm focus:outline-none focus:border-[#111] transition-colors"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-[#6B6B6B] uppercase tracking-normal mb-2">Số điện thoại</label>
+                <input
+                  type="text"
+                  value={editForm.phone}
+                  onChange={(e) => setEditForm({...editForm, phone: e.target.value})}
+                  className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-2 text-sm focus:outline-none focus:border-[#111] transition-colors"
+                />
+              </div>
+              {editingUser?.role !== 'admin' && (
+                <div>
+                  <label className="block text-xs text-[#6B6B6B] uppercase tracking-normal mb-2">Trạng thái</label>
+                  <div className="flex gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer text-sm text-[#111]">
+                      <input 
+                        type="radio" 
+                        name="isActive" 
+                        checked={editForm.isActive === true} 
+                        onChange={() => setEditForm({...editForm, isActive: true})}
+                        className="accent-black"
+                      />
+                      Hoạt động
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer text-sm text-[#111]">
+                      <input 
+                        type="radio" 
+                        name="isActive" 
+                        checked={editForm.isActive === false} 
+                        onChange={() => setEditForm({...editForm, isActive: false})}
+                        className="accent-black"
+                      />
+                      Khóa
+                    </label>
+                  </div>
+                </div>
+              )}
+              
+              <div>
+                <label className="block text-xs text-[#6B6B6B] uppercase tracking-normal mb-2">Vai trò</label>
+                <div className="flex gap-4">
+                  <label className="flex items-center gap-2 cursor-pointer text-sm text-[#111]">
+                    <input 
+                      type="radio" 
+                      name="role" 
+                      checked={editForm.role === 'user'} 
+                      onChange={() => setEditForm({...editForm, role: 'user'})}
+                      className="accent-black"
+                    />
+                    Khách hàng
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer text-sm text-[#111]">
+                    <input 
+                      type="radio" 
+                      name="role" 
+                      checked={editForm.role === 'admin'} 
+                      onChange={() => setEditForm({...editForm, role: 'admin'})}
+                      className="accent-black"
+                    />
+                    Admin
+                  </label>
+                </div>
+              </div>
+              <div className="pt-4">
+                <button
+                  type="submit"
+                  className="w-full bg-[#111] text-white text-xs font-bold uppercase tracking-normal py-4 hover:bg-black transition-colors"
+                >
+                  Lưu thay đổi
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -13,17 +13,103 @@ import Spinner from '@/components/ui/Spinner';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
+import { CONDITIONS } from '@/utils/constants';
+
+const Accordion = ({ title, children }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <div className="">
+      <button 
+        onClick={() => setIsOpen(!isOpen)} 
+        className="w-full py-3 flex items-center gap-2 text-[13px] tracking-normal uppercase text-black font-normal"
+      >
+        <span>{title}</span>
+        <span className="text-base font-light">{isOpen ? '-' : '+'}</span>
+      </button>
+      <AnimatePresence>
+        {isOpen && (
+           <motion.div initial={{height:0}} animate={{height:'auto'}} exit={{height:0}} className="overflow-hidden">
+             <div className="pb-4 text-[13px] text-gray-800 leading-relaxed">
+               {children}
+             </div>
+           </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const CustomSizeSelector = ({ variants, selectedSize, onChange }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  
+  return (
+    <div className="relative w-full h-full">
+      <button 
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full h-full border border-gray-200 p-4 flex justify-between items-center bg-white"
+      >
+        <span className="text-[10px] uppercase tracking-normal text-gray-700">
+          {selectedSize || "Select Size"}
+        </span>
+        <svg 
+          width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" 
+          className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        >
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div 
+            initial={{ opacity: 0, y: -5 }} 
+            animate={{ opacity: 1, y: 0 }} 
+            exit={{ opacity: 0, y: -5 }}
+            transition={{ duration: 0.15 }}
+            className="absolute top-full left-0 w-full mt-[-1px] bg-gray-200 border border-gray-200 z-50 grid grid-cols-4 gap-[1px]"
+          >
+            {variants.map((v, i) => {
+              const isOutOfStock = v.stock <= 0;
+              const isSelected = selectedSize === v.size;
+              return (
+                <button
+                  key={i}
+                  disabled={isOutOfStock}
+                  onClick={() => {
+                    onChange(v.size);
+                    setIsOpen(false);
+                  }}
+                  className={`
+                    bg-white relative p-4 text-[11px] font-medium tracking-normal uppercase flex items-center justify-center min-h-[50px]
+                    ${isOutOfStock ? 'text-gray-400 cursor-not-allowed' : 'text-black hover:bg-gray-50'}
+                    ${isSelected ? 'bg-gray-100' : ''}
+                  `}
+                >
+                  {v.size}
+                  {isOutOfStock && (
+                    <div className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none">
+                      <div className="w-[150%] h-[1px] bg-gray-400 rotate-[-30deg]"></div>
+                    </div>
+                  )}
+                </button>
+              )
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
 
 const ProductDetailPage = () => {
   const { slug } = useParams();
   const router = useRouter();
   const [product, setProduct] = useState(null);
   const [relatedProducts, setRelatedProducts] = useState([]);
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeImage, setActiveImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState('');
   const [qty, setQty] = useState(1);
-  const [tab, setTab] = useState('description');
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [showCartModal, setShowCartModal] = useState(false);
   const [addedItemInfo, setAddedItemInfo] = useState(null);
@@ -57,6 +143,34 @@ const ProductDetailPage = () => {
     window.scrollTo(0, 0);
   }, [slug]);
 
+  useEffect(() => {
+    if (product) {
+      try {
+        const stored = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
+        // Remove current product from history if it exists
+        const filtered = stored.filter(p => p._id !== product._id);
+        
+        // Save current product to front
+        const updated = [{
+          _id: product._id,
+          name: product.name,
+          price: product.price,
+          originalPrice: product.originalPrice,
+          images: product.images,
+          slug: product.slug,
+          category: product.category,
+        }, ...filtered].slice(0, 8); // Keep up to 8
+        
+        localStorage.setItem('recentlyViewed', JSON.stringify(updated));
+        
+        // Set the view to show other recently viewed items
+        setRecentlyViewed(filtered.slice(0, 4));
+      } catch (e) {
+        console.error("Error managing recently viewed", e);
+      }
+    }
+  }, [product]);
+
   if (!slug || isLoading) return (
     <div className="min-h-screen pt-24 flex justify-center items-center bg-white">
       <Spinner size="lg" />
@@ -65,7 +179,7 @@ const ProductDetailPage = () => {
 
   if (!product) return (
     <div className="min-h-screen pt-24 text-center bg-white">
-      <p className="text-black text-xl uppercase tracking-wide">Product not found</p>
+      <p className="text-black text-xl uppercase tracking-normal">Product not found</p>
       <Link href="/shop" className="btn-outline mt-8 inline-block">Return to Shop</Link>
     </div>
   );
@@ -138,170 +252,141 @@ const ProductDetailPage = () => {
 
   return (
     <div className="min-h-screen pt-24 pb-32 bg-white text-black">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs font-semibold tracking-wide uppercase text-black mb-12">
-          <Link href="/" className="hover:text-black transition-colors">HOME</Link>
-          <span>/</span>
-          <Link href="/shop" className="hover:text-black transition-colors">SHOP</Link>
-          <span>/</span>
-          <span className="text-black">{product.name}</span>
-        </div>
-
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        
         {/* Main product section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
-          {/* Image gallery */}
-          <div className="space-y-4">
-            <motion.div
-              key={activeImage}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.3 }}
-              className="aspect-[3/4] bg-[#F5F5F5] overflow-hidden"
-            >
-              <img
-                src={product.images?.[activeImage]}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-            </motion.div>
-            {product.images?.length > 1 && (
-              <div className="flex gap-4 overflow-x-auto pb-2">
-                {product.images.map((img, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setActiveImage(i)}
-                    className={`w-24 h-32 flex-shrink-0 overflow-hidden border transition-all
-                      ${i === activeImage ? 'border-black' : 'border-transparent hover:border-gray-300'}`}
-                  >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Product info */}
-          <div className="space-y-8 lg:pt-10">
-            <div>
-              <h1 className="text-xl lg:text-2xl font-bold uppercase tracking-tight mb-4">{product.name}</h1>
-
-              {/* Price */}
-              <div className="flex items-center gap-4">
-                <span className="text-lg font-bold">{formatVND(product.price)}</span>
-                {product.originalPrice > product.price && (
-                  <>
-                    <span className="text-black text-base line-through">{formatVND(product.originalPrice)}</span>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="w-full h-px bg-gray-200" />
-
-            {/* Size and Quantity */}
-            <div className="relative pt-2">
-              {/* Size Guide Link */}
-              {product.sizeGuide?.length > 0 && (
-                <button onClick={() => setShowSizeGuide(true)} className="absolute top-2 right-0 text-[10px] text-black underline uppercase tracking-wide hover:text-black">
-                  Size Guide
-                </button>
-              )}
-
-              <div className="flex flex-row items-start gap-12">
-                {/* Size selector */}
-                <div>
-                  <div className="flex items-center mb-3 h-4">
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-black">
-                      SIZE: {selectedSize && <span className="text-black">{selectedSize}</span>}
-                    </p>
-                  </div>
-                <SizeSelector
-                  selectedSize={selectedSize}
-                  onChange={setSelectedSize}
-                  availableSizes={availableSizes}
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-16 relative">
+          
+          {/* Left Column: Image gallery */}
+          <div className="w-full lg:w-[60%] flex flex-col gap-1">
+            {product.images?.map((img, i) => (
+              <div key={i} className="w-full bg-[#FAFAFA]">
+                <img
+                  src={img}
+                  alt={`${product.name} - Image ${i + 1}`}
+                  className="w-full h-auto object-cover"
                 />
               </div>
+            ))}
+          </div>
 
-              {/* Quantity selector */}
-              <div>
-                <div className="flex items-center mb-3 h-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-black">
-                    QUANTITY
-                  </p>
-                </div>
-                <div className="flex items-center border border-gray-300 rounded-xl w-24 h-9">
-                  <button onClick={handleDecrease} className="w-8 h-full flex items-center justify-center text-black hover:text-black transition-colors">-</button>
-                  <div className="flex-1 h-full flex items-center justify-center text-xs font-bold">{qty}</div>
-                  <button onClick={handleIncrease} className="w-8 h-full flex items-center justify-center text-black hover:text-black transition-colors">+</button>
-                </div>
-              </div>
-            </div>
-            </div>
+          {/* Right Column: Product info */}
+          <div className="w-full lg:w-[40%]">
+            <div className="lg:sticky lg:top-28">
+              
+              <div className="mb-8">
+                <p className="text-xs uppercase tracking-normal text-gray-900 mb-3">Stressmama</p>
+                <h1 className="text-xl lg:text-2xl font-bold uppercase tracking-tight text-black mb-3">
+                  {product.name}
+                </h1>
 
-            {/* Action buttons */}
-            <div className="flex flex-col gap-4 pt-4">
-              {isProductInStock ? (
-                <>
-                  {!isGuestMode && (
-                    <Button onClick={handleAddToCart} variant="outline" fullWidth className="py-4 font-bold tracking-wide text-xs">
-                      ADD TO BAG
-                    </Button>
+                {/* Price */}
+                <div className="flex items-center gap-4 text-sm text-gray-700 font-medium">
+                  <span>{formatVND(product.price)}</span>
+                  {product.originalPrice > product.price && (
+                    <span className="line-through text-gray-400">{formatVND(product.originalPrice)}</span>
                   )}
-                  <Button onClick={handleBuyNow} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs bg-black text-white hover:bg-gray-800">
-                    BUY NOW
-                  </Button>
-                </>
-              ) : (
-                <Button disabled variant="primary" fullWidth className="py-4 font-bold tracking-wide text-xs disabled:opacity-100 cursor-not-allowed">
-                  SOLD OUT
-                </Button>
-              )}
-            </div>
-
-            <div className="w-full h-px bg-gray-200 my-8" />
-
-            {/* Details */}
-            <div>
-               <h3 className="text-xs font-bold uppercase tracking-wide mb-4">DETAILS</h3>
-               <p className="text-sm text-black leading-relaxed whitespace-pre-line">
-                 {product.description}
-               </p>
-            </div>
-
-            {/* Condition */}
-            {product.condition && (
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wide mb-2 mt-4">CONDITION</h3>
-                <p className="text-sm text-black leading-relaxed">
-                  {product.condition}
-                </p>
+                </div>
               </div>
-            )}
 
-            {/* Tags */}
-            {product.tags?.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-4">
-                {product.tags.map((tag) => (
-                  <span key={tag} className="text-[10px] font-bold uppercase tracking-wide border border-gray-200 px-3 py-1">#{tag}</span>
-                ))}
+              {/* Quantity and Size */}
+              <div className="flex gap-4 mb-2 h-14">
+                {/* Quantity */}
+                <div className="w-1/2 border border-gray-200 p-4 flex justify-between items-center bg-white h-full">
+                  <span className="text-[10px] text-gray-500 uppercase tracking-normal">QUANTITY</span>
+                  <div className="flex items-center gap-4 text-sm">
+                    <button onClick={handleDecrease} className="hover:text-gray-400 transition-colors">-</button>
+                    <span>{qty}</span>
+                    <button onClick={handleIncrease} className="hover:text-gray-400 transition-colors">+</button>
+                  </div>
+                </div>
+
+                {/* Size Selector */}
+                <div className="w-1/2 relative h-full">
+                  <CustomSizeSelector 
+                    variants={product.variants} 
+                    selectedSize={selectedSize} 
+                    onChange={setSelectedSize} 
+                  />
+                </div>
               </div>
-            )}
+
+              {/* Size Chart Link */}
+              <div className="flex justify-end mb-8">
+                {product.sizeGuide?.length > 0 && (
+                  <button onClick={() => setShowSizeGuide(true)} className="text-[10px] tracking-normal uppercase text-gray-600 hover:text-black transition-colors">
+                    SIZE CHART
+                  </button>
+                )}
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex flex-col gap-3 mb-8">
+                {isProductInStock ? (
+                  <>
+                    {!isGuestMode && (
+                      <button 
+                        onClick={handleAddToCart} 
+                        className="w-full bg-[#757575] hover:bg-gray-800 text-white py-5 text-xs font-normal tracking-normal uppercase transition-colors"
+                      >
+                        ADD TO CART
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <button disabled className="w-full bg-gray-200 text-gray-500 py-5 text-xs font-normal tracking-normal uppercase cursor-not-allowed">
+                    SOLD OUT
+                  </button>
+                )}
+              </div>
+
+
+              {/* Accordions and See More */}
+              <div className="mt-12 flex flex-col">
+                <Accordion title="DESCRIPTION">
+                  <div className="uppercase">
+                    <p className="whitespace-pre-line mb-4 text-[13px] text-gray-700 leading-relaxed">{product.description}</p>
+                    {product.condition && <p className="mb-2">Condition: {CONDITIONS.find(c => c.value === product.condition)?.label || product.condition}</p>}
+                    {product.tags && product.tags.length > 0 && <p>Tags: {product.tags.join(', ')}</p>}
+                    {!product.condition && (!product.tags || product.tags.length === 0) && (
+                      <p>MAMAIS01 Signature Product.</p>
+                    )}
+                  </div>
+                </Accordion>
+                <Accordion title="SHIPPING POLICY">
+                  Standard shipping takes 3-5 business days. Please allow 1-2 business days for processing.
+                </Accordion>
+
+                {/* See More Link */}
+                <Link 
+                  href={`/shop?category=${product.category || 'all'}`}
+                  className="flex items-center gap-2 py-3 text-[13px] font-normal uppercase tracking-normal text-black hover:text-gray-500 transition-colors"
+                >
+                  <span>SEE MORE FROM {product.category || "SHOP"}</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </Link>
+              </div>
+
+            </div>
           </div>
         </div>
 
-        {/* ─── Related ─── */}
-        {relatedProducts.length > 0 && (
-          <div className="mt-16 border-t border-gray-200 pt-16">
-            <h2 className="text-center text-xs font-bold uppercase tracking-wide mb-16">YOU MAY ALSO LIKE</h2>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-              {relatedProducts.slice(0, 4).map((p) => (
+        {/* ─── Recently Viewed / Related ─── */}
+        {(recentlyViewed.length > 0 || relatedProducts.length > 0) && (
+          <div className="mt-16 pt-16">
+            <h2 className="text-center text-xs font-normal uppercase tracking-normal mb-12">
+              {recentlyViewed.length > 0 ? "RECENTLY VIEWED" : "YOU MAY ALSO LIKE"}
+            </h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-8">
+              {(recentlyViewed.length > 0 ? recentlyViewed : relatedProducts).slice(0, 4).map((p) => (
                 <ProductCard key={p._id} product={p} />
               ))}
             </div>
           </div>
         )}
+
       </div>
+
       {/* Size Guide Modal */}
       <AnimatePresence>
         {showSizeGuide && (
@@ -322,7 +407,7 @@ const ProductDetailPage = () => {
             >
               {/* Header */}
               <div className="relative flex items-center justify-center p-4">
-                <h3 className="text-sm font-bold uppercase tracking-wide text-black">SIZE GUIDE</h3>
+                <h3 className="text-sm font-bold uppercase tracking-normal text-black">SIZE GUIDE</h3>
                 <button
                   onClick={() => setShowSizeGuide(false)}
                   className="absolute right-4 text-black hover:text-black transition-colors"
@@ -340,10 +425,10 @@ const ProductDetailPage = () => {
                 <table className="w-full text-center border-collapse border border-gray-200 text-xs text-black">
                   <thead>
                     <tr>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">SIZE</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">WIDTH (CM)</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">SLEEVE LENGTH (CM)</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-wide">LENGTH (CM)</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">SIZE</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">WIDTH (CM)</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">SLEEVE LENGTH (CM)</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">LENGTH (CM)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -370,9 +455,9 @@ const ProductDetailPage = () => {
             <div className="flex gap-4">
               <img src={addedItemInfo.image} alt={addedItemInfo.name} className="w-20 h-24 object-cover" />
               <div className="flex flex-col gap-1 flex-1">
-                <h4 className="text-[11px] font-bold uppercase tracking-wide text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
-                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-wide mt-1">SIZE: {addedItemInfo.size}</p>
-                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-wide">SỐ LƯỢNG: {addedItemInfo.qty}</p>
+                <h4 className="text-[11px] font-bold uppercase tracking-normal text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
+                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal mt-1">SIZE: {addedItemInfo.size}</p>
+                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal">SỐ LƯỢNG: {addedItemInfo.qty}</p>
                 <p className="text-[11px] font-bold mt-auto text-[#111]">{formatVND(addedItemInfo.price * addedItemInfo.qty)}</p>
               </div>
             </div>
@@ -382,11 +467,11 @@ const ProductDetailPage = () => {
                   setShowCartModal(false);
                   openCart();
                 }} 
-                variant="outline" fullWidth className="py-4 font-bold tracking-wide text-[10px]"
+                variant="outline" fullWidth className="py-4 font-bold tracking-normal text-[10px]"
               >
                 XEM GIỎ HÀNG
               </Button>
-              <Button onClick={() => setShowCartModal(false)} variant="primary" fullWidth className="py-4 font-bold tracking-wide text-[10px]">
+              <Button onClick={() => setShowCartModal(false)} variant="primary" fullWidth className="py-4 font-bold tracking-normal text-[10px]">
                 TIẾP TỤC MUA SẮM
               </Button>
             </div>

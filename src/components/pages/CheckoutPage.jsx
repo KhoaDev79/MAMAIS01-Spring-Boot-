@@ -32,6 +32,7 @@ const CheckoutPage = () => {
   const defaultAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
   const [form, setForm] = useState({
     fullName: defaultAddress.fullName || user?.name || '',
+    email: user?.email || '',
     phone: defaultAddress.phone || user?.phone || '',
     street: defaultAddress.street || '',
     ward: defaultAddress.ward || '',
@@ -178,6 +179,7 @@ const CheckoutPage = () => {
         items: orderItems,
         shippingInfo: {
           fullName: form.fullName,
+          email: form.email,
           phone: form.phone,
           street: form.street,
           ward: form.ward,
@@ -207,6 +209,7 @@ const CheckoutPage = () => {
           discountAmount,
           shippingInfo: {
             fullName: form.fullName,
+            email: form.email,
             phone: form.phone,
             address: `${form.street}, ${form.ward}, ${form.district}, ${form.province}`,
             note: form.note
@@ -224,7 +227,7 @@ const CheckoutPage = () => {
 
   const inputClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] placeholder-[#6B6B6B] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors";
   const selectClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] focus:outline-none focus:border-[#111] focus:ring-0 appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
-  const labelClass = "block text-[10px] uppercase tracking-wide font-semibold text-[#6B6B6B] mb-1";
+  const labelClass = "block text-[10px] uppercase tracking-normal font-semibold text-[#6B6B6B] mb-1";
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -241,7 +244,7 @@ const CheckoutPage = () => {
             <div className="lg:col-span-2 space-y-0">
               {/* Shipping info */}
               <div className="pb-8 mb-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">ĐỊA CHỈ GIAO HÀNG</h2>
+                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">ĐỊA CHỈ GIAO HÀNG</h2>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-5">
                   <div>
                     <label className={labelClass}>Họ tên <span className="text-[#DC2626]">*</span></label>
@@ -250,6 +253,10 @@ const CheckoutPage = () => {
                   <div>
                     <label className={labelClass}>Số điện thoại <span className="text-[#DC2626]">*</span></label>
                     <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} placeholder="0901234567" />
+                  </div>
+                  <div className="col-span-2">
+                    <label className={labelClass}>Email <span className="text-[#DC2626]">*</span></label>
+                    <input type="email" name="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="example@gmail.com" />
                   </div>
                   <div className="col-span-2">
                     <label className={labelClass}>Địa chỉ <span className="text-[#DC2626]">*</span></label>
@@ -298,10 +305,9 @@ const CheckoutPage = () => {
 
               {/* Payment method */}
               <div className="pb-8">
-                <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">PHƯƠNG THỨC THANH TOÁN</h2>
+                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">PHƯƠNG THỨC THANH TOÁN</h2>
                 <div className="space-y-3">
                   {PAYMENT_METHODS.map((method) => {
-                    const iconPath = PAYMENT_ICONS[method.value] || '/money.svg';
                     const isSelected = form.paymentMethod === method.value;
                     return (
                       <div key={method.value}>
@@ -324,7 +330,6 @@ const CheckoutPage = () => {
                             onChange={handleChange}
                             className="hidden"
                           />
-                          <img src={iconPath} alt={method.label} className="w-6 h-6 flex-shrink-0 object-contain" />
                           <span className="text-sm text-[#111]">{method.label}</span>
                         </label>
 
@@ -334,7 +339,7 @@ const CheckoutPage = () => {
 
                               {/* Cột 1: QR Thanh toán */}
                               <div>
-                                <h3 className="text-[11px] uppercase tracking-wide font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
+                                <h3 className="text-[11px] uppercase tracking-normal font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
                                   QUÉT MÃ THANH TOÁN
                                 </h3>
                                 <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
@@ -370,7 +375,7 @@ const CheckoutPage = () => {
 
                               {/* Cột 2: Xác nhận đơn hàng */}
                               <div>
-                                <h3 className="text-[11px] uppercase tracking-wide font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
+                                <h3 className="text-[11px] uppercase tracking-normal font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
                                   XÁC NHẬN ĐƠN HÀNG
                                 </h3>
                                 <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
@@ -391,13 +396,12 @@ const CheckoutPage = () => {
 
                             {/* Cảnh báo */}
                             <div className="mt-6 pt-6 text-center flex flex-col items-center justify-center" style={{ borderTop: '1px solid #D4D4D4' }}>
-                              <p className="text-[11px] text-[#DC2626] italic mb-4 flex items-start sm:items-center justify-center gap-1.5 font-medium text-left sm:text-center">
-                                <img src="/warning-alert-svgrepo-com.svg" alt="Warning" className="w-3 h-3 flex-shrink-0 mt-0.5 sm:mt-0" />
+                              <p className="text-[11px] text-[#DC2626] italic mb-4 font-medium text-center">
                                 Mọi trường hợp chuyển khoản sai hoặc không đúng thông tin sẽ không được xác nhận. Mong anh/chị thông cảm ạ.
                               </p>
                               <div className="flex items-center gap-2 opacity-80">
                                 <Logo variant="dark" size="sm" />
-                                <span className="text-[10px] uppercase tracking-wide font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
+                                <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
                               </div>
                             </div>
                           </div>
@@ -412,7 +416,7 @@ const CheckoutPage = () => {
             {/* ─── Right: Order summary ─── */}
             <div>
               <div className="sticky top-24 p-6" style={{ border: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-wide font-medium text-[#111] mb-6">ĐƠN HÀNG CỦA BẠN</h2>
+                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">ĐƠN HÀNG CỦA BẠN</h2>
 
                 {/* Items */}
                 <div className="space-y-0 mb-6">
@@ -478,21 +482,21 @@ const CheckoutPage = () => {
                 {/* Price breakdown */}
                 <div className="space-y-3 text-sm pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <div className="flex justify-between">
-                    <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Tạm tính</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Tạm tính</span>
                     <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between">
-                      <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Giảm giá</span>
+                      <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Giảm giá</span>
                       <span className="text-xs text-[#111]">-{formatVND(discountAmount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between pb-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                    <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Phí ship</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Phí ship</span>
                     <span className="text-xs font-medium text-[#111]">{shippingPrice === 0 ? 'LIÊN HỆ' : formatVND(shippingPrice)}</span>
                   </div>
                   <div className="flex justify-between pt-1">
-                    <span className="text-xs uppercase tracking-wide text-[#6B6B6B]">Tổng cộng</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Tổng cộng</span>
                     <span className="text-base font-bold text-[#111]">{formatVND(totalPrice)}</span>
                   </div>
                 </div>
@@ -500,14 +504,14 @@ const CheckoutPage = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-4 bg-[#111] text-white text-xs uppercase tracking-wide font-medium hover:bg-[#333] disabled:opacity-50 transition-colors duration-150 mt-6"
+                  className="w-full py-4 bg-[#111] text-white text-xs uppercase tracking-normal font-medium hover:bg-[#333] disabled:opacity-50 transition-colors duration-150 mt-6"
                 >
                   {isLoading ? 'ĐANG XỬ LÝ...' : 'ĐẶT HÀNG NGAY'}
                 </button>
 
                 <Link
                   href="/shop"
-                  className="flex items-center justify-center gap-2 w-full py-3 text-xs uppercase tracking-wide text-[#111] hover:bg-[#F5F5F5] transition-colors duration-150 mt-3"
+                  className="flex items-center justify-center gap-2 w-full py-3 text-xs uppercase tracking-normal text-[#111] hover:bg-[#F5F5F5] transition-colors duration-150 mt-3"
                   style={{ border: '1px solid #111' }}
                 >
                   <ArrowLeft size={14} strokeWidth={1.5} />
@@ -534,10 +538,9 @@ const CheckoutPage = () => {
                 className="bg-white max-w-sm w-full p-6 text-center shadow-xl rounded-none"
                 style={{ borderTop: '2px solid #111' }}
               >
-                <div className="flex justify-center mb-4 text-[#111]">
-                  <Info size={20} strokeWidth={1.5} />
+                <div className="flex justify-center mb-2 text-[#111]">
                 </div>
-                <h3 className="text-xs uppercase tracking-widest font-bold text-[#111] mb-3">
+                <h3 className="text-xs uppercase tracking-normal font-bold text-[#111] mb-3">
                   Lưu ý
                 </h3>
                 <p className="text-sm text-[#6B6B6B] mb-6 leading-[1.8] max-w-[280px] mx-auto text-center px-2">
@@ -547,12 +550,12 @@ const CheckoutPage = () => {
                 </p>
                 <div className="flex items-center justify-center gap-2 opacity-80 mb-6 pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <Logo variant="dark" size="sm" />
-                  <span className="text-[10px] uppercase tracking-wide font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
+                  <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCodModal(false)}
-                  className="w-full py-3 bg-[#111] text-white text-xs uppercase tracking-wide font-bold hover:bg-[#333] transition-colors"
+                  className="w-full py-3 bg-[#111] text-white text-xs uppercase tracking-normal font-bold hover:bg-[#333] transition-colors"
                 >
                   Đã hiểu
                 </button>
@@ -568,7 +571,7 @@ const CheckoutPage = () => {
               <div className="flex justify-center mb-5 sm:mb-6">
                 <Logo variant="dark" size="lg" />
               </div>
-              <h2 className="text-lg sm:text-xl font-bold uppercase tracking-wide text-[#111] mb-2">Cảm ơn bạn đã đặt hàng!</h2>
+              <h2 className="text-lg sm:text-xl font-bold uppercase tracking-normal text-[#111] mb-2">Cảm ơn bạn đã đặt hàng!</h2>
               <p className="text-[#666] text-xs sm:text-sm mb-5 sm:mb-6">Mã đơn hàng: <strong className="text-black">#{guestOrderSuccess.orderCode}</strong></p>
               
               <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-left mb-5 sm:mb-6 space-y-4">
@@ -613,7 +616,7 @@ const CheckoutPage = () => {
 
               <button
                 onClick={() => router.push('/shop')}
-                className="w-full bg-black text-white py-3 rounded-md text-sm font-bold uppercase tracking-wide hover:bg-gray-800 transition-colors"
+                className="w-full bg-black text-white py-3 rounded-md text-sm font-bold uppercase tracking-normal hover:bg-gray-800 transition-colors"
               >
                 Tiếp tục mua hàng
               </button>

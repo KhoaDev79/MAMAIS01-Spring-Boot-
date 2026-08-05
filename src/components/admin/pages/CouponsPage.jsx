@@ -59,10 +59,10 @@ const AdminCouponsPage = () => {
       <AdminHeader title="Quản lý Coupon" />
       <div className="p-8 max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <p className="text-xs text-[#6B6B6B] uppercase tracking-wide">{coupons.length} coupon</p>
+          <p className="text-xs text-[#6B6B6B] uppercase tracking-normal">{coupons.length} coupon</p>
           <button
             onClick={openCreate}
-            className="text-xs uppercase tracking-wide font-medium text-[#111] px-6 py-3 hover:bg-[#F5F5F5] transition-colors duration-150"
+            className="text-xs uppercase tracking-normal font-medium text-[#111] px-6 py-3 hover:bg-[#F5F5F5] transition-colors duration-150"
             style={{ border: '1px solid #111' }}
           >
             + Tạo coupon mới
@@ -77,7 +77,7 @@ const AdminCouponsPage = () => {
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
                   {['Mã coupon', 'Loại', 'Giá trị', 'Điều kiện', 'Đã dùng', 'Hết hạn', 'Trạng thái', 'Thao tác'].map((h) => (
-                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-wide">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-normal">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -126,10 +126,10 @@ const AdminCouponsPage = () => {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-3">
-                        <button onClick={() => openEdit(coupon)} className="text-xs text-[#6B6B6B] hover:text-[#111] transition-colors uppercase tracking-wide">
+                        <button onClick={() => openEdit(coupon)} className="text-xs text-[#6B6B6B] hover:text-[#111] transition-colors uppercase tracking-normal">
                           Sửa
                         </button>
-                        <button onClick={() => handleDelete(coupon)} className="text-xs text-[#6B6B6B] hover:text-red-500 transition-colors uppercase tracking-wide">
+                        <button onClick={() => handleDelete(coupon)} className="text-xs text-[#6B6B6B] hover:text-red-500 transition-colors uppercase tracking-normal">
                           Xóa
                         </button>
                       </div>
@@ -139,7 +139,7 @@ const AdminCouponsPage = () => {
               </tbody>
             </table>
             {coupons.length === 0 && (
-              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-wide">Chưa có coupon nào</div>
+              <div className="text-center py-16 text-xs text-[#6B6B6B] uppercase tracking-normal">Chưa có coupon nào</div>
             )}
           </div>
         )}

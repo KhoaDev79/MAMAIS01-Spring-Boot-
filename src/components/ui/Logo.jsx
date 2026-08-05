@@ -60,9 +60,9 @@ const Logo = ({
         filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.15))'
       }}
     >
-      <span className={`tracking-[-0.04em] text-transparent bg-clip-text ${gradient}`}>MAMA</span>
-      <span className={`tracking-[-0.04em] text-transparent bg-clip-text ${fadedGradient} px-[0.02em]`}>IS</span>
-      <span className={`tracking-[-0.04em] text-transparent bg-clip-text ${gradient}`}>01</span>
+      <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>MAMA</span>
+      <span className={`tracking-normal text-transparent bg-clip-text ${fadedGradient} px-[0.02em]`}>IS</span>
+      <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>01</span>
     </span>
   );
 };
