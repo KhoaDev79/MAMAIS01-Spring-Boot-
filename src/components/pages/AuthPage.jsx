@@ -77,8 +77,72 @@ const FloatingInput = forwardRef(({ id, name, type = 'text', label, icon: Icon, 
 });
 
 /* ─── Auth Page ─── */
+
+const DICT = {
+  en: {
+    titleLogin: 'Login — MAMAIS01',
+    titleRegister: 'Sign Up — MAMAIS01',
+    welcomeBack: 'Welcome back',
+    createAccount: 'Create account',
+    enterDetails: 'Please enter your details to sign in.',
+    fillForm: 'Fill in the form below to create your account.',
+    signIn: 'Sign In',
+    signUp: 'Sign Up',
+    emailLabel: 'EMAIL ADDRESS',
+    passwordLabel: 'PASSWORD',
+    confirmPasswordLabel: 'CONFIRM PASSWORD',
+    fullNameLabel: 'FULL NAME',
+    forgotPassword: 'Forgot password?',
+    signInBtn: 'SIGN IN',
+    signUpBtn: 'CREATE ACCOUNT',
+    terms1: 'By creating an account, you agree to our',
+    terms2: 'Terms of Service',
+    terms3: 'and',
+    terms4: 'Privacy Policy',
+    googleSignIn: 'Continue with Google',
+    signingIn: 'SIGNING IN...',
+    creating: 'CREATING...',
+    backToHome: 'Back to Home',
+    noAccount: "Don't have an account?",
+    hasAccount: "Already have an account?",
+    signUpLink: "Sign up",
+    signInLink: "Sign in",
+  },
+  vi: {
+    titleLogin: 'Đăng nhập — MAMAIS01',
+    titleRegister: 'Đăng ký — MAMAIS01',
+    welcomeBack: 'Chào mừng trở lại',
+    createAccount: 'Tạo tài khoản',
+    enterDetails: 'Vui lòng nhập thông tin để đăng nhập.',
+    fillForm: 'Điền vào biểu mẫu dưới đây để tạo tài khoản.',
+    signIn: 'Đăng Nhập',
+    signUp: 'Đăng Ký',
+    emailLabel: 'ĐỊA CHỈ EMAIL',
+    passwordLabel: 'MẬT KHẨU',
+    confirmPasswordLabel: 'XÁC NHẬN MẬT KHẨU',
+    fullNameLabel: 'HỌ VÀ TÊN',
+    forgotPassword: 'Quên mật khẩu?',
+    signInBtn: 'ĐĂNG NHẬP',
+    signUpBtn: 'TẠO TÀI KHOẢN',
+    terms1: 'Bằng việc tạo tài khoản, bạn đồng ý với',
+    terms2: 'Điều khoản Dịch vụ',
+    terms3: 'và',
+    terms4: 'Chính sách Bảo mật',
+    googleSignIn: 'Tiếp tục với Google',
+    signingIn: 'ĐANG ĐĂNG NHẬP...',
+    creating: 'ĐANG TẠO...',
+    backToHome: 'Về trang chủ',
+    noAccount: "Chưa có tài khoản?",
+    hasAccount: "Đã có tài khoản?",
+    signUpLink: "Đăng ký ngay",
+    signInLink: "Đăng nhập",
+  }
+};
+
 const AuthPage = () => {
   const [tab, setTab] = useState('login');
+  const [lang, setLang] = useState('vi');
+  const t = DICT[lang];
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -90,7 +154,7 @@ const AuthPage = () => {
   const from = searchParams.get('from') || '/';
 
   useEffect(() => {
-    document.title = tab === 'login' ? 'Login — MAMAIS01' : 'Sign Up — MAMAIS01';
+    document.title = tab === 'login' ? t.titleLogin : t.titleRegister;
     if (token) router.replace(from);
   }, [token, router, tab, from]);
 
@@ -157,49 +221,24 @@ const AuthPage = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/60 to-black/40" />
         </div>
-
-        <div className="relative z-10 flex flex-col justify-end lg:justify-between h-full p-6 pb-8 sm:p-12 lg:p-16 pt-20 sm:pt-28 lg:pt-28">
-          <div className="hidden lg:block">
-            <Link href="/">
-              <Logo variant="light" size="md" />
-            </Link>
-          </div>
-
-          <div className="flex-1 flex flex-col justify-center max-w-md pt-6 lg:pt-0">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-              className="text-left"
-            >
-              <p className="text-[9px] sm:text-[11px] uppercase tracking-normal text-white/50 mb-2 sm:mb-6">
-                Welcome to
-              </p>
-              <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white uppercase leading-[1.1] tracking-tight mb-2 sm:mb-6" style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif" }}>
-                The world
-                <br />
-                of <span className="italic font-light">modern</span>
-                <br />
-                fashion
-              </h1>
-              <p className="hidden sm:block text-[11px] sm:text-xs text-white/40 uppercase tracking-normal leading-relaxed max-w-[280px] mx-auto lg:mx-0">
-                Discover curated collections that define your style identity.
-              </p>
-            </motion.div>
-          </div>
-
-          <div className="hidden lg:flex items-center gap-6 text-white/25 text-[10px] uppercase tracking-normal">
-            <span>EST. 2026</span>
-            <span className="w-8 h-[1px] bg-white/20" />
-            <span>Fashion & Lifestyle</span>
-          </div>
-        </div>
       </div>
 
       {/* ─── Right Panel — Form ─── */}
       <div className="w-full lg:w-[45%] flex items-start lg:items-center justify-center px-6 sm:px-12 lg:px-16 py-8 lg:py-0">
         <div className="w-full max-w-[380px]">
 
+
+          {/* Language Toggle */}
+          <div className="absolute top-24 right-6 lg:top-32 lg:right-12 flex items-center gap-2 z-50">
+            <button onClick={() => setLang('vi')} className={`flex items-center gap-1 text-xs font-bold transition-colors ${lang === 'vi' ? 'text-black' : 'text-gray-400'}`}>
+              <span className="text-sm">🇻🇳</span> VI
+            </button>
+            <span className="text-gray-300 text-xs">|</span>
+            <button onClick={() => setLang('en')} className={`flex items-center gap-1 text-xs font-bold transition-colors ${lang === 'en' ? 'text-black' : 'text-gray-400'}`}>
+              <span className="text-sm">🇬🇧</span> EN
+            </button>
+          </div>
+          
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -207,10 +246,10 @@ const AuthPage = () => {
             className="mb-6 lg:mb-10"
           >
             <h2 className="text-xl lg:text-2xl font-bold text-[#111] tracking-tight mb-1 lg:mb-2" style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif" }}>
-              {tab === 'login' ? 'Welcome back' : 'Create account'}
+              {tab === 'login' ? t.welcomeBack : t.createAccount}
             </h2>
             <p className="text-[#888888] text-[13px] mb-8">
-              {tab === 'login' ? 'Please enter your details to sign in.' : 'Fill in the form below to create your account.'}
+              {tab === 'login' ? t.enterDetails : t.fillForm}
             </p>
           </motion.div>
 
@@ -223,8 +262,8 @@ const AuthPage = () => {
           {/* Tab switcher */}
           <div className="relative flex mb-10">
             {[
-              { key: 'login', label: 'Sign In' },
-              { key: 'register', label: 'Sign Up' },
+              { key: 'login', label: t.signIn },
+              { key: 'register', label: t.signUp },
             ].map((t) => (
               <button
                 key={t.key}
@@ -264,7 +303,7 @@ const AuthPage = () => {
                   id="email"
                   name="email"
                   type="email"
-                  label="EMAIL ADDRESS"
+                  label={t.emailLabel}
                   icon={Mail}
                   value={form.email}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -274,7 +313,7 @@ const AuthPage = () => {
                 <FloatingInput
                   id="password"
                   name="password"
-                  label="PASSWORD"
+                  label={t.passwordLabel}
                   icon={Lock}
                   value={form.password}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -289,7 +328,7 @@ const AuthPage = () => {
                 {/* Forgot password */}
                 <div className="flex justify-end pt-1">
                   <button type="button" className="text-xs text-[#6B6B6B] underline underline-offset-2 hover:text-[#111] transition-colors duration-200">
-                    Forgot password?
+                    {t.forgotPassword}
                   </button>
                 </div>
 
@@ -307,7 +346,7 @@ const AuthPage = () => {
                       </span>
                     ) : (
                       <>
-                        Sign In
+                        {t.signInBtn}
                         <ArrowRight size={14} strokeWidth={1.5} className="transition-transform duration-300 group-hover:translate-x-1" />
                       </>
                     )}
@@ -334,13 +373,13 @@ const AuthPage = () => {
 
                 {/* Switch to register */}
                 <p className="text-center text-xs text-[#6B6B6B]">
-                  Don't have an account?{' '}
+                  {t.noAccount}{' '}
                   <button
                     type="button"
                     onClick={() => { setTab('register'); setErrorMsg(''); }}
                     className="text-[#111] underline underline-offset-2 hover:text-[#000] transition-all"
                   >
-                    Sign up
+                    {t.signUpLink}
                   </button>
                 </p>
               </motion.form>
@@ -357,7 +396,7 @@ const AuthPage = () => {
                 <FloatingInput
                   id="register-name"
                   name="name"
-                  label="FULL NAME"
+                  label={t.fullNameLabel}
                   icon={User}
                   value={form.name}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -367,7 +406,7 @@ const AuthPage = () => {
                   id="register-email"
                   name="email"
                   type="email"
-                  label="EMAIL ADDRESS"
+                  label={t.emailLabel}
                   icon={Mail}
                   value={form.email}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -376,7 +415,7 @@ const AuthPage = () => {
                 <FloatingInput
                   id="register-password"
                   name="password"
-                  label="PASSWORD"
+                  label={t.passwordLabel}
                   icon={Lock}
                   value={form.password}
                   onChange={(e) => { handleChange(e); setErrorMsg(''); }}
@@ -388,7 +427,7 @@ const AuthPage = () => {
                 <FloatingInput
                   id="register-confirm-password"
                   name="confirmPassword"
-                  label="CONFIRM PASSWORD"
+                  label={t.confirmPasswordLabel}
                   icon={Lock}
                   value={form.confirmPassword}
                   onChange={handleChange}
@@ -413,7 +452,7 @@ const AuthPage = () => {
                         </span>
                       ) : (
                         <>
-                          Create Account
+                          {t.signUpBtn}
                           <ArrowRight size={14} strokeWidth={1.5} className="transition-transform duration-300 group-hover:translate-x-1" />
                         </>
                       )}
@@ -423,10 +462,10 @@ const AuthPage = () => {
 
                 {/* Terms */}
                 <p className="text-center text-[11px] text-[#BBB] leading-relaxed">
-                  By creating an account, you agree to our{' '}
-                  <button type="button" className="text-[#888] underline underline-offset-2 hover:text-[#111] transition-colors">Terms</button>
-                  {' '}&{' '}
-                  <button type="button" className="text-[#888] underline underline-offset-2 hover:text-[#111] transition-colors">Privacy</button>
+                  {t.terms1}{' '}
+                  <button type="button" className="text-[#888] underline underline-offset-2 hover:text-[#111] transition-colors">{t.terms2}</button>
+                  {' '}{t.terms3}{' '}
+                  <button type="button" className="text-[#888] underline underline-offset-2 hover:text-[#111] transition-colors">{t.terms4}</button>
                 </p>
 
                 {/* Divider */}
@@ -449,13 +488,13 @@ const AuthPage = () => {
 
                 {/* Switch to login */}
                 <p className="text-center text-xs text-[#6B6B6B]">
-                  Already have an account?{' '}
+                  {t.hasAccount}{' '}
                   <button
                     type="button"
-                    onClick={() => setTab('login')}
+                    onClick={() => { setTab('login'); setErrorMsg(''); }}
                     className="text-[#111] underline underline-offset-2 hover:text-[#000] transition-all"
                   >
-                    Sign in
+                    {t.signInLink}
                   </button>
                 </p>
               </motion.form>

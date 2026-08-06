@@ -53,16 +53,23 @@ const Logo = ({
 
   return (
     <span
-      className={`inline-flex items-baseline font-black uppercase select-none ${sizeMap[size]} ${className} drop-shadow-sm`}
+      className={`group inline-flex items-baseline font-black uppercase select-none ${sizeMap[size]} ${className} drop-shadow-sm`}
       style={{ 
         fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
         letterSpacing: '-0.04em',
         filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.15))'
       }}
     >
-      <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>MAMA</span>
-      <span className={`tracking-normal text-transparent bg-clip-text ${fadedGradient} px-[0.02em]`}>IS</span>
-      <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>01</span>
+      {/* Default text */}
+      <span className="flex items-baseline group-hover:hidden">
+        <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>MAMA</span>
+        <span className={`tracking-normal text-transparent bg-clip-text ${fadedGradient} px-[0.02em]`}>IS</span>
+        <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>01</span>
+      </span>
+      {/* Hover text */}
+      <span className={`hidden group-hover:inline-block tracking-normal text-transparent bg-clip-text ${gradient}`}>
+        LATUI
+      </span>
     </span>
   );
 };

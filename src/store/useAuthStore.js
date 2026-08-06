@@ -39,8 +39,8 @@ const useAuthStore = create(
       register: async (userData) => {
         set({ isLoading: true });
         try {
-          const { data } = await registerAPI(userData);
-          set({ user: data.user, token: data.token, isLoading: false });
+          await registerAPI(userData);
+          set({ isLoading: false });
           return { success: true };
         } catch (error) {
           set({ isLoading: false });

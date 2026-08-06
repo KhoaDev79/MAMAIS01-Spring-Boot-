@@ -40,21 +40,11 @@ const ShopPage = () => {
     <div className="min-h-screen bg-white text-black pt-8">
       {/* Top Banner Image */}
       <div className="w-full relative mb-4">
-        <div className="flex flex-col md:flex-row w-full">
+        <div className="w-full">
           <img
             src="https://res.cloudinary.com/bziesgty/image/upload/v1784216323/660728981_18316083463273739_2767582169846288979_n_cqn70z.jpg"
-            alt="Shop Banner 1"
-            className="w-full md:w-1/3 h-[40vh] md:h-[60vh] object-cover block"
-          />
-          <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1784218200/705771708_18322567018273739_5545006753633393492_n_s2apjm.jpg"
-            alt="Shop Banner 2"
-            className="w-full md:w-1/3 h-[40vh] md:h-[60vh] object-cover block"
-          />
-          <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1785944194/705520868_18322567027273739_8118436313203481236_n_sverws.jpg"
-            alt="Shop Banner 3"
-            className="w-full md:w-1/3 h-[40vh] md:h-[60vh] object-cover block"
+            alt="Shop Banner"
+            className="w-full h-[40vh] md:h-[50vh] lg:h-[60vh] object-cover block object-center"
           />
         </div>
         <div className="absolute inset-0 bg-black/10 pointer-events-none" />

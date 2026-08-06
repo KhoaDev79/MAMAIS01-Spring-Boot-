@@ -465,7 +465,7 @@ const CheckoutPage = () => {
                               onClick={() => removeFromCart(item.product, item.size, item.color, item.name)}
                               className="text-[#6B6B6B] hover:text-[#DC2626] transition-colors ml-1"
                             >
-                              <Trash2 size={14} strokeWidth={1.5} />
+                              <span className="text-[10px] uppercase font-medium tracking-normal underline underline-offset-2">REMOVE</span>
                             </button>
                           </div>
                         </div>

@@ -166,7 +166,7 @@ const Header = () => {
         </div>
       </Modal>
 
-      <header className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
+      <header ref={searchRef} className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
         {isTransparent && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
 
@@ -239,88 +239,14 @@ const Header = () => {
             {/* Right: Actions */}
             <div className="flex items-center justify-end gap-3 sm:gap-6">
 
-              {/* Search Bar & Dropdown */}
-              <div className="relative flex items-center h-8" ref={searchRef}>
-                <AnimatePresence mode="wait">
-                  {isSearchOpen ? (
-                    <motion.div
-                      key="search-input"
-                      initial={{ width: 0, opacity: 0 }}
-                      animate={{ width: isMounted && window.innerWidth < 640 ? 140 : 240, opacity: 1 }}
-                      exit={{ width: 0, opacity: 0 }}
-                      transition={{ duration: 0.3, ease: "easeOut" }}
-                      className="relative origin-right"
-                    >
-                      <form onSubmit={handleSearch} className="flex items-center bg-[#1A1A1A] rounded-full px-3 sm:px-4 py-1.5 border border-[#333] w-full">
-                        <Search size={16} className="text-[#888] mr-1.5 shrink-0" />
-                        <input
-                          type="text"
-                          value={searchQuery}
-                          onChange={(e) => setSearchQuery(e.target.value)}
-                          placeholder="Tìm kiếm..."
-                          className="flex-1 bg-transparent border-none p-0 text-[13px] sm:text-sm font-normal text-white placeholder-[#888] focus:ring-0 focus:outline-none min-w-0"
-                          autoFocus
-                        />
-                      </form>
-
-                      {/* Dark Dropdown Results */}
-                      <AnimatePresence>
-                        {searchQuery.trim().length >= 2 && (
-                          <motion.div
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: 10 }}
-                            className="absolute top-full right-[-50px] sm:right-0 mt-3 w-[260px] sm:w-[300px] bg-[#1A1A1A] border border-[#333] rounded-2xl shadow-2xl overflow-hidden z-50"
-                          >
-                            {isSearching ? (
-                              <div className="p-4 text-center text-xs text-[#888]">Đang tìm kiếm...</div>
-                            ) : searchResults.length > 0 ? (
-                              <div className="flex flex-col max-h-[300px] overflow-y-auto custom-scrollbar">
-                                {searchResults.map(product => (
-                                  <Link
-                                    key={product._id}
-                                    href={`/products/${product.slug}`}
-                                    onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
-                                    className="flex items-center gap-3 p-3 border-b border-[#333] last:border-b-0 hover:bg-[#2A2A2A] transition-colors"
-                                  >
-                                    <img src={product.images[0]} alt={product.name} className="w-10 h-12 object-cover rounded-sm" />
-                                    <div className="flex flex-col">
-                                      <span className="text-xs text-white line-clamp-1">{product.name}</span>
-                                      <span className="text-xs text-[#888]">{formatVND(product.price)}</span>
-                                    </div>
-                                  </Link>
-                                ))}
-                                <Link
-                                  href={`/shop?search=${encodeURIComponent(searchQuery)}`}
-                                  onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
-                                  className="p-3 text-center bg-[#2A2A2A] text-white text-xs hover:bg-[#333] transition-colors"
-                                >
-                                  Xem tất cả
-                                </Link>
-                              </div>
-                            ) : (
-                              <div className="p-4 text-center text-xs text-[#888]">Không tìm thấy sản phẩm</div>
-                            )}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </motion.div>
-                  ) : (
-                    <motion.button
-                      key="search-icon"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.2 }}
-                      onClick={() => setIsSearchOpen(!isSearchOpen)}
-                      className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
-                    >
-                      <span className="hidden lg:inline">SEARCH</span>
-                      <Search size={24} strokeWidth={1} className="lg:hidden" />
-                    </motion.button>
-                  )}
-                </AnimatePresence>
-              </div>
+              {/* Search Trigger */}
+              <button
+                onClick={() => setIsSearchOpen(!isSearchOpen)}
+                className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
+              >
+                <span className="hidden lg:inline">SEARCH</span>
+                <Search size={24} strokeWidth={1} className="lg:hidden" />
+              </button>
 
               {/* User Icon or Dropdown */}
               {!isGuestMode && isMounted && token ? (
@@ -345,14 +271,19 @@ const Header = () => {
                   suppressHydrationWarning
                   className={`relative transition-colors duration-300 ${iconColor} ${hoverColor} p-1 flex items-center text-[11px] font-normal uppercase tracking-normal`}
                 >
-                  <span className="hidden lg:inline">BAG</span>
+                  <span className="hidden lg:inline">
+                    BAG {isMounted && totalQty > 0 ? `(${totalQty})` : ''}
+                  </span>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="lg:hidden">
                     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                     <line x1="3" y1="6" x2="21" y2="6"></line>
                     <path d="M16 10a4 4 0 0 1-8 0"></path>
                   </svg>
+                  {/* Mobile badge */}
                   {isMounted && totalQty > 0 && (
-                    <span className={`absolute lg:top-1.5 lg:right-0 top-[2px] right-[2px] w-1.5 h-1.5 rounded-full ${badgeBg}`} />
+                    <span className={`absolute lg:hidden top-[2px] right-[2px] w-3 h-3 rounded-full ${badgeBg} flex items-center justify-center text-[7px] text-white font-bold`}>
+                      {totalQty}
+                    </span>
                   )}
                 </button>
               )}
@@ -406,6 +337,74 @@ const Header = () => {
             </div>
           </div>
         </div>
+
+        {/* Full-width Search Dropdown */}
+        <AnimatePresence>
+          {isSearchOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="absolute top-full left-0 right-0 bg-white border-y border-black overflow-visible shadow-lg z-40"
+            >
+              <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-2 md:py-2.5 relative">
+                <form onSubmit={handleSearch} className="flex items-center w-full">
+                  <Search className="w-4 h-4 md:w-5 md:h-5 text-black mr-4 shrink-0" strokeWidth={1.5} />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="WHAT ARE YOU LOOKING FOR?"
+                    className="w-full bg-transparent border-none outline-none text-black text-[9px] md:text-[10px] tracking-[0.1em] placeholder:text-gray-400 font-medium uppercase"
+                    autoFocus
+                  />
+                </form>
+
+                {/* Dropdown Results */}
+                <AnimatePresence>
+                  {searchQuery.trim().length >= 2 && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      className="absolute top-full left-4 sm:left-6 lg:left-12 mt-2 w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-6rem)] max-w-3xl bg-white border border-[#E5E5E5] shadow-2xl overflow-hidden z-50 rounded-b-md"
+                    >
+                      {isSearching ? (
+                        <div className="p-4 text-center text-xs text-gray-500">Đang tìm kiếm...</div>
+                      ) : searchResults.length > 0 ? (
+                        <div className="flex flex-col max-h-[350px] overflow-y-auto custom-scrollbar">
+                          {searchResults.map(product => (
+                            <Link
+                              key={product._id}
+                              href={`/products/${product.slug}`}
+                              onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
+                              className="flex items-center gap-4 p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
+                            >
+                              <img src={product.images[0]} alt={product.name} className="w-12 h-14 object-cover rounded-sm" />
+                              <div className="flex flex-col">
+                                <span className="text-sm font-medium text-black line-clamp-1">{product.name}</span>
+                                <span className="text-xs text-gray-600 mt-1">{formatVND(product.price)}</span>
+                              </div>
+                            </Link>
+                          ))}
+                          <Link
+                            href={`/shop?search=${encodeURIComponent(searchQuery)}`}
+                            onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
+                            className="p-4 text-center bg-gray-50 text-black text-xs hover:bg-gray-100 transition-colors font-semibold uppercase tracking-widest"
+                          >
+                            Xem tất cả
+                          </Link>
+                        </div>
+                      ) : (
+                        <div className="p-4 text-center text-xs text-gray-500">Không tìm thấy sản phẩm.</div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* Mobile nav (Full screen overlay) */}

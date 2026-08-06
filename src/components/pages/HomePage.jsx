@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { motion, useAnimation } from 'framer-motion';
 import { getFeaturedProductsAPI } from '@/api/productApi';
 import ProductCard from '@/components/ProductCard';
@@ -87,7 +87,7 @@ const HomePage = () => {
         {/* Background Image */}
         <div className="absolute inset-0 z-0 bg-[#111]">
           <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1784216323/660728981_18316083463273739_2767582169846288979_n_cqn70z.jpg"
+            src="https://res.cloudinary.com/bziesgty/image/upload/v1786025375/cover-2-scaled_ydf5gi.jpg"
             alt="Fashion Background"
             className="w-full h-full object-cover object-center"
           />
@@ -104,14 +104,16 @@ const HomePage = () => {
             className="flex flex-col items-center max-w-5xl mx-auto px-4"
           >
             <div className="mb-10 flex flex-col items-center text-center w-full">
-              <h2 className="text-white text-4xl md:text-5xl lg:text-[64px] font-normal tracking-normal uppercase drop-shadow-lg" style={{ fontFamily: 'Optima, "Times New Roman", serif', letterSpacing: '0.05em' }}>
-                Stressmama summer
+              <h2 className="text-white text-3xl sm:text-4xl md:text-5xl lg:text-[64px] font-black tracking-[0.1em] uppercase drop-shadow-lg flex items-center justify-center flex-wrap gap-x-3 md:gap-x-6 transform scale-x-110 lg:scale-x-125 origin-center transition-opacity hover:opacity-80" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
+                <span>STRESSMAMA</span>
+                <span>X</span>
+                <span>LATUI</span>
               </h2>
             </div>
 
             <div className="flex flex-row w-full justify-center mt-2">
               {/* Primary CTA */}
-              <JumpLink href="/shop" className="w-[280px] md:w-[320px] bg-black text-white text-xs font-normal uppercase tracking-normal py-4 hover:bg-gray-900 transition-colors duration-150">
+              <JumpLink href="/shop" className="w-[280px] md:w-[320px] bg-black text-white text-xs font-normal uppercase tracking-normal py-4 hover:bg-white hover:text-black transition-colors duration-300">
                 SHOP
               </JumpLink>
             </div>
@@ -119,15 +121,43 @@ const HomePage = () => {
         </div>
       </section>
 
+      {/* ─── Running Text Marquee ─── */}
+      <div className="w-full bg-white mt-6 md:mt-10 mb-2 overflow-hidden flex">
+        <style dangerouslySetInnerHTML={{
+          __html: `
+          @keyframes marquee {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-100%); }
+          }
+          .animate-marquee {
+            display: inline-block;
+            white-space: nowrap;
+            animation: marquee 25s linear infinite;
+          }
+        `}} />
+        <div className="flex w-full">
+          <div className="animate-marquee text-black text-lg md:text-2xl font-medium tracking-wide flex-shrink-0">
+            {[...Array(20)].map((_, i) => (
+              <span key={`a-${i}`} className="pr-2 md:pr-3">BECAUSE ORDINARY ISN'T ENOUGH.</span>
+            ))}
+          </div>
+          <div className="animate-marquee text-black text-lg md:text-2xl font-medium tracking-wide flex-shrink-0" aria-hidden="true">
+            {[...Array(20)].map((_, i) => (
+              <span key={`b-${i}`} className="pr-2 md:pr-3">BECAUSE ORDINARY ISN'T ENOUGH.</span>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* ─── Mens / Womens Split Section ─── */}
-      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-8 pb-16">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
           {/* MENS */}
           <div className="flex flex-col items-center">
             <div className="w-full aspect-[4/5] overflow-hidden bg-[#F5F5F5] mb-6 relative group cursor-pointer">
               <Link href="/shop?gender=nam,unisex" className="block w-full h-full">
                 <img
-                  src="https://res.cloudinary.com/bziesgty/image/upload/v1785920798/520602190_1196132479195964_3081963841725541482_n_oiqgez.jpg"
+                  src="https://res.cloudinary.com/bziesgty/image/upload/v1786025480/741275525_1746693079818859_1952142442045176855_n_lbyjfw.jpg"
                   alt="Shop Mens"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
@@ -143,7 +173,7 @@ const HomePage = () => {
             <div className="w-full aspect-[4/5] overflow-hidden bg-[#F5F5F5] mb-6 relative group cursor-pointer">
               <Link href="/shop?gender=nu,unisex" className="block w-full h-full">
                 <img
-                  src="https://res.cloudinary.com/bziesgty/image/upload/v1785920794/534891348_1196132409195971_1682188736430038741_n_ldjdfw.jpg"
+                  src="https://res.cloudinary.com/bziesgty/image/upload/v1786011365/493014979_1103606388448574_6099324646147413574_n_s31eze.jpg"
                   alt="Shop Womens"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
@@ -156,19 +186,19 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ─── Video Section ─── */}
-      <section className="w-full">
-        <div className="w-full aspect-[16/9] md:aspect-auto md:h-[85vh] lg:h-[95vh] relative overflow-hidden bg-black group">
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            className="absolute inset-0 w-full h-full object-cover scale-[1.35]"
-          >
-            {/* Video từ Cloudinary của bạn */}
-            <source src="https://res.cloudinary.com/bziesgty/video/upload/v1785922891/FSave.com_Reels_Mama-Winter-has-given-her-approval-STRES_Media_788561107483496_001_1080p_ru1zmq.mp4" type="video/mp4" />
-          </video>
+      {/* ─── 2-Image Banner Section ─── */}
+      <section className="w-full overflow-hidden">
+        <div className="grid grid-cols-1 md:grid-cols-2 w-full">
+          <img
+            src="https://res.cloudinary.com/bziesgty/image/upload/v1786025376/PIC-1-scaled_ftiunb.webp"
+            alt="Banner Left"
+            className="w-full h-[50vh] md:h-[70vh] lg:h-[85vh] object-cover block"
+          />
+          <img
+            src="https://res.cloudinary.com/bziesgty/image/upload/v1786025380/PIC-3-scaled_sbsbgq.webp"
+            alt="Banner Right"
+            className="w-full h-[50vh] md:h-[70vh] lg:h-[85vh] object-cover block"
+          />
         </div>
       </section>
 
@@ -185,25 +215,41 @@ const HomePage = () => {
       )}
 
 
-      {/* ─── Second Banner (3 Seamless Images) ─── */}
-      <section className="w-full overflow-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-3 w-full">
-          {/* Bạn có thể thay 3 link ảnh dưới đây bằng ảnh của bạn */}
-          <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1785924660/764719523_18332981026273739_6343204300786241289_n_lsmykw.jpg"
-            alt="Banner 1"
-            className="w-full h-[50vh] md:h-[70vh] object-cover block"
-          />
-          <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1785924652/758396234_1484308900378319_2600780570346748470_n_osq5rp.jpg"
-            alt="Banner 2"
-            className="w-full h-[50vh] md:h-[70vh] object-cover block"
-          />
-          <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1785924782/762629700_18332980993273739_538260781484211148_n_xnqfxu.jpg"
-            alt="Banner 3"
-            className="w-full h-[50vh] md:h-[70vh] object-cover block"
-          />
+      {/* ─── Text & Banner Section ─── */}
+      <section className="w-full bg-white">
+        <div className="grid grid-cols-1 lg:grid-cols-10 w-full">
+          {/* Left: Text Content (4 parts) */}
+          <div className="lg:col-span-4 flex flex-col justify-center py-6 px-6 md:py-8 md:px-10 lg:py-8 lg:px-12 xl:py-8 xl:px-16">
+            <h4 className="text-[9px] md:text-[10px] font-bold tracking-widest text-gray-500 mb-2 uppercase">
+              ESSENTIAL FOUNDATIONS & TRANSPARENCY
+            </h4>
+            <h2 className="text-3xl md:text-4xl lg:text-[42px] font-black leading-[1.05] tracking-tighter mb-4 text-[#111]" style={{ fontFamily: 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif' }}>
+              "Because<br />ordinary<br />isn't<br />enough."
+            </h2>
+            <div className="space-y-2 text-[13px] md:text-sm text-gray-700 leading-relaxed font-medium">
+              <p>
+                Our essentials are developed with longevity in mind — pieces that feel as relevant years from now as they do today. Defined by deliberate proportions, refined fabrics, and a quiet sense of luxury.
+              </p>
+              <p>
+                Each garment is the result of extensive development, where weight, structure, and movement are carefully balanced to create silhouettes that feel effortless on the body.
+              </p>
+              <p>
+                Timeless design, built for everyday life.
+              </p>
+            </div>
+            <Link href="/shop" className="mt-6 inline-block text-sm font-semibold border-b border-black pb-0.5 hover:text-gray-600 hover:border-gray-600 transition-colors self-start">
+              Discover the collection
+            </Link>
+          </div>
+
+          {/* Right: Banner Image (6 parts) */}
+          <div className="lg:col-span-6 relative h-[40vh] sm:h-[50vh] lg:h-auto lg:min-h-full">
+            <img
+              src="https://res.cloudinary.com/bziesgty/image/upload/v1786025375/PIC-3-Copy_xjz77j.jpg"
+              alt="Essential Collection"
+              className="absolute inset-0 w-full h-full object-cover block"
+            />
+          </div>
         </div>
       </section>
 
@@ -269,13 +315,13 @@ const HomePage = () => {
       <section className="relative w-full flex flex-col md:flex-row">
         {/* Banner 1 */}
         <img
-          src="https://res.cloudinary.com/bziesgty/image/upload/v1784218200/705771708_18322567018273739_5545006753633393492_n_s2apjm.jpg"
+          src="https://res.cloudinary.com/bziesgty/image/upload/v1786025376/PIC-2-scaled_r6y44i.webp"
           alt="Footer Banner 1"
           className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
         />
         {/* Banner 2 */}
         <img
-          src="https://res.cloudinary.com/bziesgty/image/upload/v1785944194/705520868_18322567027273739_8118436313203481236_n_sverws.jpg"
+          src="https://res.cloudinary.com/bziesgty/image/upload/v1786025375/PIC-2-Copy_eqzfiq.jpg"
           alt="Footer Banner 2"
           className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
         />
