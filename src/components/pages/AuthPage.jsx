@@ -235,15 +235,22 @@ const AuthPage = () => {
           />
           <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/60 to-black/40" />
         </div>
+
+        {/* Trang auth không có header -> bấm logo để về trang chủ */}
+        <div className="relative z-10 px-6 sm:px-10 pt-6 lg:pt-10">
+          <Link href="/" aria-label={t.backToHome}>
+            <Logo variant="light" size="md" />
+          </Link>
+        </div>
       </div>
 
       {/* ─── Right Panel — Form ─── */}
-      <div className="w-full lg:w-[45%] flex items-start lg:items-center justify-center px-6 sm:px-12 lg:px-16 py-8 lg:py-0">
+      <div className="relative w-full lg:w-[45%] flex items-start lg:items-center justify-center px-6 sm:px-12 lg:px-16 pt-16 pb-8 lg:py-0">
         <div className="w-full max-w-[380px]">
 
 
           {/* Language Toggle */}
-          <div className="absolute top-24 right-6 lg:top-32 lg:right-12 flex items-center gap-2 z-50">
+          <div className="absolute top-6 right-6 lg:top-10 lg:right-12 flex items-center gap-2 z-50">
             <button onClick={() => setLang('vi')} className={`flex items-center gap-1 text-xs font-bold transition-colors ${lang === 'vi' ? 'text-black' : 'text-gray-400'}`}>
               <span className="text-sm">🇻🇳</span> VI
             </button>

@@ -7,7 +7,11 @@ import { Toaster } from 'react-hot-toast';
 import GoogleProvider from '@/components/GoogleProvider';
 import Chatbot from '@/components/ui/Chatbot';
 import AuthSync from '@/components/AuthSync';
-import HideOnAdmin from '@/components/layout/HideOnAdmin';
+import HideOnRoutes from '@/components/layout/HideOnRoutes';
+
+// Trang admin và trang đăng nhập có layout riêng, không dùng header/footer của storefront
+const NO_STOREFRONT_CHROME = ['/admin', '/auth'];
+const NO_STOREFRONT_WIDGETS = ['/admin'];
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -30,12 +34,14 @@ export default function RootLayout({ children }) {
         />
         <GoogleProvider>
           <AuthSync />
-          <HideOnAdmin>
+          <HideOnRoutes paths={NO_STOREFRONT_CHROME}>
             <Header />
-          </HideOnAdmin>
+          </HideOnRoutes>
           <main className="flex-grow">{children}</main>
-          <HideOnAdmin>
+          <HideOnRoutes paths={NO_STOREFRONT_CHROME}>
             <Footer />
+          </HideOnRoutes>
+          <HideOnRoutes paths={NO_STOREFRONT_WIDGETS}>
             <CartDrawer />
 
             {/* Messenger Button */}
@@ -56,7 +62,7 @@ export default function RootLayout({ children }) {
 
             {/* AI Chatbot */}
             <Chatbot />
-          </HideOnAdmin>
+          </HideOnRoutes>
         </GoogleProvider>
       </body>
     </html>
