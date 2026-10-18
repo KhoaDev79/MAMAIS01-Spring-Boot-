@@ -38,7 +38,7 @@ const AdminReportsPage = () => {
         const { data } = await getDetailedReportsAPI({ days });
         setReports(data);
       } catch (err) {
-        console.error(err);
+        console.warn(err?.message || err);
       } finally {
         setIsLoading(false);
       }

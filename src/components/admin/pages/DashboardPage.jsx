@@ -63,7 +63,7 @@ const DashboardPage = () => {
         setStats(statsRes.data.stats);
         setReports(reportsRes.data);
       } catch (err) {
-        console.error(err);
+        console.warn(err?.message || err);
       } finally {
         setIsLoading(false);
       }

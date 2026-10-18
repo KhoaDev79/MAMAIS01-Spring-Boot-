@@ -74,7 +74,7 @@ const Header = () => {
           const { data } = await getProductsAPI({ search: searchQuery.trim(), limit: 5 });
           setSearchResults(data.products || []);
         } catch (err) {
-          console.error(err);
+          console.warn(err?.message || err);
         } finally {
           setIsSearching(false);
         }

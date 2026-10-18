@@ -59,7 +59,7 @@ const ProfilePage = () => {
             });
           }
         }
-      }).catch(err => console.error(err));
+      }).catch(err => console.warn(err?.message || err));
     }
   }, [user]);
 

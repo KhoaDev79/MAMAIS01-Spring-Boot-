@@ -86,7 +86,7 @@ const CheckoutPage = () => {
           });
         }
       }
-    }).catch(err => console.error(err));
+    }).catch(err => console.warn(err?.message || err));
   }, [defaultAddress.province, defaultAddress.district, defaultAddress.ward]);
 
   const handleProvinceChange = (e) => {

@@ -67,7 +67,7 @@ const HomePage = () => {
         setFeaturedProducts(productsRes.data.products || []);
         setCollections(collectionsRes.data.collections || []);
       } catch (err) {
-        console.error(err);
+        console.warn('Failed to fetch featured data:', err?.message || err);
       } finally {
         setIsLoading(false);
       }

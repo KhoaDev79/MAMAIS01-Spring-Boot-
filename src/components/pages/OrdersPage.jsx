@@ -40,7 +40,7 @@ const OrdersPage = () => {
       const { data } = await getMyOrdersAPI(params);
       setOrders(data.orders);
     } catch (err) {
-      console.error(err);
+      console.warn(err?.message || err);
     } finally {
       setIsLoading(false);
     }
