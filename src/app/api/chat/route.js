@@ -111,7 +111,9 @@ export async function POST(req) {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
             let apiData = [];
             try {
-              const resp = await fetch(`${apiUrl}/products?${apiParams.toString()}`);
+              const resp = await fetch(`${apiUrl}/products?${apiParams.toString()}`, {
+                headers: { 'ngrok-skip-browser-warning': 'true' },
+              });
               const json = await resp.json();
               if (json.products && json.products.length > 0) {
                 apiData = json.products.map(p => ({

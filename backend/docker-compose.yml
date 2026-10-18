@@ -1,0 +1,23 @@
+services:
+  backend:
+    build: .
+    image: mamais01-backend
+    container_name: mamais01-backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - ../.env
+    restart: unless-stopped
+
+  # Public BE qua ngrok static domain (cần NGROK_AUTHTOKEN + NGROK_DOMAIN trong ../.env)
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: mamais01-ngrok
+    depends_on:
+      - backend
+    env_file:
+      - ../.env
+    entrypoint: ["/bin/sh", "-c", "ngrok http backend:8080 --url=$$NGROK_DOMAIN --log=stdout"]
+    ports:
+      - "4040:4040"
+    restart: unless-stopped

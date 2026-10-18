@@ -1,12 +1,12 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   config:
     import: optional:file:../.env[.properties]
   data:
     mongodb:
-      uri: mongodb+srv://minhkhoatrannam_db_user:k6UgbBREtEUGElyy@cluster0.tksxjzp.mongodb.net/clothesshop_db?appName=Cluster0
+      uri: ${MONGODB_URI}
 
   mail:
     host: smtp.gmail.com
@@ -24,7 +24,7 @@ spring:
 
 # JWT Configuration
 jwt:
-  secret: mamais01_secret_jwt_key_2025_super_secure
+  secret: ${JWT_SECRET}
   expiration: 604800000  # 7 days in milliseconds
 
 # Cloudinary Configuration
@@ -36,4 +36,4 @@ cloudinary:
 # CORS
 app:
   cors:
-    allowed-origins: http://localhost:3000,http://localhost:3001
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001}

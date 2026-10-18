@@ -2,7 +2,11 @@ import axios from 'axios';
 
 const axiosClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || '/api',
-  headers: { 'Content-Type': 'application/json' },
+  headers: {
+    'Content-Type': 'application/json',
+    // Bỏ qua trang cảnh báo của ngrok free khi BE được expose qua ngrok
+    'ngrok-skip-browser-warning': 'true',
+  },
   timeout: 15000,
 });
 
