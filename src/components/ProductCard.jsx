@@ -4,9 +4,13 @@ import { motion } from 'framer-motion';
 import { formatVND } from '@/utils/formatCurrency';
 import useAuthStore from '@/store/useAuthStore';
 import { useState } from 'react';
+import { useRouter, usePathname } from 'next/navigation';
+import toast from 'react-hot-toast';
 
 const ProductCard = ({ product }) => {
   const { isInWishlist, toggleWishlist, token } = useAuthStore();
+  const router = useRouter();
+  const pathname = usePathname();
   const inWishlist = isInWishlist(product._id);
   const [isHovered, setIsHovered] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -30,7 +34,11 @@ const ProductCard = ({ product }) => {
 
   const handleWishlist = (e) => {
     e.preventDefault();
-    if (!token) return;
+    if (!token) {
+      toast('Vui lòng đăng nhập để lưu sản phẩm yêu thích', { id: 'wishlist-login' });
+      router.push(`/auth?from=${encodeURIComponent(pathname)}`);
+      return;
+    }
     toggleWishlist(product._id);
   };
 
