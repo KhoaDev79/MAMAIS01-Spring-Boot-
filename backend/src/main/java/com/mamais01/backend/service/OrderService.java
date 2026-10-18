@@ -20,6 +20,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -154,7 +155,8 @@ public class OrderService {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
-        if (!order.getUser().equals(currentUser.getId()) && !"admin".equals(currentUser.getRole())) {
+        // Đơn của khách vãng lai có user = null -> chỉ admin xem được
+        if (!Objects.equals(order.getUser(), currentUser.getId()) && !"admin".equals(currentUser.getRole())) {
             throw ApiException.forbidden("Not authorized");
         }
         
@@ -167,7 +169,7 @@ public class OrderService {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
-        if (!order.getUser().equals(currentUser.getId())) {
+        if (!Objects.equals(order.getUser(), currentUser.getId())) {
             throw ApiException.forbidden("Not authorized");
         }
 

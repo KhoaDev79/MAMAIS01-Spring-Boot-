@@ -225,10 +225,17 @@ public class AuthService {
     /**
      * Change user role (admin).
      */
-    public User updateUserRole(String targetUserId, String newRole) {
+    public User updateUserRole(User currentUser, String targetUserId, String newRole) {
+        if (!"user".equals(newRole) && !"admin".equals(newRole)) {
+            throw ApiException.badRequest("Invalid role. Allowed values: user, admin");
+        }
+        if (currentUser.getId().equals(targetUserId)) {
+            throw ApiException.badRequest("You cannot change your own role");
+        }
+
         User user = userRepository.findById(targetUserId)
                 .orElseThrow(() -> ApiException.notFound("User not found"));
-        
+
         user.setRole(newRole);
         return userRepository.save(user);
     }

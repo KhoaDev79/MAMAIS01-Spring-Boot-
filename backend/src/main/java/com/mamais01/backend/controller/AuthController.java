@@ -126,9 +126,12 @@ public class AuthController {
 
     // PUT /api/auth/users/{id}/role
     @PutMapping("/users/{id}/role")
-    public ResponseEntity<Map<String, Object>> updateUserRole(@PathVariable String id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, Object>> updateUserRole(
+            @AuthenticationPrincipal User currentUser,
+            @PathVariable String id,
+            @RequestBody Map<String, String> body) {
         String role = body.get("role");
-        User user = authService.updateUserRole(id, role);
+        User user = authService.updateUserRole(currentUser, id, role);
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "user", user
