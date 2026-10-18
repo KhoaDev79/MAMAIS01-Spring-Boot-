@@ -6,6 +6,7 @@ import CartDrawer from '@/components/layout/CartDrawer';
 import { Toaster } from 'react-hot-toast';
 import GoogleProvider from '@/components/GoogleProvider';
 import Chatbot from '@/components/ui/Chatbot';
+import AuthSync from '@/components/AuthSync';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -27,6 +28,7 @@ export default function RootLayout({ children }) {
           }}
         />
         <GoogleProvider>
+          <AuthSync />
           <Header />
           <main className="flex-grow">{children}</main>
           <Footer />

@@ -1,4 +1,5 @@
 import AdminSidebar from '@/components/admin/components/AdminSidebar';
+import AdminRoute from '@/components/AdminRoute';
 
 export const metadata = {
   title: 'MAMAIS01',
@@ -6,11 +7,13 @@ export const metadata = {
 
 export default function AdminLayout({ children }) {
   return (
-    <div className="flex min-h-screen bg-white pt-[52px] sm:pt-[60px]">
-      <AdminSidebar />
-      <main className="flex-1">
-        {children}
-      </main>
-    </div>
+    <AdminRoute>
+      <div className="flex min-h-screen bg-white pt-[52px] sm:pt-[60px]">
+        <AdminSidebar />
+        <main className="flex-1">
+          {children}
+        </main>
+      </div>
+    </AdminRoute>
   );
 }

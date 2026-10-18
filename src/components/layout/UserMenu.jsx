@@ -1,7 +1,6 @@
 "use client";
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';;
 import { motion, AnimatePresence } from 'framer-motion';
 import useAuthStore from '@/store/useAuthStore';
 import useClickOutside from '@/hooks/useClickOutside';
@@ -10,14 +9,15 @@ const UserMenu = ({ iconColor, hoverColor }) => {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
   const { user, logout } = useAuthStore();
-  const router = useRouter();
 
   useClickOutside(menuRef, () => setIsOpen(false));
 
   const handleLogout = () => {
-    logout();
     setIsOpen(false);
-    router.push('/');
+    logout();
+    // Tải lại hẳn trang chủ để xóa sạch state, tránh guard của trang hiện tại
+    // (PrivateRoute/AdminRoute) chuyển hướng sang /auth?from=...
+    window.location.replace('/');
   };
 
   const menuItems = [

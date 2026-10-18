@@ -53,13 +53,14 @@ const useAuthStore = create(
         set({ user: null, token: null });
       },
 
-      // Fetch fresh user data
+      // Fetch fresh user data (role, wishlist...). Lỗi 401 đã được axios interceptor
+      // xử lý đăng xuất; lỗi mạng/server thì giữ nguyên phiên hiện tại.
       fetchMe: async () => {
         try {
           const { data } = await getMeAPI();
           set({ user: data.user });
-        } catch {
-          set({ user: null, token: null });
+        } catch (error) {
+          console.warn('fetchMe failed:', error?.message || error);
         }
       },
 

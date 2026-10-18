@@ -76,6 +76,20 @@ const FloatingInput = forwardRef(({ id, name, type = 'text', label, icon: Icon, 
   );
 });
 
+/* ─── Redirect sau khi login theo role ─── */
+// Chỉ chấp nhận đường dẫn nội bộ (tránh open redirect / javascript: URL)
+const safePath = (path) => (path && path.startsWith('/') && !path.startsWith('//') ? path : '/');
+
+const getRedirectPath = (user, from) => {
+  const target = safePath(from);
+  if (user?.role === 'admin') {
+    // Admin: vào dashboard, trừ khi đang quay lại một trang admin cụ thể
+    return target.startsWith('/admin') ? target : '/admin';
+  }
+  // User thường: không cho quay lại trang admin
+  return target.startsWith('/admin') ? '/' : target;
+};
+
 /* ─── Auth Page ─── */
 
 const DICT = {
@@ -148,22 +162,22 @@ const AuthPage = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const passwordRef = useRef(null);
-  const { login, register, googleLogin, isLoading, token } = useAuthStore();
+  const { login, register, googleLogin, isLoading, token, user } = useAuthStore();
   const router = useRouter();
   const searchParams = useSearchParams();
   const from = searchParams.get('from') || '/';
 
   useEffect(() => {
     document.title = tab === 'login' ? t.titleLogin : t.titleRegister;
-    if (token) router.replace(from);
-  }, [token, router, tab, from]);
+    if (token) router.replace(getRedirectPath(user, from));
+  }, [token, user, router, tab, from]);
 
   const handleGoogleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       const result = await googleLogin(tokenResponse.access_token);
       if (result.success) {
         toast.success('Google login successful!');
-        router.replace(from);
+        router.replace(getRedirectPath(useAuthStore.getState().user, from));
       } else {
         setErrorMsg(result.message || 'Google login failed');
       }
@@ -182,7 +196,7 @@ const AuthPage = () => {
     const result = await login({ email: form.email, password: form.password });
     if (result.success) {
       toast.success('Login successful!');
-      router.replace(from);
+      router.replace(getRedirectPath(useAuthStore.getState().user, from));
     } else {
       setErrorMsg(result.message || 'Invalid email or password');
       if (passwordRef.current) {

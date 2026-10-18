@@ -33,14 +33,26 @@ axiosClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor — handle 401 (auto logout)
+// Các endpoint trả 401 nghĩa là sai thông tin đăng nhập, không phải hết phiên
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/google'];
+
+// Response interceptor — 401 = token hết hạn / không hợp lệ / tài khoản bị khóa -> đăng xuất
 axiosClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && !error.config.url.includes('/auth/login')) {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('auth-store');
-        window.location.href = '/auth';
+  async (error) => {
+    const url = error.config?.url || '';
+    if (
+      error.response?.status === 401 &&
+      typeof window !== 'undefined' &&
+      !AUTH_ENDPOINTS.some((p) => url.includes(p))
+    ) {
+      // Import động để tránh vòng lặp import (store -> authApi -> axiosClient)
+      const { default: useAuthStore } = await import('@/store/useAuthStore');
+      if (useAuthStore.getState().token) {
+        useAuthStore.getState().logout();
+        const { default: toast } = await import('react-hot-toast');
+        toast.error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại', { id: 'session-expired' });
+        // PrivateRoute / AdminRoute sẽ tự chuyển về /auth?from=... nếu trang hiện tại yêu cầu đăng nhập
       }
     }
     return Promise.reject(error);
