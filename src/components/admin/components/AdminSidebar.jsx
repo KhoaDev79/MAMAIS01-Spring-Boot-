@@ -18,21 +18,19 @@ const AdminSidebar = () => {
   const pathname = usePathname();
 
   return (
-    <aside className="w-56 min-h-screen bg-white flex flex-col" style={{ borderRight: '1px solid #E5E5E5' }}>
-      {/* Logo */}
-      <div className="px-6 py-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
-        <div className="flex flex-col">
-          <Link href="/admin">
-            <Logo variant="dark" size="sm" />
-          </Link>
-          <span className="text-[10px] tracking-normal text-[#6B6B6B] uppercase mt-1">
-            Admin Panel
-          </span>
-        </div>
+    <aside className="w-56 h-screen sticky top-0 shrink-0 bg-white flex flex-col" style={{ borderRight: '1px solid #E5E5E5' }}>
+      {/* Logo — cùng chiều cao h-24 với AdminHeader để 2 đường kẻ thẳng hàng */}
+      <div className="h-24 shrink-0 px-6 flex flex-col justify-center" style={{ borderBottom: '1px solid #E5E5E5' }}>
+        <Link href="/admin" className="leading-none">
+          <Logo variant="dark" size="md" />
+        </Link>
+        <span className="text-[10px] tracking-[0.2em] text-[#6B6B6B] uppercase mt-1.5">
+          Admin Panel
+        </span>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 py-6">
+      <nav className="flex-1 py-6 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href);
           return (
@@ -50,13 +48,6 @@ const AdminSidebar = () => {
           );
         })}
       </nav>
-
-      {/* Footer */}
-      <div className="px-6 py-6" style={{ borderTop: '1px solid #E5E5E5' }}>
-        <Link href="/" className="text-[10px] tracking-normal text-[#6B6B6B] uppercase hover:text-[#111] transition-colors duration-150">
-          ← RETURN TO STORE
-        </Link>
-      </div>
     </aside>
   );
 };
