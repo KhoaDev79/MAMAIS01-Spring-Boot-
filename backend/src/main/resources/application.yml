@@ -1,12 +1,44 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
+  application:
+    name: mamais01-backend
   config:
-    import: optional:file:../.env[.properties]
+    # Khi chạy local (từ thư mục backend/) sẽ đọc backend/.env.
+    # Khi chạy bằng Docker, biến được truyền qua env_file trong docker-compose.yml.
+    import: optional:file:.env[.properties]
   data:
     mongodb:
-      uri: mongodb+srv://minhkhoatrannam_db_user:k6UgbBREtEUGElyy@cluster0.tksxjzp.mongodb.net/clothesshop_db?appName=Cluster0
+      uri: ${MONGODB_URI}
+
+  # Spring AI — Google Gemini
+  ai:
+    model:
+      # Model tạo embedding (vector) cho RAG / Vector Database
+      embedding:
+        text: google-genai
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: ${GEMINI_MODEL:gemini-flash-latest}
+            temperature: 0.4
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            options:
+              model: gemini-embedding-001
+              dimensions: 768 # rút gọn từ 3072 chiều để tiết kiệm dung lượng, vẫn giữ chất lượng tìm kiếm
+    retry:
+      # Không tự thử lại cùng 1 model (mặc định thử 10 lần, chờ tới vài phút).
+      # ChatbotService tự chuyển sang model dự phòng thay vì chờ.
+      max-attempts: 1
+
+  mvc:
+    async:
+      request-timeout: 120s # stream câu trả lời chatbot có thể kéo dài
 
   mail:
     host: smtp.gmail.com
@@ -22,18 +54,39 @@ spring:
         transport:
           protocol: smtp
 
-# JWT Configuration
+# JWT
 jwt:
-  secret: mamais01_secret_jwt_key_2025_super_secure
-  expiration: 604800000  # 7 days in milliseconds
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION_MS:604800000}  # mặc định 7 ngày
 
-# Cloudinary Configuration
+# Cloudinary
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME:}
   api-key: ${CLOUDINARY_API_KEY:}
   api-secret: ${CLOUDINARY_API_SECRET:}
 
+# Chatbot AI (xem com.mamais01.backend.chatbot)
+chatbot:
+  # Model chính, rồi các model dự phòng khi model chính quá tải / hết quota / treo
+  models:
+    - ${GEMINI_MODEL:gemini-flash-latest}
+    - gemini-flash-lite-latest
+  timeout-seconds: 30
+  max-history: 20
+  max-message-length: 2000
+  rate-limit-per-minute: 10
+  rate-limit-per-day: 150
+  # RAG: kho tri thức (chính sách shop + mô tả sản phẩm) trong MongoDB Atlas Vector Search
+  knowledge:
+    enabled: true
+    collection: chatbot_knowledge
+    index-name: chatbot_knowledge_vector_index
+    dimensions: 768          # phải khớp spring.ai.google.genai.embedding.text.options.dimensions
+    policy-top-k: 4          # số mục chính sách đưa vào prompt mỗi câu hỏi
+    product-top-k: 5         # số sản phẩm trả về khi tìm theo nhu cầu
+    resync-interval-hours: 6 # đồng bộ định kỳ (chỉ tạo lại embedding cho nội dung đã thay đổi)
+
 # CORS
 app:
   cors:
-    allowed-origins: http://localhost:3000,http://localhost:3001
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001}

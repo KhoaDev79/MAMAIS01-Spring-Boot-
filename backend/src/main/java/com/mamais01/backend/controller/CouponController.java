@@ -27,16 +27,7 @@ public class CouponController {
         double orderTotal = orderTotalNum != null ? orderTotalNum.doubleValue() : 0.0;
 
         Coupon coupon = couponService.validateCoupon(code, orderTotal);
-
-        double discountAmount = 0.0;
-        if ("percent".equals(coupon.getDiscountType())) {
-            discountAmount = (orderTotal * coupon.getDiscountValue()) / 100.0;
-            if (coupon.getMaxDiscount() != null) {
-                discountAmount = Math.min(discountAmount, coupon.getMaxDiscount());
-            }
-        } else {
-            discountAmount = coupon.getDiscountValue();
-        }
+        long discountAmount = couponService.calculateDiscount(coupon, orderTotal);
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -46,7 +37,7 @@ public class CouponController {
                         "discountValue", coupon.getDiscountValue(),
                         "description", coupon.getDescription()
                 ),
-                "discountAmount", Math.round(discountAmount)
+                "discountAmount", discountAmount
         ));
     }
 

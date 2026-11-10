@@ -150,6 +150,56 @@ public class OrderService {
         return orderRepository.findByUser(currentUser.getId(), pageable);
     }
 
+    /**
+     * Tra cứu đơn hàng không cần đăng nhập (dùng cho chatbot / khách vãng lai).
+     * Khách phải cung cấp đúng mã đơn (8 ký tự cuối, như hiển thị "#ABCD1234") VÀ SĐT đặt hàng.
+     * Chỉ trả về thông tin tối thiểu, không trả địa chỉ chi tiết / email.
+     */
+    public Map<String, Object> trackOrder(String code, String phone) {
+        String normalizedCode = code == null ? "" : code.trim().replace("#", "").toLowerCase();
+        String digits = phone == null ? "" : phone.replaceAll("\\D", "");
+        if (normalizedCode.length() < 8 || digits.length() < 9) {
+            throw ApiException.badRequest("Vui lòng cung cấp mã đơn hàng (8 ký tự) và số điện thoại đặt hàng");
+        }
+
+        // Chuẩn hóa SĐT về dạng 0xxxxxxxxx rồi sinh các cách viết phổ biến
+        String local = digits.startsWith("84") ? "0" + digits.substring(2) : digits;
+        if (!local.startsWith("0")) local = "0" + local;
+        String national = local.substring(1);
+        List<String> phoneVariants = List.of(local, "84" + national, "+84" + national, phone.trim());
+
+        Order order = orderRepository.findByShippingInfoPhoneIn(phoneVariants).stream()
+                .filter(o -> o.getId() != null && o.getId().toLowerCase().endsWith(normalizedCode))
+                .findFirst()
+                // Cùng một thông báo cho cả 2 trường hợp sai mã / sai SĐT để tránh dò thông tin
+                .orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng với mã và số điện thoại này"));
+
+        List<Map<String, Object>> items = order.getItems().stream()
+                .map(i -> Map.<String, Object>of(
+                        "name", String.valueOf(i.getName()),
+                        "size", String.valueOf(i.getSize()),
+                        "qty", i.getQty() == null ? 0 : i.getQty(),
+                        "price", i.getPrice() == null ? 0.0 : i.getPrice()))
+                .collect(Collectors.toList());
+
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("id", order.getId());
+        result.put("code", order.getId().substring(order.getId().length() - 8).toUpperCase());
+        result.put("orderStatus", order.getOrderStatus());
+        result.put("paymentMethod", order.getPaymentMethod());
+        result.put("paymentStatus", order.getPaymentStatus());
+        result.put("items", items);
+        result.put("itemsPrice", order.getItemsPrice());
+        result.put("shippingPrice", order.getShippingPrice());
+        result.put("discountAmount", order.getDiscountAmount());
+        result.put("totalPrice", order.getTotalPrice());
+        result.put("province", order.getShippingInfo() != null ? order.getShippingInfo().getProvince() : null);
+        result.put("createdAt", order.getCreatedAt());
+        result.put("deliveredAt", order.getDeliveredAt());
+        result.put("cancelledAt", order.getCancelledAt());
+        return result;
+    }
+
     public Order getOrderById(String id, User currentUser) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));

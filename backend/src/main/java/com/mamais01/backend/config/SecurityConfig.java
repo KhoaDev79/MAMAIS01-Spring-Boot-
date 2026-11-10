@@ -41,8 +41,8 @@ public class SecurityConfig {
                         // === Public endpoints ===
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/google").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/collections/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/coupons/validate").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/coupons/validate", "/api/chat", "/api/events").permitAll()
 
                         // === Admin endpoints ===
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

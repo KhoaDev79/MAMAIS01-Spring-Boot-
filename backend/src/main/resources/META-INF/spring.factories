@@ -1,0 +1,2 @@
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.mamais01.backend.chatbot.config.ChatbotEnvironmentPostProcessor

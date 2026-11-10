@@ -1,9 +1,11 @@
 package com.mamais01.backend.service;
 
+import com.mamais01.backend.event.ProductChangedEvent;
 import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.model.Review;
 import com.mamais01.backend.repository.ProductRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -19,9 +21,11 @@ import java.util.UUID;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, ApplicationEventPublisher eventPublisher) {
         this.productRepository = productRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public Page<Product> getProducts(
@@ -65,7 +69,9 @@ public class ProductService {
         if (product.getPosition() == null) product.setPosition(9999);
         if (product.getGender() == null) product.setGender("all");
 
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        eventPublisher.publishEvent(new ProductChangedEvent(saved.getId(), false));
+        return saved;
     }
 
     public Product updateProduct(String id, Product updateData) {
@@ -93,13 +99,16 @@ public class ProductService {
         existing.setFeatured(updateData.isFeatured());
         existing.setActive(updateData.isActive());
 
-        return productRepository.save(existing);
+        Product saved = productRepository.save(existing);
+        eventPublisher.publishEvent(new ProductChangedEvent(saved.getId(), false));
+        return saved;
     }
 
     public void deleteProduct(String id) {
         Product existing = productRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
         productRepository.delete(existing);
+        eventPublisher.publishEvent(new ProductChangedEvent(id, true));
     }
 
     public Product getProductById(String id) {

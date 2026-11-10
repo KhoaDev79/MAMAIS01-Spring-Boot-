@@ -83,4 +83,18 @@ public class CouponService {
 
         return coupon;
     }
+
+    /** Số tiền được giảm (đã làm tròn) khi áp dụng coupon cho đơn có tổng tiền orderTotal. */
+    public long calculateDiscount(Coupon coupon, double orderTotal) {
+        double discountAmount;
+        if ("percent".equals(coupon.getDiscountType())) {
+            discountAmount = (orderTotal * coupon.getDiscountValue()) / 100.0;
+            if (coupon.getMaxDiscount() != null) {
+                discountAmount = Math.min(discountAmount, coupon.getMaxDiscount());
+            }
+        } else {
+            discountAmount = coupon.getDiscountValue();
+        }
+        return Math.round(discountAmount);
+    }
 }

@@ -5,6 +5,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
+import java.util.Collection;
+import java.util.List;
+
 public interface OrderRepository extends MongoRepository<Order, String> {
 
     Page<Order> findByUser(String userId, Pageable pageable);
@@ -20,4 +23,7 @@ public interface OrderRepository extends MongoRepository<Order, String> {
     Page<Order> findByCouponCodeContainingIgnoreCase(String couponCode, Pageable pageable);
 
     long countByOrderStatus(String orderStatus);
+
+    // Tra cứu đơn cho khách: tìm theo SĐT đặt hàng (nhiều cách viết: 09..., +849..., 849...)
+    List<Order> findByShippingInfoPhoneIn(Collection<String> phones);
 }

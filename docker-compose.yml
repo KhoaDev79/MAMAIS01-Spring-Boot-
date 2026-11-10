@@ -1,0 +1,19 @@
+services:
+  backend:
+    build: ./backend
+    container_name: mamais01-backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./backend/.env
+    restart: unless-stopped
+
+  # Sau này có thể thêm frontend vào đây, ví dụ:
+  # frontend:
+  #   build: ./frontend
+  #   ports:
+  #     - "3000:3000"
+  #   env_file:
+  #     - ./frontend/.env.local
+  #   depends_on:
+  #     - backend

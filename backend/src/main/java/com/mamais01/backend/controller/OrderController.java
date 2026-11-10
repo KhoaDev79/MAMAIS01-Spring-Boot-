@@ -52,6 +52,13 @@ public class OrderController {
         ));
     }
 
+    // POST /api/orders/track (Public) — body: { "code": "ABCD1234", "phone": "09xxxxxxxx" }
+    @PostMapping("/track")
+    public ResponseEntity<Map<String, Object>> trackOrder(@RequestBody Map<String, String> body) {
+        Map<String, Object> order = orderService.trackOrder(body.get("code"), body.get("phone"));
+        return ResponseEntity.ok(Map.of("success", true, "order", order));
+    }
+
     // GET /api/orders/{id}
     @GetMapping("/{id}")
     public ResponseEntity<Map<String, Object>> getOrderById(
