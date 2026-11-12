@@ -3,15 +3,23 @@ package com.mamais01.backend.config;
 import org.springframework.boot.autoconfigure.mongo.MongoClientSettingsBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.mongodb.config.EnableMongoAuditing;
 
 import java.util.concurrent.TimeUnit;
 
 /**
- * Giới hạn thời gian chờ khi làm việc với MongoDB Atlas, để request không bị treo vô hạn khi mạng / Atlas gặp sự cố.
- * (PostgreSQL cấu hình trong application.yml mục spring.datasource.hikari; Redis mục spring.data.redis.)
+ * Cấu hình MongoDB.
+ *
+ * <ul>
+ *   <li>Auditing: tự điền @CreatedDate / @LastModifiedDate cho document MongoDB.
+ *       Đặt ở đây (không đặt trên class main) để các test chỉ nạp JPA (@DataJpaTest) không cần MongoDB.</li>
+ *   <li>Timeout: request không bị treo vô hạn khi mạng / Atlas gặp sự cố.
+ *       (PostgreSQL cấu hình ở spring.datasource.hikari; Redis ở spring.data.redis.)</li>
+ * </ul>
  */
 @Configuration
-public class MongoTimeoutConfig {
+@EnableMongoAuditing
+public class MongoConfig {
 
     @Bean
     MongoClientSettingsBuilderCustomizer mongoTimeouts() {

@@ -1,0 +1,113 @@
+package com.mamais01.backend.user.entity;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Tài khoản người dùng (bảng {@code users}, PostgreSQL).
+ * Id là chuỗi ObjectId 24 ký tự (giữ nguyên id cũ từ MongoDB để JWT / link đơn hàng không đổi).
+ * Không trả thẳng entity ra API: chuyển sang DTO để giữ đúng JSON hiện tại.
+ */
+@Getter
+@Setter
+@Entity
+@Table(name = "users")
+public class UserEntity {
+
+    public static final String ROLE_USER = "user";
+    public static final String ROLE_ADMIN = "admin";
+    public static final String PROVIDER_LOCAL = "local";
+    public static final String PROVIDER_GOOGLE = "google";
+
+    @Id
+    @Column(length = 24)
+    private String id;
+
+    @Column(nullable = false, length = 100)
+    private String name;
+
+    @Column(nullable = false)
+    private String email;
+
+    @Column(name = "password_hash", nullable = false, length = 100)
+    private String passwordHash;
+
+    @Column(nullable = false, length = 20)
+    private String role = ROLE_USER;
+
+    @Column(nullable = false)
+    private String avatar = "";
+
+    @Column(nullable = false, length = 20)
+    private String phone = "";
+
+    @Column(name = "is_active", nullable = false)
+    private boolean active = true;
+
+    @Column(name = "google_id", length = 64)
+    private String googleId;
+
+    @Column(name = "auth_provider", nullable = false, length = 20)
+    private String authProvider = PROVIDER_LOCAL;
+
+    @Column(name = "reset_password_token")
+    private String resetPasswordToken;
+
+    @Column(name = "reset_password_expire")
+    private Instant resetPasswordExpire;
+
+    @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    private List<UserAddressEntity> addresses = new ArrayList<>();
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    /** Khóa lạc quan: 2 người cùng sửa một tài khoản thì người sau nhận lỗi xung đột thay vì ghi đè âm thầm. */
+    @Version
+    private long version;
+
+    /** Thay toàn bộ danh sách địa chỉ, giữ đúng thứ tự (position 0, 1, 2...). */
+    public void replaceAddresses(List<UserAddressEntity> newAddresses) {
+        addresses.clear();
+        for (int i = 0; i < newAddresses.size(); i++) {
+            UserAddressEntity a = newAddresses.get(i);
+            a.setUser(this);
+            a.setPosition(i);
+            addresses.add(a);
+        }
+    }
+
+    public boolean isAdmin() {
+        return ROLE_ADMIN.equals(role);
+    }
+
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        if (createdAt == null) createdAt = now; // dữ liệu chuyển từ MongoDB giữ nguyên ngày tạo cũ
+        if (updatedAt == null) updatedAt = now;
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = Instant.now();
+    }
+}

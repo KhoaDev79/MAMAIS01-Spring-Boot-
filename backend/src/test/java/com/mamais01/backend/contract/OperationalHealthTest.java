@@ -31,6 +31,7 @@ class OperationalHealthTest {
     @Autowired MockMvc mvc;
     @Autowired MongoTemplate mongo;
     @Autowired JwtTokenProvider jwt;
+    @Autowired org.springframework.context.ApplicationContext context;
     private final ObjectMapper json = new ObjectMapper();
 
     @Test
@@ -58,5 +59,11 @@ class OperationalHealthTest {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertThat(guestView.has("components")).as("khách không được thấy chi tiết").isFalse();
         assertThat(guestView.path("status").asText()).isEqualTo("UP");
+    }
+
+    @Test
+    void mongoAuditingVanHoatDong() {
+        // @EnableMongoAuditing đã chuyển từ class main sang MongoConfig: ngày tạo / sửa của document MongoDB vẫn được tự điền
+        assertThat(context.containsBean("mongoAuditingHandler")).isTrue();
     }
 }
