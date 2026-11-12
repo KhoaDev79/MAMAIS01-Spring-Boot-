@@ -45,6 +45,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/coupons/validate", "/api/chat", "/api/events").permitAll()
 
                         // === Admin endpoints ===
+                        // === Health check: công khai chỉ trạng thái UP/DOWN; chi tiết chỉ ADMIN (management.endpoint.health) ===
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
+
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/users/**").hasRole("ADMIN")
 
@@ -65,6 +69,7 @@ public class SecurityConfig {
         config.setAllowedOrigins(List.of(allowedOrigins.split(",")));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        config.setExposedHeaders(List.of(com.mamais01.backend.common.web.RequestIdFilter.HEADER)); // trình duyệt đọc được mã truy vết
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

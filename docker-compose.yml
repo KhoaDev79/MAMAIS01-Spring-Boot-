@@ -15,6 +15,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      # readiness = PostgreSQL + MongoDB sẵn sàng (Redis lỗi không làm website ngừng phục vụ)
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
     restart: unless-stopped
 
   # PostgreSQL: nguồn dữ liệu gốc cho tiền và hàng (người dùng, mã giảm giá, tồn kho, đơn hàng)

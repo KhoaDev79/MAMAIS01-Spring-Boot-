@@ -28,6 +28,20 @@ spring:
     # Ứng dụng dùng tài khoản quyền hạn chế (chỉ đọc / ghi dữ liệu, không sửa cấu trúc bảng)
     username: ${APP_DB_USER:mamais01_app}
     password: ${APP_DB_PASSWORD:}
+    hikari:
+      pool-name: mamais01-pg
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: 2
+      connection-timeout: 5000      # chờ lấy kết nối tối đa 5 giây, không treo request
+      validation-timeout: 3000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      # Câu lệnh SQL chạy quá 15 giây thì bị hủy (chỉ áp dụng cho kết nối của ứng dụng, không áp dụng Flyway)
+      connection-init-sql: SET statement_timeout TO '15s'
+      data-source-properties:
+        connectTimeout: 5           # giây
+        socketTimeout: 30           # giây
+        ApplicationName: mamais01-backend
   jpa:
     open-in-view: false # không giữ kết nối DB suốt request
     hibernate:
@@ -123,3 +137,31 @@ chatbot:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001}
+
+# ---------------------------------------------------------------- Vận hành ----------
+# Health check: /actuator/health công khai chỉ trả UP/DOWN; chi tiết từng thành phần chỉ ADMIN xem được.
+# Readiness (website sẵn sàng phục vụ) chỉ phụ thuộc PostgreSQL + MongoDB: Redis lỗi thì website vẫn chạy (cache / chống spam
+# tự quay về chế độ dự phòng), nên Redis chỉ ảnh hưởng trạng thái tổng để người vận hành biết.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+      roles: ADMIN
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState, db, mongo
+  health:
+    mail:
+      enabled: false # email không phải thành phần thiết yếu; lỗi gửi mail chỉ ghi log
+
+# Log có mã truy vết: mỗi dòng log kèm [req:<X-Request-Id>] để lần theo 1 request (xem RequestIdFilter)
+logging:
+  pattern:
+    level: "%5p [req:%X{requestId:-}]"
