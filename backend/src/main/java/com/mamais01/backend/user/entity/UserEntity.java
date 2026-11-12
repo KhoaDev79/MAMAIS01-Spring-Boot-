@@ -84,6 +84,10 @@ public class UserEntity {
     @Version
     private long version;
 
+    /** Chỉ dùng khi chuyển dữ liệu: giữ nguyên updatedAt lấy từ nguồn thay vì tự đặt thời điểm hiện tại. */
+    @jakarta.persistence.Transient
+    private boolean preserveTimestamps;
+
     /** Thay toàn bộ danh sách địa chỉ, giữ đúng thứ tự (position 0, 1, 2...). */
     public void replaceAddresses(List<UserAddressEntity> newAddresses) {
         addresses.clear();
@@ -108,6 +112,6 @@ public class UserEntity {
 
     @PreUpdate
     void onUpdate() {
-        updatedAt = Instant.now();
+        if (!preserveTimestamps) updatedAt = Instant.now();
     }
 }

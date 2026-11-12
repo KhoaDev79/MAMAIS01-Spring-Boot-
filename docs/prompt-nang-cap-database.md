@@ -89,7 +89,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
 | 2.1 | Entity / repository: users, user_addresses, user_wishlist | ✅ | 2026-11-12 | Module `user`: `UserEntity` (@Version, giữ createdAt cũ), `UserAddressEntity` (thứ tự, quận/huyện cho phép rỗng), `UserWishlistItem` (thêm / bỏ từng dòng); `UserJpaRepository` (email theo `lower()` dùng đúng index, nạp kèm địa chỉ 1 truy vấn, tìm kiếm LIKE có escape), `UserWishlistRepository`. **V2** migration: UNIQUE (user_id, position) kiểm tra khi COMMIT. `UserRepositoryTest` (Testcontainers + `ddl-auto=validate`) **6/6**: lưu / đọc + thứ tự địa chỉ, email không phân biệt hoa thường + chặn trùng, thay toàn bộ địa chỉ không lỗi, version tăng, wishlist, tìm kiếm + escape `%`. Chuyển `@EnableMongoAuditing` từ class main sang `MongoConfig` (sửa lỗi test slice; ops test xác nhận auditing vẫn bật). DB thật: Flyway v1 + v2 thành công, ràng buộc deferrable. Toàn bộ test 33 đạt / 3 bỏ qua; contract 23/23; website + frontend 200 | | Chưa có code nào dùng repository mới: website vẫn đọc người dùng từ MongoDB. Lưu ý: test chạy với database thật (contract / ops) cũng chạy Flyway trên DB thật |
-| 2.2 | Migration dữ liệu users (giữ id, mật khẩu BCrypt) + báo cáo đối chiếu | 🔄 | | | | |
+| 2.2 | Migration dữ liệu users (giữ id, mật khẩu BCrypt) + báo cáo đối chiếu | ✅ | 2026-11-12 | Công cụ `migration/MongoToPostgresMigration` (chỉ chạy với profile `migrate`, MongoDB chỉ đọc) + `UserDocumentMapper` + `UserImportService` (module user). Test: mapper 4/4, import service 1/1 (tạo mới → chạy lại không đổi → sửa thì cập nhật, giữ nguyên thời gian gốc). **Chạy thật lần 1:** tạo 12, bỏ qua 0, **đối chiếu từng trường 12/12 khớp**. **Lần 2:** không đổi 12 (không tạo trùng). Mã thoát: 0 khi thành công, 1 khi lỗi. PostgreSQL: 12 tài khoản (3 admin, 4 Google), mật khẩu BCrypt 12/12, id ObjectId 12/12, 2 địa chỉ, 0 wishlist — khớp số liệu task 0.2. Toàn bộ test 38 đạt / 3 bỏ qua; contract 23/23; website + frontend 200 | | Website vẫn đọc người dùng từ MongoDB (chuyển ở task 2.3). Sửa trong lúc làm: entity tự ghi đè `updatedAt` (thêm cờ giữ thời gian khi chuyển dữ liệu); wishlist dùng `Persistable` (id tự gán) để thêm / xóa không lỗi. Lệnh: `java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=users` |
 | 2.3 | Chuyển AuthService, AuthController (admin users), JwtAuthFilter sang PostgreSQL | ⬜ | | | | |
 | 2.4 | Chống dò mật khẩu (A6), giới hạn đầu vào (A10) | ⬜ | | | | |
 | 2.5 | Hồi quy: đăng ký, đăng nhập, Google, token cũ, hồ sơ, địa chỉ, wishlist, admin users | ⬜ | | | | |
@@ -158,7 +158,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | E3 | Hoàn lượt mã giảm giá khi hủy đơn | ❓ | |
 | E5 | Tách doanh thu dự kiến / thực nhận | ❓ | |
 
-**Tổng quan:** 12 / 42 việc hoàn thành · 0 / 8 quyết định đã chốt · Cập nhật lần cuối: 2026-11-12, task 2.1
+**Tổng quan:** 13 / 42 việc hoàn thành · 0 / 8 quyết định đã chốt · Cập nhật lần cuối: 2026-11-12, task 2.2
 
 ---
 

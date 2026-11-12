@@ -4,7 +4,11 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.PrePersist;
+import jakarta.persistence.Transient;
+import org.springframework.data.domain.Persistable;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,7 +28,7 @@ import java.util.Objects;
 @Entity
 @Table(name = "user_wishlist")
 @IdClass(UserWishlistItem.Key.class)
-public class UserWishlistItem {
+public class UserWishlistItem implements Persistable<UserWishlistItem.Key> {
 
     @Id
     @Column(name = "user_id", length = 24)
@@ -46,9 +50,32 @@ public class UserWishlistItem {
         this.position = position;
     }
 
+    /**
+     * Id do ứng dụng tự gán (user + sản phẩm), nên phải tự báo "đây là bản ghi mới" để Spring Data chèn thẳng (persist)
+     * thay vì truy vấn rồi gộp (merge).
+     */
+    @Transient
+    private boolean isNew = true;
+
+    @Override
+    public Key getId() {
+        return new Key(userId, productId);
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) createdAt = Instant.now();
+    }
+
+    @PostPersist
+    @PostLoad
+    void markNotNew() {
+        isNew = false;
     }
 
     /** Khóa chính kép (user_id, product_id). */

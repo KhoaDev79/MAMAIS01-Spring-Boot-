@@ -1,0 +1,7 @@
+# Profile "migrate": chạy công cụ chuyển dữ liệu MongoDB → PostgreSQL rồi thoát (xem MongoToPostgresMigration).
+spring:
+  main:
+    web-application-type: none # không mở cổng web
+chatbot:
+  knowledge:
+    enabled: false # không đồng bộ Vector DB / gọi AI khi chuyển dữ liệu
