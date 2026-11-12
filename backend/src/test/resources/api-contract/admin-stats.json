@@ -1,0 +1,14 @@
+{
+  "status" : 200,
+  "shape" : {
+    "stats" : {
+      "monthRevenue" : "number",
+      "pendingOrders" : "number",
+      "revenueGrowth" : "number",
+      "totalOrders" : "number",
+      "totalProducts" : "number",
+      "totalRevenue" : "number"
+    },
+    "success" : "boolean"
+  }
+}

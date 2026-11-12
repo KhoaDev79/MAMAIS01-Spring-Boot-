@@ -1,0 +1,16 @@
+{
+  "status" : 200,
+  "shape" : {
+    "collections" : [ {
+      "_id" : "string",
+      "active" : "boolean",
+      "createdAt" : "string",
+      "imageUrl" : "string",
+      "link" : "string",
+      "position" : "number",
+      "title" : "string",
+      "updatedAt" : "string"
+    } ],
+    "success" : "boolean"
+  }
+}

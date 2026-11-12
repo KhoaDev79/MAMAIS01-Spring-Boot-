@@ -1,0 +1,28 @@
+{
+  "status" : 200,
+  "shape" : {
+    "pagination" : {
+      "limit" : "number",
+      "page" : "number",
+      "pages" : "number",
+      "total" : "number"
+    },
+    "success" : "boolean",
+    "users" : [ {
+      "_id" : "string",
+      "active" : "boolean",
+      "addresses" : [ "empty" ],
+      "authProvider" : "string",
+      "avatar" : "string",
+      "createdAt" : "string",
+      "email" : "string",
+      "googleId" : "null",
+      "isActive" : "boolean",
+      "name" : "string",
+      "phone" : "string",
+      "role" : "string",
+      "updatedAt" : "string",
+      "wishlist" : [ "empty" ]
+    } ]
+  }
+}

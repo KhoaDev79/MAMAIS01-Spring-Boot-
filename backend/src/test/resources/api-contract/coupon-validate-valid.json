@@ -1,0 +1,13 @@
+{
+  "status" : 200,
+  "shape" : {
+    "coupon" : {
+      "code" : "string",
+      "description" : "string",
+      "discountType" : "string",
+      "discountValue" : "number"
+    },
+    "discountAmount" : "number",
+    "success" : "boolean"
+  }
+}

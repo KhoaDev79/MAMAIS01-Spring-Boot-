@@ -69,14 +69,14 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 ### Giai đoạn 0. Khảo sát
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 0.1 | Đọc lại code, xác nhận hiện trạng khớp prompt | ⏸ | 2026-11-12 | Backend không đổi so với commit `21c79a8`; 12 controller, 46 endpoint, 11 model; xác nhận 10 lỗi có sẵn đúng vị trí (vd. `OrderService` dòng 95 giá từ client, dòng 207/220 NPE đơn khách vãng lai, dòng 353 `ZoneId.systemDefault`, dòng 442 mã 6 ký tự); Docker đang chạy | | Chưa commit: sửa lỗi `itemsPrice` ở `CheckoutPage.jsx`, 2 file docs mới; 2 file docs cũ bị xóa từ trước |
-| 0.2 | Đếm dữ liệu thật trong MongoDB (users, orders, coupons, products, variants) | ⬜ | | | | |
-| 0.3 | Liệt kê trường JSON frontend đang dùng, chụp mẫu JSON của các API chính (làm mốc so sánh) | ⬜ | | | | |
+| 0.1 | Đọc lại code, xác nhận hiện trạng khớp prompt | ✅ | 2026-11-12 | Backend không đổi so với commit `21c79a8`; 12 controller, 46 endpoint, 11 model; xác nhận 10 lỗi có sẵn đúng vị trí (vd. `OrderService` dòng 95 giá từ client, dòng 207/220 NPE đơn khách vãng lai, dòng 353 `ZoneId.systemDefault`, dòng 442 mã 6 ký tự); Docker đang chạy | `99672a5` | Chưa commit: sửa lỗi `itemsPrice` ở `CheckoutPage.jsx`, 2 file docs mới; 2 file docs cũ bị xóa từ trước |
+| 0.2 | Đếm dữ liệu thật trong MongoDB (users, orders, coupons, products, variants) | ✅ | 2026-11-12 | Test tạm chỉ đọc (đã xóa). **users** 12 (3 admin, 4 Google), 2 địa chỉ, 0 wishlist, id đều là ObjectId, không trùng email. **products** 35 (35 đang bán), **44 variant, cả 44 thiếu sku**, size S/M/L/XL, tổng tồn 79, tổng sold 96, 0 đánh giá. **coupons** 3 (usedCount tổng 1, usedBy 1). **orders** 89 (pending 80, cancelled 5, completed 3, confirmed 1; 20 khách vãng lai; COD 76, chuyển khoản 13; paid 1), 90 item, tổng totalPrice 107.028.300đ, itemsPrice khớp item. Khác: collections 12, chatbot_knowledge 45, tracking_events 52 | | Lưu ý migration: sinh sku `<productId>-<size>`; **1 item trỏ tới sản phẩm đã bị xóa** (giữ snapshot, không FK); **85/89 đơn không có email giao hàng** → email xác nhận khách vãng lai thường không có địa chỉ (ảnh hưởng lỗi #5); 1 đơn thiếu quận/huyện |
+| 0.3 | Liệt kê trường JSON frontend đang dùng, chụp mẫu JSON của các API chính (làm mốc so sánh) | ✅ | 2026-11-12 | Tạo `ApiContractTest` (chỉ chạy khi `-Dcontract=update|verify`, chỉ gọi API đọc, token tạo trong test): lưu **23 mốc** cấu trúc JSON (tên trường + kiểu, không có giá trị) vào `backend/src/test/resources/api-contract/`. Chạy `verify` lại: 23/23 khớp. Không có email / SĐT / id thật trong mốc. Bộ test thường: 6 đạt, 1 bỏ qua (test contract) | | Mốc `order-detail-admin-guest` = **HTTP 500** (xác nhận lỗi #4). Trường frontend dùng: user (`_id`, name, email, role, phone, addresses, wishlist, isActive, createdAt), order (`_id`, user, userObj, items, shippingInfo.*, orderStatus, paymentStatus, paymentMethod, itemsPrice, shippingPrice, discountAmount, totalPrice, couponCode, isGuest, createdAt), coupon (`_id`, code, description, discountType, discountValue, minOrderValue, maxDiscount, maxUses, usedCount, expiresAt, isActive), stats, reports, pagination |
 
 ### Giai đoạn 1. Hạ tầng
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 1.1 | PostgreSQL + Redis trong docker-compose (volume, healthcheck), `.env.example` | ⬜ | | | | |
+| 1.1 | PostgreSQL + Redis trong docker-compose (volume, healthcheck), `.env.example` | 🔄 | | | | |
 | 1.2 | Dependency JPA, Flyway, Redis, Cache, Testcontainers; tách package repository JPA / Mongo | ⬜ | | | | |
 | 1.3 | Flyway V1: toàn bộ schema (gồm `inventory_movements`, `order_status_history`, `outbox_events`, `payments`) | ⬜ | | | | |
 | 1.4 | Tài khoản DB phân quyền (B2) | ⬜ | | | | |
@@ -156,7 +156,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | E3 | Hoàn lượt mã giảm giá khi hủy đơn | ❓ | |
 | E5 | Tách doanh thu dự kiến / thực nhận | ❓ | |
 
-**Tổng quan:** 0 / 42 việc hoàn thành (1 chờ xác nhận) · 0 / 8 quyết định đã chốt · Cập nhật lần cuối: 2026-11-12, task 0.1
+**Tổng quan:** 3 / 42 việc hoàn thành · 0 / 8 quyết định đã chốt · Cập nhật lần cuối: 2026-11-12, giai đoạn 0 hoàn thành
 
 ---
 

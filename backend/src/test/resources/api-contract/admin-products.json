@@ -1,0 +1,42 @@
+{
+  "status" : 200,
+  "shape" : {
+    "pagination" : {
+      "limit" : "number",
+      "page" : "number",
+      "pages" : "number",
+      "total" : "number"
+    },
+    "products" : [ {
+      "_id" : "string",
+      "active" : "boolean",
+      "category" : "string",
+      "condition" : "string",
+      "createdAt" : "string",
+      "description" : "string",
+      "featured" : "boolean",
+      "gender" : "string",
+      "images" : [ "string" ],
+      "isActive" : "boolean",
+      "isFeatured" : "boolean",
+      "name" : "string",
+      "numReviews" : "number",
+      "originalPrice" : "number",
+      "position" : "number",
+      "price" : "number",
+      "rating" : "number",
+      "reviews" : [ "empty" ],
+      "sizeGuide" : [ "empty" ],
+      "slug" : "string",
+      "sold" : "number",
+      "tags" : [ "empty" ],
+      "updatedAt" : "string",
+      "variants" : [ {
+        "size" : "string",
+        "sku" : "null",
+        "stock" : "number"
+      } ]
+    } ],
+    "success" : "boolean"
+  }
+}

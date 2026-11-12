@@ -1,0 +1,21 @@
+{
+  "status" : 200,
+  "shape" : {
+    "ordersByStatus" : [ {
+      "_id" : "string",
+      "count" : "number"
+    } ],
+    "revenueByDay" : [ {
+      "_id" : "string",
+      "orders" : "number",
+      "revenue" : "number"
+    } ],
+    "success" : "boolean",
+    "topProducts" : [ {
+      "image" : "string",
+      "name" : "string",
+      "totalRevenue" : "number",
+      "totalSold" : "number"
+    } ]
+  }
+}

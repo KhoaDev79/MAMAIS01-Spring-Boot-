@@ -1,0 +1,22 @@
+{
+  "status" : 200,
+  "shape" : {
+    "success" : "boolean",
+    "user" : {
+      "_id" : "string",
+      "active" : "boolean",
+      "addresses" : [ "empty" ],
+      "authProvider" : "string",
+      "avatar" : "string",
+      "createdAt" : "string",
+      "email" : "string",
+      "googleId" : "null",
+      "isActive" : "boolean",
+      "name" : "string",
+      "phone" : "string",
+      "role" : "string",
+      "updatedAt" : "string",
+      "wishlist" : [ "empty" ]
+    }
+  }
+}

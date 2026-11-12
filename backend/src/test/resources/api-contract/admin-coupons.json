@@ -1,0 +1,23 @@
+{
+  "status" : 200,
+  "shape" : {
+    "coupons" : [ {
+      "_id" : "string",
+      "active" : "boolean",
+      "code" : "string",
+      "createdAt" : "string",
+      "description" : "string",
+      "discountType" : "string",
+      "discountValue" : "number",
+      "expiresAt" : "null",
+      "isActive" : "boolean",
+      "maxDiscount" : "number",
+      "maxUses" : "number",
+      "minOrderValue" : "number",
+      "updatedAt" : "string",
+      "usedBy" : [ "empty|string" ],
+      "usedCount" : "number"
+    } ],
+    "success" : "boolean"
+  }
+}

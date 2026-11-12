@@ -1,0 +1,27 @@
+{
+  "status" : 200,
+  "shape" : {
+    "order" : {
+      "cancelledAt" : "null",
+      "code" : "string",
+      "createdAt" : "string",
+      "deliveredAt" : "null",
+      "discountAmount" : "number",
+      "id" : "string",
+      "items" : [ {
+        "name" : "string",
+        "price" : "number",
+        "qty" : "number",
+        "size" : "string"
+      } ],
+      "itemsPrice" : "number",
+      "orderStatus" : "string",
+      "paymentMethod" : "string",
+      "paymentStatus" : "string",
+      "province" : "string",
+      "shippingPrice" : "number",
+      "totalPrice" : "number"
+    },
+    "success" : "boolean"
+  }
+}
