@@ -78,8 +78,8 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 |---|---|---|---|---|---|---|
 | 1.1 | PostgreSQL + Redis trong docker-compose (volume, healthcheck), `.env.example` | ✅ | 2026-11-12 | postgres 16.8-alpine + redis 7.4.2-alpine **healthy**; cổng chỉ 127.0.0.1; PostgreSQL user `mamais01_owner`, TZ UTC; Redis: mật khẩu (truy cập không mật khẩu → NOAUTH), AOF bật, 256MB allkeys-lru; **khởi động lại cả 2 → dữ liệu thử còn nguyên** (đã xóa dữ liệu thử); website 200; contract 23/23 khớp | | 4 biến mới đã thêm vào `backend/.env` (mật khẩu ngẫu nhiên, không hiển thị). Backend chưa phụ thuộc postgres/redis |
 | 1.2 | Dependency JPA, Flyway, Redis, Cache, Testcontainers; tách package repository JPA / Mongo | ✅ | 2026-11-12 | Thêm data-jpa (Hibernate 6.6.53), postgresql 42.7.11, flyway 11.7.2 (+ postgresql), data-redis, cache, Testcontainers 1.21.4. `PersistenceConfig`: phân repository theo kiểu (`JpaRepository` → PostgreSQL, `MongoRepository` → MongoDB), không cảnh báo store. Khởi động: 5 repo Mongo, 0 repo JPA, Hikari kết nối PostgreSQL 16.8, Flyway OK (chưa có migration). Docker: backend kết nối `postgres:5432`, `depends_on` healthy. Test thường 6 đạt; contract 23/23; website + frontend 200 | | `ddl-auto=validate`, `open-in-view=false`, JDBC UTC; Redis repository tắt. `@Transactional` hiện có trong OrderService giờ gắn với transaction manager JPA (không ảnh hưởng thao tác Mongo) |
-| 1.3 | Flyway V1: toàn bộ schema (gồm `inventory_movements`, `order_status_history`, `outbox_events`, `payments`) | 🔄 | | | | |
-| 1.4 | Tài khoản DB phân quyền (B2) | ⬜ | | | | |
+| 1.3 | Flyway V1: toàn bộ schema (gồm `inventory_movements`, `order_status_history`, `outbox_events`, `payments`) | ✅ | 2026-11-12 | `V1__create_core_schema.sql`: 14 bảng (users, user_addresses, user_wishlist, coupons, coupon_usages, product_variants, product_sales, inventory_movements, orders, order_items, order_status_history, payments, idempotency_keys, outbox_events) + sequence `order_number_seq`. `SchemaMigrationTest` (Testcontainers PostgreSQL 16.8): **9/9 đạt** (migrate + chạy lại + validate; email / mã trùng không phân biệt hoa thường; tồn kho không âm; variant trùng kể cả màu rỗng; trạng thái sai; sổ kho delta 0; cascade xóa đơn; xóa khách giữ đơn; sequence). Database thật: Flyway áp dụng v1 thành công, 14 bảng, chưa có dữ liệu. Toàn bộ test 15 đạt / 1 bỏ qua; contract 23/23; website 200 | | Cột chuẩn bị sẵn: `color`, `order_number`, `per_user_limit`, `released_at`, bảng `payments`. **Lưu ý migration (giai đoạn 5):** `total_price >= 0` có thể vướng đơn cũ nếu giảm giá lớn hơn tiền hàng + ship; kiểm tra khi chuyển dữ liệu |
+| 1.4 | Tài khoản DB phân quyền (B2) | 🔄 | | | | |
 | 1.5 | Actuator health (A7), log có mã truy vết (B3), cấu hình kết nối (B4) | ⬜ | | | | |
 | 1.6 | Swagger (D9), CI GitHub Actions (D11), khung package theo module (D1) | ⬜ | | | | |
 
@@ -156,7 +156,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | E3 | Hoàn lượt mã giảm giá khi hủy đơn | ❓ | |
 | E5 | Tách doanh thu dự kiến / thực nhận | ❓ | |
 
-**Tổng quan:** 5 / 42 việc hoàn thành · 0 / 8 quyết định đã chốt · Cập nhật lần cuối: 2026-11-12, task 1.2
+**Tổng quan:** 6 / 42 việc hoàn thành · 0 / 8 quyết định đã chốt · Cập nhật lần cuối: 2026-11-12, task 1.3
 
 ---
 
