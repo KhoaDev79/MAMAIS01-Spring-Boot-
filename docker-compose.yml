@@ -32,6 +32,7 @@ services:
       - "127.0.0.1:5432:5432" # chỉ máy này truy cập được (DBeaver / pgAdmin khi phát triển)
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro # tạo tài khoản ứng dụng khi khởi tạo lần đầu
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s

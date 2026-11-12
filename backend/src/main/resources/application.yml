@@ -25,8 +25,9 @@ spring:
   # PostgreSQL: nguồn dữ liệu gốc cho người dùng, mã giảm giá, tồn kho, đơn hàng
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:mamais01}
-    username: ${POSTGRES_USER:mamais01_owner}
-    password: ${POSTGRES_PASSWORD:}
+    # Ứng dụng dùng tài khoản quyền hạn chế (chỉ đọc / ghi dữ liệu, không sửa cấu trúc bảng)
+    username: ${APP_DB_USER:mamais01_app}
+    password: ${APP_DB_PASSWORD:}
   jpa:
     open-in-view: false # không giữ kết nối DB suốt request
     hibernate:
@@ -38,6 +39,11 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Flyway dùng tài khoản chủ sở hữu để tạo / sửa bảng
+    user: ${POSTGRES_USER:mamais01_owner}
+    password: ${POSTGRES_PASSWORD:}
+    placeholders:
+      appDbUser: ${APP_DB_USER:mamais01_app} # dùng trong afterMigrate.sql để cấp quyền cho tài khoản ứng dụng
 
   # Spring AI — Google Gemini
   ai:

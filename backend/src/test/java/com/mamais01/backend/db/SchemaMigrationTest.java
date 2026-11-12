@@ -32,10 +32,15 @@ class SchemaMigrationTest {
     @Container
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16.8-alpine");
 
+    /** Tài khoản ứng dụng thử (giống mamais01_app): chỉ được đọc / ghi dữ liệu. */
+    private static final String APP_ROLE = "app_test";
+    private static final String APP_PASSWORD = "app_test_pw";
+
     private MigrateResult firstMigration;
 
     @BeforeAll
-    void migrate() {
+    void migrate() throws SQLException {
+        exec("CREATE ROLE " + APP_ROLE + " LOGIN PASSWORD '" + APP_PASSWORD + "'");
         firstMigration = flyway().migrate();
     }
 
@@ -48,6 +53,7 @@ class SchemaMigrationTest {
         return Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration")
+                .placeholders(java.util.Map.of("appDbUser", APP_ROLE))
                 .load();
     }
 
@@ -124,6 +130,32 @@ class SchemaMigrationTest {
         exec("DELETE FROM orders WHERE id = 'o1'");
         assertThat(single("SELECT count(*) FROM order_items")).isZero();
         assertThat(single("SELECT count(*) FROM order_status_history")).isZero();
+    }
+
+    @Test
+    void taiKhoanUngDung_chiDocGhiDuLieu_khongSuaDuocCauTruc() throws SQLException {
+        try (Connection app = DriverManager.getConnection(POSTGRES.getJdbcUrl(), APP_ROLE, APP_PASSWORD);
+             Statement st = app.createStatement()) {
+            // Được phép: đọc / thêm / sửa / xóa dữ liệu, dùng sequence
+            st.execute(user("u1", "app@test.vn"));
+            st.execute("UPDATE users SET name = 'Đã sửa' WHERE id = 'u1'");
+            st.execute("SELECT count(*) FROM users");
+            st.execute("SELECT nextval('order_number_seq')");
+            st.execute("INSERT INTO product_variants (product_id, sku, size) VALUES ('p1', 'p1-M', 'M')"); // cột identity
+            st.execute("DELETE FROM users WHERE id = 'u1'");
+
+            // Bị chặn: sửa cấu trúc, xóa toàn bộ bảng, động vào lịch sử migration
+            assertThatThrownBy(() -> st.execute("DROP TABLE orders")).isInstanceOf(SQLException.class)
+                    .hasMessageContaining("must be owner");
+            assertThatThrownBy(() -> st.execute("ALTER TABLE users ADD COLUMN hack text")).isInstanceOf(SQLException.class)
+                    .hasMessageContaining("must be owner");
+            assertThatThrownBy(() -> st.execute("CREATE TABLE hack (id int)")).isInstanceOf(SQLException.class)
+                    .hasMessageContaining("permission denied");
+            assertThatThrownBy(() -> st.execute("TRUNCATE users")).isInstanceOf(SQLException.class)
+                    .hasMessageContaining("permission denied");
+            assertThatThrownBy(() -> st.execute("SELECT * FROM flyway_schema_history")).isInstanceOf(SQLException.class)
+                    .hasMessageContaining("permission denied");
+        }
     }
 
     @Test
