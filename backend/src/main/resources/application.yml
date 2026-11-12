@@ -165,3 +165,14 @@ management:
 logging:
   pattern:
     level: "%5p [req:%X{requestId:-}]"
+
+# Swagger / OpenAPI (tài liệu API): mặc định TẮT, chỉ bật trên máy phát triển bằng SWAGGER_ENABLED=true
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha

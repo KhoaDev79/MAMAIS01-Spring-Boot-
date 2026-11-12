@@ -48,6 +48,8 @@ public class SecurityConfig {
                         // === Health check: công khai chỉ trạng thái UP/DOWN; chi tiết chỉ ADMIN (management.endpoint.health) ===
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
+                        // === Swagger: chỉ tồn tại khi SWAGGER_ENABLED=true (môi trường phát triển) ===
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/auth/users/**").hasRole("ADMIN")
