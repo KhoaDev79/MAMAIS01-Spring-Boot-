@@ -68,7 +68,7 @@ const CheckoutPage = () => {
     checkoutTrackedRef.current = true;
     track('begin_checkout', {
       itemCount: items.reduce((sum, i) => sum + i.qty, 0),
-      value: itemsPrice(),
+      value: itemsPrice, // useCart() trả về số đã tính sẵn, không phải hàm
     });
   }, [items, itemsPrice]);
 
