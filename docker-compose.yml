@@ -6,9 +6,16 @@ services:
       - "8080:8080"
     env_file:
       - ./backend/.env
+    environment:
+      # Trong mạng Docker, PostgreSQL / Redis được gọi bằng tên service (chạy ngoài Docker thì mặc định localhost)
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
-    # Khi backend bắt đầu dùng PostgreSQL / Redis (giai đoạn 1.2 trở đi) sẽ thêm:
-    # depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
 
   # PostgreSQL: nguồn dữ liệu gốc cho tiền và hàng (người dùng, mã giảm giá, tồn kho, đơn hàng)
   postgres:

@@ -9,8 +9,35 @@ spring:
     # Khi chạy bằng Docker, biến được truyền qua env_file trong docker-compose.yml.
     import: optional:file:.env[.properties]
   data:
+    # MongoDB Atlas: nội dung sản phẩm, bộ sưu tập, Vector DB chatbot, tracking
     mongodb:
       uri: ${MONGODB_URI}
+    # Redis: cache, chống spam, dữ liệu tạm (không phải nguồn dữ liệu gốc)
+    redis:
+      host: ${REDIS_HOST:localhost} # trong Docker là "redis" (xem docker-compose.yml)
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
+      connect-timeout: 2s
+      repositories:
+        enabled: false # không dùng Redis repository, tránh nhầm với repository JPA / Mongo
+
+  # PostgreSQL: nguồn dữ liệu gốc cho người dùng, mã giảm giá, tồn kho, đơn hàng
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:mamais01}
+    username: ${POSTGRES_USER:mamais01_owner}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false # không giữ kết nối DB suốt request
+    hibernate:
+      ddl-auto: validate # cấu trúc bảng do Flyway quản lý, Hibernate chỉ kiểm tra khớp
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
 
   # Spring AI — Google Gemini
   ai:
