@@ -1,6 +1,17 @@
 package com.mamais01.backend.exception;
 
+import com.mamais01.backend.common.web.RequestIdFilter;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import java.util.LinkedHashMap;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
@@ -20,6 +31,8 @@ import java.util.stream.Collectors;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, String>> handleApiException(ApiException ex) {
@@ -53,11 +66,48 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", "Không tìm thấy đường dẫn"));
     }
 
+    // ---------------- Lỗi do dữ liệu người gửi (4xx): báo rõ ràng, không lộ chi tiết kỹ thuật ----------------
+
+    /** JSON sai định dạng / sai kiểu dữ liệu trong body. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        return clientError(HttpStatus.BAD_REQUEST, "Dữ liệu gửi lên không hợp lệ", ex);
+    }
+
+    /** Tham số trên URL sai kiểu (ví dụ limit=abc) hoặc thiếu tham số bắt buộc. */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<Map<String, String>> handleBadParameter(Exception ex) {
+        return clientError(HttpStatus.BAD_REQUEST, "Tham số không hợp lệ", ex);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, String>> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
+        return clientError(HttpStatus.METHOD_NOT_ALLOWED, "Phương thức không được hỗ trợ", ex);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<Map<String, String>> handleMediaType(HttpMediaTypeNotSupportedException ex) {
+        return clientError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Định dạng dữ liệu không được hỗ trợ", ex);
+    }
+
+    private ResponseEntity<Map<String, String>> clientError(HttpStatus status, String message, Exception ex) {
+        log.debug("Yêu cầu không hợp lệ ({}): {}", status.value(), ex.getMessage());
+        return ResponseEntity.status(status).body(Map.of("message", message));
+    }
+
+    // ---------------- Lỗi bất ngờ của server (5xx) ----------------
+
+    /**
+     * Lỗi không lường trước: ghi log đầy đủ (kèm mã truy vết qua MDC) cho người vận hành; người dùng chỉ nhận thông báo chung
+     * + mã truy vết, KHÔNG nhận chi tiết kỹ thuật (câu lỗi SQL, tên class...) vì có thể bị lợi dụng để tấn công.
+     */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> handleGeneral(Exception ex) {
-        ex.printStackTrace();
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("message", ex.getMessage() != null ? ex.getMessage() : "Internal server error"));
+    public ResponseEntity<Map<String, String>> handleGeneral(Exception ex, HttpServletRequest request) {
+        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
+        log.error("Lỗi không mong muốn tại {} {}", request.getMethod(), request.getRequestURI(), ex);
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("message", "Đã xảy ra lỗi, vui lòng thử lại");
+        if (requestId != null) body.put("requestId", requestId); // khách gửi mã này khi báo lỗi để tra log
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }
 }

@@ -1,6 +1,7 @@
 {
   "status" : 500,
   "shape" : {
-    "message" : "string"
+    "message" : "string",
+    "requestId" : "string"
   }
 }
