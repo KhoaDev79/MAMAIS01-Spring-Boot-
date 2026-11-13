@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';;
 import { motion, AnimatePresence } from 'framer-motion';
@@ -102,6 +102,38 @@ const CustomSizeSelector = ({ variants, selectedSize, onChange }) => {
   )
 }
 
+const subscribeNothing = () => () => {};
+const readGuestCookie = () => document.cookie.includes('guestMode=true');
+
+/**
+ * Lưu sản phẩm vừa xem vào đầu danh sách "đã xem gần đây" (localStorage, tối đa 8)
+ * và trả về tối đa 4 sản phẩm đã xem TRƯỚC đó để hiển thị.
+ */
+const rememberRecentlyViewed = (product) => {
+  try {
+    const stored = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
+    // Remove current product from history if it exists
+    const filtered = stored.filter(p => p._id !== product._id);
+
+    // Save current product to front
+    const updated = [{
+      _id: product._id,
+      name: product.name,
+      price: product.price,
+      originalPrice: product.originalPrice,
+      images: product.images,
+      slug: product.slug,
+      category: product.category,
+    }, ...filtered].slice(0, 8); // Keep up to 8
+
+    localStorage.setItem('recentlyViewed', JSON.stringify(updated));
+    return filtered.slice(0, 4);
+  } catch (e) {
+    console.error("Error managing recently viewed", e);
+    return [];
+  }
+};
+
 const ProductDetailPage = () => {
   const { slug } = useParams();
   const router = useRouter();
@@ -114,21 +146,26 @@ const ProductDetailPage = () => {
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [showCartModal, setShowCartModal] = useState(false);
   const [addedItemInfo, setAddedItemInfo] = useState(null);
-  const [isGuestMode, setIsGuestMode] = useState(false);
+  // Chế độ khách (đọc cookie trên trình duyệt; trên server = false như trước)
+  const isGuestMode = useSyncExternalStore(subscribeNothing, readGuestCookie, () => false);
+
+  // Đổi sang sản phẩm khác (bấm sản phẩm liên quan) → hiện lại trạng thái đang tải
+  const [prevSlug, setPrevSlug] = useState(slug);
+  if (slug !== prevSlug) {
+    setPrevSlug(slug);
+    setIsLoading(true);
+  }
 
   const { addToCart, openCart } = useCart();
   const { toggleWishlist, isInWishlist, token } = useAuthStore();
 
   useEffect(() => {
-    if (document.cookie.includes('guestMode=true')) {
-      setIsGuestMode(true);
-    }
     const fetchProduct = async () => {
       if (!slug) return;
-      setIsLoading(true);
       try {
         const { data } = await getProductBySlugAPI(slug);
         setProduct(data.product);
+        setRecentlyViewed(rememberRecentlyViewed(data.product));
         document.title = `${data.product.name} — MAMAIS01`;
         track('view_product', {
           productId: data.product._id,
@@ -149,34 +186,6 @@ const ProductDetailPage = () => {
     fetchProduct();
     window.scrollTo(0, 0);
   }, [slug]);
-
-  useEffect(() => {
-    if (product) {
-      try {
-        const stored = JSON.parse(localStorage.getItem('recentlyViewed') || '[]');
-        // Remove current product from history if it exists
-        const filtered = stored.filter(p => p._id !== product._id);
-        
-        // Save current product to front
-        const updated = [{
-          _id: product._id,
-          name: product.name,
-          price: product.price,
-          originalPrice: product.originalPrice,
-          images: product.images,
-          slug: product.slug,
-          category: product.category,
-        }, ...filtered].slice(0, 8); // Keep up to 8
-        
-        localStorage.setItem('recentlyViewed', JSON.stringify(updated));
-        
-        // Set the view to show other recently viewed items
-        setRecentlyViewed(filtered.slice(0, 4));
-      } catch (e) {
-        console.error("Error managing recently viewed", e);
-      }
-    }
-  }, [product]);
 
   if (!slug || isLoading) return (
     <div className="min-h-screen pt-24 flex justify-center items-center bg-white">

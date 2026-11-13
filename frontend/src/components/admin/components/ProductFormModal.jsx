@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
@@ -12,58 +12,65 @@ const defaultForm = {
   tags: '', images: [],
 };
 
+/** Giá trị form khi mở modal: sửa sản phẩm có sẵn hoặc thêm mới. */
+const stateFromProduct = (product) => {
+  if (!product) return { form: defaultForm, variants: [], sizeGuide: [], discount: 0 };
+  const orig = product.originalPrice || product.price || 0;
+  const curr = product.price || 0;
+  let d = 0;
+  if (orig > 0 && curr < orig) {
+    d = Math.round(((orig - curr) / orig) * 100);
+    if (![10, 12, 15, 20, 25, 30].includes(d)) {
+      d = 'custom';
+    }
+  }
+  const validGenders = ['all', ...GENDERS.map(g => g.value)];
+  return {
+    discount: d,
+    form: {
+      name: product.name || '',
+      description: product.description || '',
+      price: curr,
+      originalPrice: orig,
+      category: CATEGORIES.some(c => c.value === product.category) ? product.category : 'TEES',
+      gender: validGenders.includes(product.gender) ? product.gender : 'all',
+      condition: CONDITIONS.some(c => c.value === product.condition) ? product.condition : CONDITIONS[0].value,
+      position: product.position || 0,
+      isFeatured: product.isFeatured || false,
+      isActive: product.isActive ?? true,
+      tags: product.tags?.join(', ') || '',
+      images: product.images || [],
+    },
+    variants: (product.variants || []).map(v => ({
+      ...v,
+      size: SIZES.includes(v.size) ? v.size : SIZES[0]
+    })),
+    sizeGuide: (product.sizeGuide || []).map(sg => ({
+      ...sg,
+      size: SIZES.includes(sg.size) ? sg.size : SIZES[0]
+    })),
+  };
+};
+
 const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   const isEdit = !!product;
-  const [form, setForm] = useState(defaultForm);
-  const [variants, setVariants] = useState([]);
-  const [sizeGuide, setSizeGuide] = useState([]);
+  const [form, setForm] = useState(() => stateFromProduct(product).form);
+  const [variants, setVariants] = useState(() => stateFromProduct(product).variants);
+  const [sizeGuide, setSizeGuide] = useState(() => stateFromProduct(product).sizeGuide);
   const [isLoading, setIsLoading] = useState(false);
   const [imageUrl, setImageUrl] = useState('');
-  const [discount, setDiscount] = useState(0);
+  const [discount, setDiscount] = useState(() => stateFromProduct(product).discount);
 
-  useEffect(() => {
-    if (product) {
-      const orig = product.originalPrice || product.price || 0;
-      const curr = product.price || 0;
-      let d = 0;
-      if (orig > 0 && curr < orig) {
-        d = Math.round(((orig - curr) / orig) * 100);
-        if (![10, 12, 15, 20, 25, 30].includes(d)) {
-          d = 'custom';
-        }
-      }
-      setDiscount(d);
-      const validGenders = ['all', ...GENDERS.map(g => g.value)];
-      
-      setForm({
-        name: product.name || '',
-        description: product.description || '',
-        price: curr,
-        originalPrice: orig,
-        category: CATEGORIES.some(c => c.value === product.category) ? product.category : 'TEES',
-        gender: validGenders.includes(product.gender) ? product.gender : 'all',
-        condition: CONDITIONS.some(c => c.value === product.condition) ? product.condition : CONDITIONS[0].value,
-        position: product.position || 0,
-        isFeatured: product.isFeatured || false,
-        isActive: product.isActive ?? true,
-        tags: product.tags?.join(', ') || '',
-        images: product.images || [],
-      });
-      setVariants((product.variants || []).map(v => ({
-        ...v,
-        size: SIZES.includes(v.size) ? v.size : SIZES[0]
-      })));
-      setSizeGuide((product.sizeGuide || []).map(sg => ({
-        ...sg,
-        size: SIZES.includes(sg.size) ? sg.size : SIZES[0]
-      })));
-    } else {
-      setForm(defaultForm);
-      setVariants([]);
-      setSizeGuide([]);
-      setDiscount(0);
-    }
-  }, [product, isOpen]);
+  // Mở modal / đổi sản phẩm đang sửa → nạp lại form (điều chỉnh state ngay khi render, không cần effect)
+  const [prev, setPrev] = useState({ product, isOpen });
+  if (prev.product !== product || prev.isOpen !== isOpen) {
+    const next = stateFromProduct(product);
+    setPrev({ product, isOpen });
+    setForm(next.form);
+    setVariants(next.variants);
+    setSizeGuide(next.sizeGuide);
+    setDiscount(next.discount);
+  }
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;

@@ -1,34 +1,29 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import CouponFormModal from '@/components/admin/components/CouponFormModal';
 import Spinner from '@/components/ui/Spinner';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import { getAdminCouponsAPI, deleteCouponAPI, toggleCouponAPI } from '@/api/couponApi';
 import { formatVND, formatDateOnly } from '@/utils/formatCurrency';
 import { COUPON_TYPES } from '@/utils/constants';
 
 const AdminCouponsPage = () => {
-  const [coupons, setCoupons] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editCoupon, setEditCoupon] = useState(null);
 
-  const fetchCoupons = async () => {
-    setIsLoading(true);
-    try {
-      const { data } = await getAdminCouponsAPI();
-      setCoupons(data.coupons);
-    } catch {
-      toast.error('Không thể tải danh sách coupon');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const loadCoupons = useCallback(
+    () => getAdminCouponsAPI()
+      .then(({ data }) => data.coupons)
+      .catch((error) => { toast.error('Không thể tải danh sách coupon'); throw error; }),
+    []
+  );
+  const { data, isLoading, reload: fetchCoupons } = useAsyncData(loadCoupons);
+  const coupons = data ?? [];
 
   useEffect(() => {
     document.title = 'Quản lý Coupon — Admin';
-    fetchCoupons();
   }, []);
 
   const handleDelete = async (coupon) => {

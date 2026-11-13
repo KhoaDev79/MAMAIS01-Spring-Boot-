@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import ProductFormModal from '@/components/admin/components/ProductFormModal';
 import Spinner from '@/components/ui/Spinner';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import { getProductsAPI, deleteProductAPI, updateProductAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
 
@@ -13,34 +14,32 @@ const STATUS_DOT = {
 };
 
 const AdminProductsPage = () => {
-  const [products, setProducts] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
   const [positionChanges, setPositionChanges] = useState({});
 
-  const fetchProducts = useCallback(async () => {
-    setIsLoading(true);
+  const loadProducts = useCallback(async () => {
     try {
       const params = { page, limit: 15, admin: 'true' };
       if (search) params.search = search;
       const { data } = await getProductsAPI(params);
-      setProducts(data.products);
-      setPagination(data.pagination);
-    } catch {
+      return data;
+    } catch (error) {
       toast.error('Không thể tải sản phẩm');
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   }, [page, search]);
+  const { data, isLoading: isFetching, reload: fetchProducts } = useAsyncData(loadProducts);
+  const products = data?.products ?? [];
+  const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
+  const [isSavingPositions, setIsSavingPositions] = useState(false);
+  const isLoading = isFetching || isSavingPositions;
 
   useEffect(() => {
     document.title = 'Quản lý sản phẩm — Admin';
-    fetchProducts();
-  }, [fetchProducts]);
+  }, []);
 
   const handleDelete = async (product) => {
     if (!window.confirm(`Xóa "${product.name}"?`)) return;
@@ -54,7 +53,7 @@ const AdminProductsPage = () => {
   };
 
   const handleBatchUpdatePositions = async () => {
-    setIsLoading(true);
+    setIsSavingPositions(true);
     try {
       const promises = Object.entries(positionChanges).map(([id, newPos]) => {
         return updateProductAPI(id, { position: Number(newPos) });
@@ -62,10 +61,11 @@ const AdminProductsPage = () => {
       await Promise.all(promises);
       toast.success('Đã cập nhật các vị trí thành công!');
       setPositionChanges({});
+      setIsSavingPositions(false);
       fetchProducts();
     } catch {
       toast.error('Có lỗi xảy ra khi cập nhật vị trí');
-      setIsLoading(false);
+      setIsSavingPositions(false);
     }
   };
 

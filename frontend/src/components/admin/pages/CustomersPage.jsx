@@ -3,38 +3,35 @@ import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import { getAllUsersAPI, toggleUserActiveAPI, updateUserRoleAPI, updateUserInfoAPI } from '@/api/authApi';
 import { formatDate } from '@/utils/formatCurrency';
 
 const AdminCustomersPage = () => {
-  const [users, setUsers] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-  const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', email: '', phone: '' });
 
-  const fetchUsers = useCallback(async () => {
-    setIsLoading(true);
+  const loadUsers = useCallback(async () => {
     try {
       const params = { page, limit: 20 };
       if (search) params.search = search;
       const { data } = await getAllUsersAPI(params);
-      setUsers(data.users);
-      setPagination(data.pagination);
-    } catch {
+      return data;
+    } catch (error) {
       toast.error('Không thể tải danh sách khách hàng');
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   }, [page, search]);
+  const { data, isLoading, reload: fetchUsers, setData } = useAsyncData(loadUsers);
+  const users = data?.users ?? [];
+  const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
 
   useEffect(() => {
     document.title = 'Quản lý khách hàng — Admin';
-    fetchUsers();
-  }, [fetchUsers]);
+  }, []);
 
   const handleToggleActive = async (user) => {
     const action = user.isActive ? 'khóa' : 'mở khóa';

@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { Eye, X } from 'lucide-react';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI } from '@/api/orderApi';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS } from '@/utils/constants';
@@ -20,9 +21,6 @@ const STATUS_DOT = {
 };
 
 const AdminOrdersPage = () => {
-  const [orders, setOrders] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-  const [isLoading, setIsLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('');
   const [page, setPage] = useState(1);
   const [updatingId, setUpdatingId] = useState(null);
@@ -32,25 +30,24 @@ const AdminOrdersPage = () => {
   const [editShippingForm, setEditShippingForm] = useState({});
   const [isSavingShipping, setIsSavingShipping] = useState(false);
 
-  const fetchOrders = useCallback(async () => {
-    setIsLoading(true);
+  const loadOrders = useCallback(async () => {
     try {
       const params = { page, limit: 20 };
       if (filterStatus) params.status = filterStatus;
       const { data } = await getAllOrdersAPI(params);
-      setOrders(data.orders);
-      setPagination(data.pagination);
-    } catch {
+      return data;
+    } catch (error) {
       toast.error('Không thể tải đơn hàng');
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   }, [page, filterStatus]);
+  const { data, isLoading, reload: fetchOrders, setData } = useAsyncData(loadOrders);
+  const orders = data?.orders ?? [];
+  const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
 
   useEffect(() => {
     document.title = 'Quản lý đơn hàng — Admin';
-    fetchOrders();
-  }, [fetchOrders]);
+  }, []);
 
   const handleStatusUpdate = async (orderId, newStatus) => {
     setUpdatingId(orderId);
@@ -84,7 +81,7 @@ const AdminOrdersPage = () => {
     try {
       const { data } = await updateOrderShippingAPI(selectedOrder._id, editShippingForm);
       setSelectedOrder(data.order);
-      setOrders(orders.map(o => o._id === data.order._id ? data.order : o));
+      setData((prev) => prev && { ...prev, orders: prev.orders.map(o => o._id === data.order._id ? data.order : o) });
       setIsEditingShipping(false);
       toast.success('Cập nhật địa chỉ thành công');
     } catch {

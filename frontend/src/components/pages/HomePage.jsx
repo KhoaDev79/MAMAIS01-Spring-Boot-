@@ -138,12 +138,12 @@ const HomePage = () => {
         <div className="flex w-full">
           <div className="animate-marquee text-black text-lg md:text-2xl font-medium tracking-wide flex-shrink-0">
             {[...Array(20)].map((_, i) => (
-              <span key={`a-${i}`} className="pr-2 md:pr-3">BECAUSE ORDINARY ISN'T ENOUGH.</span>
+              <span key={`a-${i}`} className="pr-2 md:pr-3">BECAUSE ORDINARY ISN&apos;T ENOUGH.</span>
             ))}
           </div>
           <div className="animate-marquee text-black text-lg md:text-2xl font-medium tracking-wide flex-shrink-0" aria-hidden="true">
             {[...Array(20)].map((_, i) => (
-              <span key={`b-${i}`} className="pr-2 md:pr-3">BECAUSE ORDINARY ISN'T ENOUGH.</span>
+              <span key={`b-${i}`} className="pr-2 md:pr-3">BECAUSE ORDINARY ISN&apos;T ENOUGH.</span>
             ))}
           </div>
         </div>
@@ -224,7 +224,7 @@ const HomePage = () => {
               ESSENTIAL FOUNDATIONS & TRANSPARENCY
             </h4>
             <h2 className="text-3xl md:text-4xl lg:text-[42px] font-black leading-[1.05] tracking-tighter mb-4 text-[#111]" style={{ fontFamily: 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif' }}>
-              "Because<br />ordinary<br />isn't<br />enough."
+              &quot;Because<br />ordinary<br />isn&apos;t<br />enough.&quot;
             </h2>
             <div className="space-y-2 text-[13px] md:text-sm text-gray-700 leading-relaxed font-medium">
               <p>

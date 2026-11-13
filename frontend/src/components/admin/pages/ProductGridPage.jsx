@@ -1,23 +1,20 @@
 "use client";
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import { getProductsAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
 import { CATEGORIES } from '@/utils/constants';
 
 const ProductGridPage = () => {
-  const [products, setProducts] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-  const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [sizeDisplayMode, setSizeDisplayMode] = useState('max'); // 'all', 'instock', 'max', 'hidden'
   const [selectedSizeFilter, setSelectedSizeFilter] = useState([]); // array of sizes
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState([]); // array of categories
   const [selectedConditionFilter, setSelectedConditionFilter] = useState(''); // '', 'pick', 'ready'
 
-  const fetchProducts = useCallback(async () => {
-    setIsLoading(true);
+  const loadProducts = useCallback(async () => {
     try {
       // Fetch products using admin flag to see all products including hidden ones
       // Use limit: 30 for a larger grid, and only fetch in-stock products
@@ -35,18 +32,15 @@ const ProductGridPage = () => {
         params.condition = 'New 100% (còn nguyên tag),like new 99% (mặc lướt, như mới),độ mới>90% (đồ dùng ít, còn rất tốt)';
       }
       const { data } = await getProductsAPI(params);
-      setProducts(data.products);
-      setPagination(data.pagination);
-    } catch {
+      return data;
+    } catch (error) {
       // errors silently handled in overview
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   }, [page, selectedSizeFilter, selectedCategoryFilter, selectedConditionFilter]);
-
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+  const { data, isLoading } = useAsyncData(loadProducts);
+  const products = data?.products ?? [];
+  const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
 
   return (
     <div className="flex-1 overflow-auto bg-white">

@@ -1,22 +1,23 @@
 "use client";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import Logo from '@/components/ui/Logo';
 
-const WelcomeModal = ({ isLoading }) => {
-  const [isVisible, setIsVisible] = useState(false);
+const subscribeNothing = () => () => {};
+const readHasSeen = () => {
+  try { return localStorage.getItem('hasSeenWelcome') !== null; } catch { return true; }
+};
 
-  useEffect(() => {
-    const hasSeen = localStorage.getItem('hasSeenWelcome');
-    if (!hasSeen) {
-      setIsVisible(true);
-    }
-  }, []);
+const WelcomeModal = ({ isLoading }) => {
+  // Đã xem lời chào chưa (đọc localStorage trên trình duyệt; trên server coi như đã xem → không vẽ)
+  const hasSeen = useSyncExternalStore(subscribeNothing, readHasSeen, () => true);
+  const [dismissed, setDismissed] = useState(false);
+  const isVisible = !hasSeen && !dismissed;
 
   const handleClose = () => {
-    setIsVisible(false);
-    localStorage.setItem('hasSeenWelcome', 'true');
+    setDismissed(true);
+    try { localStorage.setItem('hasSeenWelcome', 'true'); } catch { /* trình duyệt chặn lưu trữ */ }
   };
 
   // Auto close: Wait 1500ms after isLoading is false before closing

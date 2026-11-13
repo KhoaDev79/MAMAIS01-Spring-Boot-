@@ -27,7 +27,7 @@ const AboutPage = () => {
           </p>
 
           <p>
-            Mình lập ra chỗ này với một mong muốn rất đơn giản: giúp các bạn yêu thích Stressmama có thể sở hữu sản phẩm chính hãng với mức giá dễ chịu nhất, mà không cần phải "săn sale" hay lo lắng về nguồn gốc hàng hóa.
+            Mình lập ra chỗ này với một mong muốn rất đơn giản: giúp các bạn yêu thích Stressmama có thể sở hữu sản phẩm chính hãng với mức giá dễ chịu nhất, mà không cần phải &quot;săn sale&quot; hay lo lắng về nguồn gốc hàng hóa.
           </p>
 
           <h2 className="text-xl font-bold text-black uppercase tracking-normal mt-12 mb-4">

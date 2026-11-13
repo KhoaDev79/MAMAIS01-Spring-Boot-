@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import Logo from '../ui/Logo.jsx';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 
@@ -31,15 +31,19 @@ const FooterDropdown = ({ title, children }) => {
   );
 };
 
-const Footer = () => {
-  const [isClient, setIsClient] = useState(false);
-  const [isGuestMode, setIsGuestMode] = useState(false);
-  const [email, setEmail] = useState('');
+const subscribeNothing = () => () => {};
+const readGuestMode = () => {
+  try {
+    return window.location.pathname.includes('guestMode=true') || localStorage.getItem('guestMode') === 'true';
+  } catch {
+    return false;
+  }
+};
 
-  useEffect(() => {
-    setIsClient(true);
-    setIsGuestMode(window.location.pathname.includes('guestMode=true') || localStorage.getItem('guestMode') === 'true');
-  }, []);
+const Footer = () => {
+  // Chế độ khách (đọc trên trình duyệt; trên server = false như trước)
+  const isGuestMode = useSyncExternalStore(subscribeNothing, readGuestMode, () => false);
+  const [email, setEmail] = useState('');
 
   const handleSubscribe = (e) => {
     e.preventDefault();

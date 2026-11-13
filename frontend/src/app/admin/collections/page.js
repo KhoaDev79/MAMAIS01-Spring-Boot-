@@ -1,12 +1,11 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { getCollectionsAPI, createCollectionAPI, updateCollectionAPI, deleteCollectionAPI } from '@/api/collectionApi';
 import Spinner from '@/components/ui/Spinner';
+import { useAsyncData } from '@/hooks/useAsyncData';
 
 export default function CollectionsAdminPage() {
-  const [collections, setCollections] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Form state
@@ -16,20 +15,15 @@ export default function CollectionsAdminPage() {
   const [link, setLink] = useState('/shop');
   const [position, setPosition] = useState(0);
 
-  useEffect(() => {
-    fetchCollections();
-  }, []);
-
-  const fetchCollections = async () => {
-    try {
-      const { data } = await getCollectionsAPI({ admin: true });
-      setCollections(data.collections || []);
-    } catch (error) {
-      toast.error('Lỗi khi tải danh sách bộ sưu tập');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const loadCollections = useCallback(
+    () => getCollectionsAPI({ admin: true })
+      .then(({ data }) => data.collections || [])
+      .catch((error) => { toast.error('Lỗi khi tải danh sách bộ sưu tập'); throw error; }),
+    []
+  );
+  const { data, isLoading: isFetching, reload: fetchCollections } = useAsyncData(loadCollections);
+  const collections = data ?? [];
+  const isLoading = isFetching && data === undefined; // chỉ hiện spinner ở lần tải đầu (giống trước)
 
   const handleSubmit = async (e) => {
     e.preventDefault();

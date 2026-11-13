@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';;
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Hand, Settings, ShoppingCart } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
@@ -11,19 +11,27 @@ import Logo from '../ui/Logo.jsx';
 import Modal from '@/components/ui/Modal';
 import { getProductsAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
+import { useHasMounted } from '@/hooks/useHasMounted';
+
+const subscribeNothing = () => () => {};
+const readGuestCookie = () => document.cookie.includes('guestMode=true');
 
 const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isShopHovered, setIsShopHovered] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
+  // Kết quả tìm nhanh, kèm từ khóa mà kết quả đó thuộc về
+  const [searchState, setSearchState] = useState({ query: '', products: [] });
+  const trimmedQuery = searchQuery.trim();
+  const searchResults = trimmedQuery.length >= 2 ? searchState.products : [];
+  const isSearching = trimmedQuery.length >= 2 && searchState.query !== trimmedQuery;
   const [isScrolled, setIsScrolled] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollY = useRef(0);
-  const [isMounted, setIsMounted] = useState(false);
-  const [isGuestMode, setIsGuestMode] = useState(false);
+  const isMounted = useHasMounted();
+  // Chế độ khách (đọc cookie trên trình duyệt; trên server = false như trước)
+  const isGuestMode = useSyncExternalStore(subscribeNothing, readGuestCookie, () => false);
   const [showGuestModal, setShowGuestModal] = useState(false);
   const { totalQty, toggleCart } = useCart();
   const token = useAuthStore((s) => s.token);
@@ -35,16 +43,20 @@ const Header = () => {
   const [windowHeight, setWindowHeight] = useState(800);
   const [introDone, setIntroDone] = useState(false);
 
-  useEffect(() => {
-    setIsMounted(true);
+  // Lần đầu chạy trên trình duyệt: đo chiều cao màn hình 1 lần, và chào khách 1 lần mỗi phiên
+  const [initializedOnClient, setInitializedOnClient] = useState(false);
+  if (isMounted && !initializedOnClient) {
+    setInitializedOnClient(true);
     setWindowHeight(window.innerHeight);
-    if (document.cookie.includes('guestMode=true')) {
-      setIsGuestMode(true);
-      if (!sessionStorage.getItem('guestWelcomeShown')) {
-        setShowGuestModal(true);
-        sessionStorage.setItem('guestWelcomeShown', 'true');
-      }
+    if (isGuestMode && !sessionStorage.getItem('guestWelcomeShown')) {
+      setShowGuestModal(true);
     }
+  }
+  useEffect(() => {
+    if (showGuestModal) sessionStorage.setItem('guestWelcomeShown', 'true');
+  }, [showGuestModal]);
+
+  useEffect(() => {
     const handleClickOutside = (event) => {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setIsSearchOpen(false);
@@ -65,24 +77,21 @@ const Header = () => {
     }
   };
 
-  // Live search debounced
+  // Live search debounced; bỏ qua kết quả của từ khóa cũ nếu người dùng đã gõ tiếp
   useEffect(() => {
-    if (searchQuery.trim().length >= 2) {
-      setIsSearching(true);
-      const timer = setTimeout(async () => {
-        try {
-          const { data } = await getProductsAPI({ search: searchQuery.trim(), limit: 5 });
-          setSearchResults(data.products || []);
-        } catch (err) {
-          console.warn(err?.message || err);
-        } finally {
-          setIsSearching(false);
-        }
-      }, 400);
-      return () => clearTimeout(timer);
-    } else {
-      setSearchResults([]);
-    }
+    const q = searchQuery.trim();
+    if (q.length < 2) return;
+    let ignore = false;
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await getProductsAPI({ search: q, limit: 5 });
+        if (!ignore) setSearchState({ query: q, products: data.products || [] });
+      } catch (err) {
+        console.warn(err?.message || err);
+        if (!ignore) setSearchState((prev) => ({ query: q, products: prev.products }));
+      }
+    }, 400);
+    return () => { ignore = true; clearTimeout(timer); };
   }, [searchQuery]);
 
   // Check if we are on the homepage

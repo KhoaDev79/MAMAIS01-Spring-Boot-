@@ -1,6 +1,11 @@
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+const subscribeResize = (onChange) => {
+  window.addEventListener('resize', onChange);
+  return () => window.removeEventListener('resize', onChange);
+};
 
 const CollectionCarousel = ({ collections }) => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -42,8 +47,6 @@ const CollectionCarousel = ({ collections }) => {
     }
   };
 
-  if (!collections || total === 0) return null;
-
   // Calculate the offset for each item relative to activeIndex
   const getOffset = (index) => {
     let diff = index - activeIndex;
@@ -53,19 +56,14 @@ const CollectionCarousel = ({ collections }) => {
     return diff;
   };
 
-  // Responsive sizing
-  const [isMobile, setIsMobile] = useState(false);
-  const [isTablet, setIsTablet] = useState(false);
+  // Responsive sizing: đọc chiều rộng cửa sổ, tự cập nhật khi đổi kích thước
+  // (trên server / lúc hydrate coi như màn hình lớn, giống giá trị mặc định trước đây)
+  const viewportWidth = useSyncExternalStore(subscribeResize, () => window.innerWidth, () => 1280);
+  const isMobile = viewportWidth < 640;
+  const isTablet = viewportWidth >= 640 && viewportWidth < 1024;
 
-  useEffect(() => {
-    const checkSize = () => {
-      setIsMobile(window.innerWidth < 640);
-      setIsTablet(window.innerWidth >= 640 && window.innerWidth < 1024);
-    };
-    checkSize();
-    window.addEventListener('resize', checkSize);
-    return () => window.removeEventListener('resize', checkSize);
-  }, []);
+  // Đặt sau tất cả hook: hook phải được gọi cùng thứ tự ở mọi lần render
+  if (!collections || total === 0) return null;
 
   // Responsive card dimensions
   const cardWidth = isMobile ? 180 : isTablet ? 230 : 280;

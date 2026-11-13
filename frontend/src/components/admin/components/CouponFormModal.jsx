@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
@@ -12,28 +12,29 @@ const defaultForm = {
   maxUses: '', expiresAt: '', isActive: true,
 };
 
+const formFromCoupon = (coupon) => (coupon ? {
+  code: coupon.code || '',
+  description: coupon.description || '',
+  discountType: coupon.discountType || 'percent',
+  discountValue: coupon.discountValue || '',
+  minOrderValue: coupon.minOrderValue || '',
+  maxDiscount: coupon.maxDiscount || '',
+  maxUses: coupon.maxUses || '',
+  expiresAt: coupon.expiresAt ? coupon.expiresAt.slice(0, 10) : '',
+  isActive: coupon.isActive ?? true,
+} : defaultForm);
+
 const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
   const isEdit = !!coupon;
-  const [form, setForm] = useState(defaultForm);
+  const [form, setForm] = useState(() => formFromCoupon(coupon));
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (coupon) {
-      setForm({
-        code: coupon.code || '',
-        description: coupon.description || '',
-        discountType: coupon.discountType || 'percent',
-        discountValue: coupon.discountValue || '',
-        minOrderValue: coupon.minOrderValue || '',
-        maxDiscount: coupon.maxDiscount || '',
-        maxUses: coupon.maxUses || '',
-        expiresAt: coupon.expiresAt ? coupon.expiresAt.slice(0, 10) : '',
-        isActive: coupon.isActive ?? true,
-      });
-    } else {
-      setForm(defaultForm);
-    }
-  }, [coupon, isOpen]);
+  // Mở modal / đổi coupon đang sửa → nạp lại form (điều chỉnh state ngay khi render, không cần effect)
+  const [prev, setPrev] = useState({ coupon, isOpen });
+  if (prev.coupon !== coupon || prev.isOpen !== isOpen) {
+    setPrev({ coupon, isOpen });
+    setForm(formFromCoupon(coupon));
+  }
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;

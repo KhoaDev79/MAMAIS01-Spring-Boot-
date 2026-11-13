@@ -1,11 +1,12 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';;
 import toast from 'react-hot-toast';
 import { Check } from 'lucide-react';
 import { getOrderByIdAPI } from '@/api/orderApi';
 import Spinner from '@/components/ui/Spinner';
+import { useAsyncData } from '@/hooks/useAsyncData';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } from '@/utils/constants';
 
@@ -21,25 +22,18 @@ const STATUS_DOT_COLOR = {
 
 const OrderDetailPage = () => {
   const { id } = useParams();
-  const [order, setOrder] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const loadOrder = useCallback(
+    () => getOrderByIdAPI(id)
+      .then(({ data }) => data.order)
+      .catch((error) => { toast.error('Không tìm thấy đơn hàng'); throw error; }),
+    [id]
+  );
+  const { data, isLoading } = useAsyncData(loadOrder);
+  const order = data ?? null;
 
   useEffect(() => {
     document.title = 'Chi tiết đơn hàng — MAMAIS01';
-    fetchOrder();
-  }, [id]);
-
-  const fetchOrder = async () => {
-    try {
-      const { data } = await getOrderByIdAPI(id);
-      setOrder(data.order);
-    } catch {
-      toast.error('Không tìm thấy đơn hàng');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  }, []);
 
   if (isLoading) return <div className="min-h-screen pt-24 flex justify-center items-center bg-white"><Spinner size="lg" /></div>;
   if (!order) return <div className="min-h-screen pt-24 text-center text-[#6B6B6B] text-xs uppercase tracking-normal bg-white">Không tìm thấy đơn hàng</div>;

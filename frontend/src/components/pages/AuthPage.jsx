@@ -19,7 +19,7 @@ const GoogleIcon = () => (
 );
 
 /* ─── Floating Label Input ─── */
-const FloatingInput = forwardRef(({ id, name, type = 'text', label, icon: Icon, value, onChange, autoComplete, isPassword, showPw, togglePw, error }, ref) => {
+const FloatingInput = forwardRef(function FloatingInput({ id, name, type = 'text', label, icon: Icon, value, onChange, autoComplete, isPassword, showPw, togglePw, error }, ref) {
   const [focused, setFocused] = useState(false);
   const isActive = focused || value;
 

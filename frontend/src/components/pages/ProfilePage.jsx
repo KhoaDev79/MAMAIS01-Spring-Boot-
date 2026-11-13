@@ -5,10 +5,30 @@ import { Eye, EyeOff, ChevronDown } from 'lucide-react';
 import axios from 'axios';
 import useAuthStore from '@/store/useAuthStore';
 import { changePasswordAPI } from '@/api/authApi';
+import { useHasMounted } from '@/hooks/useHasMounted';
+
+const profileFormFrom = (user) => {
+  const addr = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
+  return {
+    name: user?.name || '',
+    phone: user?.phone || '',
+    street: addr.street || '',
+    ward: addr.ward || '',
+    district: addr.district || '',
+    province: addr.province || '',
+  };
+};
 
 const ProfilePage = () => {
   const { user, updateProfile } = useAuthStore();
-  const [profileForm, setProfileForm] = useState({ name: '', phone: '', street: '', province: '', district: '', ward: '' });
+  const [profileForm, setProfileForm] = useState(() => profileFormFrom(user));
+
+  // Tài khoản đổi (nạp xong từ localStorage / vừa lưu hồ sơ) → điền lại form theo dữ liệu mới
+  const [prevUser, setPrevUser] = useState(user);
+  if (user !== prevUser) {
+    setPrevUser(user);
+    if (user) setProfileForm(profileFormFrom(user));
+  }
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [isSaving, setIsSaving] = useState(false);
   const [isChangingPw, setIsChangingPw] = useState(false);
@@ -26,15 +46,6 @@ const ProfilePage = () => {
     document.title = 'Tài khoản — MAMAIS01';
     if (user) {
       const addr = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
-      setProfileForm({ 
-        name: user.name || '', 
-        phone: user.phone || '',
-        street: addr.street || '',
-        ward: addr.ward || '',
-        district: addr.district || '',
-        province: addr.province || ''
-      });
-
       axios.get('https://provinces.open-api.vn/api/p/').then((res) => {
         setProvinces(res.data);
         if (addr.province) {
@@ -150,8 +161,7 @@ const ProfilePage = () => {
     setShowPw((prev) => ({ ...prev, [field]: !prev[field] }));
   };
 
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHasMounted();
   if (!mounted) return null;
 
   return (

@@ -30,20 +30,23 @@ const OrdersPage = () => {
 
   useEffect(() => {
     document.title = 'Đơn hàng của tôi — MAMAIS01';
-    fetchOrders();
+  }, []);
+
+  // Tải đơn theo tab; bỏ qua kết quả cũ nếu khách đã chuyển sang tab khác (tránh hiện nhầm danh sách)
+  useEffect(() => {
+    let ignore = false;
+    const params = activeTab ? { status: activeTab } : {};
+    getMyOrdersAPI(params)
+      .then(({ data }) => { if (!ignore) setOrders(data.orders); })
+      .catch((err) => console.warn(err?.message || err))
+      .finally(() => { if (!ignore) setIsLoading(false); });
+    return () => { ignore = true; };
   }, [activeTab]);
 
-  const fetchOrders = async () => {
+  const changeTab = (value) => {
+    if (value === activeTab) return;
     setIsLoading(true);
-    try {
-      const params = activeTab ? { status: activeTab } : {};
-      const { data } = await getMyOrdersAPI(params);
-      setOrders(data.orders);
-    } catch (err) {
-      console.warn(err?.message || err);
-    } finally {
-      setIsLoading(false);
-    }
+    setActiveTab(value);
   };
 
   return (
@@ -56,7 +59,7 @@ const OrdersPage = () => {
           {STATUS_TABS.map((t) => (
             <button
               key={t.value}
-              onClick={() => setActiveTab(t.value)}
+              onClick={() => changeTab(t.value)}
               className={`pb-3 text-xs uppercase tracking-normal transition-colors duration-150 ${
                 activeTab === t.value
                   ? 'text-[#111] font-medium border-b-2 border-[#111]'

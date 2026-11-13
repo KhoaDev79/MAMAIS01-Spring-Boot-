@@ -1,7 +1,8 @@
 "use client";
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { getProductsAPI } from '../api/productApi.js';
+import { useAsyncData } from './useAsyncData';
 
 /**
  * useProducts — manages product list with server-side filter/search/pagination
@@ -12,10 +13,6 @@ const useProducts = () => {
   const router = useRouter();
   const pathname = usePathname();
   
-  const [products, setProducts] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(null);
 
   // Read filters from URL params (makes filters shareable/bookmarkable)
   const filters = {
@@ -33,26 +30,21 @@ const useProducts = () => {
     page: parseInt(searchParams.get('page')) || 1,
   };
 
-  const fetchProducts = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const params = Object.fromEntries(
-        Object.entries(filters).filter(([, v]) => v !== '' && v !== null && !Number.isNaN(v))
-      );
-      const { data } = await getProductsAPI(params);
-      setProducts(data.products);
-      setPagination(data.pagination);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Không thể tải sản phẩm');
-    } finally {
-      setIsLoading(false);
-    }
+  const loadProducts = useCallback(async () => {
+    const params = Object.fromEntries(
+      Object.entries(filters).filter(([, v]) => v !== '' && v !== null && !Number.isNaN(v))
+    );
+    const { data } = await getProductsAPI(params);
+    return data;
   }, [searchParams]);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+  // Tải lại khi bộ lọc trên URL đổi; kết quả của lần lọc cũ (về chậm) bị bỏ qua
+  const { data, isLoading, error: loadError } = useAsyncData(loadProducts);
+  const products = data?.products ?? [];
+  const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
+  const error = loadError && !isLoading
+    ? (loadError.response?.data?.message || 'Không thể tải sản phẩm')
+    : null;
 
   const updateSearchParams = (params) => {
     router.push(`${pathname}?${params.toString()}`);
