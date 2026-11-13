@@ -67,6 +67,21 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Adminer: xem / tra cứu dữ liệu PostgreSQL ngay trên trình duyệt (không cần cài app)
+  # Mở http://localhost:8081 — chỉ máy này truy cập được. Đăng nhập: xem docs/huong-dan-xem-du-lieu.md
+  adminer:
+    image: adminer:5.3.0
+    container_name: mamais01-adminer
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres # điền sẵn ô "Server"
+      ADMINER_DESIGN: pepa-linha       # giao diện dễ đọc
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Sau này có thể thêm frontend vào đây, ví dụ:
   # frontend:
   #   build: ./frontend
