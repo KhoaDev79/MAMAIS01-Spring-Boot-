@@ -2,7 +2,7 @@ package com.mamais01.backend.service;
 
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.ShippingInfo;
-import com.mamais01.backend.repository.CouponRepository;
+import com.mamais01.backend.coupon.service.CouponService;
 import com.mamais01.backend.repository.OrderRepository;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
@@ -29,7 +29,7 @@ class OrderEmailTest {
     private final UserAccountService users = mock(UserAccountService.class);
     private final EmailService email = mock(EmailService.class);
     private final OrderService service = new OrderService(orders, mock(ProductRepository.class),
-            mock(CouponRepository.class), users, email);
+            mock(CouponService.class), users, email);
 
     private static Order order(String userId, String shippingEmail) {
         Order o = new Order();

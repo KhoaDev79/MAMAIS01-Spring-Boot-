@@ -8,7 +8,7 @@ import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.model.Coupon;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.Product;
-import com.mamais01.backend.service.CouponService;
+import com.mamais01.backend.coupon.service.CouponService;
 import com.mamais01.backend.service.OrderService;
 import com.mamais01.backend.service.ProductService;
 import org.slf4j.Logger;
@@ -181,7 +181,10 @@ public class ShopTools {
         turn(toolContext).recordTool("checkCoupon");
         double subtotal = turn(toolContext).cartSubtotal();
         try {
-            Coupon coupon = couponService.validateCoupon(code == null ? null : code.trim().toUpperCase(), subtotal);
+            ChatTurnContext t = turn(toolContext);
+            // Khách đã đăng nhập: kiểm tra luôn "mỗi khách 1 lần" (C1)
+            Coupon coupon = couponService.validateCoupon(code == null ? null : code.trim().toUpperCase(), subtotal,
+                    t.isLoggedIn() ? t.user().getId() : null);
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("valid", true);
             result.put("code", coupon.getCode());

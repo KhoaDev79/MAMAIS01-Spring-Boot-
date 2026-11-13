@@ -47,6 +47,7 @@ class InputLimitsTest {
         i.setProduct("64b7f0c2a1b2c3d4e5f6a001");
         i.setSize("M");
         i.setQty(qty);
+        i.setPrice(100000.0);
         return i;
     }
 
@@ -80,6 +81,10 @@ class InputLimitsTest {
         OrderItem noProduct = item(1);
         noProduct.setProduct(null);
         assert400(() -> OrderService.validateOrderInput(order(List.of(noProduct))), "không hợp lệ");
+
+        OrderItem noPrice = item(1);
+        noPrice.setPrice(null);
+        assert400(() -> OrderService.validateOrderInput(order(List.of(noPrice))), "Giá sản phẩm");
     }
 
     @Test

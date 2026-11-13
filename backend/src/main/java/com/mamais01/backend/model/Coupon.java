@@ -2,29 +2,21 @@ package com.mamais01.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MongoDB document for coupons.
- * Maps 1:1 with Mongoose couponSchema.
+ * Mã giảm giá dạng dữ liệu API (giữ nguyên JSON cũ của trang admin / kiểm tra mã).
+ * Dữ liệu thật ở PostgreSQL (module coupon, {@code CouponEntity}); MongoDB coupons chỉ còn là nguồn chuyển dữ liệu.
  */
 @Data
-@Document(collection = "coupons")
 public class Coupon {
 
-    @Id
     @JsonProperty("_id")
     private String id;
 
-    @Indexed(unique = true)
     private String code;
 
     private String description = "";
@@ -43,14 +35,15 @@ public class Coupon {
 
     private List<String> usedBy = new ArrayList<>();
 
+    /** C1: số lượt tối đa mỗi khách; null = không giới hạn (gửi 0 khi sửa để bỏ giới hạn). */
+    private Integer perUserLimit;
+
     private Instant expiresAt;
 
     @JsonProperty("isActive")
     private boolean isActive = true;
 
-    @CreatedDate
     private Instant createdAt;
 
-    @LastModifiedDate
     private Instant updatedAt;
 }

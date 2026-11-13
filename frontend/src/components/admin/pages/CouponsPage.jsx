@@ -32,8 +32,8 @@ const AdminCouponsPage = () => {
       await deleteCouponAPI(coupon._id);
       toast.success('Đã xóa coupon');
       fetchCoupons();
-    } catch {
-      toast.error('Xóa thất bại');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Xóa thất bại'); // ví dụ: mã đã có khách dùng → hãy tắt mã
     }
   };
 

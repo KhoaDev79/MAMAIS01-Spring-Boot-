@@ -14,6 +14,7 @@
       "maxDiscount" : "number",
       "maxUses" : "number",
       "minOrderValue" : "number",
+      "perUserLimit" : "number",
       "updatedAt" : "string",
       "usedBy" : [ "empty|string" ],
       "usedCount" : "number"

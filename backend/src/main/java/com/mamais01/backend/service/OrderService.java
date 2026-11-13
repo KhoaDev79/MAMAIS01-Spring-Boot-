@@ -2,10 +2,12 @@ package com.mamais01.backend.service;
 
 import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.model.*;
-import com.mamais01.backend.repository.CouponRepository;
+import com.mamais01.backend.coupon.dto.AppliedCoupon;
+import com.mamais01.backend.coupon.service.CouponService;
 import com.mamais01.backend.repository.OrderRepository;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
+import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +20,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.DoubleSummaryStatistics;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,18 +34,18 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
-    private final CouponRepository couponRepository;
+    private final CouponService couponService;
     private final UserAccountService accounts;
     private final EmailService emailService;
 
     public OrderService(OrderRepository orderRepository,
                         ProductRepository productRepository,
-                        CouponRepository couponRepository,
+                        CouponService couponService,
                         UserAccountService accounts,
                         EmailService emailService) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
-        this.couponRepository = couponRepository;
+        this.couponService = couponService;
         this.accounts = accounts;
         this.emailService = emailService;
     }
@@ -73,27 +77,23 @@ public class OrderService {
             orderRequest.setGuest(true);
         }
 
-        // Verify items and calculate price
+        // Server quyết định các trường trạng thái / thời gian: KHÔNG nhận từ trình duyệt
+        // (trước đây gửi kèm "_id" ghi đè được đơn người khác, gửi "paymentStatus":"paid" thành đơn đã thanh toán...)
+        resetServerControlledFields(orderRequest);
+
+        // 1) Kiểm tra TOÀN BỘ món trước khi ghi bất cứ gì. Gộp các dòng cùng sản phẩm + size
+        //    (trước đây kiểm tra từng dòng riêng → 2 dòng cùng size có thể trừ kho xuống âm; món sau lỗi thì món trước đã bị trừ kho)
+        Map<String, Product> products = new LinkedHashMap<>();
+        Map<String, Integer> requested = new HashMap<>();
         double itemsPrice = 0.0;
         for (OrderItem item : orderRequest.getItems()) {
-            Product product = productRepository.findById(item.getProduct())
-                    .orElseThrow(() -> ApiException.badRequest("Không tìm thấy sản phẩm " + item.getName()));
-
-            // Find variant
-            Variant variant = product.getVariants().stream()
-                    .filter(v -> v.getSize().equals(item.getSize()))
-                    .findFirst()
-                    .orElseThrow(() -> ApiException.badRequest("Không tìm thấy size " + item.getSize() + " cho sản phẩm " + product.getName()));
-
-            if (variant.getStock() < item.getQty()) {
+            Product product = products.computeIfAbsent(item.getProduct(), pid -> productRepository.findById(pid)
+                    .orElseThrow(() -> ApiException.badRequest("Không tìm thấy sản phẩm " + item.getName())));
+            Variant variant = findVariant(product, item.getSize());
+            int totalQty = requested.merge(product.getId() + "|" + item.getSize(), item.getQty(), Integer::sum);
+            if (variant.getStock() < totalQty) {
                 throw ApiException.badRequest("Sản phẩm " + product.getName() + " (Size " + item.getSize() + ") không đủ hàng trong kho (Còn: " + variant.getStock() + ")");
             }
-
-            // Reduce stock and increase sold
-            variant.setStock(variant.getStock() - item.getQty());
-            product.setSold(product.getSold() + item.getQty());
-            productRepository.save(product);
-
             itemsPrice += item.getPrice() * item.getQty();
         }
 
@@ -103,35 +103,26 @@ public class OrderService {
         double shippingPrice = itemsPrice >= 500000 ? 0.0 : 30000.0;
         orderRequest.setShippingPrice(shippingPrice);
 
-        // Coupon logic
+        // 2) Mã giảm giá (PostgreSQL, cùng giao dịch với việc tạo đơn): giành lượt nguyên tử, kiểm tra mỗi khách 1 lần.
+        //    Mã không dùng được → 400 kèm lý do, chưa có gì bị ghi. Tạo đơn lỗi phía sau → giao dịch rollback → lượt tự trả lại.
         double discountAmount = 0.0;
-        if (orderRequest.getCouponCode() != null && !orderRequest.getCouponCode().isEmpty()) {
-            Optional<Coupon> optCoupon = couponRepository.findByCodeIgnoreCaseAndIsActiveTrue(orderRequest.getCouponCode());
-            if (optCoupon.isPresent()) {
-                Coupon coupon = optCoupon.get();
-                if (coupon.getExpiresAt() == null || coupon.getExpiresAt().isAfter(Instant.now())) {
-                    if (coupon.getMaxUses() == null || coupon.getUsedCount() < coupon.getMaxUses()) {
-                        if (itemsPrice >= coupon.getMinOrderValue()) {
-                            if ("percent".equals(coupon.getDiscountType())) {
-                                discountAmount = (itemsPrice * coupon.getDiscountValue()) / 100.0;
-                                if (coupon.getMaxDiscount() != null) {
-                                    discountAmount = Math.min(discountAmount, coupon.getMaxDiscount());
-                                }
-                            } else {
-                                discountAmount = coupon.getDiscountValue();
-                            }
-                            
-                            // Update coupon usage
-                            coupon.setUsedCount(coupon.getUsedCount() + 1);
-                            if (currentUser != null) {
-                                coupon.getUsedBy().add(currentUser.getId());
-                            }
-                            couponRepository.save(coupon);
-                        }
-                    }
-                }
-            }
+        String couponCode = orderRequest.getCouponCode() == null ? "" : orderRequest.getCouponCode().trim();
+        if (!couponCode.isEmpty()) {
+            AppliedCoupon applied = couponService.applyToOrder(couponCode, itemsPrice,
+                    currentUser == null ? null : currentUser.getId(), orderRequest.getShippingInfo().getPhone(), orderRequest.getId());
+            discountAmount = applied.discountAmount();
+            couponCode = applied.code();
         }
+        orderRequest.setCouponCode(couponCode);
+
+        // 3) Mọi kiểm tra đã qua → trừ kho, tăng đã bán
+        for (OrderItem item : orderRequest.getItems()) {
+            Product product = products.get(item.getProduct());
+            Variant variant = findVariant(product, item.getSize());
+            variant.setStock(variant.getStock() - item.getQty());
+            product.setSold(product.getSold() + item.getQty());
+        }
+        products.values().forEach(productRepository::save);
 
         orderRequest.setDiscountAmount(discountAmount);
         orderRequest.setTotalPrice(itemsPrice + shippingPrice - discountAmount);
@@ -146,6 +137,27 @@ public class OrderService {
         }
 
         return createdOrder;
+    }
+
+    private static Variant findVariant(Product product, String size) {
+        return product.getVariants().stream()
+                .filter(v -> java.util.Objects.equals(v.getSize(), size))
+                .findFirst()
+                .orElseThrow(() -> ApiException.badRequest("Không tìm thấy size " + size + " cho sản phẩm " + product.getName()));
+    }
+
+    /** Các trường do server quyết định khi tạo đơn; mã đơn do server cấp (không nhận _id từ trình duyệt). */
+    static void resetServerControlledFields(Order order) {
+        order.setId(new ObjectId().toHexString());
+        order.setOrderStatus("pending");
+        order.setPaymentStatus("pending");
+        order.setDeliveredAt(null);
+        order.setCancelledAt(null);
+        order.setCancelledReason(null);
+        order.setCreatedAt(null);
+        order.setUpdatedAt(null);
+        order.setUserObj(null);
+        order.setDiscountAmount(0.0);
     }
 
     static final int MAX_ITEMS_PER_ORDER = 50;
@@ -165,6 +177,9 @@ public class OrderService {
             }
             if (item.getQty() == null || item.getQty() < 1 || item.getQty() > MAX_QTY_PER_ITEM) {
                 throw ApiException.badRequest("Số lượng mỗi sản phẩm phải từ 1 đến " + MAX_QTY_PER_ITEM);
+            }
+            if (item.getPrice() == null || item.getPrice() < 0) {
+                throw ApiException.badRequest("Giá sản phẩm trong đơn hàng không hợp lệ");
             }
         }
         ShippingInfo s = order.getShippingInfo();
@@ -274,6 +289,8 @@ public class OrderService {
 
         // Restore stock
         restoreStock(order);
+        // E3: hủy trước khi giao → hoàn lượt dùng mã
+        couponService.releaseForOrder(order.getId());
 
         return orderRepository.save(order);
     }
@@ -317,6 +334,10 @@ public class OrderService {
         if ("cancelled".equals(orderStatus) && !"cancelled".equals(previousStatus)) {
             order.setCancelledAt(Instant.now());
             restoreStock(order);
+            // E3: chỉ hoàn lượt khi hủy TRƯỚC khi giao (chờ xác nhận / đã xác nhận)
+            if ("pending".equals(previousStatus) || "confirmed".equals(previousStatus)) {
+                couponService.releaseForOrder(order.getId());
+            }
         }
         
         Order saved = orderRepository.save(order);

@@ -1,15 +1,19 @@
-package com.mamais01.backend.controller;
+package com.mamais01.backend.coupon.controller;
 
+import com.mamais01.backend.coupon.service.CouponService;
+import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.model.Coupon;
-import com.mamais01.backend.service.CouponService;
+import com.mamais01.backend.model.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 
+/** API mã giảm giá (đường dẫn và JSON giữ nguyên như trước). */
 @RestController
 public class CouponController {
 
@@ -19,14 +23,14 @@ public class CouponController {
         this.couponService = couponService;
     }
 
-    // POST /api/coupons/validate (Public)
+    // POST /api/coupons/validate (Public) — đã đăng nhập thì kiểm tra luôn "mỗi khách 1 lần" (C1)
     @PostMapping("/api/coupons/validate")
-    public ResponseEntity<Map<String, Object>> validateCoupon(@RequestBody Map<String, Object> request) {
-        String code = (String) request.get("code");
-        Number orderTotalNum = (Number) request.get("orderTotal");
-        double orderTotal = orderTotalNum != null ? orderTotalNum.doubleValue() : 0.0;
+    public ResponseEntity<Map<String, Object>> validateCoupon(@RequestBody Map<String, Object> request,
+                                                              @AuthenticationPrincipal User currentUser) {
+        String code = request.get("code") instanceof String s ? s : null;
+        double orderTotal = parseAmount(request.get("orderTotal"));
 
-        Coupon coupon = couponService.validateCoupon(code, orderTotal);
+        Coupon coupon = couponService.validateCoupon(code, orderTotal, currentUser == null ? null : currentUser.getId());
         long discountAmount = couponService.calculateDiscount(coupon, orderTotal);
 
         return ResponseEntity.ok(Map.of(
@@ -60,9 +64,7 @@ public class CouponController {
     // PUT /api/admin/coupons/{id}
     @PutMapping("/api/admin/coupons/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Map<String, Object>> updateCoupon(
-            @PathVariable String id,
-            @RequestBody Coupon coupon) {
+    public ResponseEntity<Map<String, Object>> updateCoupon(@PathVariable String id, @RequestBody Coupon coupon) {
         Coupon updated = couponService.updateCoupon(id, coupon);
         return ResponseEntity.ok(Map.of("success", true, "coupon", updated));
     }
@@ -81,5 +83,17 @@ public class CouponController {
     public ResponseEntity<Map<String, Object>> toggleCoupon(@PathVariable String id) {
         Coupon updated = couponService.toggleCoupon(id);
         return ResponseEntity.ok(Map.of("success", true, "isActive", updated.isActive()));
+    }
+
+    /** orderTotal là số (hoặc chuỗi số); sai kiểu / âm → 400 thay vì lỗi 500 như trước. */
+    private static double parseAmount(Object value) {
+        if (value == null) return 0;
+        try {
+            double v = value instanceof Number n ? n.doubleValue() : Double.parseDouble(value.toString().trim());
+            if (v < 0 || Double.isNaN(v) || Double.isInfinite(v)) throw new NumberFormatException();
+            return v;
+        } catch (NumberFormatException e) {
+            throw ApiException.badRequest("Tổng tiền đơn hàng không hợp lệ");
+        }
     }
 }
