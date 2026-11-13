@@ -26,6 +26,8 @@ import java.util.stream.Collectors;
 @Service
 public class OrderService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OrderService.class);
+
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final CouponRepository couponRepository;
@@ -136,8 +138,12 @@ public class OrderService {
 
         Order createdOrder = orderRepository.save(orderRequest);
 
-        // Send confirmation email
-        sendOrderConfirmationEmail(createdOrder);
+        // Email xác nhận: lỗi gửi email không được làm hỏng đơn đã đặt thành công
+        try {
+            sendOrderConfirmationEmail(createdOrder, currentUser);
+        } catch (Exception e) {
+            log.warn("Đơn #{}: không gửi được email xác nhận", getShortId(createdOrder.getId()), e);
+        }
 
         return createdOrder;
     }
@@ -284,7 +290,7 @@ public class OrderService {
             try {
                 sendStatusUpdateEmail(saved);
             } catch (Exception e) {
-                System.err.println("Failed to send status update email: " + e.getMessage());
+                log.warn("Đơn #{}: không gửi được email cập nhật trạng thái", getShortId(saved.getId()), e);
             }
         }
 
@@ -417,29 +423,52 @@ public class OrderService {
         }
     }
 
-    private void sendOrderConfirmationEmail(Order order) {
-        String email = order.isGuest() ? "minhkhoatrannam@gmail.com" : 
-            (order.getUserObj() != null ? order.getUserObj().getEmail() : "minhkhoatrannam@gmail.com");
-            
-        String html = buildOrderHtmlTemplate(order);
-        emailService.sendEmail(email, "[MAMAIS01] Xác nhận đơn hàng #" + getShortId(order.getId()), html);
+    private void sendOrderConfirmationEmail(Order order, User currentUser) {
+        String code = getShortId(order.getId());
+        Optional<String> to = resolveRecipient(order, currentUser != null ? currentUser.getEmail() : null);
+        if (to.isEmpty()) {
+            log.info("Đơn #{}: không có email người nhận, bỏ qua email xác nhận", code);
+            return;
+        }
+        emailService.sendEmail(to.get(), "[MAMAIS01] Xác nhận đơn hàng #" + code, buildOrderHtmlTemplate(order));
     }
-    
+
     private void sendStatusUpdateEmail(Order order) {
-        String email = order.isGuest() ? "minhkhoatrannam@gmail.com" : 
-            (order.getUserObj() != null ? order.getUserObj().getEmail() : "minhkhoatrannam@gmail.com");
-            
+        String code = getShortId(order.getId());
+        String accountEmail = order.getUser() == null ? null
+                : userRepository.findById(order.getUser()).map(User::getEmail).orElse(null);
+        Optional<String> to = resolveRecipient(order, accountEmail);
+        if (to.isEmpty()) {
+            log.info("Đơn #{}: không có email người nhận, bỏ qua email cập nhật trạng thái", code);
+            return;
+        }
         String statusText = "confirmed".equals(order.getOrderStatus()) ? "Đã xác nhận" : "Đang giao hàng";
-        
+
         String html = "<h2>Cập nhật đơn hàng MAMAIS01</h2>" +
-                      "<p>Đơn hàng <strong>" + getShortId(order.getId()) + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
-                      
-        emailService.sendEmail(email, "[MAMAIS01] Cập nhật đơn hàng #" + getShortId(order.getId()), html);
+                      "<p>Đơn hàng <strong>#" + code + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
+
+        emailService.sendEmail(to.get(), "[MAMAIS01] Cập nhật đơn hàng #" + code, html);
     }
-    
-    private String getShortId(String id) {
-        if (id == null || id.length() < 6) return id;
-        return id.substring(id.length() - 6).toUpperCase();
+
+    /**
+     * Người nhận email của đơn: ưu tiên email khách nhập khi đặt đơn (thông tin giao hàng),
+     * không có thì dùng email tài khoản. Khách vãng lai không nhập email → không gửi.
+     */
+    static Optional<String> resolveRecipient(Order order, String accountEmail) {
+        String shippingEmail = order.getShippingInfo() != null ? order.getShippingInfo().getEmail() : null;
+        return java.util.stream.Stream.of(shippingEmail, accountEmail)
+                .filter(e -> e != null && EMAIL_PATTERN.matcher(e.trim()).matches())
+                .map(String::trim)
+                .findFirst();
+    }
+
+    private static final java.util.regex.Pattern EMAIL_PATTERN =
+            java.util.regex.Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+
+    /** Mã đơn 8 ký tự cuối của id, viết hoa — giống mã hiển thị trên website và dùng để tra cứu đơn. */
+    static String getShortId(String id) {
+        if (id == null || id.length() < 8) return id;
+        return id.substring(id.length() - 8).toUpperCase();
     }
     
     private String formatCurrency(Double amount) {
