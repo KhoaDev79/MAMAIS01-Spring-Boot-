@@ -15,13 +15,25 @@ import Modal from '@/components/ui/Modal';
 import { formatVND } from '@/utils/formatCurrency';
 import { PAYMENT_METHODS } from '@/utils/constants';
 import { track } from '@/lib/tracking/tracker';
+import { useHasMounted } from '@/hooks/useHasMounted';
 
 const PAYMENT_ICONS = {
   cod: '/money.svg',
   bank_transfer: '/banking-bill-card.svg',
 };
 
+/**
+ * Chỉ vẽ trang thanh toán sau khi đã chạy trên trình duyệt: lúc đó giỏ hàng và tài khoản đã được nạp
+ * từ localStorage. Nếu vẽ ngay lúc hydrate, giỏ hàng tạm thời trống → bị chuyển về /shop khi F5,
+ * và form mất thông tin tự điền (họ tên, SĐT, địa chỉ mặc định).
+ */
 const CheckoutPage = () => {
+  const hasMounted = useHasMounted();
+  if (!hasMounted) return null;
+  return <CheckoutContent />;
+};
+
+const CheckoutContent = () => {
   const { items, coupon, discountAmount, itemsPrice, shippingPrice, totalPrice, clearCart, updateQuantity, removeFromCart } = useCart();
   const { user, fetchMe } = useAuthStore();
   const router = useRouter();
@@ -247,10 +259,6 @@ const CheckoutPage = () => {
   const inputClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] placeholder-[#6B6B6B] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors";
   const selectClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] focus:outline-none focus:border-[#111] focus:ring-0 appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
   const labelClass = "block text-[10px] uppercase tracking-normal font-semibold text-[#6B6B6B] mb-1";
-
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
 
   return (
     <div className="pt-24 pb-16 md:pb-24 bg-white">
