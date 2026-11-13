@@ -204,7 +204,7 @@ public class OrderService {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
-        if (!order.getUser().equals(currentUser.getId()) && !"admin".equals(currentUser.getRole())) {
+        if (!java.util.Objects.equals(order.getUser(), currentUser.getId()) && !"admin".equals(currentUser.getRole())) {
             throw ApiException.forbidden("Not authorized");
         }
         
@@ -217,7 +217,7 @@ public class OrderService {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
-        if (!order.getUser().equals(currentUser.getId())) {
+        if (!java.util.Objects.equals(order.getUser(), currentUser.getId())) {
             throw ApiException.forbidden("Not authorized");
         }
 

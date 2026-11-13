@@ -125,7 +125,7 @@ public class ProductService {
         Product product = getProductById(productId);
 
         boolean alreadyReviewed = product.getReviews().stream()
-                .anyMatch(r -> r.getUser().equals(review.getUser()));
+                .anyMatch(r -> java.util.Objects.equals(r.getUser(), review.getUser()));
 
         if (alreadyReviewed) {
             throw ApiException.badRequest("You have already reviewed this product");

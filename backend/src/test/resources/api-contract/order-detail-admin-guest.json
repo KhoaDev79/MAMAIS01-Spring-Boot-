@@ -1,7 +1,45 @@
 {
-  "status" : 500,
+  "status" : 200,
   "shape" : {
-    "message" : "string",
-    "requestId" : "string"
+    "order" : {
+      "_id" : "string",
+      "cancelledAt" : "null",
+      "cancelledReason" : "null",
+      "couponCode" : "string",
+      "createdAt" : "string",
+      "deliveredAt" : "null",
+      "discountAmount" : "number",
+      "guest" : "boolean",
+      "items" : [ {
+        "color" : "string",
+        "colorName" : "string",
+        "image" : "string",
+        "name" : "string",
+        "price" : "number",
+        "product" : "string",
+        "qty" : "number",
+        "size" : "string"
+      } ],
+      "itemsPrice" : "number",
+      "orderStatus" : "string",
+      "paymentMethod" : "string",
+      "paymentStatus" : "string",
+      "shippingInfo" : {
+        "district" : "string",
+        "email" : "null",
+        "fullName" : "string",
+        "note" : "string",
+        "phone" : "string",
+        "province" : "string",
+        "street" : "string",
+        "ward" : "string"
+      },
+      "shippingPrice" : "number",
+      "totalPrice" : "number",
+      "updatedAt" : "string",
+      "user" : "null",
+      "userObj" : "null"
+    },
+    "success" : "boolean"
   }
 }
