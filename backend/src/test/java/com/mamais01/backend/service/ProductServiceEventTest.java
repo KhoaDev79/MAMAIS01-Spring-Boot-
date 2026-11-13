@@ -1,6 +1,7 @@
 package com.mamais01.backend.service;
 
 import com.mamais01.backend.event.ProductChangedEvent;
+import com.mamais01.backend.inventory.service.InventoryService;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,8 @@ class ProductServiceEventTest {
 
     private final ProductRepository repository = mock(ProductRepository.class);
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
-    private final ProductService service = new ProductService(repository, publisher);
+    private final InventoryService inventory = mock(InventoryService.class);
+    private final ProductService service = new ProductService(repository, publisher, inventory);
 
     @Test
     void createProduct_phatSuKien() {

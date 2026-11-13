@@ -2,9 +2,11 @@ package com.mamais01.backend.service;
 
 import com.mamais01.backend.event.ProductChangedEvent;
 import com.mamais01.backend.exception.ApiException;
+import com.mamais01.backend.inventory.service.InventoryService;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.model.Review;
 import com.mamais01.backend.repository.ProductRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,10 +24,19 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final InventoryService inventoryService;
 
     public ProductService(ProductRepository productRepository, ApplicationEventPublisher eventPublisher) {
+        this(productRepository, eventPublisher, null);
+    }
+
+    @Autowired
+    public ProductService(ProductRepository productRepository,
+                          ApplicationEventPublisher eventPublisher,
+                          InventoryService inventoryService) {
         this.productRepository = productRepository;
         this.eventPublisher = eventPublisher;
+        this.inventoryService = inventoryService;
     }
 
     public Page<Product> getProducts(
@@ -53,9 +64,13 @@ public class ProductService {
 
         Pageable pageable = PageRequest.of(page - 1, limit, sortObj);
 
-        return productRepository.findProductsWithFilters(
+        Page<Product> pageResult = productRepository.findProductsWithFilters(
                 search, categoryList, genderList, conditionList, availability, minP, maxP, sizeList, isFeatured, isAdmin, pageable
         );
+        if (inventoryService != null) {
+            inventoryService.hydrateVariantsBatch(pageResult.getContent());
+        }
+        return pageResult;
     }
 
     public Product createProduct(Product product) {
@@ -70,6 +85,12 @@ public class ProductService {
         if (product.getGender() == null) product.setGender("all");
 
         Product saved = productRepository.save(product);
+        if (inventoryService != null) {
+            if (saved.getVariants() != null && !saved.getVariants().isEmpty()) {
+                inventoryService.syncVariantsFromAdmin(saved.getId(), saved.getVariants(), "admin");
+            }
+            inventoryService.hydrateVariants(saved);
+        }
         eventPublisher.publishEvent(new ProductChangedEvent(saved.getId(), false));
         return saved;
     }
@@ -90,7 +111,12 @@ public class ProductService {
         if (updateData.getGender() != null) existing.setGender(updateData.getGender());
         if (updateData.getCondition() != null) existing.setCondition(updateData.getCondition());
         if (updateData.getPosition() != null) existing.setPosition(updateData.getPosition());
-        if (updateData.getVariants() != null) existing.setVariants(updateData.getVariants());
+        if (updateData.getVariants() != null) {
+            existing.setVariants(updateData.getVariants());
+            if (inventoryService != null) {
+                inventoryService.syncVariantsFromAdmin(existing.getId(), updateData.getVariants(), "admin");
+            }
+        }
         if (updateData.getTags() != null) existing.setTags(updateData.getTags());
         if (updateData.getSizeGuide() != null) existing.setSizeGuide(updateData.getSizeGuide());
 
@@ -100,6 +126,9 @@ public class ProductService {
         existing.setActive(updateData.isActive());
 
         Product saved = productRepository.save(existing);
+        if (inventoryService != null) {
+            inventoryService.hydrateVariants(saved);
+        }
         eventPublisher.publishEvent(new ProductChangedEvent(saved.getId(), false));
         return saved;
     }
@@ -112,13 +141,21 @@ public class ProductService {
     }
 
     public Product getProductById(String id) {
-        return productRepository.findById(id)
+        Product product = productRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
+        if (inventoryService != null) {
+            inventoryService.hydrateVariants(product);
+        }
+        return product;
     }
 
     public Product getProductBySlug(String slug) {
-        return productRepository.findBySlug(slug)
+        Product product = productRepository.findBySlug(slug)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
+        if (inventoryService != null) {
+            inventoryService.hydrateVariants(product);
+        }
+        return product;
     }
 
     public Product addReview(String productId, Review review) {
