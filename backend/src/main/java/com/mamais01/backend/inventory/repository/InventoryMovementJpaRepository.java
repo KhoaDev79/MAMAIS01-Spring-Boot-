@@ -1,0 +1,33 @@
+package com.mamais01.backend.inventory.repository;
+
+import com.mamais01.backend.inventory.entity.InventoryMovementEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+
+/**
+ * Truy xuất sổ biến động kho trong PostgreSQL (chỉ thêm mới và đọc, không cập nhật hay xóa).
+ */
+public interface InventoryMovementJpaRepository extends JpaRepository<InventoryMovementEntity, Long> {
+
+    List<InventoryMovementEntity> findByVariantIdOrderByCreatedAtDesc(Long variantId);
+
+    List<InventoryMovementEntity> findByProductIdOrderByCreatedAtDesc(String productId);
+
+    List<InventoryMovementEntity> findByOrderId(String orderId);
+
+    /**
+     * Tính tổng delta của một biến thể để đối soát: SUM(delta) phải bằng tồn kho hiện tại.
+     */
+    @Query("SELECT COALESCE(SUM(m.delta), 0) FROM InventoryMovementEntity m WHERE m.variantId = :variantId")
+    long sumDeltaByVariantId(@Param("variantId") Long variantId);
+
+    /**
+     * Tính tổng delta của toàn bộ biến thể thuộc một sản phẩm.
+     */
+    @Query("SELECT COALESCE(SUM(m.delta), 0) FROM InventoryMovementEntity m WHERE m.productId = :productId")
+    long sumDeltaByProductId(@Param("productId") String productId);
+}
+
