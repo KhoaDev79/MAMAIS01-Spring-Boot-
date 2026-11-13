@@ -11,7 +11,16 @@
     "users" : [ {
       "_id" : "string",
       "active" : "boolean",
-      "addresses" : [ "|empty" ],
+      "addresses" : [ {
+        "default" : "boolean",
+        "district" : "string",
+        "fullName" : "string",
+        "isDefault" : "boolean",
+        "phone" : "string",
+        "province" : "string",
+        "street" : "string",
+        "ward" : "string"
+      } ],
       "authProvider" : "string",
       "avatar" : "string",
       "createdAt" : "string",

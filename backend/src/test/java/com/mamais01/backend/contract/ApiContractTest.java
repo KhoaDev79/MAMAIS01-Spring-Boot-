@@ -159,7 +159,7 @@ class ApiContractTest {
                 System.out.println("CONTRACT saved " + call.getKey() + " (HTTP " + res.getStatus() + ")");
             } else if (!Files.exists(file)) {
                 differences.add(call.getKey() + ": chưa có mốc");
-            } else if (!json.readTree(Files.readString(file)).equals(snapshot)) {
+            } else if (!compatible(json.readTree(Files.readString(file)), snapshot)) {
                 differences.add(call.getKey() + ": khác mốc\n  mốc:    " + json.readTree(Files.readString(file))
                         + "\n  hiện tại: " + snapshot);
             } else {
@@ -197,9 +197,33 @@ class ApiContractTest {
         return TextNode.valueOf("null");
     }
 
+    /**
+     * So mốc với hiện tại. Khắt khe về tên khóa và kiểu dữ liệu, nhưng mảng rỗng ("empty") khớp với mảng có phần tử:
+     * ví dụ danh sách địa chỉ của khách mới nhất lúc rỗng lúc có — đó là do DỮ LIỆU, không phải API đổi cấu trúc.
+     */
+    static boolean compatible(JsonNode expected, JsonNode actual) {
+        if (isEmptyMarker(expected) || isEmptyMarker(actual)) return true;
+        if (expected.isObject() && actual.isObject()) {
+            var expectedKeys = new java.util.TreeSet<String>();
+            var actualKeys = new java.util.TreeSet<String>();
+            expected.fieldNames().forEachRemaining(expectedKeys::add);
+            actual.fieldNames().forEachRemaining(actualKeys::add);
+            if (!expectedKeys.equals(actualKeys)) return false;
+            for (String k : expectedKeys) if (!compatible(expected.get(k), actual.get(k))) return false;
+            return true;
+        }
+        if (expected.isArray() && actual.isArray()) return compatible(expected.get(0), actual.get(0));
+        return expected.equals(actual);
+    }
+
+    private static boolean isEmptyMarker(JsonNode n) {
+        return n != null && n.isTextual() && "empty".equals(n.asText());
+    }
+
     /** Gộp cấu trúc 2 phần tử mảng (khóa xuất hiện ở bất kỳ phần tử nào; kiểu khác nhau thì ghi "a|b"). */
     private JsonNode merge(JsonNode a, JsonNode b) {
-        if (a == null) return b;
+        if (a == null || isEmptyMarker(a)) return b;   // mảng rỗng không làm "bẩn" cấu trúc phần tử
+        if (isEmptyMarker(b)) return a;
         if (a.isObject() && b.isObject()) {
             Map<String, JsonNode> fields = new TreeMap<>();
             a.fields().forEachRemaining(e -> fields.put(e.getKey(), e.getValue()));

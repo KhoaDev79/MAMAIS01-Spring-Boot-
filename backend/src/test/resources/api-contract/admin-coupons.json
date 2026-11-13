@@ -16,7 +16,7 @@
       "minOrderValue" : "number",
       "perUserLimit" : "number",
       "updatedAt" : "string",
-      "usedBy" : [ "empty|string" ],
+      "usedBy" : [ "string" ],
       "usedCount" : "number"
     } ],
     "success" : "boolean"

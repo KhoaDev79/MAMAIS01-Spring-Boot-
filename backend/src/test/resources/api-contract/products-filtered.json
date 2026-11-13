@@ -26,7 +26,12 @@
       "price" : "number",
       "rating" : "number",
       "reviews" : [ "empty" ],
-      "sizeGuide" : [ "|empty" ],
+      "sizeGuide" : [ {
+        "length" : "string",
+        "size" : "string",
+        "sleeveLength" : "string",
+        "width" : "string"
+      } ],
       "slug" : "string",
       "sold" : "number",
       "tags" : [ "empty" ],

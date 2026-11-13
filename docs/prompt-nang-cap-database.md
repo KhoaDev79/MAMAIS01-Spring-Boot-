@@ -54,6 +54,45 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 ---
 
+## ĐIỂM DỪNG HIỆN TẠI (2026-11-13) — ĐỌC TRƯỚC KHI LÀM TIẾP
+
+**Trạng thái:** đã xong **giai đoạn 0–3** (khảo sát, hạ tầng, người dùng, mã giảm giá). Theo yêu cầu người dùng, **giai đoạn 4–8 tạm dừng,
+để phát triển sau** (các dòng ⏸ trong bảng tiến độ). Mọi thay đổi đã commit; website đang chạy ổn định ở trạng thái này.
+
+**Hệ thống hiện tại chạy như thế nào**
+
+| Dữ liệu | Nơi lưu hiện tại | Ghi chú |
+|---|---|---|
+| Tài khoản, địa chỉ, wishlist | **PostgreSQL** (từ task 2.3) | MongoDB `users` chỉ còn là bản sao lưu, không đọc / ghi nữa |
+| Mã giảm giá, lượt dùng mã | **PostgreSQL** (từ task 3.3) | MongoDB `coupons` chỉ còn là bản sao lưu |
+| Sản phẩm, tồn kho, đơn hàng, bộ sưu tập | MongoDB | Sẽ chuyển ở giai đoạn 4 (tồn kho) và 5 (đơn hàng) |
+| Vector DB chatbot, tracking | MongoDB | Giữ lâu dài ở MongoDB (đúng thiết kế) |
+| Chống dò mật khẩu | **Redis** | Redis lỗi → không chặn ai (fail-open) |
+
+- Xem dữ liệu PostgreSQL: **Adminer** http://localhost:8081 (hướng dẫn `docs/huong-dan-xem-du-lieu.md`).
+- Kiểm thử hiện có: **129 test** (126 đạt, 3 chỉ chạy khi bật cờ), gồm 2 bộ hồi quy chạy cả ứng dụng (`regression/UserFlowRegressionTest`,
+  `regression/CouponFlowRegressionTest`); contract API **23/23**. Chạy: `cd backend && ./mvnw verify`;
+  contract (cần Docker đang chạy): `./mvnw test -Dtest=ApiContractTest -Dcontract=verify`.
+- Công cụ chuyển dữ liệu (chỉ đọc MongoDB, không ghi đè dữ liệu mới ở PostgreSQL):
+  `java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=users,coupons`.
+
+**Khi làm tiếp**
+1. Bắt đầu từ **task 4.1**; theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC" (liệt kê task giai đoạn 4 cho người dùng duyệt trước — danh sách đề xuất
+   đã gửi: bảng tồn kho theo **size** (P3: không màu) + sổ kho, chuyển tồn kho 35 sản phẩm / 44 size, InventoryService, outbox đồng bộ MongoDB, hồi quy).
+2. **Quyết định cần chốt trước giai đoạn 5:** A4 (máy trạng thái đơn), C2 (giữ hàng tạm khi thanh toán online), C3 (tự `paid` khi COD hoàn tất),
+   C4 (thống nhất freeship), E1 (từ chối khi giá đổi), E5 (tách doanh thu dự kiến / thực nhận).
+3. Giai đoạn 5 phải **gắn lại khóa ngoại** `coupon_usages.order_id → orders` (đã bỏ tạm ở V4) sau khi đơn hàng chuyển sang PostgreSQL;
+   đưa việc áp mã + trừ kho + lưu đơn vào **chung 1 giao dịch** (hiện mã ở PostgreSQL, đơn ở MongoDB, gắn qua mã đơn do server cấp).
+
+**Việc tồn đọng / ghi nhận (chưa làm, cần người dùng quyết khi phù hợp)**
+- Ảnh banner trang đăng nhập đang lấy trực tiếp từ trang `latuiatelier.com` (thương hiệu khác): nên tải ảnh của shop lên Cloudinary (tránh mất ảnh / bản quyền).
+- Tài khoản thử "Probe" (`probe.claude.test@example.com`, 0 đơn) còn trong PostgreSQL — có thể xóa trong Adminer. "Test" có 1 đơn nên giữ.
+- P1: trang Yêu thích không làm; nút tim / trang `/wishlist` vẫn còn trên giao diện (chưa gỡ, chờ người dùng quyết).
+- Tìm kiếm chưa bỏ dấu ("hotel" không ra "HÔTEL"); `frontend/src/middleware.js` nên đổi tên `proxy.js` theo Next.js 16.
+- Form admin Coupon chưa có ô "số lượt mỗi khách" (`perUserLimit` chỉnh qua API); FREESHIP / SALE50K đang giới hạn mỗi khách 1 lần (theo C1).
+- Frontend còn 42 cảnh báo lint (0 lỗi), chủ yếu gợi ý dùng `<Image>` thay `<img>`.
+- MongoDB `users`, `coupons` giữ làm bản sao lưu tới giai đoạn 8 (xuất file sao lưu rồi mới xóa).
+
 ## BẢNG TIẾN ĐỘ (AI phải cập nhật sau MỖI task)
 
 > Ký hiệu trạng thái: ⬜ Chưa làm · 🔄 Đang làm · ⏸ Xong, chờ người dùng xác nhận · ✅ Hoàn thành (đã xác nhận)
@@ -112,51 +151,53 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | 3.3 | Chuyển CouponService, `/coupons/validate`, admin coupons, tool chatbot `checkCoupon` sang PostgreSQL; **1 bộ quy tắc duy nhất** cho kiểm tra mã và đặt hàng (hết lặp code). Nghiệp vụ: C1 (mỗi khách theo tài khoản / SĐT, mặc định 1 lần); **không vượt `max_uses` khi nhiều người đặt cùng lúc** (cập nhật nguyên tử có điều kiện); giảm giá không vượt tiền hàng (trước: mã cố định lớn hơn đơn → tổng âm); E3: đơn hủy khi pending / confirmed (khách hủy hoặc admin hủy) → hoàn lượt; ghi lượt dùng trước, lưu đơn MongoDB lỗi thì hoàn lại (bù trừ, tới giai đoạn 5 sẽ chung 1 giao dịch); admin tạo / sửa mã có kiểm tra (percent 1–100, fixed > 0, mã không trùng → 400 thay vì 500). JSON admin thêm `perUserLimit` (chỉnh qua API; form admin chưa có ô này để không đổi giao diện). Kiểm thử: service trên PostgreSQL thật, test đồng thời (nhiều luồng giành lượt cuối), contract | ✅ | 2026-11-13 | `coupon/service/CouponService` (PostgreSQL) thay service + repository MongoDB cũ; `CouponController` chuyển vào module coupon; `model.Coupon` thành dữ liệu API (+ `perUserLimit`). **1 bộ quy tắc** cho kiểm tra mã, chatbot và đặt hàng: giành lượt nguyên tử TRƯỚC rồi mới đếm lượt của khách (C1 không lọt khi đặt cùng lúc); khách vãng lai theo SĐT chuẩn hóa; tiền giảm BigDecimal, không vượt tiền hàng; mã không dùng được → 400 kèm lý do (3.0); E3 hoàn lượt khi khách hủy / admin hủy từ pending, confirmed; tạo đơn lỗi → giao dịch rollback → lượt tự trả. Đặt hàng **kiểm tra hết rồi mới ghi**. Admin: mã chỉ chữ không dấu / số / - _, trùng → 400, % ≤ 100, giá trị > 0, maxUses ≥ đã dùng, không xóa mã đã có người dùng (hãy tắt), sửa mã không tự bật lại mã đang tắt. Thông báo tiếng Việt (trước: tiếng Anh, "Minimum order value is 150000.0"). `/coupons/validate`: orderTotal sai kiểu → 400 (trước 500); đã đăng nhập thì kiểm tra luôn C1; chatbot `checkCoupon` cũng vậy. **Test:** CouponServiceTest 10/10 (**12 khách tranh 3 lượt → đúng 3**, **1 khách đặt 5 đơn cùng lúc → 1 đơn được giảm**, SĐT +84 / chấm / cách cùng 1 khách, hoàn lượt không trùng, quản trị), OrderCreateTest 4/4, toàn bộ 122 chạy: 119 đạt, 3 bỏ qua. Contract 23/23 (cập nhật có chủ đích `admin-coupons`: chỉ thêm `perUserLimit`). **Thật trên Docker:** kiểm tra mã (đúng tiền giảm, trần 100.000, tối thiểu, mã sai 404, orderTotal chữ 400), admin (danh sách, không xóa mã đã dùng, % > 100 và mã trùng 400); Chrome: nhập mã ở Thanh toán đúng tiền giảm; chatbot thật gọi `checkCoupon` trả đúng 60.000đ; trình duyệt 31/31; build frontend đạt | | Đơn vẫn lưu ở MongoDB: lượt mã (PostgreSQL) và đơn (MongoDB) gắn qua mã đơn do server cấp; giai đoạn 5 sẽ chung 1 giao dịch. Form admin chưa có ô `perUserLimit` (chỉnh qua API) |
 | 3.3a (phát sinh) | **Lỗ hổng tạo đơn (mass assignment):** đơn nhận nguyên JSON trình duyệt gửi → gửi kèm `_id` của đơn khác thì **ghi đè đơn đó**; gửi `"paymentStatus":"paid"`, `"orderStatus":"completed"`, `deliveredAt`... được lưu nguyên. Kèm: tồn kho kiểm tra từng dòng → 2 dòng cùng size trừ kho xuống âm; món sau hết hàng thì món trước đã bị trừ kho; giá sản phẩm thiếu → 500 | ✅ | 2026-11-13 | Server tự cấp mã đơn, đặt lại trạng thái / thời gian / tiền giảm; kiểm tra toàn bộ món (gộp cùng sản phẩm + size) và mã giảm giá TRƯỚC khi trừ kho; giá thiếu / âm → 400. OrderCreateTest 4/4 (id + paid + completed bị bỏ qua; 3 + 3 với kho 5 → từ chối, kho không đổi; mã lỗi → không trừ kho, không lưu đơn) | | Sửa ngay trong 3.3 vì cùng luồng đặt hàng và là lỗ hổng bảo mật; báo người dùng |
 | 3.3b (phát sinh) | **Bấm "Áp dụng" mã ở trang Thanh toán là GỬI LUÔN form đặt hàng** (nút trong form không có `type`, mặc định là submit; Enter trong ô mã và nút ✕ bỏ mã cũng vậy) → khách đã điền sẵn thông tin có thể bị đặt hàng ngay khi bấm Áp dụng | ✅ | 2026-11-13 | `CouponInput`: 2 nút `type="button"`, Enter chỉ áp mã. Chrome: trước — mỗi lần áp mã hiện thêm "Vui lòng chọn/nhập Họ tên" (form bị gửi); sau — chỉ còn thông báo áp mã. Trang admin Coupon hiện đúng lý do khi xóa thất bại. Không đổi giao diện | | Lỗi có từ trước, phát hiện khi kiểm thử 3.3 |
-| 3.4 | Hồi quy mọi kịch bản mã (hợp lệ, hết hạn, hết lượt, chưa đạt tối thiểu, percent / fixed / trần, mỗi khách 1 lần, hoàn lượt khi hủy, khách vãng lai theo SĐT) bằng test chạy cả ứng dụng + trình duyệt (Thanh toán nhập mã, admin Coupon) + chatbot `checkCoupon` | ⬜ | | | | |
+| 3.4 | Hồi quy mọi kịch bản mã (hợp lệ, hết hạn, hết lượt, chưa đạt tối thiểu, percent / fixed / trần, mỗi khách 1 lần, hoàn lượt khi hủy, khách vãng lai theo SĐT) bằng test chạy cả ứng dụng + trình duyệt (Thanh toán nhập mã, admin Coupon) + chatbot `checkCoupon` | ✅ | 2026-11-13 | **`regression/CouponFlowRegressionTest` 7/7** chạy cả ứng dụng (HTTP như frontend; đơn ở MongoDB, lượt mã ở PostgreSQL, container thật): admin tạo mã (JSON đủ 16 trường, mã in hoa, mỗi khách 1 lần) → kiểm tra mã (chưa đủ tối thiểu, trần 50k) → đặt hàng mã viết thường (giảm đúng, tổng đúng, trừ kho) → dùng lại bị chặn ở cả kiểm tra mã và đặt hàng (không tạo đơn, kho không đổi); khách vãng lai theo SĐT (0912 345 678 = +84912345678); hết lượt / hết hạn / đã tắt / không tồn tại → từ chối, không trừ kho; mã cố định > tiền hàng → giảm bằng tiền hàng; khách hủy → hoàn lượt + trả kho → dùng lại được; admin hủy khi đang giao → KHÔNG hoàn; admin hủy khi chờ xác nhận → hoàn; admin: không xóa mã đã dùng, sửa không bật lại, maxUses < đã dùng 400, mã trùng / % > 100 → 400, khách thường / chưa đăng nhập → 403; đặt hàng gửi kèm _id + paid + completed → bị bỏ qua. **Hạ tầng test:** `FullAppTestBase` dùng chung container + ứng dụng cho mọi test hồi quy (bộ mã chạy 3 giây). **Công cụ contract:** mảng rỗng khớp mảng có phần tử (khác biệt do dữ liệu không còn báo sai), bỏ ký hiệu "|empty"; mốc ghi đủ cấu trúc địa chỉ / bảng size / usedBy. Toàn bộ 129 chạy: 126 đạt, 3 bỏ qua; contract 23/23; Chrome nhập mã ở Thanh toán đúng | | Chatbot đã kiểm thật ở 3.3 (checkCoupon) |
+| 3.4a (phát sinh) | **Giao diện Đăng ký bị cắt + bỏ đổi ngôn ngữ** (người dùng yêu cầu): tiêu đề "Tạo tài khoản" bị che dưới thanh menu vì cột form căn giữa theo chiều dọc mà form Đăng ký cao hơn màn hình; nút VI | EN đặt `absolute` đè lên tab | ✅ | 2026-11-13 | `AuthPage`: bỏ nút đổi ngôn ngữ và bộ chữ tiếng Anh (cố định tiếng Việt); cột form dùng `my-auto` + chừa chỗ thanh menu (form ngắn vẫn ở giữa, form dài bắt đầu từ trên). Chrome 1290×800 và điện thoại 390×844: tiêu đề không bị che, không còn nút ngôn ngữ; lint 0 lỗi | | Người dùng yêu cầu |
+| 3.4b (phát sinh) | **Trang đăng nhập kiểu banner tách đôi** (người dùng yêu cầu): vào trang là 1 ảnh banner toàn màn hình, giữa chỉ có 1 chữ "ENTER" trắng trong suốt (ảnh lộ qua nét chữ, đọc được cả trên ảnh tối), rê chuột thì rõ hẳn, bấm mở tab Đăng nhập; bấm vào thì banner tách thành 2 nửa trượt sang 2 bên, form hiện ở giữa | ✅ | 2026-11-13 | `AuthPage`: 2 nửa của cùng 1 ảnh (ghép liền mạch) trượt ra (framer-motion, 0,9 giây), form hiện dần ở giữa; bấm chữ nào mở đúng tab đó; nút ✕ / phím Esc quay lại banner; bị chuyển tới từ trang cần đăng nhập (`?from=`) thì mở form ngay; màn hình hẹp: 2 nửa trượt hẳn ra, form chiếm toàn màn hình; tôn trọng "giảm chuyển động" của hệ điều hành; form ẩn thì không bấm / tab vào được (inert). Nút ACCOUNT khi chưa đăng nhập vốn đã dẫn tới /auth. Chrome 1290×800 + 390×844: banner → tách đôi → form "Tạo tài khoản" không bị menu che; Esc quay lại; /profile chưa đăng nhập → form mở ngay; đăng nhập sai 6 lần vẫn hiện 429; trình duyệt 36/36; lint 0 lỗi; build đạt | | Người dùng yêu cầu |
 
 ### Giai đoạn 4. Tồn kho
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 4.1 | Entity / repository: product_variants, product_sales, inventory_movements (A2) | ⬜ | | | | |
-| 4.2 | Migration tồn kho + sold từ products.variants | ⬜ | | | | |
-| 4.3 | InventoryService: điều chỉnh kho, ghi sổ kho; admin sửa variant ghi qua PostgreSQL | ⬜ | | | | |
-| 4.4 | Outbox (B1) + đồng bộ bản sao MongoDB + job đối soát | ⬜ | | | | |
-| 4.5 | Hồi quy: shop (lọc size / còn hàng / bán chạy), chi tiết, chatbot tồn kho, Vector DB | ⬜ | | | | |
+| 4.1 | Entity / repository: product_variants, product_sales, inventory_movements (A2) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 4.2 | Migration tồn kho + sold từ products.variants | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 4.3 | InventoryService: điều chỉnh kho, ghi sổ kho; admin sửa variant ghi qua PostgreSQL | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 4.4 | Outbox (B1) + đồng bộ bản sao MongoDB + job đối soát | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 4.5 | Hồi quy: shop (lọc size / còn hàng / bán chạy), chi tiết, chatbot tồn kho, Vector DB | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 
 ### Giai đoạn 5. Đơn hàng
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 5.1 | Entity / repository: orders (order_number), order_items (snapshot + category), order_status_history (A3), payments (E4) | ⬜ | | | | |
-| 5.2 | Migration orders + items + lịch sử ban đầu | ⬜ | | | | |
-| 5.3 | createOrder trong 1 giao dịch: giá từ DB (lỗi #1, E1), trừ kho có điều kiện, mã giảm giá, BigDecimal (A9) | ⬜ | | | | |
-| 5.4 | Chống tạo đơn trùng (A1) | ⬜ | | | | |
-| 5.5 | Hủy đơn, admin đổi trạng thái, giao thất bại (A4, hỏi trước), sửa thông tin giao hàng | ⬜ | | | | |
-| 5.6 | Đơn của tôi, chi tiết đơn (sửa lỗi #4), tra đơn, admin list + tìm kiếm (lỗi #8), tool chatbot | ⬜ | | | | |
-| 5.7 | Email sau commit qua outbox (lỗi #5, #6) | ⬜ | | | | |
-| 5.8 | Stats & reports bằng SQL, múi giờ Việt Nam (lỗi #7, E5) | ⬜ | | | | |
-| 5.9 | Test đồng thời: mua món cuối, mã còn 1 lượt | ⬜ | | | | |
-| 5.10 | Hồi quy toàn bộ luồng đặt hàng, hủy, admin, email, chatbot tra đơn | ⬜ | | | | |
+| 5.1 | Entity / repository: orders (order_number), order_items (snapshot + category), order_status_history (A3), payments (E4) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 5.2 | Migration orders + items + lịch sử ban đầu | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 5.3 | createOrder trong 1 giao dịch: giá từ DB (lỗi #1, E1), trừ kho có điều kiện, mã giảm giá, BigDecimal (A9) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 5.4 | Chống tạo đơn trùng (A1) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 5.5 | Hủy đơn, admin đổi trạng thái, giao thất bại (A4, hỏi trước), sửa thông tin giao hàng | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 5.6 | Đơn của tôi, chi tiết đơn (sửa lỗi #4), tra đơn, admin list + tìm kiếm (lỗi #8), tool chatbot | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Phần lỗi #4 (xem / hủy đơn khách vãng lai → 500) ĐÃ SỬA sớm ở 2.2a; còn lại chờ chuyển đơn sang PostgreSQL |
+| 5.7 | Email sau commit qua outbox (lỗi #5, #6) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Lỗi #5, #6 (người nhận email, mã đơn 8 ký tự) ĐÃ SỬA sớm ở 2.2b; còn việc gửi email sau commit qua outbox |
+| 5.8 | Stats & reports bằng SQL, múi giờ Việt Nam (lỗi #7, E5) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 5.9 | Test đồng thời: mua món cuối, mã còn 1 lượt | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Phần "mã còn 1 lượt" ĐÃ CÓ test đồng thời ở 3.1 / 3.3; còn phần "mua món cuối" (cần tồn kho PostgreSQL) |
+| 5.10 | Hồi quy toàn bộ luồng đặt hàng, hủy, admin, email, chatbot tra đơn | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 
 ### Giai đoạn 6. Redis
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 6.1 | Cache sản phẩm / bộ sưu tập + xóa cache theo sự kiện | ⬜ | | | | |
-| 6.2 | Rate limit chatbot, tracking, đăng nhập bằng Redis (lỗi #9) | ⬜ | | | | |
-| 6.3 | Fail-open: tắt Redis, website vẫn chạy | ⬜ | | | | |
+| 6.1 | Cache sản phẩm / bộ sưu tập + xóa cache theo sự kiện | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 6.2 | Rate limit chatbot, tracking, đăng nhập bằng Redis (lỗi #9) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Riêng chống dò mật khẩu đăng nhập bằng Redis ĐÃ LÀM ở 2.4 (A6); còn chatbot, tracking |
+| 6.3 | Fail-open: tắt Redis, website vẫn chạy | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Đã kiểm chứng cho đăng nhập ở 2.4 (tắt Redis → vẫn đăng nhập được); còn cache khi làm 6.1 |
 
 ### Giai đoạn 7. Vận hành
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 7.1 | Script sao lưu / khôi phục PostgreSQL (A8) | ⬜ | | | | |
-| 7.2 | Xóa mềm (B5), lưu thời gian UTC (B6) | ⬜ | | | | |
+| 7.1 | Script sao lưu / khôi phục PostgreSQL (A8) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 7.2 | Xóa mềm (B5), lưu thời gian UTC (B6) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 
 ### Giai đoạn 8. Kiểm thử tổng thể và tài liệu
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 8.1 | Chạy toàn bộ checklist kiểm thử (tự động + trình duyệt) | ⬜ | | | | |
-| 8.2 | So sánh JSON API trước / sau với mốc ở 0.3 | ⬜ | | | | |
-| 8.3 | README, `docs/database.md` (ERD), `docs/architecture.md` (B7, D12) | ⬜ | | | | |
-| 8.4 | Trình bày các mục chờ quyết định (C1–C5) | ⬜ | | | | |
+| 8.1 | Chạy toàn bộ checklist kiểm thử (tự động + trình duyệt) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 8.2 | So sánh JSON API trước / sau với mốc ở 0.3 | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 8.3 | README, `docs/database.md` (ERD), `docs/architecture.md` (B7, D12) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 8.4 | Trình bày các mục chờ quyết định (C1–C5) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 
 ### Các mục cần người dùng quyết định
 | Mã | Nội dung | Trạng thái | Quyết định của người dùng |
@@ -175,7 +216,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 > **Phạm vi đã chốt (P1–P3):** KHÔNG làm trang Yêu thích, bình luận / đánh giá, màu sắc sản phẩm. Các giai đoạn sau (catalog, tồn kho, đơn hàng) bỏ qua những phần này: tồn kho theo size, cột `color` để NULL, không chuyển đánh giá.
 
-**Tổng quan:** 19 / 42 việc hoàn thành (+ 13 / 13 việc phát sinh) · 5 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-13, task 3.3
+**Tổng quan:** **18 / 42 việc chính hoàn thành** (giai đoạn 0–3 xong; **24 việc giai đoạn 4–8 ⏸ để phát triển sau**) · việc phát sinh: 14 xong, 1 không làm (2.5c theo P1) · 5 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-13 — **tạm dừng sau giai đoạn 3** (đếm lại chính xác từ bảng; số trước đây ghi 20 là cộng nhầm việc phát sinh)
 
 ---
 
