@@ -122,6 +122,13 @@ public class ProductService {
     }
 
     public Product addReview(String productId, Review review) {
+        // A10: điểm 1–5 (trước đây thiếu điểm → lỗi 500, điểm 1000 làm lệch điểm trung bình); bình luận có giới hạn
+        if (review.getRating() == null || review.getRating() < 1 || review.getRating() > 5) {
+            throw ApiException.badRequest("Điểm đánh giá phải từ 1 đến 5");
+        }
+        if (review.getComment() != null && review.getComment().length() > 1000) {
+            throw ApiException.badRequest("Nội dung đánh giá quá dài (tối đa 1000 ký tự)");
+        }
         Product product = getProductById(productId);
 
         boolean alreadyReviewed = product.getReviews().stream()

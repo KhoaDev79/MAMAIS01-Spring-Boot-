@@ -54,6 +54,7 @@ public class OrderService {
         if (orderRequest.getShippingInfo() == null) {
             throw ApiException.badRequest("Thiếu thông tin giao hàng");
         }
+        validateOrderInput(orderRequest);
 
         if (currentUser != null) {
             orderRequest.setUser(currentUser.getId());
@@ -145,6 +146,43 @@ public class OrderService {
         }
 
         return createdOrder;
+    }
+
+    static final int MAX_ITEMS_PER_ORDER = 50;
+    static final int MAX_QTY_PER_ITEM = 99;
+
+    /**
+     * Giới hạn đầu vào khi đặt hàng (A10). Quan trọng nhất là số lượng: trước đây qty âm làm tồn kho TĂNG
+     * và tổng tiền âm. Độ dài thông tin giao hàng khớp với cột PostgreSQL sẽ dùng ở bảng orders.
+     */
+    static void validateOrderInput(Order order) {
+        if (order.getItems().size() > MAX_ITEMS_PER_ORDER) {
+            throw ApiException.badRequest("Đơn hàng tối đa " + MAX_ITEMS_PER_ORDER + " sản phẩm");
+        }
+        for (OrderItem item : order.getItems()) {
+            if (item == null || item.getProduct() == null || item.getProduct().isBlank() || item.getSize() == null) {
+                throw ApiException.badRequest("Sản phẩm trong đơn hàng không hợp lệ");
+            }
+            if (item.getQty() == null || item.getQty() < 1 || item.getQty() > MAX_QTY_PER_ITEM) {
+                throw ApiException.badRequest("Số lượng mỗi sản phẩm phải từ 1 đến " + MAX_QTY_PER_ITEM);
+            }
+        }
+        ShippingInfo s = order.getShippingInfo();
+        maxLength(s.getFullName(), 100, "Họ tên người nhận");
+        maxLength(s.getEmail(), 255, "Email");
+        maxLength(s.getPhone(), 20, "Số điện thoại");
+        maxLength(s.getStreet(), 255, "Địa chỉ");
+        maxLength(s.getWard(), 100, "Phường / xã");
+        maxLength(s.getDistrict(), 100, "Quận / huyện");
+        maxLength(s.getProvince(), 100, "Tỉnh / thành");
+        maxLength(s.getNote(), 500, "Ghi chú");
+        maxLength(order.getCouponCode(), 50, "Mã giảm giá");
+    }
+
+    private static void maxLength(String value, int max, String label) {
+        if (value != null && value.length() > max) {
+            throw ApiException.badRequest(label + " quá dài (tối đa " + max + " ký tự)");
+        }
     }
 
     public Page<Order> getMyOrders(User currentUser, String status, int page, int limit) {

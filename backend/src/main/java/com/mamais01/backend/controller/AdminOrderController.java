@@ -1,5 +1,6 @@
 package com.mamais01.backend.controller;
 
+import com.mamais01.backend.common.web.Pagination;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.service.OrderService;
 import org.springframework.data.domain.Page;
@@ -30,6 +31,9 @@ public class AdminOrderController {
             @RequestParam(defaultValue = "desc") String order,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit) {
+
+        page = Pagination.page(page);   // A10: page < 1 → 1
+        limit = Pagination.limit(limit); // A10: limit trong khoảng 1..100
 
         Page<Order> orderPage = orderService.getAllOrders(status, paymentStatus, search, sort, order, page, limit);
 

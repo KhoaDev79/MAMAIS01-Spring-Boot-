@@ -38,10 +38,12 @@ public class AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
     private static final Set<String> ROLES = Set.of(UserEntity.ROLE_USER, UserEntity.ROLE_ADMIN);
     private static final int PRODUCT_ID_MAX = 24;
+    private static final int BCRYPT_MAX_BYTES = 72;
 
     private final UserJpaRepository users;
     private final UserWishlistRepository wishlist;
     private final UserAccountService accounts;
+    private final LoginAttemptService loginAttempts;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final RestClient restClient;
@@ -49,25 +51,38 @@ public class AuthService {
     public AuthService(UserJpaRepository users,
                        UserWishlistRepository wishlist,
                        UserAccountService accounts,
+                       LoginAttemptService loginAttempts,
                        PasswordEncoder passwordEncoder,
                        JwtTokenProvider jwtTokenProvider) {
         this.users = users;
         this.wishlist = wishlist;
         this.accounts = accounts;
+        this.loginAttempts = loginAttempts;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.restClient = RestClient.create();
     }
 
-    /** Đăng nhập bằng email + mật khẩu. Không bao giờ ghi mật khẩu / mã băm ra log. */
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        UserEntity user = users.findByEmail(normalizeEmail(request.getEmail()))
-                .orElseThrow(() -> ApiException.unauthorized("Invalid email or password"));
+        return login(request, null);
+    }
 
-        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+    /**
+     * Đăng nhập bằng email + mật khẩu. Không bao giờ ghi mật khẩu / mã băm ra log.
+     * Chống dò mật khẩu (A6): sai quá nhiều lần theo email / IP → 429, kiểm tra TRƯỚC khi so mật khẩu.
+     */
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request, String clientIp) {
+        String email = normalizeEmail(request.getEmail());
+        loginAttempts.checkAllowed(email, clientIp);
+
+        UserEntity user = users.findByEmail(email).orElse(null);
+        if (user == null || !passwordMatches(request.getPassword(), user.getPasswordHash())) {
+            loginAttempts.recordFailure(email, clientIp); // email không tồn tại cũng tính, tránh dò email
             throw ApiException.unauthorized("Invalid email or password");
         }
+        loginAttempts.recordSuccess(email);
         if (!user.isActive()) {
             throw ApiException.forbidden("Account has been deactivated. Please contact support.");
         }
@@ -86,7 +101,7 @@ public class AuthService {
         user.setId(new ObjectId().toHexString());
         user.setName(InputLimits.check(request.getName().trim(), InputLimits.NAME, "Họ tên"));
         user.setEmail(email);
-        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setPasswordHash(passwordEncoder.encode(requireBcryptLength(request.getPassword())));
         user.setRole(UserEntity.ROLE_USER);
         user.setAuthProvider(UserEntity.PROVIDER_LOCAL);
         saveNewAccount(user);
@@ -173,11 +188,10 @@ public class AuthService {
     @Transactional
     public AuthResponse changePassword(User currentUser, ChangePasswordRequest request) {
         UserEntity user = load(currentUser.getId());
-        if (user.getPasswordHash() == null
-                || !passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+        if (!passwordMatches(request.getCurrentPassword(), user.getPasswordHash())) {
             throw ApiException.badRequest("Current password is incorrect");
         }
-        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setPasswordHash(passwordEncoder.encode(requireBcryptLength(request.getNewPassword())));
         return new AuthResponse(true, jwtTokenProvider.generateToken(user.getId()), null);
     }
 
@@ -269,6 +283,23 @@ public class AuthService {
             log.info("Đăng ký trùng email (bị chỉ mục unique chặn)");
             throw ApiException.badRequest("Email already registered");
         }
+    }
+
+    /** BCrypt chỉ xử lý tối đa 72 byte; dài hơn thì coi như sai mật khẩu thay vì để thư viện báo lỗi 500. */
+    private boolean passwordMatches(String raw, String hash) {
+        if (raw == null || hash == null || utf8Length(raw) > BCRYPT_MAX_BYTES) return false;
+        return passwordEncoder.matches(raw, hash);
+    }
+
+    private static String requireBcryptLength(String raw) {
+        if (raw != null && utf8Length(raw) > BCRYPT_MAX_BYTES) {
+            throw ApiException.badRequest("Mật khẩu quá dài (tối đa 72 ký tự không dấu)");
+        }
+        return raw;
+    }
+
+    private static int utf8Length(String s) {
+        return s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
     }
 
     private static String normalizeEmail(String email) {

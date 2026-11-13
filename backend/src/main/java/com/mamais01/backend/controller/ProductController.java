@@ -1,5 +1,6 @@
 package com.mamais01.backend.controller;
 
+import com.mamais01.backend.common.web.Pagination;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.model.Review;
 import com.mamais01.backend.model.User;
@@ -40,6 +41,9 @@ public class ProductController {
             @RequestParam(defaultValue = "12") int limit,
             @RequestParam(required = false) String featured,
             @RequestParam(required = false) String admin) {
+
+        page = Pagination.page(page);   // A10: page < 1 → 1
+        limit = Pagination.limit(limit); // A10: limit trong khoảng 1..100
 
         Page<Product> productPage = productService.getProducts(
                 search, category, gender, condition, availability,

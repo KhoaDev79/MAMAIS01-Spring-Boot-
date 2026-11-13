@@ -1,5 +1,6 @@
 package com.mamais01.backend.controller;
 
+import com.mamais01.backend.common.web.Pagination;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.User;
 import com.mamais01.backend.service.OrderService;
@@ -38,6 +39,9 @@ public class OrderController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int limit) {
         
+        page = Pagination.page(page);   // A10: page < 1 → 1
+        limit = Pagination.limit(limit); // A10: limit trong khoảng 1..100
+
         Page<Order> orderPage = orderService.getMyOrders(currentUser, status, page, limit);
 
         return ResponseEntity.ok(Map.of(

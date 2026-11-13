@@ -74,6 +74,7 @@ class AuthServiceTest {
     @Autowired UserJpaRepository users;
     @Autowired JwtTokenProvider jwt;
     @Autowired PasswordEncoder encoder;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean LoginAttemptService loginAttempts;
 
     private static String uniqueEmail() {
         return "k" + UUID.randomUUID().toString().substring(0, 8) + "@mail.com";
@@ -261,6 +262,37 @@ class AuthServiceTest {
         accounts.fillPhoneIfMissing(me.getId(), "0902222222"); // đã có thì không ghi đè
         assertThat(accounts.findById(me.getId()).orElseThrow().getPhone()).isEqualTo("0901111111");
         assertThat(accounts.findEmailById(me.getId())).contains(me.getEmail());
+    }
+
+    @Test
+    void dangNhap_kiemTraKhoaTruoc_saiThiGhiNhan_dungThiXoaBoDem() {
+        String email = uniqueEmail();
+        register("A", email, "matkhau123");
+        LoginRequest wrong = new LoginRequest();
+        wrong.setEmail(email.toUpperCase());
+        wrong.setPassword("sai");
+        assertThatThrownBy(() -> auth.login(wrong, "1.2.3.4")).satisfies(e -> assertThat(status(e)).isEqualTo(401));
+        org.mockito.Mockito.verify(loginAttempts).recordFailure(email, "1.2.3.4");
+
+        LoginRequest ok = new LoginRequest();
+        ok.setEmail(email);
+        ok.setPassword("matkhau123");
+        auth.login(ok, "1.2.3.4");
+        org.mockito.Mockito.verify(loginAttempts).recordSuccess(email);
+
+        // Đang bị khóa: không so mật khẩu, trả 429 ngay cả khi mật khẩu đúng
+        org.mockito.Mockito.doThrow(ApiException.tooManyRequests(LoginAttemptService.LOCKED_MESSAGE))
+                .when(loginAttempts).checkAllowed(email, "1.2.3.4");
+        assertThatThrownBy(() -> auth.login(ok, "1.2.3.4")).satisfies(e -> assertThat(status(e)).isEqualTo(429));
+    }
+
+    @Test
+    void matKhauQua72Byte_khongGayLoi500() {
+        String email = uniqueEmail();
+        register("A", email, "matkhau123");
+        String tooLong = "mật khẩu rất dài có dấu ".repeat(4); // > 72 byte UTF-8
+        assertThatThrownBy(() -> login(email, tooLong)).satisfies(e -> assertThat(status(e)).isEqualTo(401));
+        assertThatThrownBy(() -> register("B", uniqueEmail(), tooLong)).satisfies(e -> assertThat(status(e)).isEqualTo(400));
     }
 
     private static Address addr(String street, boolean isDefault) {

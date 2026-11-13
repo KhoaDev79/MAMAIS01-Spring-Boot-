@@ -34,4 +34,8 @@ public class ApiException extends RuntimeException {
     public static ApiException notFound(String message) {
         return new ApiException(message, HttpStatus.NOT_FOUND);
     }
+
+    public static ApiException tooManyRequests(String message) {
+        return new ApiException(message, HttpStatus.TOO_MANY_REQUESTS);
+    }
 }

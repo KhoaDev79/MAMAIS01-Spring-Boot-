@@ -1,8 +1,10 @@
 package com.mamais01.backend.user.controller;
 
+import com.mamais01.backend.common.web.Pagination;
 import com.mamais01.backend.dto.auth.*;
 import com.mamais01.backend.model.User;
 import com.mamais01.backend.user.service.AuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -24,8 +26,9 @@ public class AuthController {
 
     // POST /api/auth/login
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(authService.login(request));
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        // IP trực tiếp của kết nối; không tin header X-Forwarded-For (người gọi tự đặt được để né giới hạn)
+        return ResponseEntity.ok(authService.login(request, http.getRemoteAddr()));
     }
 
     // POST /api/auth/register
@@ -51,7 +54,7 @@ public class AuthController {
     @PutMapping("/me")
     public ResponseEntity<Map<String, Object>> updateProfile(
             @AuthenticationPrincipal User currentUser,
-            @RequestBody UpdateProfileRequest request) {
+            @Valid @RequestBody UpdateProfileRequest request) {
         User user = authService.updateProfile(currentUser, request);
         return ResponseEntity.ok(Map.of("success", true, "user", user));
     }
@@ -85,6 +88,9 @@ public class AuthController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String search) {
+
+        page = Pagination.page(page);   // A10: page < 1 → 1
+        limit = Pagination.limit(limit); // A10: limit trong khoảng 1..100
 
         Page<User> userPage = authService.searchUsers(page, limit, search);
 
