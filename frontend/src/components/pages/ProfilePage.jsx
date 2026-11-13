@@ -202,7 +202,7 @@ const ProfilePage = () => {
             <div>
               <label className="block text-[10px] uppercase tracking-normal font-semibold text-[#6B6B6B] mb-3">Email</label>
               <input
-                value={user?.email}
+                value={user?.email ?? ''}
                 disabled
                 className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-3 text-sm text-[#6B6B6B] opacity-50 cursor-not-allowed"
               />

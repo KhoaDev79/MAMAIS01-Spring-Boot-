@@ -21,10 +21,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestClient;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -46,21 +44,22 @@ public class AuthService {
     private final LoginAttemptService loginAttempts;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
-    private final RestClient restClient;
+    private final GoogleIdentityClient google;
 
     public AuthService(UserJpaRepository users,
                        UserWishlistRepository wishlist,
                        UserAccountService accounts,
                        LoginAttemptService loginAttempts,
                        PasswordEncoder passwordEncoder,
-                       JwtTokenProvider jwtTokenProvider) {
+                       JwtTokenProvider jwtTokenProvider,
+                       GoogleIdentityClient google) {
         this.users = users;
         this.wishlist = wishlist;
         this.accounts = accounts;
         this.loginAttempts = loginAttempts;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
-        this.restClient = RestClient.create();
+        this.google = google;
     }
 
     @Transactional(readOnly = true)
@@ -113,27 +112,13 @@ public class AuthService {
      * Đăng nhập Google: frontend gửi access token, backend xác minh qua Google userinfo
      * rồi tìm tài khoản theo email (liên kết Google nếu chưa) hoặc tạo tài khoản mới.
      */
-    @SuppressWarnings("unchecked")
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest request) {
-        Map<String, Object> userInfo;
-        try {
-            userInfo = restClient.get()
-                    .uri("https://www.googleapis.com/oauth2/v3/userinfo")
-                    .header("Authorization", "Bearer " + request.getAccessToken())
-                    .retrieve()
-                    .body(Map.class);
-        } catch (Exception e) {
-            throw ApiException.unauthorized("Invalid Google access token");
-        }
-        if (userInfo == null || !(userInfo.get("email") instanceof String rawEmail) || rawEmail.isBlank()) {
-            throw ApiException.unauthorized("Invalid Google access token");
-        }
-
-        String googleId = (String) userInfo.get("sub");
-        String email = normalizeEmail(rawEmail);
-        String name = (String) userInfo.get("name");
-        String picture = (String) userInfo.get("picture");
+        GoogleIdentityClient.GoogleProfile profile = google.fetchProfile(request.getAccessToken());
+        String googleId = profile.googleId();
+        String email = normalizeEmail(profile.email());
+        String name = profile.name();
+        String picture = profile.picture();
 
         UserEntity user = users.findByEmail(email).orElse(null);
         if (user != null) {

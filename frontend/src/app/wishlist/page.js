@@ -1,3 +1,4 @@
+import RequireAuth from '@/components/RequireAuth';
 import WishlistPage from '@/components/pages/WishlistPage';
 
 export const metadata = {
@@ -5,5 +6,9 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <WishlistPage />;
+  return (
+    <RequireAuth>
+      <WishlistPage />
+    </RequireAuth>
+  );
 }

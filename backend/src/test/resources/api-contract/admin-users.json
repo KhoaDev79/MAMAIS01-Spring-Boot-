@@ -11,7 +11,7 @@
     "users" : [ {
       "_id" : "string",
       "active" : "boolean",
-      "addresses" : [ "empty" ],
+      "addresses" : [ "|empty" ],
       "authProvider" : "string",
       "avatar" : "string",
       "createdAt" : "string",

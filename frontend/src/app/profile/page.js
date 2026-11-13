@@ -1,3 +1,4 @@
+import RequireAuth from '@/components/RequireAuth';
 import ProfilePage from '@/components/pages/ProfilePage';
 
 export const metadata = {
@@ -5,5 +6,9 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <ProfilePage />;
+  return (
+    <RequireAuth>
+      <ProfilePage />
+    </RequireAuth>
+  );
 }

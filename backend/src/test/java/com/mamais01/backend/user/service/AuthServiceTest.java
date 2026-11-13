@@ -75,6 +75,7 @@ class AuthServiceTest {
     @Autowired JwtTokenProvider jwt;
     @Autowired PasswordEncoder encoder;
     @org.springframework.test.context.bean.override.mockito.MockitoBean LoginAttemptService loginAttempts;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean GoogleIdentityClient google;
 
     private static String uniqueEmail() {
         return "k" + UUID.randomUUID().toString().substring(0, 8) + "@mail.com";
@@ -311,6 +312,50 @@ class AuthServiceTest {
         String tooLong = "mật khẩu rất dài có dấu ".repeat(4); // > 72 byte UTF-8
         assertThatThrownBy(() -> login(email, tooLong)).satisfies(e -> assertThat(status(e)).isEqualTo(401));
         assertThatThrownBy(() -> register("B", uniqueEmail(), tooLong)).satisfies(e -> assertThat(status(e)).isEqualTo(400));
+    }
+
+    private AuthResponse googleLogin(String token, String sub, String email, String name) {
+        org.mockito.Mockito.when(google.fetchProfile(token))
+                .thenReturn(new GoogleIdentityClient.GoogleProfile(sub, email, name, "https://anh.google/p.jpg"));
+        GoogleLoginRequest r = new GoogleLoginRequest();
+        r.setAccessToken(token);
+        return auth.googleLogin(r);
+    }
+
+    @Test
+    void google_taiKhoanMoi_taoTaiKhoanGoogle() {
+        String email = uniqueEmail();
+        AuthResponse res = googleLogin("g-new", "sub-" + email, email.toUpperCase(), "Khách Google");
+        User me = me(res);
+        assertThat(me.getEmail()).isEqualTo(email);
+        assertThat(me.getAuthProvider()).isEqualTo("google");
+        assertThat(me.getGoogleId()).isEqualTo("sub-" + email);
+        assertThat(me.getAvatar()).isEqualTo("https://anh.google/p.jpg");
+        assertThat(googleLogin("g-new-2", "sub-" + email, email, "Khách Google").getUser().getId())
+                .as("đăng nhập lần 2 không tạo trùng").isEqualTo(me.getId());
+    }
+
+    @Test
+    void google_emailDaCoTaiKhoanThuong_lienKetVaoTaiKhoanDo() {
+        String email = uniqueEmail();
+        String id = register("Khách", email, "matkhau123").getUser().getId();
+        AuthResponse res = googleLogin("g-link", "sub-link-" + email, email, "Tên Google");
+        assertThat(res.getUser().getId()).isEqualTo(id);
+        User me = me(res);
+        assertThat(me.getGoogleId()).isEqualTo("sub-link-" + email);
+        assertThat(me.getAuthProvider()).isEqualTo("google");
+        assertThat(me.getName()).as("không đổi tên khách đã đặt").isEqualTo("Khách");
+        assertThat(login(email, "matkhau123").getUser().getId()).as("mật khẩu cũ vẫn dùng được").isEqualTo(id);
+    }
+
+    @Test
+    void google_thieuTen_dungPhanTruocAcongEmail_taiKhoanKhoa403() {
+        String email = uniqueEmail();
+        User me = me(googleLogin("g-noname", "sub-n-" + email, email, null));
+        assertThat(me.getName()).isEqualTo(email.substring(0, email.indexOf('@')));
+        auth.toggleUserActive(me.getId());
+        assertThatThrownBy(() -> googleLogin("g-noname-2", "sub-n-" + email, email, null))
+                .satisfies(e -> assertThat(status(e)).isEqualTo(403));
     }
 
     private static Address addr(String street, boolean isDefault) {

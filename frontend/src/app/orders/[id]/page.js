@@ -1,3 +1,4 @@
+import RequireAuth from '@/components/RequireAuth';
 import OrderDetailPage from '@/components/pages/OrderDetailPage';
 
 export const metadata = {
@@ -5,5 +6,9 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <OrderDetailPage />;
+  return (
+    <RequireAuth>
+      <OrderDetailPage />
+    </RequireAuth>
+  );
 }
