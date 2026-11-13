@@ -59,6 +59,14 @@ class UserDocumentMapperTest {
     }
 
     @Test
+    void diaChiThieuMacDinh_diaChiDauTienThanhMacDinh() {
+        Document d = new Document("_id", ID).append("email", "x@mail.com").append("password", "x")
+                .append("addresses", List.of(new Document("street", "1").append("isDefault", false),
+                        new Document("street", "2").append("isDefault", false)));
+        assertThat(UserDocumentMapper.map(d).addresses()).extracting(UserImportRecord.Address::isDefault).containsExactly(true, false);
+    }
+
+    @Test
     void giaTriLa_khongDuocLotVao() {
         Document d = new Document("_id", ID).append("email", "x@mail.com").append("password", "x")
                 .append("role", "superadmin").append("authProvider", "facebook");

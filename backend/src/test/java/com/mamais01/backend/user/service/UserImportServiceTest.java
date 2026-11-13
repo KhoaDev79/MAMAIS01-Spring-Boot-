@@ -52,7 +52,7 @@ class UserImportServiceTest {
     @Test
     void sauKhiWebsiteDungPostgres_chayLaiKhongGhiDeDuLieuMoi() {
         String id = "64b7f0c2a1b2c3d4e5f6a002";
-        UserImportRecord original = record(id, "0901", List.of(addr("1 Lê Lợi")), List.of("p1"));
+        UserImportRecord original = record(id, "0901", List.of(addr("1 Lê Lợi", true)), List.of("p1"));
         assertThat(importer.upsert(original, false)).as("tài khoản chưa có thì vẫn tạo").isEqualTo(UserImportService.Result.CREATED);
 
         // Bản MongoDB cũ khác bản PostgreSQL (khách đã sửa hồ sơ trên website mới) → giữ PostgreSQL
@@ -63,20 +63,21 @@ class UserImportServiceTest {
         assertThat(importer.upsert(staleMongo, true)).as("chỉ ghi đè khi bật cờ").isEqualTo(UserImportService.Result.UPDATED);
     }
 
-    private static UserImportRecord.Address addr(String street) {
-        return new UserImportRecord.Address("A", "0901", street, "Phường 1", null, "HCM", false);
+    /** Dữ liệu như sau khi qua UserDocumentMapper: có địa chỉ thì đúng 1 địa chỉ mặc định. */
+    private static UserImportRecord.Address addr(String street, boolean isDefault) {
+        return new UserImportRecord.Address("A", "0901", street, "Phường 1", null, "HCM", isDefault);
     }
 
     @Test
     void taoMoi_chayLaiKhongDoi_suaThiCapNhat() {
         String id = "64b7f0c2a1b2c3d4e5f6a001";
-        UserImportRecord original = record(id, "0901", List.of(addr("1 Lê Lợi"), addr("2 Lê Lợi")), List.of("p1", "p2"));
+        UserImportRecord original = record(id, "0901", List.of(addr("1 Lê Lợi", true), addr("2 Lê Lợi", false)), List.of("p1", "p2"));
 
         assertThat(importer.upsert(original)).isEqualTo(UserImportService.Result.CREATED);
         assertThat(importer.upsert(original)).as("chạy lại").isEqualTo(UserImportService.Result.UNCHANGED);
         assertThat(UserImportService.sameData(original, importer.export(id).orElseThrow())).isTrue();
 
-        UserImportRecord changed = record(id, "0999", List.of(addr("3 Lê Lợi")), List.of("p2"));
+        UserImportRecord changed = record(id, "0999", List.of(addr("3 Lê Lợi", true)), List.of("p2"));
         assertThat(importer.upsert(changed)).isEqualTo(UserImportService.Result.UPDATED);
 
         UserImportRecord stored = importer.export(id).orElseThrow();

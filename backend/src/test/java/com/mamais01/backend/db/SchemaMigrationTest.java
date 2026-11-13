@@ -159,6 +159,25 @@ class SchemaMigrationTest {
     }
 
     @Test
+    void moiKhachToiDa1DiaChiMacDinh_kiemTraLucCommit() throws SQLException {
+        exec(user("ua1", "dia.chi@mail.com"));
+        String addr = "INSERT INTO user_addresses (user_id, position, street, is_default) VALUES ('ua1', %d, 'x', %s)";
+        exec(addr.formatted(0, "true"));
+        exec(addr.formatted(1, "false"));
+        assertThatThrownBy(() -> exec(addr.formatted(2, "true"))).isInstanceOf(SQLException.class)
+                .hasMessageContaining("ex_user_addresses_one_default");
+
+        // Trong 1 giao dịch: thêm mặc định mới trước, bỏ mặc định cũ sau (như Hibernate) → commit được
+        try (Connection c = connect(); Statement st = c.createStatement()) {
+            c.setAutoCommit(false);
+            st.execute(addr.formatted(5, "true"));
+            st.execute("DELETE FROM user_addresses WHERE user_id = 'ua1' AND position = 0");
+            c.commit();
+        }
+        assertThat(single("SELECT count(*) FROM user_addresses WHERE user_id = 'ua1' AND is_default")).isEqualTo(1);
+    }
+
+    @Test
     void maDonDeDocTangDan() throws SQLException {
         long a = single("SELECT nextval('order_number_seq')");
         long b = single("SELECT nextval('order_number_seq')");

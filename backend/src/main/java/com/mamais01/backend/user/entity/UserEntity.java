@@ -89,15 +89,30 @@ public class UserEntity {
     @jakarta.persistence.Transient
     private boolean preserveTimestamps;
 
-    /** Thay toàn bộ danh sách địa chỉ, giữ đúng thứ tự (position 0, 1, 2...). */
+    /**
+     * Thay toàn bộ danh sách địa chỉ, giữ đúng thứ tự (position 0, 1, 2...).
+     * Nghiệp vụ: có địa chỉ thì có ĐÚNG 1 địa chỉ mặc định (xem {@link #defaultAddressIndex}).
+     */
     public void replaceAddresses(List<UserAddressEntity> newAddresses) {
         addresses.clear();
+        int defaultIndex = defaultAddressIndex(newAddresses.stream().map(UserAddressEntity::isDefault).toList());
         for (int i = 0; i < newAddresses.size(); i++) {
             UserAddressEntity a = newAddresses.get(i);
             a.setUser(this);
             a.setPosition(i);
+            a.setDefault(i == defaultIndex);
             addresses.add(a);
         }
+    }
+
+    /**
+     * Vị trí địa chỉ mặc định: địa chỉ ĐẦU TIÊN được đánh dấu mặc định; không có thì địa chỉ đầu tiên.
+     * Danh sách rỗng → -1. Dùng chung cho lưu hồ sơ và chuyển dữ liệu để hai nơi cho cùng kết quả.
+     */
+    public static int defaultAddressIndex(List<Boolean> defaultFlags) {
+        if (defaultFlags.isEmpty()) return -1;
+        int first = defaultFlags.indexOf(Boolean.TRUE);
+        return first >= 0 ? first : 0;
     }
 
     public boolean isAdmin() {

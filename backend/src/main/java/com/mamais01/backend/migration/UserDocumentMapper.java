@@ -35,6 +35,14 @@ final class UserDocumentMapper {
                     a.getString("fullName"), a.getString("phone"), a.getString("street"), a.getString("ward"),
                     blankToNull(a.getString("district")), a.getString("province"), Boolean.TRUE.equals(a.getBoolean("isDefault"))));
         }
+        // Cùng quy tắc với lúc lưu hồ sơ: đúng 1 địa chỉ mặc định (dữ liệu cũ có thể thiếu do lỗi 2.3a)
+        int defaultIndex = com.mamais01.backend.user.entity.UserEntity.defaultAddressIndex(
+                addresses.stream().map(UserImportRecord.Address::isDefault).toList());
+        for (int i = 0; i < addresses.size(); i++) {
+            UserImportRecord.Address x = addresses.get(i);
+            addresses.set(i, new UserImportRecord.Address(x.fullName(), x.phone(), x.street(), x.ward(), x.district(),
+                    x.province(), i == defaultIndex));
+        }
         List<String> wishlist = new ArrayList<>();
         for (Object p : d.getList("wishlist", Object.class, List.of())) {
             String pid = idOf(p);

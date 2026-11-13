@@ -186,6 +186,24 @@ class AuthServiceTest {
     }
 
     @Test
+    void diaChiMacDinh_dungMotDiaChi() {
+        User me = me(register("A", uniqueEmail(), "matkhau123"));
+        UpdateProfileRequest r = new UpdateProfileRequest();
+
+        r.setAddresses(List.of(addr("1", false), addr("2", true)));
+        assertThat(auth.updateProfile(me, r).getAddresses()).extracting(Address::isDefault).containsExactly(false, true);
+
+        r.setAddresses(List.of(addr("1", false), addr("2", false)));
+        assertThat(auth.updateProfile(me, r).getAddresses()).as("không chọn → địa chỉ đầu tiên").extracting(Address::isDefault)
+                .containsExactly(true, false);
+
+        r.setAddresses(List.of(addr("1", true), addr("2", true), addr("3", true)));
+        assertThat(auth.updateProfile(me, r).getAddresses()).as("chọn nhiều → giữ cái đầu").extracting(Address::isDefault)
+                .containsExactly(true, false, false);
+        assertThat(auth.getProfile(me).getAddresses()).extracting(Address::isDefault).containsExactly(true, false, false);
+    }
+
+    @Test
     void duLieuQuaDai_bi400_khongPhai500() {
         User me = me(register("A", uniqueEmail(), "matkhau123"));
         UpdateProfileRequest r = new UpdateProfileRequest();

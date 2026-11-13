@@ -1,5 +1,6 @@
 package com.mamais01.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
@@ -21,5 +22,11 @@ public class Address {
     private String district;
     @Size(max = 100, message = "Tỉnh / thành quá dài (tối đa 100 ký tự)")
     private String province;
+    /**
+     * Tên trường JSON là "isDefault" (frontend đọc / gửi đúng tên này). Trước đây Lombok đặt getter là isDefault()
+     * nên Jackson chỉ dùng tên "default": cờ địa chỉ mặc định bị mất cả chiều đọc lẫn ghi (lỗi 2.3a).
+     * Vẫn giữ thêm "default" trong JSON trả về để không làm hỏng nơi nào đang đọc tên cũ.
+     */
+    @JsonProperty("isDefault")
     private boolean isDefault;
 }
