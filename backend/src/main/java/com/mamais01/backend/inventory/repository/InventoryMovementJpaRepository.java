@@ -29,5 +29,11 @@ public interface InventoryMovementJpaRepository extends JpaRepository<InventoryM
      */
     @Query("SELECT COALESCE(SUM(m.delta), 0) FROM InventoryMovementEntity m WHERE m.productId = :productId")
     long sumDeltaByProductId(@Param("productId") String productId);
+
+    /**
+     * Tính tổng delta của toàn bộ sổ kho hệ thống (đối soát tổng thể: SUM(all delta) == SUM(all stock)).
+     */
+    @Query("SELECT COALESCE(SUM(m.delta), 0) FROM InventoryMovementEntity m")
+    long sumAllDelta();
 }
 

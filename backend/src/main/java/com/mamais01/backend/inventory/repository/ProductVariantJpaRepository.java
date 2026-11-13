@@ -55,5 +55,11 @@ public interface ProductVariantJpaRepository extends JpaRepository<ProductVarian
      */
     @Query("SELECT COALESCE(SUM(v.stock), 0) FROM ProductVariantEntity v WHERE v.productId = :productId")
     long sumStockByProductId(@Param("productId") String productId);
+
+    /**
+     * Tính tổng tồn kho của tất cả sản phẩm trong toàn hệ thống.
+     */
+    @Query("SELECT COALESCE(SUM(v.stock), 0) FROM ProductVariantEntity v")
+    long sumAllStock();
 }
 

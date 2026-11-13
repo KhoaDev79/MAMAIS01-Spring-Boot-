@@ -158,8 +158,8 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 ### Giai đoạn 4. Tồn kho
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 4.1 | Entity / repository: product_variants, product_sales, inventory_movements (A2) | ✅ | 2026-11-13 | `InventoryRepositoryTest` 10/10 trên PostgreSQL 16 (Testcontainers); `ArchitectureTest` 4/4; toàn bộ test 139 chạy (136 đạt, 3 bỏ qua); frontend lint 0 lỗi | | Module `inventory`: `ProductVariantEntity` (@Version, stock >= 0, SKU unique), `ProductSalesEntity` (sold >= 0), `InventoryMovementEntity` (delta <> 0, stock_after >= 0); repositories hỗ trợ trừ/cộng kho nguyên tử và đối soát SUM(delta) = stock |
-| 4.2 | Migration tồn kho + sold từ products.variants | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 4.1 | Entity / repository: product_variants, product_sales, inventory_movements (A2) | ✅ | 2026-11-13 | `InventoryRepositoryTest` 10/10 trên PostgreSQL 16 (Testcontainers); `ArchitectureTest` 4/4; toàn bộ test 139 chạy (136 đạt, 3 bỏ qua); frontend lint 0 lỗi | `735797a` | Module `inventory`: `ProductVariantEntity` (@Version, stock >= 0, SKU unique), `ProductSalesEntity` (sold >= 0), `InventoryMovementEntity` (delta <> 0, stock_after >= 0); repositories hỗ trợ trừ/cộng kho nguyên tử và đối soát SUM(delta) = stock |
+| 4.2 | Migration tồn kho + sold từ products.variants | ✅ | 2026-11-13 | `ProductDocumentMapperTest` 4/4; `InventoryImportTest` 4/4; chạy migration thật trên DB: 35 sản phẩm, 44 biến thể (SKU tự sinh), tổng tồn 79, tổng sold 96; sổ kho 18 dòng ban đầu, đối soát SUM(delta) = 79 == totalStock; đối chiếu 35/35 khớp; chạy lại lần 2 không đổi (35 unchanged); toàn bộ test 147 chạy (144 đạt, 3 bỏ qua) | | Bước `inventory` trong `MongoToPostgresMigration`, `ProductDocumentMapper`, `InventoryImportService`; mặc định không ghi đè; lệnh: `--spring.profiles.active=migrate --migration.steps=inventory` |
 | 4.3 | InventoryService: điều chỉnh kho, ghi sổ kho; admin sửa variant ghi qua PostgreSQL | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 | 4.4 | Outbox (B1) + đồng bộ bản sao MongoDB + job đối soát | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 | 4.5 | Hồi quy: shop (lọc size / còn hàng / bán chạy), chi tiết, chatbot tồn kho, Vector DB | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
@@ -216,7 +216,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 > **Phạm vi đã chốt (P1–P3):** KHÔNG làm trang Yêu thích, bình luận / đánh giá, màu sắc sản phẩm. Các giai đoạn sau (catalog, tồn kho, đơn hàng) bỏ qua những phần này: tồn kho theo size, cột `color` để NULL, không chuyển đánh giá.
 
-**Tổng quan:** **19 / 42 việc chính hoàn thành** (Giai đoạn 0–3 xong; Task 4.1 xong; 23 việc còn lại ⏸) · việc phát sinh: 14 xong, 1 không làm (2.5c theo P1) · 5 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-13 — **đang thực hiện Giai đoạn 4 (Tồn kho)**
+**Tổng quan:** **20 / 42 việc chính hoàn thành** (Giai đoạn 0–3 xong; Task 4.1, 4.2 xong; 22 việc còn lại ⏸) · việc phát sinh: 14 xong, 1 không làm (2.5c theo P1) · 5 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-13 — **đang thực hiện Giai đoạn 4 (Tồn kho)**
 
 ---
 

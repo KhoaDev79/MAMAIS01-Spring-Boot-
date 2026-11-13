@@ -29,5 +29,11 @@ public interface ProductSalesJpaRepository extends JpaRepository<ProductSalesEnt
     @Query("UPDATE ProductSalesEntity s SET s.sold = s.sold - :qty, s.updatedAt = :now " +
            "WHERE s.productId = :productId AND s.sold >= :qty")
     int decrementSold(@Param("productId") String productId, @Param("qty") int qty, @Param("now") Instant now);
+
+    /**
+     * Tính tổng số lượng đã bán của toàn bộ sản phẩm trong hệ thống.
+     */
+    @Query("SELECT COALESCE(SUM(s.sold), 0) FROM ProductSalesEntity s")
+    long sumAllSold();
 }
 

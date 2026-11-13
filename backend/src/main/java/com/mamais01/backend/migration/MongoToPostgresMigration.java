@@ -2,6 +2,8 @@ package com.mamais01.backend.migration;
 
 import com.mamais01.backend.coupon.dto.CouponImportRecord;
 import com.mamais01.backend.coupon.service.CouponImportService;
+import com.mamais01.backend.inventory.dto.ProductInventoryImportRecord;
+import com.mamais01.backend.inventory.service.InventoryImportService;
 import com.mamais01.backend.user.dto.UserImportRecord;
 import com.mamais01.backend.user.service.UserImportService;
 import org.bson.Document;
@@ -47,6 +49,8 @@ public class MongoToPostgresMigration implements ApplicationRunner {
     private final boolean overwriteExistingUsers;
     private final CouponImportService couponImport;
     private final boolean overwriteExistingCoupons;
+    private final InventoryImportService inventoryImport;
+    private final boolean overwriteExistingInventory;
     private boolean failed;
 
     public MongoToPostgresMigration(MongoTemplate mongo, UserImportService userImport,
@@ -55,9 +59,13 @@ public class MongoToPostgresMigration implements ApplicationRunner {
                                     @Value("${migration.users.overwrite-existing:false}") boolean overwriteExistingUsers,
                                     CouponImportService couponImport,
                                     @Value("${migration.coupons.overwrite-existing:false}") boolean overwriteExistingCoupons,
+                                    InventoryImportService inventoryImport,
+                                    @Value("${migration.inventory.overwrite-existing:false}") boolean overwriteExistingInventory,
                                     ApplicationContext context) {
         this.couponImport = couponImport;
         this.overwriteExistingCoupons = overwriteExistingCoupons;
+        this.inventoryImport = inventoryImport;
+        this.overwriteExistingInventory = overwriteExistingInventory;
         this.mongo = mongo;
         this.userImport = userImport;
         this.steps = steps;
@@ -76,6 +84,7 @@ public class MongoToPostgresMigration implements ApplicationRunner {
             switch (step.trim()) {
                 case "users" -> migrateUsers();
                 case "coupons" -> migrateCoupons();
+                case "inventory" -> migrateInventory();
                 default -> {
                     log.error("[migration] Bước không hỗ trợ: {}", step);
                     failed = true;
@@ -184,5 +193,82 @@ public class MongoToPostgresMigration implements ApplicationRunner {
         mismatched.forEach(id -> log.error("[migration] LỆCH dữ liệu mã {}", id));
         if (!skipped.isEmpty() || !mismatched.isEmpty() || target < sourceCount) failed = true;
         log.info("[migration] Bước coupons: {}", failed && !failedBefore ? "CÓ LỖI, xem chi tiết ở trên" : "THÀNH CÔNG");
+    }
+
+    private void migrateInventory() {
+        log.info("[migration] === Bước inventory: MongoDB.products (variants, sold) → PostgreSQL.product_variants / product_sales / inventory_movements ===");
+        Map<InventoryImportService.Result, Integer> results = new EnumMap<>(InventoryImportService.Result.class);
+        List<String> skipped = new ArrayList<>();
+        List<String> mismatched = new ArrayList<>();
+        List<ProductInventoryImportRecord> sources = new ArrayList<>();
+        int sourceProducts = 0, sourceVariants = 0, sourceStock = 0, sourceSold = 0;
+        boolean failedBefore = failed;
+
+        for (Document d : mongo.getCollection("products").find()) {
+            sourceProducts++;
+            String id = UserDocumentMapper.idOf(d.get("_id"));
+            try {
+                ProductInventoryImportRecord record = ProductDocumentMapper.map(d);
+                sourceSold += record.sold();
+                sourceVariants += record.variants().size();
+                for (ProductInventoryImportRecord.VariantImportRecord v : record.variants()) {
+                    sourceStock += v.stock();
+                }
+
+                InventoryImportService.Result result = inventoryImport.upsert(record, overwriteExistingInventory);
+                results.merge(result, 1, Integer::sum);
+                if (result != InventoryImportService.Result.KEPT_TARGET) {
+                    sources.add(record);
+                }
+            } catch (Exception e) {
+                skipped.add(id + " (" + e.getMessage() + ")");
+            }
+        }
+
+        // Đối chiếu từng sản phẩm với PostgreSQL
+        for (ProductInventoryImportRecord source : sources) {
+            Optional<ProductInventoryImportRecord> stored = inventoryImport.export(source.productId());
+            if (stored.isEmpty() || !InventoryImportService.sameData(source, stored.get())) {
+                mismatched.add(source.productId());
+            }
+        }
+
+        long targetVariants = inventoryImport.countVariants();
+        long targetSales = inventoryImport.countSales();
+        long targetStock = inventoryImport.totalStock();
+        long targetSold = inventoryImport.totalSold();
+        long targetMovements = inventoryImport.countMovements();
+        long targetDelta = inventoryImport.totalDelta();
+
+        log.info("[migration] Nguồn MongoDB: {} sản phẩm, {} biến thể (SKU tự sinh), tổng tồn kho {}, tổng sold {}",
+                sourceProducts, sourceVariants, sourceStock, sourceSold);
+        log.info("[migration] Kết quả sản phẩm: tạo mới {}, cập nhật {}, không đổi {}, giữ bản PostgreSQL {}, bỏ qua {}",
+                results.getOrDefault(InventoryImportService.Result.CREATED, 0),
+                results.getOrDefault(InventoryImportService.Result.UPDATED, 0),
+                results.getOrDefault(InventoryImportService.Result.UNCHANGED, 0),
+                results.getOrDefault(InventoryImportService.Result.KEPT_TARGET, 0), skipped.size());
+        log.info("[migration] PostgreSQL hiện có: {} biến thể, {} bản ghi sold, tổng tồn kho {}, tổng sold {}",
+                targetVariants, targetSales, targetStock, targetSold);
+        log.info("[migration] Sổ biến động kho (A2): {} dòng ghi nhận ban đầu, tổng delta = {}",
+                targetMovements, targetDelta);
+
+        // Đối soát nghiệp vụ: Tổng delta của sổ kho phải khớp chính xác với tổng tồn kho
+        boolean auditMatched = targetStock == targetDelta;
+        if (!auditMatched) {
+            log.error("[migration] LỆCH ĐỐI SOÁT SỔ KHO: tổng delta ({}) khác tổng tồn kho ({})!", targetDelta, targetStock);
+        } else {
+            log.info("[migration] ĐỐI SOÁT SỔ KHO: KHỚP 100% (SUM(delta) = {} == totalStock = {})", targetDelta, targetStock);
+        }
+
+        log.info("[migration] Đối chiếu từng sản phẩm: {} khớp, {} lệch",
+                sources.size() - mismatched.size(), mismatched.size());
+
+        skipped.forEach(s -> log.warn("[migration] Bỏ qua sản phẩm {}", s));
+        mismatched.forEach(id -> log.error("[migration] LỆCH dữ liệu tồn kho sản phẩm {}", id));
+
+        if (!skipped.isEmpty() || !mismatched.isEmpty() || targetVariants < sourceVariants || !auditMatched) {
+            failed = true;
+        }
+        log.info("[migration] Bước inventory: {}", failed && !failedBefore ? "CÓ LỖI, xem chi tiết ở trên" : "THÀNH CÔNG");
     }
 }
