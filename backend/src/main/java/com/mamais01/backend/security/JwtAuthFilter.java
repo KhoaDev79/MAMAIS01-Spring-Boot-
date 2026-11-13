@@ -1,7 +1,7 @@
 package com.mamais01.backend.security;
 
 import com.mamais01.backend.model.User;
-import com.mamais01.backend.repository.UserRepository;
+import com.mamais01.backend.user.service.UserAccountService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,11 +25,11 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
-    private final UserRepository userRepository;
+    private final UserAccountService accounts;
 
-    public JwtAuthFilter(JwtTokenProvider jwtTokenProvider, UserRepository userRepository) {
+    public JwtAuthFilter(JwtTokenProvider jwtTokenProvider, UserAccountService accounts) {
         this.jwtTokenProvider = jwtTokenProvider;
-        this.userRepository = userRepository;
+        this.accounts = accounts;
     }
 
     @Override
@@ -40,7 +40,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (token != null && jwtTokenProvider.validateToken(token)) {
             String userId = jwtTokenProvider.getUserIdFromToken(token);
-            User user = userRepository.findById(userId).orElse(null);
+            User user = accounts.findById(userId).orElse(null); // PostgreSQL: tài khoản bị khóa / xóa thì token hết tác dụng ngay
 
             if (user != null && user.isActive()) {
                 // Build authorities from user role

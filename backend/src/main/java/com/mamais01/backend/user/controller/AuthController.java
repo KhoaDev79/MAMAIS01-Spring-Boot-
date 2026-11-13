@@ -1,13 +1,10 @@
-package com.mamais01.backend.controller;
+package com.mamais01.backend.user.controller;
 
 import com.mamais01.backend.dto.auth.*;
 import com.mamais01.backend.model.User;
-import com.mamais01.backend.repository.UserRepository;
-import com.mamais01.backend.service.AuthService;
+import com.mamais01.backend.user.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,11 +17,9 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
-    private final UserRepository userRepository;
 
-    public AuthController(AuthService authService, UserRepository userRepository) {
+    public AuthController(AuthService authService) {
         this.authService = authService;
-        this.userRepository = userRepository;
     }
 
     // POST /api/auth/login
@@ -79,8 +74,7 @@ public class AuthController {
     public ResponseEntity<Map<String, Object>> toggleWishlist(
             @AuthenticationPrincipal User currentUser,
             @PathVariable String productId) {
-        User user = authService.toggleWishlist(currentUser, productId);
-        return ResponseEntity.ok(Map.of("success", true, "wishlist", user.getWishlist()));
+        return ResponseEntity.ok(Map.of("success", true, "wishlist", authService.toggleWishlist(currentUser, productId)));
     }
 
     // ========== Admin endpoints ==========
@@ -92,14 +86,7 @@ public class AuthController {
             @RequestParam(defaultValue = "20") int limit,
             @RequestParam(required = false) String search) {
 
-        PageRequest pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
-
-        Page<User> userPage;
-        if (search != null && !search.isBlank()) {
-            userPage = userRepository.searchByNameOrEmail(search, pageable);
-        } else {
-            userPage = userRepository.findAll(pageable);
-        }
+        Page<User> userPage = authService.searchUsers(page, limit, search);
 
         return ResponseEntity.ok(Map.of(
                 "success", true,

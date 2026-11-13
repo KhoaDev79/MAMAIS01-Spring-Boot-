@@ -90,6 +90,12 @@ public class GlobalExceptionHandler {
         return clientError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Định dạng dữ liệu không được hỗ trợ", ex);
     }
 
+    /** Khóa lạc quan (@Version): bản ghi vừa bị người khác sửa → báo xung đột thay vì ghi đè âm thầm. */
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, String>> handleOptimisticLock(org.springframework.orm.ObjectOptimisticLockingFailureException ex) {
+        return clientError(HttpStatus.CONFLICT, "Dữ liệu vừa được thay đổi ở nơi khác, vui lòng tải lại trang và thử lại", ex);
+    }
+
     private ResponseEntity<Map<String, String>> clientError(HttpStatus status, String message, Exception ex) {
         log.debug("Yêu cầu không hợp lệ ({}): {}", status.value(), ex.getMessage());
         return ResponseEntity.status(status).body(Map.of("message", message));

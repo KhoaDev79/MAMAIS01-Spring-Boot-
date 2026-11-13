@@ -13,6 +13,9 @@ public interface UserWishlistRepository extends JpaRepository<UserWishlistItem, 
 
     List<UserWishlistItem> findByUserIdOrderByPositionAsc(String userId);
 
+    /** Wishlist của nhiều tài khoản trong 1 truy vấn (trang quản trị khách hàng). */
+    List<UserWishlistItem> findByUserIdInOrderByUserIdAscPositionAsc(java.util.Collection<String> userIds);
+
     boolean existsByUserIdAndProductId(String userId, String productId);
 
     @Modifying

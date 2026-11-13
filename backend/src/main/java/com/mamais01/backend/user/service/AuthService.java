@@ -1,0 +1,300 @@
+package com.mamais01.backend.user.service;
+
+import com.mamais01.backend.dto.auth.*;
+import com.mamais01.backend.exception.ApiException;
+import com.mamais01.backend.model.Address;
+import com.mamais01.backend.model.User;
+import com.mamais01.backend.security.JwtTokenProvider;
+import com.mamais01.backend.user.entity.UserAddressEntity;
+import com.mamais01.backend.user.entity.UserEntity;
+import com.mamais01.backend.user.entity.UserWishlistItem;
+import com.mamais01.backend.user.repository.UserJpaRepository;
+import com.mamais01.backend.user.repository.UserWishlistRepository;
+import org.bson.types.ObjectId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Tài khoản: đăng ký / đăng nhập (email, Google), hồ sơ, đổi mật khẩu, wishlist, quản trị khách hàng.
+ * Dữ liệu ở PostgreSQL (bảng users, user_addresses, user_wishlist). Thông báo lỗi và JSON giữ nguyên như trước.
+ */
+@Service
+public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+    private static final Set<String> ROLES = Set.of(UserEntity.ROLE_USER, UserEntity.ROLE_ADMIN);
+    private static final int PRODUCT_ID_MAX = 24;
+
+    private final UserJpaRepository users;
+    private final UserWishlistRepository wishlist;
+    private final UserAccountService accounts;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final RestClient restClient;
+
+    public AuthService(UserJpaRepository users,
+                       UserWishlistRepository wishlist,
+                       UserAccountService accounts,
+                       PasswordEncoder passwordEncoder,
+                       JwtTokenProvider jwtTokenProvider) {
+        this.users = users;
+        this.wishlist = wishlist;
+        this.accounts = accounts;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtTokenProvider = jwtTokenProvider;
+        this.restClient = RestClient.create();
+    }
+
+    /** Đăng nhập bằng email + mật khẩu. Không bao giờ ghi mật khẩu / mã băm ra log. */
+    @Transactional(readOnly = true)
+    public AuthResponse login(LoginRequest request) {
+        UserEntity user = users.findByEmail(normalizeEmail(request.getEmail()))
+                .orElseThrow(() -> ApiException.unauthorized("Invalid email or password"));
+
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw ApiException.unauthorized("Invalid email or password");
+        }
+        if (!user.isActive()) {
+            throw ApiException.forbidden("Account has been deactivated. Please contact support.");
+        }
+        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId()), accounts.toView(user));
+    }
+
+    /** Đăng ký tài khoản mới. Id dạng ObjectId 24 ký tự như tài khoản cũ. */
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+        String email = InputLimits.check(normalizeEmail(request.getEmail()), InputLimits.EMAIL, "Email");
+        if (users.existsByEmail(email)) {
+            throw ApiException.badRequest("Email already registered");
+        }
+
+        UserEntity user = new UserEntity();
+        user.setId(new ObjectId().toHexString());
+        user.setName(InputLimits.check(request.getName().trim(), InputLimits.NAME, "Họ tên"));
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setRole(UserEntity.ROLE_USER);
+        user.setAuthProvider(UserEntity.PROVIDER_LOCAL);
+        saveNewAccount(user);
+
+        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId()), accounts.toView(user));
+    }
+
+    /**
+     * Đăng nhập Google: frontend gửi access token, backend xác minh qua Google userinfo
+     * rồi tìm tài khoản theo email (liên kết Google nếu chưa) hoặc tạo tài khoản mới.
+     */
+    @SuppressWarnings("unchecked")
+    @Transactional
+    public AuthResponse googleLogin(GoogleLoginRequest request) {
+        Map<String, Object> userInfo;
+        try {
+            userInfo = restClient.get()
+                    .uri("https://www.googleapis.com/oauth2/v3/userinfo")
+                    .header("Authorization", "Bearer " + request.getAccessToken())
+                    .retrieve()
+                    .body(Map.class);
+        } catch (Exception e) {
+            throw ApiException.unauthorized("Invalid Google access token");
+        }
+        if (userInfo == null || !(userInfo.get("email") instanceof String rawEmail) || rawEmail.isBlank()) {
+            throw ApiException.unauthorized("Invalid Google access token");
+        }
+
+        String googleId = (String) userInfo.get("sub");
+        String email = normalizeEmail(rawEmail);
+        String name = (String) userInfo.get("name");
+        String picture = (String) userInfo.get("picture");
+
+        UserEntity user = users.findByEmail(email).orElse(null);
+        if (user != null) {
+            // Liên kết tài khoản Google nếu chưa liên kết
+            if (user.getGoogleId() == null || user.getGoogleId().isEmpty()) {
+                user.setGoogleId(googleId);
+                if (UserEntity.PROVIDER_LOCAL.equals(user.getAuthProvider())) {
+                    user.setAuthProvider(UserEntity.PROVIDER_GOOGLE);
+                }
+            }
+        } else {
+            user = new UserEntity();
+            user.setId(new ObjectId().toHexString());
+            user.setName(googleDisplayName(name, email));
+            user.setEmail(email);
+            user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString())); // mật khẩu ngẫu nhiên
+            user.setGoogleId(googleId);
+            user.setAuthProvider(UserEntity.PROVIDER_GOOGLE);
+            user.setAvatar(picture != null ? picture : "");
+            saveNewAccount(user);
+        }
+
+        if (!user.isActive()) {
+            throw ApiException.forbidden("Account has been deactivated. Please contact support.");
+        }
+        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId()), accounts.toView(user));
+    }
+
+    @Transactional(readOnly = true)
+    public User getProfile(User currentUser) {
+        return accounts.toView(load(currentUser.getId()));
+    }
+
+    /** Cập nhật hồ sơ: chỉ đổi những trường được gửi lên. */
+    @Transactional
+    public User updateProfile(User currentUser, UpdateProfileRequest request) {
+        UserEntity user = load(currentUser.getId());
+
+        if (request.getName() != null) user.setName(InputLimits.check(request.getName(), InputLimits.NAME, "Họ tên"));
+        if (request.getPhone() != null) user.setPhone(InputLimits.check(request.getPhone(), InputLimits.PHONE, "Số điện thoại"));
+        if (request.getAvatar() != null) user.setAvatar(InputLimits.check(request.getAvatar(), InputLimits.AVATAR, "Ảnh đại diện"));
+        if (request.getAddresses() != null) {
+            if (request.getAddresses().size() > InputLimits.MAX_ADDRESSES) {
+                throw ApiException.badRequest("Tối đa " + InputLimits.MAX_ADDRESSES + " địa chỉ");
+            }
+            user.replaceAddresses(request.getAddresses().stream().map(AuthService::toEntity).toList());
+        }
+        users.saveAndFlush(user);
+        return accounts.toView(user);
+    }
+
+    @Transactional
+    public AuthResponse changePassword(User currentUser, ChangePasswordRequest request) {
+        UserEntity user = load(currentUser.getId());
+        if (user.getPasswordHash() == null
+                || !passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw ApiException.badRequest("Current password is incorrect");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        return new AuthResponse(true, jwtTokenProvider.generateToken(user.getId()), null);
+    }
+
+    /** Thêm / bỏ sản phẩm khỏi wishlist; trả danh sách sau khi đổi (đúng thứ tự thêm vào). */
+    @Transactional
+    public List<String> toggleWishlist(User currentUser, String productId) {
+        String userId = load(currentUser.getId()).getId();
+        if (productId == null || productId.isBlank() || productId.length() > PRODUCT_ID_MAX) {
+            throw ApiException.badRequest("Sản phẩm không hợp lệ");
+        }
+        if (wishlist.existsByUserIdAndProductId(userId, productId)) {
+            wishlist.deleteItem(userId, productId);
+        } else {
+            wishlist.saveAndFlush(new UserWishlistItem(userId, productId, wishlist.maxPosition(userId) + 1));
+        }
+        return wishlist.findByUserIdOrderByPositionAsc(userId).stream().map(UserWishlistItem::getProductId).toList();
+    }
+
+    // ========== Quản trị khách hàng ==========
+
+    /** Danh sách khách hàng (mới nhất trước), tìm theo tên hoặc email không phân biệt hoa thường. */
+    @Transactional(readOnly = true)
+    public Page<User> searchUsers(int page, int limit, String search) {
+        PageRequest pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<UserEntity> result = (search != null && !search.isBlank())
+                ? users.search("%" + escapeLike(search.trim()) + "%", pageable)
+                : users.findAll(pageable);
+        return new PageImpl<>(accounts.toViews(result.getContent()), pageable, result.getTotalElements());
+    }
+
+    @Transactional
+    public User toggleUserActive(String targetUserId) {
+        UserEntity user = load(targetUserId);
+        if (user.isAdmin()) {
+            throw ApiException.badRequest("Cannot deactivate admin accounts");
+        }
+        user.setActive(!user.isActive());
+        users.saveAndFlush(user);
+        return accounts.toView(user);
+    }
+
+    @Transactional
+    public User updateUserRole(String targetUserId, String newRole) {
+        if (!ROLES.contains(newRole)) {
+            throw ApiException.badRequest("Vai trò không hợp lệ (chỉ nhận user hoặc admin)");
+        }
+        UserEntity user = load(targetUserId);
+        user.setRole(newRole);
+        users.saveAndFlush(user);
+        return accounts.toView(user);
+    }
+
+    @Transactional
+    public User updateUserInfo(String targetUserId, String name, String email, String phone) {
+        UserEntity user = load(targetUserId);
+
+        if (email != null && !email.trim().isEmpty()) {
+            String normalized = InputLimits.check(normalizeEmail(email), InputLimits.EMAIL, "Email");
+            if (!normalized.equalsIgnoreCase(user.getEmail())) {
+                if (users.existsByEmail(normalized)) {
+                    throw ApiException.badRequest("Email is already in use by another account");
+                }
+                user.setEmail(normalized);
+            }
+        }
+        if (name != null) user.setName(InputLimits.check(name, InputLimits.NAME, "Họ tên"));
+        if (phone != null) user.setPhone(InputLimits.check(phone, InputLimits.PHONE, "Số điện thoại"));
+
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // 2 admin cùng đổi sang một email trong cùng lúc: chỉ mục unique chặn lại
+            throw ApiException.badRequest("Email is already in use by another account");
+        }
+        return accounts.toView(user);
+    }
+
+    // ========== Hàm phụ ==========
+
+    private UserEntity load(String id) {
+        return users.findWithAddressesById(id).orElseThrow(() -> ApiException.notFound("User not found"));
+    }
+
+    /** Lưu tài khoản mới; 2 người đăng ký cùng email cùng lúc thì chỉ mục unique chặn người thứ hai. */
+    private void saveNewAccount(UserEntity user) {
+        try {
+            users.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            log.info("Đăng ký trùng email (bị chỉ mục unique chặn)");
+            throw ApiException.badRequest("Email already registered");
+        }
+    }
+
+    private static String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase();
+    }
+
+    /** Tên hiển thị từ Google; thiếu tên thì dùng phần trước @ của email (cột name bắt buộc). */
+    private static String googleDisplayName(String name, String email) {
+        String value = (name == null || name.isBlank()) ? email.substring(0, Math.max(0, email.indexOf('@'))) : name.trim();
+        if (value.isBlank()) value = email;
+        return value.length() > InputLimits.NAME ? value.substring(0, InputLimits.NAME) : value;
+    }
+
+    private static String escapeLike(String s) {
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static UserAddressEntity toEntity(Address a) {
+        UserAddressEntity e = new UserAddressEntity();
+        e.setFullName(InputLimits.check(a.getFullName(), InputLimits.ADDRESS_PART, "Họ tên người nhận"));
+        e.setPhone(InputLimits.check(a.getPhone(), InputLimits.PHONE, "Số điện thoại người nhận"));
+        e.setStreet(InputLimits.check(a.getStreet(), InputLimits.STREET, "Địa chỉ"));
+        e.setWard(InputLimits.check(a.getWard(), InputLimits.ADDRESS_PART, "Phường / xã"));
+        e.setDistrict(InputLimits.check(a.getDistrict(), InputLimits.ADDRESS_PART, "Quận / huyện"));
+        e.setProvince(InputLimits.check(a.getProvince(), InputLimits.ADDRESS_PART, "Tỉnh / thành"));
+        e.setDefault(a.isDefault());
+        return e;
+    }
+}

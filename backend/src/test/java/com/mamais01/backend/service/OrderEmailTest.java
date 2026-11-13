@@ -2,11 +2,10 @@ package com.mamais01.backend.service;
 
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.ShippingInfo;
-import com.mamais01.backend.model.User;
 import com.mamais01.backend.repository.CouponRepository;
 import com.mamais01.backend.repository.OrderRepository;
 import com.mamais01.backend.repository.ProductRepository;
-import com.mamais01.backend.repository.UserRepository;
+import com.mamais01.backend.user.service.UserAccountService;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -27,7 +26,7 @@ class OrderEmailTest {
     private static final String ORDER_ID = "64b7f0c2a1b2c3d4e5f6a0b1";
 
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final UserRepository users = mock(UserRepository.class);
+    private final UserAccountService users = mock(UserAccountService.class);
     private final EmailService email = mock(EmailService.class);
     private final OrderService service = new OrderService(orders, mock(ProductRepository.class),
             mock(CouponRepository.class), users, email);
@@ -62,10 +61,7 @@ class OrderEmailTest {
         Order o = order("u1", null);
         when(orders.findById(ORDER_ID)).thenReturn(Optional.of(o));
         when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
-        User u = new User();
-        u.setId("u1");
-        u.setEmail("tk@mail.com");
-        when(users.findById("u1")).thenReturn(Optional.of(u));
+        when(users.findEmailById("u1")).thenReturn(Optional.of("tk@mail.com"));
 
         service.updateOrderStatus(ORDER_ID, "confirmed", null);
 

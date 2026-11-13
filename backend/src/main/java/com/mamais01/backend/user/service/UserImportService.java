@@ -21,7 +21,8 @@ import java.util.Optional;
 @Service
 public class UserImportService {
 
-    public enum Result { CREATED, UPDATED, UNCHANGED }
+    /** KEPT_TARGET: tài khoản đã có ở PostgreSQL và khác nguồn, giữ bản PostgreSQL (không ghi đè). */
+    public enum Result { CREATED, UPDATED, UNCHANGED, KEPT_TARGET }
 
     private final UserJpaRepository users;
     private final UserWishlistRepository wishlist;
@@ -31,11 +32,22 @@ public class UserImportService {
         this.wishlist = wishlist;
     }
 
-    /** Mỗi tài khoản một giao dịch: lỗi ở một tài khoản không làm hỏng các tài khoản khác. */
+    /** Nhập và ghi đè tài khoản đã có (dùng trước khi website chuyển sang PostgreSQL). */
     @Transactional
     public Result upsert(UserImportRecord r) {
+        return upsert(r, true);
+    }
+
+    /**
+     * Mỗi tài khoản một giao dịch: lỗi ở một tài khoản không làm hỏng các tài khoản khác.
+     * overwriteExisting = false: tài khoản đã có ở PostgreSQL mà khác nguồn thì GIỮ bản PostgreSQL
+     * (sau khi website đã dùng PostgreSQL, đây mới là dữ liệu mới nhất; MongoDB chỉ còn là bản cũ).
+     */
+    @Transactional
+    public Result upsert(UserImportRecord r, boolean overwriteExisting) {
         Optional<UserImportRecord> current = export(r.id());
         if (current.isPresent() && current.get().equals(normalize(r))) return Result.UNCHANGED;
+        if (current.isPresent() && !overwriteExisting) return Result.KEPT_TARGET;
 
         UserEntity u = users.findWithAddressesById(r.id()).orElseGet(UserEntity::new);
         boolean created = u.getId() == null;

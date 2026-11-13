@@ -72,6 +72,7 @@ public class UserEntity {
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
+    @org.hibernate.annotations.BatchSize(size = 50) // trang quản trị: nạp địa chỉ cả trang trong 1 truy vấn
     private List<UserAddressEntity> addresses = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -105,13 +106,18 @@ public class UserEntity {
 
     @PrePersist
     void onCreate() {
-        Instant now = Instant.now();
+        Instant now = now();
         if (createdAt == null) createdAt = now; // dữ liệu chuyển từ MongoDB giữ nguyên ngày tạo cũ
         if (updatedAt == null) updatedAt = now;
     }
 
     @PreUpdate
     void onUpdate() {
-        if (!preserveTimestamps) updatedAt = Instant.now();
+        if (!preserveTimestamps) updatedAt = now();
+    }
+
+    /** Thời gian tới mili giây, giống dữ liệu cũ (MongoDB) để JSON trả ra cùng định dạng. */
+    private static Instant now() {
+        return Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
     }
 }

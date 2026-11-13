@@ -59,4 +59,12 @@ class GlobalExceptionHandlerTest {
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(res.getBody()).containsEntry("message", "Dữ liệu gửi lên không hợp lệ");
     }
+
+    @Test
+    void haiNguoiCungSua_nguoiSauNhan409() {
+        var res = handler.handleOptimisticLock(
+                new org.springframework.orm.ObjectOptimisticLockingFailureException("UserEntity", "64b7f0c2a1b2c3d4e5f60001"));
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(res.getBody().get("message")).contains("vừa được thay đổi");
+    }
 }

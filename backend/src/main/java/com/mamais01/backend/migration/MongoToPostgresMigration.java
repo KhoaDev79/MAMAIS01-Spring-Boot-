@@ -41,16 +41,19 @@ public class MongoToPostgresMigration implements ApplicationRunner {
     private final List<String> steps;
     private final ApplicationContext context;
     private final boolean exitWhenDone;
+    private final boolean overwriteExistingUsers;
     private boolean failed;
 
     public MongoToPostgresMigration(MongoTemplate mongo, UserImportService userImport,
                                     @Value("${migration.steps:users}") List<String> steps,
                                     @Value("${migration.exit-when-done:true}") boolean exitWhenDone,
+                                    @Value("${migration.users.overwrite-existing:false}") boolean overwriteExistingUsers,
                                     ApplicationContext context) {
         this.mongo = mongo;
         this.userImport = userImport;
         this.steps = steps;
         this.exitWhenDone = exitWhenDone;
+        this.overwriteExistingUsers = overwriteExistingUsers;
         this.context = context;
     }
 
@@ -80,6 +83,7 @@ public class MongoToPostgresMigration implements ApplicationRunner {
         Map<UserImportService.Result, Integer> results = new EnumMap<>(UserImportService.Result.class);
         List<String> skipped = new ArrayList<>();
         List<String> mismatched = new ArrayList<>();
+        List<String> kept = new ArrayList<>();
         List<UserImportRecord> sources = new ArrayList<>();
         int sourceCount = 0, sourceAddresses = 0, sourceWishlist = 0;
 
@@ -88,8 +92,10 @@ public class MongoToPostgresMigration implements ApplicationRunner {
             String id = UserDocumentMapper.idOf(d.get("_id"));
             try {
                 UserImportRecord record = UserDocumentMapper.map(d);
-                results.merge(userImport.upsert(record), 1, Integer::sum);
-                sources.add(record);
+                UserImportService.Result result = userImport.upsert(record, overwriteExistingUsers);
+                results.merge(result, 1, Integer::sum);
+                if (result == UserImportService.Result.KEPT_TARGET) kept.add(id);
+                else sources.add(record);
                 sourceAddresses += record.addresses().size();
                 sourceWishlist += record.wishlist().size();
             } catch (Exception e) {
@@ -105,11 +111,15 @@ public class MongoToPostgresMigration implements ApplicationRunner {
 
         long targetCount = userImport.count();
         log.info("[migration] Nguồn MongoDB: {} tài khoản ({} địa chỉ, {} mục wishlist)", sourceCount, sourceAddresses, sourceWishlist);
-        log.info("[migration] Kết quả: tạo mới {}, cập nhật {}, không đổi {}, bỏ qua {}",
+        log.info("[migration] Kết quả: tạo mới {}, cập nhật {}, không đổi {}, giữ bản PostgreSQL {}, bỏ qua {}",
                 results.getOrDefault(UserImportService.Result.CREATED, 0),
                 results.getOrDefault(UserImportService.Result.UPDATED, 0),
-                results.getOrDefault(UserImportService.Result.UNCHANGED, 0), skipped.size());
-        log.info("[migration] PostgreSQL hiện có {} tài khoản. Đối chiếu từng bản ghi: {} khớp, {} lệch",
+                results.getOrDefault(UserImportService.Result.UNCHANGED, 0), kept.size(), skipped.size());
+        if (!kept.isEmpty()) {
+            log.warn("[migration] {} tài khoản ở PostgreSQL mới hơn MongoDB nên được GIỮ NGUYÊN (website đã dùng PostgreSQL). "
+                    + "Chỉ ghi đè khi chắc chắn: --migration.users.overwrite-existing=true", kept.size());
+        }
+        log.info("[migration] PostgreSQL hiện có {} tài khoản. Đối chiếu các bản ghi vừa nhập / không đổi: {} khớp, {} lệch",
                 targetCount, sources.size() - mismatched.size(), mismatched.size());
         skipped.forEach(s -> log.warn("[migration] Bỏ qua tài khoản {}", s));
         mismatched.forEach(id -> log.error("[migration] LỆCH dữ liệu tài khoản {}", id));

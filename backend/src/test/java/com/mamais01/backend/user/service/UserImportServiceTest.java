@@ -49,6 +49,20 @@ class UserImportServiceTest {
                 null, null, addresses, wishlist, CREATED, UPDATED);
     }
 
+    @Test
+    void sauKhiWebsiteDungPostgres_chayLaiKhongGhiDeDuLieuMoi() {
+        String id = "64b7f0c2a1b2c3d4e5f6a002";
+        UserImportRecord original = record(id, "0901", List.of(addr("1 Lê Lợi")), List.of("p1"));
+        assertThat(importer.upsert(original, false)).as("tài khoản chưa có thì vẫn tạo").isEqualTo(UserImportService.Result.CREATED);
+
+        // Bản MongoDB cũ khác bản PostgreSQL (khách đã sửa hồ sơ trên website mới) → giữ PostgreSQL
+        UserImportRecord staleMongo = record(id, "0999", List.of(), List.of());
+        assertThat(importer.upsert(staleMongo, false)).isEqualTo(UserImportService.Result.KEPT_TARGET);
+        assertThat(UserImportService.sameData(original, importer.export(id).orElseThrow())).isTrue();
+
+        assertThat(importer.upsert(staleMongo, true)).as("chỉ ghi đè khi bật cờ").isEqualTo(UserImportService.Result.UPDATED);
+    }
+
     private static UserImportRecord.Address addr(String street) {
         return new UserImportRecord.Address("A", "0901", street, "Phường 1", null, "HCM", false);
     }

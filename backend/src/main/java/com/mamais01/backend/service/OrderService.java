@@ -5,7 +5,7 @@ import com.mamais01.backend.model.*;
 import com.mamais01.backend.repository.CouponRepository;
 import com.mamais01.backend.repository.OrderRepository;
 import com.mamais01.backend.repository.ProductRepository;
-import com.mamais01.backend.repository.UserRepository;
+import com.mamais01.backend.user.service.UserAccountService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,18 +31,18 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final CouponRepository couponRepository;
-    private final UserRepository userRepository;
+    private final UserAccountService accounts;
     private final EmailService emailService;
 
     public OrderService(OrderRepository orderRepository,
                         ProductRepository productRepository,
                         CouponRepository couponRepository,
-                        UserRepository userRepository,
+                        UserAccountService accounts,
                         EmailService emailService) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.couponRepository = couponRepository;
-        this.userRepository = userRepository;
+        this.accounts = accounts;
         this.emailService = emailService;
     }
 
@@ -65,8 +65,7 @@ public class OrderService {
                 !orderRequest.getShippingInfo().getPhone().isEmpty()) {
                 
                 if (currentUser.getPhone() == null || currentUser.getPhone().isEmpty()) {
-                    currentUser.setPhone(orderRequest.getShippingInfo().getPhone());
-                    userRepository.save(currentUser);
+                    accounts.fillPhoneIfMissing(currentUser.getId(), orderRequest.getShippingInfo().getPhone());
                 }
             }
         } else {
@@ -413,7 +412,7 @@ public class OrderService {
     
     private void populateUserObj(Order order) {
         if (order.getUser() != null) {
-            userRepository.findById(order.getUser()).ifPresent(u -> {
+            accounts.findById(order.getUser()).ifPresent(u -> {
                 Order.UserDto dto = new Order.UserDto();
                 dto.setId(u.getId());
                 dto.setName(u.getName());
@@ -436,7 +435,7 @@ public class OrderService {
     private void sendStatusUpdateEmail(Order order) {
         String code = getShortId(order.getId());
         String accountEmail = order.getUser() == null ? null
-                : userRepository.findById(order.getUser()).map(User::getEmail).orElse(null);
+                : accounts.findEmailById(order.getUser()).orElse(null);
         Optional<String> to = resolveRecipient(order, accountEmail);
         if (to.isEmpty()) {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email cập nhật trạng thái", code);

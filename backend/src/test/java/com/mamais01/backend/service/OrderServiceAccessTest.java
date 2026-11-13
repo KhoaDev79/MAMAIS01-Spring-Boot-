@@ -6,7 +6,7 @@ import com.mamais01.backend.model.User;
 import com.mamais01.backend.repository.CouponRepository;
 import com.mamais01.backend.repository.OrderRepository;
 import com.mamais01.backend.repository.ProductRepository;
-import com.mamais01.backend.repository.UserRepository;
+import com.mamais01.backend.user.service.UserAccountService;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -21,7 +21,7 @@ class OrderServiceAccessTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final OrderService service = new OrderService(orders, mock(ProductRepository.class),
-            mock(CouponRepository.class), mock(UserRepository.class), mock(EmailService.class));
+            mock(CouponRepository.class), mock(UserAccountService.class), mock(EmailService.class));
 
     private static User user(String id, String role) {
         User u = new User();
