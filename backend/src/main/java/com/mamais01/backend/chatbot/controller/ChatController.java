@@ -36,10 +36,13 @@ public class ChatController {
 
     private final ChatbotService chatbotService;
     private final ChatRateLimiter rateLimiter;
+    private final com.mamais01.backend.common.web.ClientIp clientIp;
 
-    public ChatController(ChatbotService chatbotService, ChatRateLimiter rateLimiter) {
+    public ChatController(ChatbotService chatbotService, ChatRateLimiter rateLimiter,
+                          com.mamais01.backend.common.web.ClientIp clientIp) {
         this.chatbotService = chatbotService;
         this.rateLimiter = rateLimiter;
+        this.clientIp = clientIp;
     }
 
     @PostMapping
@@ -50,7 +53,7 @@ public class ChatController {
             return error(HttpStatus.SERVICE_UNAVAILABLE, "Chatbot chưa được cấu hình. Vui lòng liên hệ shop qua hotline/Messenger.");
         }
 
-        Optional<String> limited = rateLimiter.check(clientKey(httpRequest));
+        Optional<String> limited = rateLimiter.check(clientIp.of(httpRequest));
         if (limited.isPresent()) {
             return error(HttpStatus.TOO_MANY_REQUESTS, limited.get());
         }
@@ -71,11 +74,5 @@ public class ChatController {
     private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {
         // Frontend đọc field "error"
         return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(Map.of("error", message));
-    }
-
-    private static String clientKey(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) return forwarded.split(",")[0].trim();
-        return request.getRemoteAddr();
     }
 }

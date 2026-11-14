@@ -1,61 +1,37 @@
 package com.mamais01.backend.chatbot.service;
 
 import com.mamais01.backend.chatbot.config.ChatbotProperties;
-import org.springframework.scheduling.annotation.Scheduled;
+import com.mamais01.backend.common.ratelimit.RateLimiter;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Map;
+import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Giới hạn số tin nhắn mỗi người (theo IP) để chống spam và tiết kiệm quota AI.
- *
- * Lưu trong bộ nhớ: đủ cho 1 server. Khi chạy nhiều server nên chuyển sang Redis (ví dụ Bucket4j + Redis).
+ * Giới hạn số tin nhắn chatbot mỗi khách (theo IP) để chống spam và tiết kiệm quota AI: mặc định 10 tin / phút,
+ * 150 tin / ngày (giờ VN). Từ task 6.2 đếm trên Redis (dùng chung mọi máy chủ, không mất khi khởi động lại);
+ * Redis lỗi → tạm đếm trong bộ nhớ.
  */
 @Component
 public class ChatRateLimiter {
 
-    private static final long MINUTE_MS = 60_000L;
-    private static final long DAY_MS = 24 * 60 * MINUTE_MS;
-
     private final ChatbotProperties props;
-    private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
+    private final RateLimiter limiter;
 
-    public ChatRateLimiter(ChatbotProperties props) {
+    public ChatRateLimiter(ChatbotProperties props, RateLimiter limiter) {
         this.props = props;
+        this.limiter = limiter;
     }
 
-    /** Trả về thông báo lỗi nếu vượt giới hạn, rỗng nếu được phép. */
+    /** Trả về thông báo lỗi nếu vượt giới hạn, rỗng nếu được phép (lần bị từ chối không bị trừ lượt). */
     public Optional<String> check(String clientKey) {
-        long now = System.currentTimeMillis();
-        Deque<Long> times = hits.computeIfAbsent(clientKey, k -> new ArrayDeque<>());
-        synchronized (times) {
-            while (!times.isEmpty() && now - times.peekFirst() > DAY_MS) times.pollFirst();
-
-            long lastMinute = times.stream().filter(t -> now - t < MINUTE_MS).count();
-            if (lastMinute >= props.rateLimitPerMinute()) {
-                return Optional.of("Bạn đang nhắn hơi nhanh, vui lòng đợi 1 phút rồi thử lại nhé!");
-            }
-            if (times.size() >= props.rateLimitPerDay()) {
-                return Optional.of("Bạn đã dùng hết lượt chat hôm nay. Vui lòng liên hệ shop qua hotline/Messenger nhé!");
-            }
-            times.addLast(now);
-            return Optional.empty();
-        }
-    }
-
-    /** Dọn các IP không còn hoạt động để bộ nhớ không phình to. */
-    @Scheduled(fixedDelay = 10 * MINUTE_MS)
-    public void cleanup() {
-        long now = System.currentTimeMillis();
-        hits.entrySet().removeIf(e -> {
-            synchronized (e.getValue()) {
-                Long last = e.getValue().peekLast();
-                return last == null || now - last > DAY_MS;
-            }
-        });
+        RateLimiter.Decision d = limiter.check("chat", clientKey, List.of(
+                new RateLimiter.Limit("minute", Duration.ofMinutes(1), props.rateLimitPerMinute()),
+                new RateLimiter.Limit("day", Duration.ofDays(1), props.rateLimitPerDay())));
+        if (d.allowed()) return Optional.empty();
+        return Optional.of("minute".equals(d.exceeded())
+                ? "Bạn đang nhắn hơi nhanh, vui lòng đợi 1 phút rồi thử lại nhé!"
+                : "Bạn đã dùng hết lượt chat hôm nay. Vui lòng liên hệ shop qua hotline/Messenger nhé!");
     }
 }

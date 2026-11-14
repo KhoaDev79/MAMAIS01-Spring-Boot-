@@ -13,10 +13,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * POST /api/events — nhận sự kiện tracking từ giao diện (không bắt buộc đăng nhập).
@@ -33,11 +29,16 @@ public class TrackingController {
 
     private final TrackingService trackingService;
     private final ObjectMapper objectMapper;
-    private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
+    private final com.mamais01.backend.common.ratelimit.RateLimiter limiter;
+    private final com.mamais01.backend.common.web.ClientIp clientIp;
 
-    public TrackingController(TrackingService trackingService, ObjectMapper objectMapper) {
+    public TrackingController(TrackingService trackingService, ObjectMapper objectMapper,
+                              com.mamais01.backend.common.ratelimit.RateLimiter limiter,
+                              com.mamais01.backend.common.web.ClientIp clientIp) {
         this.trackingService = trackingService;
         this.objectMapper = objectMapper;
+        this.limiter = limiter;
+        this.clientIp = clientIp;
     }
 
     @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_PLAIN_VALUE})
@@ -45,7 +46,7 @@ public class TrackingController {
                                         @AuthenticationPrincipal User currentUser,
                                         HttpServletRequest request) {
         if (body == null || body.length() > MAX_BODY_CHARS) return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).build();
-        if (isRateLimited(clientKey(request))) return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+        if (isRateLimited(clientIp.of(request))) return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
         try {
             JsonNode root = objectMapper.readTree(body);
             trackingService.saveClientEvents(root.path("events"), currentUser == null ? null : currentUser.getId());
@@ -55,21 +56,10 @@ public class TrackingController {
         return ResponseEntity.accepted().build();
     }
 
+    /** Tối đa 60 lần gửi / phút / IP, đếm trên Redis (6.2; Redis lỗi → tạm đếm trong bộ nhớ). */
     private boolean isRateLimited(String key) {
-        long now = System.currentTimeMillis();
-        Deque<Long> times = hits.computeIfAbsent(key, k -> new ArrayDeque<>());
-        synchronized (times) {
-            while (!times.isEmpty() && now - times.peekFirst() > 60_000) times.pollFirst();
-            if (times.size() >= MAX_REQUESTS_PER_MINUTE) return true;
-            times.addLast(now);
-        }
-        if (hits.size() > 10_000) hits.entrySet().removeIf(e -> e.getValue().isEmpty()); // tránh phình bộ nhớ
-        return false;
-    }
-
-    private static String clientKey(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) return forwarded.split(",")[0].trim();
-        return request.getRemoteAddr();
+        return !limiter.check("events", key, java.util.List.of(
+                new com.mamais01.backend.common.ratelimit.RateLimiter.Limit("minute", java.time.Duration.ofMinutes(1),
+                        MAX_REQUESTS_PER_MINUTE))).allowed();
     }
 }
