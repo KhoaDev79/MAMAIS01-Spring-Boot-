@@ -53,11 +53,13 @@ public class AdminOrderController {
     @PutMapping("/{id}/status")
     public ResponseEntity<Map<String, Object>> updateOrderStatus(
             @PathVariable String id,
-            @RequestBody Map<String, String> body) {
+            @RequestBody Map<String, String> body,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.mamais01.backend.model.User admin) {
         String orderStatus = body.get("orderStatus");
         String paymentStatus = body.get("paymentStatus");
 
-        Order updated = orderService.updateOrderStatus(id, orderStatus, paymentStatus);
+        // Lịch sử trạng thái ghi đúng tài khoản admin thực hiện (A3)
+        Order updated = orderService.updateOrderStatus(id, orderStatus, paymentStatus, admin != null ? admin.getId() : "admin");
         return ResponseEntity.ok(Map.of("success", true, "order", updated));
     }
 
@@ -65,9 +67,10 @@ public class AdminOrderController {
     @PutMapping("/{id}/shipping")
     public ResponseEntity<Map<String, Object>> updateOrderShippingInfo(
             @PathVariable String id,
-            @RequestBody com.mamais01.backend.model.ShippingInfo shippingInfo) {
+            @RequestBody com.mamais01.backend.model.ShippingInfo shippingInfo,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.mamais01.backend.model.User admin) {
 
-        Order updated = orderService.updateOrderShippingInfo(id, shippingInfo);
+        Order updated = orderService.updateOrderShippingInfo(id, shippingInfo, admin != null ? admin.getId() : "admin");
         return ResponseEntity.ok(Map.of("success", true, "order", updated));
     }
 

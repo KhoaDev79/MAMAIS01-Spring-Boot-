@@ -128,15 +128,16 @@ class OrderFlowRegressionTest extends FullAppTestBase {
             assertThat(x.get("userObj").get("email").asText()).contains("@");
         });
         call(auth(get("/api/admin/orders?sort=khongCo&order=asc"), adminToken), 200);
+        JsonNode edited = call(body(auth(put("/api/admin/orders/" + id + "/shipping"), adminToken), "{\"note\":\"Gọi trước\"}"), 200).get("order");
+        assertThat(edited.get("shippingInfo").get("note").asText()).isEqualTo("Gọi trước");
+        assertThat(edited.get("shippingInfo").get("street").asText()).isEqualTo("1 Lê Lợi");
+        JsonNode shipped = null;
         for (String s : List.of("confirmed", "shipping", "completed")) {
-            call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"" + s + "\"}"), 200);
+            shipped = call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"" + s + "\"}"), 200).get("order");
         }
-        JsonNode shipped = call(body(auth(put("/api/admin/orders/" + id + "/shipping"), adminToken), "{\"note\":\"Đã giao\"}"), 200).get("order");
-        assertThat(shipped.get("shippingInfo").get("note").asText()).isEqualTo("Đã giao");
-        assertThat(shipped.get("shippingInfo").get("street").asText()).isEqualTo("1 Lê Lợi");
         assertThat(shipped.get("deliveredAt").isNull()).isFalse();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM order_status_history WHERE order_id = ?", Long.class, id))
-                .as("đặt hàng + 3 lần đổi trạng thái").isEqualTo(4);
+                .as("đặt hàng + sửa địa chỉ không tính + 3 lần đổi trạng thái").isEqualTo(4);
         // C3: COD giao thành công → đã thu tiền (đơn + lần thanh toán)
         assertThat(shipped.get("paymentStatus").asText()).isEqualTo("paid");
         assertThat(jdbc.queryForObject("SELECT status FROM payments WHERE order_id = ?", String.class, id)).isEqualTo("paid");
@@ -205,5 +206,44 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         assertThat(o.get("items").get(0).get("name").asText()).as("tên chụp từ CSDL").isEqualTo("Áo Hồi Quy Đơn");
         assertThat(jdbc.queryForObject("SELECT amount FROM payments WHERE order_id = ?", java.math.BigDecimal.class, o.get("_id").asText()))
                 .isEqualByComparingTo("520000");
+    }
+
+    @Test
+    void mayTrangThai_A4_quaApi_lichSuGhiDungAdmin() throws Exception {
+        Product p = product(100000, 10);
+        String token = customer();
+        String id = call(auth(body(post("/api/orders"), orderJson(p, 1, "0912000004", "", "cod")), token), 201).get("order").get("_id").asText();
+        String url = "/api/admin/orders/" + id + "/status";
+
+        JsonNode skip = call(body(auth(put(url), adminToken), "{\"orderStatus\":\"completed\"}"), 400);
+        assertThat(skip.get("message").asText()).contains("Chờ xác nhận").contains("lần lượt từng bước");
+        call(body(auth(put(url), adminToken), "{\"orderStatus\":\"confirmed\"}"), 200);
+        call(body(auth(put(url), adminToken), "{\"orderStatus\":\"confirmed\"}"), 200); // gửi lại → không đổi, không ghi lịch sử
+        assertThat(call(body(auth(put(url), adminToken), "{\"orderStatus\":\"pending\"}"), 400).get("message").asText())
+                .contains("không được quay lại");
+        call(body(auth(put(url), adminToken), "{\"orderStatus\":\"shipping\"}"), 200);
+
+        // Đang giao: khách không tự hủy được, admin không sửa địa chỉ được
+        assertThat(call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{}"), 400).get("message").asText()).contains("Đang giao");
+        assertThat(call(body(auth(put("/api/admin/orders/" + id + "/shipping"), adminToken), "{\"street\":\"2 Khác\"}"), 400)
+                .get("message").asText()).contains("chỉ sửa khi chưa giao");
+        call(body(auth(put(url), adminToken), "{\"paymentStatus\":\"refunded\"}"), 400); // chưa thu thì không hoàn tiền
+
+        // Giao thất bại → hủy, hàng về kho (DELIVERY_FAILED); sau đó là trạng thái cuối
+        JsonNode cancelled = call(body(auth(put(url), adminToken), "{\"orderStatus\":\"cancelled\"}"), 200).get("order");
+        assertThat(cancelled.get("cancelledReason").asText()).isEqualTo("Giao hàng không thành công, hàng về kho");
+        assertThat(inventory.getStock(p.getId(), "M")).isEqualTo(10);
+        assertThat(call(body(auth(put(url), adminToken), "{\"orderStatus\":\"completed\"}"), 400).get("message").asText())
+                .contains("đơn đã bị hủy");
+
+        List<java.util.Map<String, Object>> h = jdbc.queryForList(
+                "SELECT from_status, to_status, changed_by, note FROM order_status_history WHERE order_id = ? ORDER BY id", id);
+        assertThat(h).extracting(r -> r.get("from_status") + "→" + r.get("to_status"))
+                .containsExactly("null→pending", "pending→confirmed", "confirmed→shipping", "shipping→cancelled");
+        assertThat(h.subList(1, 4)).allSatisfy(r -> assertThat(r.get("changed_by")).as("id tài khoản admin, không phải chữ 'admin'")
+                .asString().matches("[0-9a-f]{24}"));
+        assertThat(h.get(3).get("note")).isEqualTo("Giao hàng không thành công, hàng về kho");
+        assertThat(jdbc.queryForObject("SELECT reason FROM inventory_movements WHERE order_id = ? ORDER BY id DESC LIMIT 1", String.class, id))
+                .isEqualToIgnoringCase("delivery_failed");
     }
 }

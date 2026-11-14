@@ -72,6 +72,7 @@ class OrderEmailTest {
     @Test
     void khachVangLaiKhongCoEmail_khongGui() {
         Order o = order(null, null);
+        o.setOrderStatus("confirmed"); // A4: chỉ chuyển sang "đang giao" từ "đã xác nhận"
         when(orders.findById(ORDER_ID)).thenReturn(Optional.of(o));
         when(orders.update(any(Order.class), anyString(), anyString())).thenAnswer(inv -> inv.getArgument(0));
 

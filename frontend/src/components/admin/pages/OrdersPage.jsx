@@ -55,8 +55,8 @@ const AdminOrdersPage = () => {
       await updateOrderStatusAPI(orderId, { orderStatus: newStatus });
       toast.success('Cập nhật trạng thái thành công');
       fetchOrders();
-    } catch {
-      toast.error('Cập nhật thất bại');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Cập nhật thất bại');
     } finally {
       setUpdatingId(null);
     }
@@ -84,8 +84,8 @@ const AdminOrdersPage = () => {
       setData((prev) => prev && { ...prev, orders: prev.orders.map(o => o._id === data.order._id ? data.order : o) });
       setIsEditingShipping(false);
       toast.success('Cập nhật địa chỉ thành công');
-    } catch {
-      toast.error('Lỗi khi cập nhật địa chỉ');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Lỗi khi cập nhật địa chỉ');
     } finally {
       setIsSavingShipping(false);
     }

@@ -7,6 +7,7 @@ import com.mamais01.backend.coupon.service.CouponService;
 import com.mamais01.backend.inventory.entity.InventoryMovementReason;
 import com.mamais01.backend.inventory.service.InventoryService;
 import com.mamais01.backend.order.service.OrderPricing;
+import com.mamais01.backend.order.service.OrderStateMachine;
 import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
@@ -197,7 +198,12 @@ public class OrderService {
                 throw ApiException.badRequest("Giá sản phẩm trong đơn hàng không hợp lệ");
             }
         }
-        ShippingInfo s = order.getShippingInfo();
+        validateShipping(order.getShippingInfo());
+        maxLength(order.getCouponCode(), 50, "Mã giảm giá");
+    }
+
+    /** Giới hạn thông tin giao hàng (khớp độ dài cột PostgreSQL) — dùng khi đặt hàng và khi admin sửa địa chỉ. */
+    static void validateShipping(ShippingInfo s) {
         maxLength(s.getFullName(), 100, "Họ tên người nhận");
         maxLength(s.getEmail(), 255, "Email");
         maxLength(s.getPhone(), 20, "Số điện thoại");
@@ -206,7 +212,6 @@ public class OrderService {
         maxLength(s.getDistrict(), 100, "Quận / huyện");
         maxLength(s.getProvince(), 100, "Tỉnh / thành");
         maxLength(s.getNote(), 500, "Ghi chú");
-        maxLength(order.getCouponCode(), 50, "Mã giảm giá");
     }
 
     private static void maxLength(String value, int max, String label) {
@@ -290,13 +295,15 @@ public class OrderService {
             throw ApiException.forbidden("Not authorized");
         }
 
-        if (!"pending".equals(order.getOrderStatus()) && !"confirmed".equals(order.getOrderStatus())) {
-            throw ApiException.badRequest("Cannot cancel order at this stage");
+        if (!OrderStateMachine.customerCanCancel(order.getOrderStatus())) {
+            throw ApiException.badRequest("Đơn hàng đang ở trạng thái \"" + OrderStateMachine.label(order.getOrderStatus())
+                    + "\", không thể hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ");
         }
 
         order.setOrderStatus("cancelled");
         order.setCancelledAt(Instant.now());
-        order.setCancelledReason(reason != null ? reason : "Cancelled by user");
+        String why = reason == null || reason.isBlank() ? "Khách hủy đơn" : reason.trim();
+        order.setCancelledReason(why.length() > 500 ? why.substring(0, 500) : why);
 
         // Hoàn kho (PostgreSQL, ghi sổ kho ORDER_CANCELLED)
         restoreStock(order, InventoryMovementReason.ORDER_CANCELLED, currentUser.getId(), "Khách hủy đơn");
@@ -315,39 +322,62 @@ public class OrderService {
 
     @Transactional
     public Order updateOrderStatus(String id, String orderStatus, String paymentStatus) {
+        return updateOrderStatus(id, orderStatus, paymentStatus, "admin");
+    }
+
+    /**
+     * Admin đổi trạng thái đơn / thanh toán theo máy trạng thái (A4): chỉ đi tiến từng bước, hủy trước khi hoàn tất,
+     * không quay ngược. Mỗi lần đổi ghi lịch sử (A3) kèm người đổi. Gửi lại đúng trạng thái hiện tại → không đổi gì.
+     */
+    @Transactional
+    public Order updateOrderStatus(String id, String orderStatus, String paymentStatus, String actor) {
         Order order = orderStore.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
+        if (orderStatus == null && paymentStatus == null) {
+            throw ApiException.badRequest("Thiếu trạng thái cần cập nhật");
+        }
 
         String previousStatus = order.getOrderStatus();
+        String previousPayment = order.getPaymentStatus();
+        boolean statusChanges = orderStatus != null && OrderStateMachine.checkOrder(previousStatus, orderStatus);
+        boolean paymentChanges = paymentStatus != null && OrderStateMachine.checkPayment(previousPayment, paymentStatus);
+        if (!statusChanges && !paymentChanges) {
+            populateUserObj(order);
+            return order; // không có gì thay đổi → không ghi lịch sử, không gửi email
+        }
 
-        if (orderStatus != null) order.setOrderStatus(orderStatus);
-        if (paymentStatus != null) order.setPaymentStatus(paymentStatus);
+        if (statusChanges) order.setOrderStatus(orderStatus);
+        if (paymentChanges) order.setPaymentStatus(paymentStatus);
+        String note = "Admin cập nhật trạng thái";
 
-        if ("completed".equals(orderStatus) && !"completed".equals(previousStatus)) {
+        if (statusChanges && "completed".equals(orderStatus)) {
             order.setDeliveredAt(Instant.now());
+            note = "Giao hàng thành công";
             // C3: COD giao thành công = đã thu tiền (trừ khi admin chỉ định trạng thái thanh toán khác)
             if (paymentStatus == null && "cod".equals(order.getPaymentMethod()) && "pending".equals(order.getPaymentStatus())) {
                 order.setPaymentStatus("paid");
+                note = "Giao hàng thành công, đã thu tiền COD";
             }
         }
 
-        if ("cancelled".equals(orderStatus) && !"cancelled".equals(previousStatus)) {
+        if (statusChanges && "cancelled".equals(orderStatus)) {
             order.setCancelledAt(Instant.now());
             // Hủy khi đang giao = giao không thành công (hàng quay về kho); còn lại là hủy trước khi giao
             boolean deliveryFailed = "shipping".equals(previousStatus);
+            note = deliveryFailed ? "Giao hàng không thành công, hàng về kho" : "Admin hủy đơn";
+            if (order.getCancelledReason() == null || order.getCancelledReason().isBlank()) order.setCancelledReason(note);
             restoreStock(order, deliveryFailed ? InventoryMovementReason.DELIVERY_FAILED : InventoryMovementReason.ORDER_CANCELLED,
-                    "admin", deliveryFailed ? "Giao hàng không thành công, hàng về kho" : "Admin hủy đơn");
+                    actor, note);
             // E3: chỉ hoàn lượt khi hủy TRƯỚC khi giao (chờ xác nhận / đã xác nhận)
-            if ("pending".equals(previousStatus) || "confirmed".equals(previousStatus)) {
+            if (!deliveryFailed) {
                 couponService.releaseForOrder(order.getId());
             }
         }
-        
-        Order saved = orderStore.update(order, "admin", "Admin cập nhật trạng thái");
+
+        Order saved = orderStore.update(order, actor, note);
 
         // Notify user if status changed to confirmed or shipping
-        if (orderStatus != null && !orderStatus.equals(previousStatus) && 
-            ("confirmed".equals(orderStatus) || "shipping".equals(orderStatus))) {
+        if (statusChanges && ("confirmed".equals(orderStatus) || "shipping".equals(orderStatus))) {
             try {
                 sendStatusUpdateEmail(saved);
             } catch (Exception e) {
@@ -360,8 +390,18 @@ public class OrderService {
 
     @Transactional
     public Order updateOrderShippingInfo(String id, ShippingInfo newShippingInfo) {
+        return updateOrderShippingInfo(id, newShippingInfo, "admin");
+    }
+
+    @Transactional
+    public Order updateOrderShippingInfo(String id, ShippingInfo newShippingInfo, String actor) {
         Order order = orderStore.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
+        if (!OrderStateMachine.canEditShipping(order.getOrderStatus())) {
+            throw ApiException.badRequest("Đơn đang ở trạng thái \"" + OrderStateMachine.label(order.getOrderStatus())
+                    + "\", không sửa được thông tin giao hàng (chỉ sửa khi chưa giao)");
+        }
+        if (newShippingInfo == null) throw ApiException.badRequest("Thiếu thông tin giao hàng");
 
         ShippingInfo currentShippingInfo = order.getShippingInfo();
         if (currentShippingInfo == null) {
@@ -380,7 +420,14 @@ public class OrderService {
 
         order.setShippingInfo(currentShippingInfo);
 
-        return orderStore.update(order, "admin", "Admin sửa thông tin giao hàng");
+        for (String required : new String[]{currentShippingInfo.getFullName(), currentShippingInfo.getPhone(), currentShippingInfo.getStreet()}) {
+            if (required == null || required.isBlank()) {
+                throw ApiException.badRequest("Họ tên, số điện thoại và địa chỉ người nhận không được để trống");
+            }
+        }
+        validateShipping(currentShippingInfo);
+
+        return orderStore.update(order, actor, "Admin sửa thông tin giao hàng");
     }
 
     public Map<String, Object> getAdminStats() {
