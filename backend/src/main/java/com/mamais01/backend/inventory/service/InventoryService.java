@@ -33,6 +33,8 @@ import java.util.Set;
 @Service
 public class InventoryService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(InventoryService.class);
+
     private final ProductVariantJpaRepository variants;
     private final ProductSalesJpaRepository sales;
     private final InventoryMovementJpaRepository movements;
@@ -292,7 +294,11 @@ public class InventoryService {
         if (qty <= 0) return;
         String safeSize = size != null ? size.trim().toUpperCase() : "";
         Optional<ProductVariantEntity> variantOpt = variants.findByProductIdAndSize(productId, safeSize);
-        if (variantOpt.isEmpty()) return;
+        if (variantOpt.isEmpty()) {
+            // Sản phẩm đã xóa / admin đã gỡ size này → không còn chỗ để hoàn; ghi log để kho kiểm đếm thủ công
+            log.warn("Đơn {}: không hoàn được {} sp (sản phẩm {} size {}) — biến thể không còn trong kho", orderId, qty, productId, safeSize);
+            return;
+        }
 
         ProductVariantEntity variant = variantOpt.get();
         variants.incrementStock(variant.getId(), qty, Instant.now());

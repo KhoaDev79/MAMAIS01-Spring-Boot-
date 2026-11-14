@@ -49,6 +49,14 @@ class CouponImportServiceTest {
     @Autowired CouponImportService importer;
     @Autowired UserImportService users;
     @Autowired CouponUsageRepository usages;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** Đơn thật trong PostgreSQL: từ V5 lượt dùng mã phải trỏ tới đơn có thật (khóa ngoại kiểm tra lúc commit). */
+    private String newOrder() {
+        String id = new ObjectId().toHexString();
+        jdbc.update("INSERT INTO orders (id, items_price, total_price, created_at, updated_at) VALUES (?, 0, 0, now(), now())", id);
+        return id;
+    }
 
     private static final Instant T = Instant.parse("2026-06-30T11:03:23.000Z");
 
@@ -100,7 +108,7 @@ class CouponImportServiceTest {
         String uid = existingUser();
         String id = new ObjectId().toHexString();
         importer.upsert(coupon(id, "x", 1, List.of(uid), 0), false);
-        usages.saveAndFlush(new CouponUsageEntity(id, uid, null, new ObjectId().toHexString())); // lượt thật trên website mới
+        usages.saveAndFlush(new CouponUsageEntity(id, uid, null, newOrder())); // lượt thật trên website mới
 
         importer.upsert(coupon(id, "y", 0, List.of(), 0), true);
         assertThat(usages.findByCouponIdOrderByUsedAtAsc(id)).extracting(CouponUsageEntity::getOrderId).doesNotContainNull()

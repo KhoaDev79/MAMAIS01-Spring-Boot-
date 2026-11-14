@@ -73,6 +73,13 @@ class CouponServiceTest {
         return service.createCoupon(in);
     }
 
+    /** Đơn thật trong PostgreSQL: từ V5 lượt dùng mã phải trỏ tới đơn có thật (khóa ngoại kiểm tra lúc commit). */
+    private String newOrder() {
+        String id = new ObjectId().toHexString();
+        jdbc.update("INSERT INTO orders (id, items_price, total_price, created_at, updated_at) VALUES (?, 0, 0, now(), now())", id);
+        return id;
+    }
+
     private static String oid() {
         return new ObjectId().toHexString();
     }
@@ -114,7 +121,7 @@ class CouponServiceTest {
         assert400(() -> service.validateCoupon(expired.getCode(), 100000), "đã hết hạn");
 
         Coupon full = create("fixed", 10000, 0, null, 1, 0);
-        service.applyToOrder(full.getCode(), 100000, user(), null, oid());
+        service.applyToOrder(full.getCode(), 100000, user(), null, newOrder());
         assert400(() -> service.validateCoupon(full.getCode(), 100000), "hết lượt");
     }
 
@@ -134,22 +141,22 @@ class CouponServiceTest {
         Coupon c = create("percent", 10, 0, null, null, null); // mặc định mỗi khách 1 lần
         assertThat(c.getPerUserLimit()).isEqualTo(1);
         String user = user();
-        AppliedCoupon a = service.applyToOrder(c.getCode().toLowerCase(), 200000, user, null, oid());
+        AppliedCoupon a = service.applyToOrder(c.getCode().toLowerCase(), 200000, user, null, newOrder());
         assertThat(a.code()).isEqualTo(c.getCode());
         assertThat(a.discountAmount()).isEqualTo(20000);
 
         assert400(() -> service.validateCoupon(c.getCode(), 200000, user), "Bạn đã sử dụng mã giảm giá này rồi");
-        assert400(() -> service.applyToOrder(c.getCode(), 200000, user, null, oid()), "Bạn đã sử dụng mã giảm giá này rồi");
-        assertThat(service.applyToOrder(c.getCode(), 200000, user(), null, oid()).discountAmount()).as("khách khác vẫn dùng được").isEqualTo(20000);
+        assert400(() -> service.applyToOrder(c.getCode(), 200000, user, null, newOrder()), "Bạn đã sử dụng mã giảm giá này rồi");
+        assertThat(service.applyToOrder(c.getCode(), 200000, user(), null, newOrder()).discountAmount()).as("khách khác vẫn dùng được").isEqualTo(20000);
     }
 
     @Test
     void khachVangLai_tinhTheoSoDienThoai_chuanHoaNhieuCachViet() {
         Coupon c = create("fixed", 30000, 0, null, null, null);
-        service.applyToOrder(c.getCode(), 200000, null, "0901 234 567", oid());
-        assert400(() -> service.applyToOrder(c.getCode(), 200000, null, "+84901234567", oid()), "đã sử dụng");
-        assert400(() -> service.applyToOrder(c.getCode(), 200000, null, "84.901.234.567", oid()), "đã sử dụng");
-        assert400(() -> service.applyToOrder(c.getCode(), 200000, null, "abc", oid()), "số điện thoại hợp lệ");
+        service.applyToOrder(c.getCode(), 200000, null, "0901 234 567", newOrder());
+        assert400(() -> service.applyToOrder(c.getCode(), 200000, null, "+84901234567", newOrder()), "đã sử dụng");
+        assert400(() -> service.applyToOrder(c.getCode(), 200000, null, "84.901.234.567", newOrder()), "đã sử dụng");
+        assert400(() -> service.applyToOrder(c.getCode(), 200000, null, "abc", newOrder()), "số điện thoại hợp lệ");
         assertThat(CouponService.normalizePhone("+84 901 234 567")).isEqualTo("0901234567");
     }
 
@@ -158,8 +165,8 @@ class CouponServiceTest {
         Coupon c = create("fixed", 30000, 0, null, null, 0); // 0 = không giới hạn
         assertThat(c.getPerUserLimit()).isNull();
         String user = user();
-        service.applyToOrder(c.getCode(), 200000, user, null, oid());
-        service.applyToOrder(c.getCode(), 200000, user, null, oid());
+        service.applyToOrder(c.getCode(), 200000, user, null, newOrder());
+        service.applyToOrder(c.getCode(), 200000, user, null, newOrder());
         assertThat(service.getAllCoupons().stream().filter(x -> x.getId().equals(c.getId())).findFirst().orElseThrow()
                 .getUsedCount()).isEqualTo(2);
     }
@@ -186,7 +193,7 @@ class CouponServiceTest {
     @Test
     void nhieuKhachGianhLuotCuoi_dungMaxUses() throws Exception {
         Coupon c = create("fixed", 10000, 0, null, 3, 0);
-        int ok = countSuccess(12, () -> service.applyToOrder(c.getCode(), 100000, user(), null, oid()));
+        int ok = countSuccess(12, () -> service.applyToOrder(c.getCode(), 100000, user(), null, newOrder()));
         assertThat(ok).isEqualTo(3);
         assertThat(service.getAllCoupons().stream().filter(x -> x.getId().equals(c.getId())).findFirst().orElseThrow()
                 .getUsedCount()).isEqualTo(3);
@@ -196,7 +203,7 @@ class CouponServiceTest {
     void cungMotKhachDat5DonCungLuc_chi1DonDuocGiam() throws Exception {
         Coupon c = create("fixed", 10000, 0, null, null, null);
         String user = user();
-        int ok = countSuccess(5, () -> service.applyToOrder(c.getCode(), 100000, user, null, oid()));
+        int ok = countSuccess(5, () -> service.applyToOrder(c.getCode(), 100000, user, null, newOrder()));
         assertThat(ok).as("C1 không bị lọt khi đặt cùng lúc").isEqualTo(1);
     }
 
@@ -206,14 +213,14 @@ class CouponServiceTest {
     void huyDon_hoanLuot_khachDungLaiDuoc_goiLaiKhongHoanTrung() {
         Coupon c = create("fixed", 10000, 0, null, 1, null);
         String user = user();
-        String order = oid();
+        String order = newOrder();
         service.applyToOrder(c.getCode(), 100000, user, null, order);
         assert400(() -> service.validateCoupon(c.getCode(), 100000), "hết lượt");
 
         assertThat(service.releaseForOrder(order)).isEqualTo(1);
         assertThat(service.releaseForOrder(order)).as("gọi lại không hoàn trùng").isZero();
         assertThat(service.validateCoupon(c.getCode(), 100000, user).getUsedCount()).isZero();
-        service.applyToOrder(c.getCode(), 100000, user, null, oid()); // dùng lại được
+        service.applyToOrder(c.getCode(), 100000, user, null, newOrder()); // dùng lại được
     }
 
     // ------------------------------------------------------------------ quản trị
@@ -238,7 +245,7 @@ class CouponServiceTest {
         bad.setDiscountValue(0.0);
         assert400(() -> service.createCoupon(bad), "lớn hơn 0");
 
-        service.applyToOrder(c.getCode(), 100000, user(), null, oid());
+        service.applyToOrder(c.getCode(), 100000, user(), null, newOrder());
         c.setMaxUses(0);
         assert400(() -> service.updateCoupon(c.getId(), c), "không được nhỏ hơn số lượt đã dùng");
         assert400(() -> service.deleteCoupon(c.getId()), "Hãy tắt mã");
@@ -260,7 +267,7 @@ class CouponServiceTest {
 
         Coupon used = create("fixed", 5000, 0, null, null, null);
         String user = user();
-        service.applyToOrder(used.getCode(), 100000, user, null, oid());
+        service.applyToOrder(used.getCode(), 100000, user, null, newOrder());
         Coupon view = service.getAllCoupons().stream().filter(x -> x.getId().equals(used.getId())).findFirst().orElseThrow();
         assertThat(view.getUsedBy()).containsExactly(user);
         assertThat(view.getUsedCount()).isEqualTo(1);

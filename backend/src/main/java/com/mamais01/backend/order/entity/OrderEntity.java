@@ -122,6 +122,7 @@ public class OrderEntity {
     private long version;
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 100) // trang danh sách đơn: tải món của cả trang trong 1 truy vấn (tránh N+1)
     @OrderBy("lineNo ASC")
     private List<OrderItemEntity> items = new ArrayList<>();
 

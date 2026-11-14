@@ -1,0 +1,178 @@
+package com.mamais01.backend.regression;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.mamais01.backend.inventory.service.InventoryService;
+import com.mamais01.backend.model.Product;
+import com.mamais01.backend.model.Variant;
+import com.mamais01.backend.repository.ProductRepository;
+import com.mamais01.backend.user.dto.UserImportRecord;
+import com.mamais01.backend.user.service.UserImportService;
+import org.bson.types.ObjectId;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+
+/**
+ * Hồi quy toàn ứng dụng sau khi chuyển đơn hàng sang PostgreSQL (task 5.3): JSON giữ nguyên, mọi API đơn đọc / ghi
+ * PostgreSQL (MongoDB không nhận đơn mới), đặt hàng là 1 giao dịch (lỗi bước cuối → lượt mã + tồn kho tự hoàn).
+ */
+class OrderFlowRegressionTest extends FullAppTestBase {
+
+    /** Khóa JSON của đơn — giống hệt lúc đơn còn ở MongoDB. */
+    static final Set<String> ORDER_KEYS = Set.of("_id", "cancelledAt", "cancelledReason", "couponCode", "createdAt", "deliveredAt",
+            "discountAmount", "guest", "items", "itemsPrice", "orderStatus", "paymentMethod", "paymentStatus", "shippingInfo",
+            "shippingPrice", "totalPrice", "updatedAt", "user", "userObj");
+    static final Set<String> ITEM_KEYS = Set.of("color", "colorName", "image", "name", "price", "product", "qty", "size");
+    static final Set<String> SHIPPING_KEYS = Set.of("district", "email", "fullName", "note", "phone", "province", "street", "ward");
+
+    @Autowired UserImportService users;
+    @Autowired ProductRepository products;
+    @Autowired InventoryService inventory;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired MongoTemplate mongo;
+
+    private String adminToken;
+
+    @BeforeEach
+    void admin() {
+        String id = new ObjectId().toHexString();
+        users.upsert(new UserImportRecord(id, "Admin", uniqueEmail(), "$2a$10$x", "admin", "", "", true, null, "local",
+                null, null, List.of(), List.of(), Instant.now(), Instant.now()));
+        adminToken = jwt.generateToken(id);
+    }
+
+    private Product product(double price, int stock) {
+        Product p = new Product();
+        p.setName("Áo Hồi Quy Đơn");
+        p.setSlug("ao-hq-don-" + UUID.randomUUID());
+        p.setCategory("TEES");
+        p.setPrice(price);
+        Variant v = new Variant();
+        v.setSize("M");
+        v.setStock(stock);
+        p.setVariants(new ArrayList<>(List.of(v)));
+        Product saved = products.save(p);
+        inventory.syncVariantsFromAdmin(saved.getId(), saved.getVariants(), "admin");
+        return saved;
+    }
+
+    private String customer() throws Exception {
+        return call(body(post("/api/auth/register"),
+                "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+    }
+
+    private static String orderJson(Product p, int qty, String phone, String coupon, String paymentMethod) {
+        return """
+                {"items":[{"product":"%s","name":"Áo","image":"https://img","price":%s,"size":"M","qty":%d}],
+                 "shippingInfo":{"fullName":"Khách","email":"khach@mail.com","phone":"%s","street":"1 Lê Lợi","ward":"P1","province":"HCM"},
+                 "paymentMethod":"%s","couponCode":"%s"}""".formatted(p.getId(), p.getPrice().longValue(), qty, phone, paymentMethod, coupon);
+    }
+
+    private long mongoOrders() {
+        return mongo.getCollection("orders").countDocuments();
+    }
+
+    @Test
+    void vongDoiDon_jsonGiuNguyen_ghiPostgres_khongGhiMongo() throws Exception {
+        long mongoBefore = mongoOrders();
+        long statsBefore = call(auth(get("/api/admin/orders/stats"), adminToken), 200).get("stats").get("totalOrders").asLong();
+        Product p = product(250000, 5);
+        String token = customer();
+
+        // Đặt hàng
+        JsonNode o = call(auth(body(post("/api/orders"), orderJson(p, 2, "0912000001", "", "cod")), token), 201).get("order");
+        String id = o.get("_id").asText();
+        assertThat(keys(o)).isEqualTo(ORDER_KEYS);
+        assertThat(keys(o.get("items").get(0))).isEqualTo(ITEM_KEYS);
+        assertThat(keys(o.get("shippingInfo"))).isEqualTo(SHIPPING_KEYS);
+        assertThat(o.get("totalPrice").asDouble()).isEqualTo(500000.0); // freeship từ 500.000đ (quy tắc hiện tại)
+        assertThat(o.get("guest").asBoolean()).isFalse();
+        assertThat(inventory.getStock(p.getId(), "M")).isEqualTo(3);
+
+        // Lưu ở PostgreSQL (kèm mã đơn, danh mục chụp lúc mua, lịch sử, thanh toán); MongoDB không nhận đơn mới
+        assertThat(jdbc.queryForObject("SELECT order_number FROM orders WHERE id = ?", String.class, id)).startsWith("DH");
+        assertThat(jdbc.queryForObject("SELECT category FROM order_items WHERE order_id = ?", String.class, id)).isEqualTo("TEES");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM payments WHERE order_id = ?", Long.class, id)).isEqualTo(1);
+        assertThat(mongoOrders()).as("MongoDB orders chỉ còn là bản sao lưu").isEqualTo(mongoBefore);
+
+        // Đơn của tôi / chi tiết / tra đơn không cần đăng nhập
+        JsonNode my = call(auth(get("/api/orders/my"), token), 200);
+        assertThat(my.get("orders")).hasSize(1);
+        assertThat(keys(my.get("orders").get(0))).isEqualTo(ORDER_KEYS);
+        assertThat(call(auth(get("/api/orders/my?status=cancelled"), token), 200).get("orders")).isEmpty();
+        JsonNode detail = call(auth(get("/api/orders/" + id), token), 200).get("order");
+        assertThat(detail.get("userObj").get("name").asText()).isEqualTo("Khách");
+        JsonNode tracked = call(body(post("/api/orders/track"),
+                "{\"code\":\"#" + id.substring(16).toUpperCase() + "\",\"phone\":\"+84912000001\"}"), 200).get("order");
+        assertThat(tracked.get("id").asText()).isEqualTo(id);
+        call(body(post("/api/orders/track"), "{\"code\":\"" + id.substring(16) + "\",\"phone\":\"0999999999\"}"), 404);
+        call(auth(get("/api/orders/" + id), customer()), 403);
+
+        // Admin: danh sách (kèm userObj), đổi trạng thái tới hoàn tất, sửa địa chỉ giao
+        JsonNode list = call(auth(get("/api/admin/orders?status=pending&limit=100"), adminToken), 200);
+        assertThat(list.get("orders")).anySatisfy(x -> {
+            assertThat(x.get("_id").asText()).isEqualTo(id);
+            assertThat(x.get("userObj").get("email").asText()).contains("@");
+        });
+        call(auth(get("/api/admin/orders?sort=khongCo&order=asc"), adminToken), 200);
+        for (String s : List.of("confirmed", "shipping", "completed")) {
+            call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"" + s + "\"}"), 200);
+        }
+        JsonNode shipped = call(body(auth(put("/api/admin/orders/" + id + "/shipping"), adminToken), "{\"note\":\"Đã giao\"}"), 200).get("order");
+        assertThat(shipped.get("shippingInfo").get("note").asText()).isEqualTo("Đã giao");
+        assertThat(shipped.get("shippingInfo").get("street").asText()).isEqualTo("1 Lê Lợi");
+        assertThat(shipped.get("deliveredAt").isNull()).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM order_status_history WHERE order_id = ?", Long.class, id))
+                .as("đặt hàng + 3 lần đổi trạng thái").isEqualTo(4);
+        call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"lost\"}"), 400);
+
+        // Thống kê / báo cáo đọc PostgreSQL
+        assertThat(call(auth(get("/api/admin/orders/stats"), adminToken), 200).get("stats").get("totalOrders").asLong())
+                .isEqualTo(statsBefore + 1);
+        JsonNode reports = call(auth(get("/api/admin/orders/reports?days=7"), adminToken), 200);
+        assertThat(reports.toString()).contains("completed");
+    }
+
+    @Test
+    void loiOBuocLuuDon_toanBoGiaoDichHoan_luotMaVaTonKhoKhongMat() throws Exception {
+        Product p = product(200000, 4);
+        String code = "HQ" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        String couponId = call(body(auth(post("/api/admin/coupons"), adminToken),
+                "{\"code\":\"" + code + "\",\"discountType\":\"fixed\",\"discountValue\":10000,\"maxUses\":5,\"isActive\":true}"), 201)
+                .get("coupon").get("_id").asText();
+        String token = customer();
+
+        // Phương thức thanh toán lạ: mã + trừ kho đã chạy, lưu đơn bị từ chối → mọi thứ hoàn nguyên
+        call(auth(body(post("/api/orders"), orderJson(p, 2, "0912000002", code, "bitcoin")), token), 400);
+        assertThat(inventory.getStock(p.getId(), "M")).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT used_count FROM coupons WHERE id = ?", Integer.class, couponId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM coupon_usages WHERE coupon_id = ?", Long.class, couponId)).isZero();
+
+        // Đặt lại đúng → được; khách hủy → hoàn kho + hoàn lượt mã (E3), lịch sử ghi người hủy
+        JsonNode o = call(auth(body(post("/api/orders"), orderJson(p, 2, "0912000002", code, "cod")), token), 201).get("order");
+        String id = o.get("_id").asText();
+        assertThat(jdbc.queryForObject("SELECT order_id FROM coupon_usages WHERE coupon_id = ?", String.class, couponId)).isEqualTo(id);
+        JsonNode cancelled = call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{\"reason\":\"Đổi ý\"}"), 200).get("order");
+        assertThat(cancelled.get("orderStatus").asText()).isEqualTo("cancelled");
+        assertThat(cancelled.get("cancelledReason").asText()).isEqualTo("Đổi ý");
+        assertThat(inventory.getStock(p.getId(), "M")).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT used_count FROM coupons WHERE id = ?", Integer.class, couponId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT status FROM payments WHERE order_id = ?", String.class, id)).isEqualTo("cancelled");
+        assertThat(jdbc.queryForObject("SELECT to_status FROM order_status_history WHERE order_id = ? ORDER BY id DESC LIMIT 1",
+                String.class, id)).isEqualTo("cancelled");
+        call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{}"), 400);
+    }
+}

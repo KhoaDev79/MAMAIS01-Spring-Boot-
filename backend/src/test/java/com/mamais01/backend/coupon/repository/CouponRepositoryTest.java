@@ -53,6 +53,14 @@ class CouponRepositoryTest {
     @Autowired CouponJpaRepository coupons;
     @Autowired CouponUsageRepository usages;
     @Autowired PlatformTransactionManager txManager;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** Đơn thật trong PostgreSQL: từ V5 lượt dùng mã phải trỏ tới đơn có thật (khóa ngoại kiểm tra lúc commit). */
+    private String newOrder() {
+        String id = new ObjectId().toHexString();
+        jdbc.update("INSERT INTO orders (id, items_price, total_price, created_at, updated_at) VALUES (?, 0, 0, now(), now())", id);
+        return id;
+    }
 
     private CouponEntity coupon(String code, Integer maxUses) {
         CouponEntity c = new CouponEntity();
@@ -119,8 +127,8 @@ class CouponRepositoryTest {
     @Test
     void demLuotTheoKhach_boQuaLuotDaHoan() {
         CouponEntity c = coupon(uniqueCode(), null);
-        usages.saveAndFlush(new CouponUsageEntity(c.getId(), null, "0901234567", new ObjectId().toHexString()));
-        CouponUsageEntity released = new CouponUsageEntity(c.getId(), null, "0901234567", new ObjectId().toHexString());
+        usages.saveAndFlush(new CouponUsageEntity(c.getId(), null, "0901234567", newOrder()));
+        CouponUsageEntity released = new CouponUsageEntity(c.getId(), null, "0901234567", newOrder());
         released.setReleasedAt(Instant.now());
         usages.saveAndFlush(released);
 
@@ -132,7 +140,7 @@ class CouponRepositoryTest {
     @Test
     void motDonChiMotLuotMoiMa_vaPhaiBietCuaAi() {
         CouponEntity c = coupon(uniqueCode(), null);
-        String orderId = new ObjectId().toHexString(); // id đơn MongoDB: không vướng khóa ngoại (đã bỏ tạm ở V4)
+        String orderId = newOrder();
         usages.saveAndFlush(new CouponUsageEntity(c.getId(), null, "0901234567", orderId));
         assertThat(usages.findActiveByOrderId(orderId)).hasSize(1);
         assertThatThrownBy(() -> usages.saveAndFlush(new CouponUsageEntity(c.getId(), null, "0901234567", orderId)))

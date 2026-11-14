@@ -54,6 +54,7 @@ class ApiContractTest {
 
     @Autowired MockMvc mvc;
     @Autowired MongoTemplate mongo;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired JwtTokenProvider jwt;
     private final ObjectMapper json = new ObjectMapper();
 
@@ -67,30 +68,35 @@ class ApiContractTest {
     private String trackCode;
     private String trackPhone;
 
+    private Map<String, Object> first(String sql) {
+        return jdbc.queryForList(sql).stream().findFirst().orElse(null);
+    }
+
     @BeforeAll
     void pickTestData() {
         Document admin = mongo.getCollection("users").find(new Document("role", "admin").append("isActive", true)).first();
-        Document customerOrder = mongo.getCollection("orders").find(new Document("isGuest", false).append("user", new Document("$ne", null))).first();
-        Document guestOrder = mongo.getCollection("orders").find(new Document("isGuest", true)).first();
+        // Đơn hàng: PostgreSQL là nguồn gốc từ task 5.3 (MongoDB orders chỉ còn là bản sao lưu, không có đơn mới)
+        Map<String, Object> customerOrder = first("SELECT id, user_id FROM orders WHERE NOT is_guest AND user_id IS NOT NULL ORDER BY id LIMIT 1");
+        Map<String, Object> guestOrder = first("SELECT id FROM orders WHERE is_guest ORDER BY id LIMIT 1");
         Document product = mongo.getCollection("products").find(new Document("isActive", true)).first();
         Document coupon = mongo.getCollection("coupons").find(new Document("isActive", true)).first();
-        Document trackable = mongo.getCollection("orders").find(new Document("shippingInfo.phone", new Document("$nin", java.util.Arrays.asList("", null)))).first();
+        Map<String, Object> trackable = first("SELECT id, ship_phone FROM orders WHERE coalesce(ship_phone, '') <> '' ORDER BY id LIMIT 1");
 
         adminToken = admin == null ? null : jwt.generateToken(String.valueOf(admin.get("_id")));
         if (customerOrder != null) {
-            customerOrderId = String.valueOf(customerOrder.get("_id"));
-            customerToken = jwt.generateToken(String.valueOf(customerOrder.get("user")));
+            customerOrderId = String.valueOf(customerOrder.get("id"));
+            customerToken = jwt.generateToken(String.valueOf(customerOrder.get("user_id")));
         }
-        guestOrderId = guestOrder == null ? null : String.valueOf(guestOrder.get("_id"));
+        guestOrderId = guestOrder == null ? null : String.valueOf(guestOrder.get("id"));
         if (product != null) {
             productId = String.valueOf(product.get("_id"));
             productSlug = product.getString("slug");
         }
         couponCode = coupon == null ? null : coupon.getString("code");
         if (trackable != null) {
-            String id = String.valueOf(trackable.get("_id"));
+            String id = String.valueOf(trackable.get("id"));
             trackCode = id.substring(id.length() - 8);
-            trackPhone = trackable.get("shippingInfo", Document.class).getString("phone");
+            trackPhone = String.valueOf(trackable.get("ship_phone"));
         }
     }
 

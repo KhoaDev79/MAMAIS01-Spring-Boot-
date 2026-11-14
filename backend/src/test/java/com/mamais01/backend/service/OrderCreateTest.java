@@ -11,7 +11,7 @@ import com.mamais01.backend.model.OrderItem;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.model.ShippingInfo;
 import com.mamais01.backend.model.User;
-import com.mamais01.backend.repository.OrderRepository;
+import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.junit.jupiter.api.Test;
@@ -42,7 +42,7 @@ class OrderCreateTest {
 
     private static final String PID = "64b7f0c2a1b2c3d4e5f6b001";
 
-    private final OrderRepository orders = mock(OrderRepository.class);
+    private final OrderStore orders = mock(OrderStore.class);
     private final ProductRepository products = mock(ProductRepository.class);
     private final CouponService coupons = mock(CouponService.class);
     private final InventoryService inventory = mock(InventoryService.class);
@@ -55,7 +55,7 @@ class OrderCreateTest {
         p.setName("Áo Thun");
         when(products.findById(PID)).thenReturn(Optional.of(p));
         when(inventory.getVariant(PID, "M")).thenReturn(Optional.of(new ProductVariantEntity(PID, PID + "-M", "M", null, pgStock)));
-        when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orders.create(any(Order.class), any(), anyString())).thenAnswer(inv -> inv.getArgument(0));
     }
 
     private static OrderItem item(int qty, String size) {
@@ -104,7 +104,7 @@ class OrderCreateTest {
         assertThatThrownBy(() -> service.createOrder(request(List.of(item(3, "M"), item(3, "m")), ""), null))
                 .isInstanceOf(ApiException.class).hasMessageContaining("không đủ hàng").hasMessageContaining("Còn: 5");
         verify(inventory, never()).reserveStock(anyString(), anyString(), anyInt(), anyString(), anyString());
-        verify(orders, never()).save(any());
+        verify(orders, never()).create(any(), any(), any());
     }
 
     @Test
@@ -115,7 +115,7 @@ class OrderCreateTest {
         assertThatThrownBy(() -> service.createOrder(request(List.of(item(1, "M")), "HETHAN"), null))
                 .hasMessage("Mã giảm giá đã hết hạn");
         verify(inventory, never()).reserveStock(anyString(), anyString(), anyInt(), anyString(), anyString());
-        verify(orders, never()).save(any());
+        verify(orders, never()).create(any(), any(), any());
     }
 
     @Test
@@ -140,7 +140,7 @@ class OrderCreateTest {
         o.setOrderStatus("pending");
         o.setItems(new ArrayList<>(List.of(item(2, "M"))));
         when(orders.findById(o.getId())).thenReturn(Optional.of(o));
-        when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
         User u = new User();
         u.setId("u1");
 
@@ -157,7 +157,7 @@ class OrderCreateTest {
         o.setOrderStatus("shipping");
         o.setItems(new ArrayList<>(List.of(item(1, "M"))));
         when(orders.findById(o.getId())).thenReturn(Optional.of(o));
-        when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.updateOrderStatus(o.getId(), "cancelled", null);
         verify(inventory).releaseStock(eq(PID), eq("M"), eq(1), eq(o.getId()), eq("admin"),

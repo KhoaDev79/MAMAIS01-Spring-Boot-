@@ -6,14 +6,11 @@ import com.mamais01.backend.coupon.dto.AppliedCoupon;
 import com.mamais01.backend.coupon.service.CouponService;
 import com.mamais01.backend.inventory.entity.InventoryMovementReason;
 import com.mamais01.backend.inventory.service.InventoryService;
-import com.mamais01.backend.repository.OrderRepository;
+import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,20 +31,20 @@ public class OrderService {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OrderService.class);
 
-    private final OrderRepository orderRepository;
+    private final OrderStore orderStore;
     private final ProductRepository productRepository;
     private final CouponService couponService;
     private final UserAccountService accounts;
     private final EmailService emailService;
     private final InventoryService inventory;
 
-    public OrderService(OrderRepository orderRepository,
+    public OrderService(OrderStore orderStore,
                         ProductRepository productRepository,
                         CouponService couponService,
                         UserAccountService accounts,
                         EmailService emailService,
                         InventoryService inventory) {
-        this.orderRepository = orderRepository;
+        this.orderStore = orderStore;
         this.productRepository = productRepository;
         this.couponService = couponService;
         this.accounts = accounts;
@@ -136,7 +133,10 @@ public class OrderService {
         orderRequest.setDiscountAmount(discountAmount);
         orderRequest.setTotalPrice(itemsPrice + shippingPrice - discountAmount);
 
-        Order createdOrder = orderRepository.save(orderRequest);
+        // 4) Lưu đơn ở PostgreSQL — CÙNG giao dịch với lượt mã + trừ kho: lỗi ở bất kỳ bước nào → không còn gì bị ghi
+        Map<String, String> categoryByProduct = new HashMap<>();
+        products.values().forEach(p -> { if (p.getCategory() != null) categoryByProduct.put(p.getId(), p.getCategory()); });
+        Order createdOrder = orderStore.create(orderRequest, categoryByProduct, actor);
 
         // Email xác nhận: lỗi gửi email không được làm hỏng đơn đã đặt thành công
         try {
@@ -203,11 +203,7 @@ public class OrderService {
     }
 
     public Page<Order> getMyOrders(User currentUser, String status, int page, int limit) {
-        Pageable pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
-        if (status != null && !status.isEmpty()) {
-            return orderRepository.findByUserAndOrderStatus(currentUser.getId(), status, pageable);
-        }
-        return orderRepository.findByUser(currentUser.getId(), pageable);
+        return orderStore.findByUser(currentUser.getId(), status, page, limit);
     }
 
     /**
@@ -228,7 +224,7 @@ public class OrderService {
         String national = local.substring(1);
         List<String> phoneVariants = List.of(local, "84" + national, "+84" + national, phone.trim());
 
-        Order order = orderRepository.findByShippingInfoPhoneIn(phoneVariants).stream()
+        Order order = orderStore.findByShipPhones(phoneVariants).stream()
                 .filter(o -> o.getId() != null && o.getId().toLowerCase().endsWith(normalizedCode))
                 .findFirst()
                 // Cùng một thông báo cho cả 2 trường hợp sai mã / sai SĐT để tránh dò thông tin
@@ -261,7 +257,7 @@ public class OrderService {
     }
 
     public Order getOrderById(String id, User currentUser) {
-        Order order = orderRepository.findById(id)
+        Order order = orderStore.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
         if (!java.util.Objects.equals(order.getUser(), currentUser.getId()) && !"admin".equals(currentUser.getRole())) {
@@ -274,7 +270,7 @@ public class OrderService {
 
     @Transactional
     public Order cancelOrder(String id, String reason, User currentUser) {
-        Order order = orderRepository.findById(id)
+        Order order = orderStore.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
         if (!java.util.Objects.equals(order.getUser(), currentUser.getId())) {
@@ -294,26 +290,11 @@ public class OrderService {
         // E3: hủy trước khi giao → hoàn lượt dùng mã
         couponService.releaseForOrder(order.getId());
 
-        return orderRepository.save(order);
+        return orderStore.update(order, currentUser.getId(), order.getCancelledReason());
     }
 
     public Page<Order> getAllOrders(String status, String paymentStatus, String search, String sortField, String orderDir, int page, int limit) {
-        Sort.Direction direction = "asc".equalsIgnoreCase(orderDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        Sort sort = Sort.by(direction, sortField != null ? sortField : "createdAt");
-        Pageable pageable = PageRequest.of(page - 1, limit, sort);
-
-        Page<Order> result;
-        if (search != null && !search.isEmpty()) {
-            result = orderRepository.findByCouponCodeContainingIgnoreCase(search, pageable);
-        } else if (status != null && paymentStatus != null) {
-            result = orderRepository.findByOrderStatusAndPaymentStatus(status, paymentStatus, pageable);
-        } else if (status != null) {
-            result = orderRepository.findByOrderStatus(status, pageable);
-        } else if (paymentStatus != null) {
-            result = orderRepository.findByPaymentStatus(paymentStatus, pageable);
-        } else {
-            result = orderRepository.findAll(pageable);
-        }
+        Page<Order> result = orderStore.search(status, paymentStatus, search, sortField, orderDir, page, limit);
 
         result.forEach(this::populateUserObj);
         return result;
@@ -321,7 +302,7 @@ public class OrderService {
 
     @Transactional
     public Order updateOrderStatus(String id, String orderStatus, String paymentStatus) {
-        Order order = orderRepository.findById(id)
+        Order order = orderStore.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
         String previousStatus = order.getOrderStatus();
@@ -345,8 +326,8 @@ public class OrderService {
             }
         }
         
-        Order saved = orderRepository.save(order);
-        
+        Order saved = orderStore.update(order, "admin", "Admin cập nhật trạng thái");
+
         // Notify user if status changed to confirmed or shipping
         if (orderStatus != null && !orderStatus.equals(previousStatus) && 
             ("confirmed".equals(orderStatus) || "shipping".equals(orderStatus))) {
@@ -362,7 +343,7 @@ public class OrderService {
 
     @Transactional
     public Order updateOrderShippingInfo(String id, ShippingInfo newShippingInfo) {
-        Order order = orderRepository.findById(id)
+        Order order = orderStore.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
         ShippingInfo currentShippingInfo = order.getShippingInfo();
@@ -381,23 +362,16 @@ public class OrderService {
         if (newShippingInfo.getNote() != null) currentShippingInfo.setNote(newShippingInfo.getNote());
 
         order.setShippingInfo(currentShippingInfo);
-        
-        return orderRepository.save(order);
+
+        return orderStore.update(order, "admin", "Admin sửa thông tin giao hàng");
     }
 
     public Map<String, Object> getAdminStats() {
-        // We do simple counts and aggregations here. In a real highly scalable app, use MongoTemplate for aggregations.
-        // For migration purpose, simple count works since we're using MongoRepository
-        long totalOrders = orderRepository.count();
-        long pendingOrders = orderRepository.countByOrderStatus("pending");
+        // Đếm / cộng bằng SQL ở PostgreSQL (không tải toàn bộ đơn). Cách tính giữ như cũ; tách doanh thu ở task 5.8.
+        long totalOrders = orderStore.count();
+        long pendingOrders = orderStore.countByStatus("pending");
         long totalProducts = productRepository.count();
-
-        // Revenue (simplified, using findAll - in real world use MongoTemplate aggregation)
-        // Since we didn't implement complex Aggregation in repository, we just use a simplified approach
-        List<Order> validOrders = orderRepository.findAll().stream()
-                .filter(o -> !"cancelled".equals(o.getOrderStatus()))
-                .toList();
-        double totalRevenue = validOrders.stream().mapToDouble(o -> o.getTotalPrice() != null ? o.getTotalPrice() : 0.0).sum();
+        double totalRevenue = orderStore.sumTotalNotCancelled().doubleValue();
 
         return Map.of(
                 "totalRevenue", totalRevenue,
@@ -411,12 +385,10 @@ public class OrderService {
     
     // Admin reports method (simplified for brevity)
     public Map<String, Object> getAdminReports(int days) {
-        List<Order> allOrders = orderRepository.findAll();
         Instant threshold = Instant.now().minus(days, ChronoUnit.DAYS);
 
-        // Revenue by day
-        Map<String, DoubleSummaryStatistics> revByDay = allOrders.stream()
-            .filter(o -> o.getCreatedAt() != null && o.getCreatedAt().isAfter(threshold))
+        // Revenue by day (múi giờ sửa ở task 5.8)
+        Map<String, DoubleSummaryStatistics> revByDay = orderStore.findCreatedAfter(threshold).stream()
             .filter(o -> !"cancelled".equals(o.getOrderStatus()))
             .collect(Collectors.groupingBy(
                 o -> LocalDate.ofInstant(o.getCreatedAt(), ZoneId.systemDefault()).toString(),
@@ -433,9 +405,7 @@ public class OrderService {
             .toList();
 
         // Orders by status
-        Map<String, Long> statusCounts = allOrders.stream()
-            .filter(o -> o.getOrderStatus() != null)
-            .collect(Collectors.groupingBy(Order::getOrderStatus, Collectors.counting()));
+        Map<String, Long> statusCounts = orderStore.countGroupedByStatus();
             
         List<Map<String, Object>> ordersByStatus = statusCounts.entrySet().stream()
             .map(e -> Map.<String, Object>of("_id", e.getKey(), "count", e.getValue()))

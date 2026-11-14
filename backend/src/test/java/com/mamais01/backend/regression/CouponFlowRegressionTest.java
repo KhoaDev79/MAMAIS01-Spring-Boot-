@@ -3,7 +3,7 @@ package com.mamais01.backend.regression;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.model.Variant;
-import com.mamais01.backend.repository.OrderRepository;
+import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.dto.UserImportRecord;
 import com.mamais01.backend.user.service.UserImportService;
@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Task 3.4 — Hồi quy mọi kịch bản mã giảm giá trên CẢ ỨNG DỤNG (HTTP thật như frontend):
- * admin tạo / sửa / tắt / xóa mã → khách kiểm tra mã → đặt hàng (đơn ở MongoDB, lượt mã ở PostgreSQL) → hủy đơn → hoàn lượt.
+ * admin tạo / sửa / tắt / xóa mã → khách kiểm tra mã → đặt hàng (đơn + lượt mã cùng ở PostgreSQL) → hủy đơn → hoàn lượt.
  * Sau mỗi bước kiểm tra tiền, tồn kho, số lượt và JSON trả về.
  */
 class CouponFlowRegressionTest extends FullAppTestBase {
@@ -35,7 +35,7 @@ class CouponFlowRegressionTest extends FullAppTestBase {
     @Autowired UserImportService users;
     @Autowired ProductRepository products;
     @Autowired com.mamais01.backend.inventory.service.InventoryService inventory;
-    @Autowired OrderRepository orders;
+    @Autowired OrderStore orders;
 
     private static final Set<String> ADMIN_COUPON_KEYS = Set.of("_id", "active", "code", "createdAt", "description", "discountType",
             "discountValue", "expiresAt", "isActive", "maxDiscount", "maxUses", "minOrderValue", "perUserLimit", "updatedAt",

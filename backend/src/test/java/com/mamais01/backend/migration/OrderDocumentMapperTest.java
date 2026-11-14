@@ -39,7 +39,8 @@ class OrderDocumentMapperTest {
         assertThat(r.userId()).isEqualTo("64b7f0c2a1b2c3d4e5f60001");
         assertThat(r.guest()).isFalse();
         assertThat(r.shipFullName()).isEqualTo("Nguyễn A");
-        assertThat(r.shipEmail()).as("email rỗng → null").isNull();
+        assertThat(r.shipEmail()).as("giữ nguyên như nguồn: rỗng vẫn là rỗng (JSON API không đổi)").isEmpty();
+        assertThat(r.shipNote()).as("thiếu trong nguồn → null").isNull();
         assertThat(r.totalPrice()).isEqualTo(new BigDecimal("428001.00"));
         assertThat(r.couponCode()).isEqualTo("WELCOME20");
         OrderImportRecord.Item it = r.items().get(0);

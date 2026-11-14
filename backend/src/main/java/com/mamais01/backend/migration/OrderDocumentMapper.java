@@ -61,9 +61,10 @@ final class OrderDocumentMapper {
         if (updatedAt == null) updatedAt = createdAt;
 
         return new OrderImportRecord(id, userId, guest,
-                blankToNull(ship.getString("fullName")), blankToNull(ship.getString("email")), blankToNull(ship.getString("phone")),
-                blankToNull(ship.getString("street")), blankToNull(ship.getString("ward")), blankToNull(ship.getString("district")),
-                blankToNull(ship.getString("province")), blankToNull(ship.getString("note")),
+                // Địa chỉ giao: GIỮ NGUYÊN như nguồn (chỉ cắt khoảng trắng) — "" vẫn là "", thiếu vẫn là null → JSON API không đổi
+                trimmed(ship.getString("fullName")), trimmed(ship.getString("email")), trimmed(ship.getString("phone")),
+                trimmed(ship.getString("street")), trimmed(ship.getString("ward")), trimmed(ship.getString("district")),
+                trimmed(ship.getString("province")), trimmed(ship.getString("note")),
                 paymentMethod, paymentStatus, orderStatus,
                 d.getString("couponCode") == null ? "" : d.getString("couponCode").trim().toUpperCase(),
                 nonNegative(d.get("discountAmount"), "tiền giảm"), nonNegative(d.get("itemsPrice"), "tiền hàng"),
@@ -88,6 +89,10 @@ final class OrderDocumentMapper {
 
     private static String upper(String s) {
         return s == null || s.isBlank() ? null : s.trim().toUpperCase();
+    }
+
+    private static String trimmed(String s) {
+        return s == null ? null : s.trim();
     }
 
     private static String blankToNull(String s) {

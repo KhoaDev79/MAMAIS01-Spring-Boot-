@@ -4,7 +4,7 @@ import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.User;
 import com.mamais01.backend.coupon.service.CouponService;
-import com.mamais01.backend.repository.OrderRepository;
+import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,7 @@ import static org.mockito.Mockito.when;
 /** Lỗi #4: đơn của khách vãng lai (không gắn tài khoản) không được làm sập API xem / hủy đơn (500). */
 class OrderServiceAccessTest {
 
-    private final OrderRepository orders = mock(OrderRepository.class);
+    private final OrderStore orders = mock(OrderStore.class);
     private final OrderService service = new OrderService(orders, mock(ProductRepository.class),
             mock(CouponService.class), mock(UserAccountService.class), mock(EmailService.class),
             mock(com.mamais01.backend.inventory.service.InventoryService.class));
