@@ -11,3 +11,6 @@
 
 # Logs
 *.log
+
+# Bản sao lưu CSDL (chứa dữ liệu khách hàng) — không commit
+backups/

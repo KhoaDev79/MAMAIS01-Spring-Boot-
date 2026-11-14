@@ -69,6 +69,27 @@ services:
 
   # Adminer: xem / tra cứu dữ liệu PostgreSQL ngay trên trình duyệt (không cần cài app)
   # Mở http://localhost:8081 — chỉ máy này truy cập được. Đăng nhập: xem docs/huong-dan-xem-du-lieu.md
+  # Sao lưu PostgreSQL tự động (task 7.1): mỗi ngày 03:00 giờ VN, giữ 7 bản ở ./backups/postgres (không commit).
+  # Sao lưu ngay / thử khôi phục / khôi phục: scripts/db-backup.sh, scripts/db-verify-backup.sh, scripts/db-restore.sh
+  db-backup:
+    image: postgres:16.8-alpine
+    container_name: mamais01-db-backup
+    env_file:
+      - ./backend/.env
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      PGHOST: postgres
+      BACKUP_AT: "03:00"
+      BACKUP_KEEP: "7"
+    entrypoint: ["sh", "/backup/loop.sh"]
+    volumes:
+      - ./backups/postgres:/backups
+      - ./docker/backup:/backup:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   adminer:
     image: adminer:5.3.0
     container_name: mamais01-adminer

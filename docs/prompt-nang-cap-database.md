@@ -56,7 +56,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 ## ĐIỂM DỪNG HIỆN TẠI (2026-11-13) — ĐỌC TRƯỚC KHI LÀM TIẾP
 
-**Trạng thái (cập nhật 2026-11-14):** đã xong **giai đoạn 0–4** và **5.1–5.5**: đơn hàng chạy hoàn toàn trên PostgreSQL (đặt hàng = 1 giao dịch), giá lấy từ CSDL, freeship tính sau giảm giá, COD hoàn tất → đã thu, trạng thái đơn chỉ đi tiến từng bước + lịch sử ghi đúng người đổi, chống tạo đơn trùng (Idempotency-Key), admin tìm đơn qua API, email đơn hàng qua outbox (gửi sau commit, tự thử lại), thống kê SQL theo giờ VN tách thực thu / dự kiến, kiểm thử đồng thời (khóa dòng đơn khi đổi trạng thái), hồi quy E2E trên Chrome. **Xong giai đoạn 5.** Giai đoạn 6 đã được duyệt (kèm 7.3); **Xong giai đoạn 6** (cache cửa hàng, giới hạn tần suất bằng Redis, tắt Redis website vẫn chạy). Tiếp theo: **giai đoạn 7** — 7.1 / 7.2 đang ⏸ theo yêu cầu 2026-11-13, 7.3 đã duyệt → hỏi người dùng trước khi làm.
+**Trạng thái (cập nhật 2026-11-14):** đã xong **giai đoạn 0–4** và **5.1–5.5**: đơn hàng chạy hoàn toàn trên PostgreSQL (đặt hàng = 1 giao dịch), giá lấy từ CSDL, freeship tính sau giảm giá, COD hoàn tất → đã thu, trạng thái đơn chỉ đi tiến từng bước + lịch sử ghi đúng người đổi, chống tạo đơn trùng (Idempotency-Key), admin tìm đơn qua API, email đơn hàng qua outbox (gửi sau commit, tự thử lại), thống kê SQL theo giờ VN tách thực thu / dự kiến, kiểm thử đồng thời (khóa dòng đơn khi đổi trạng thái), hồi quy E2E trên Chrome. **Xong giai đoạn 5.** Giai đoạn 6 đã được duyệt (kèm 7.3); **Xong giai đoạn 6** (cache cửa hàng, giới hạn tần suất bằng Redis, tắt Redis website vẫn chạy). 7.1 sao lưu / khôi phục xong. Tiếp theo: **7.2** (xóa mềm + dọn tồn kho mồ côi + UTC).
 
 **Hệ thống hiện tại chạy như thế nào**
 
@@ -73,6 +73,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | Cache cửa hàng (sản phẩm, bộ sưu tập) | **Redis** (từ 6.1) | Bỏ cache ngay khi admin sửa / tồn kho đổi; Redis lỗi → đọc thẳng CSDL |
 
 - Xem dữ liệu PostgreSQL: **Adminer** http://localhost:8081 (hướng dẫn `docs/huong-dan-xem-du-lieu.md`).
+- Sao lưu PostgreSQL: tự động 03:00 mỗi ngày (dịch vụ `db-backup`), thủ công / kiểm tra / khôi phục bằng `scripts/db-*.sh` (hướng dẫn `docs/sao-luu-khoi-phuc.md`).
 - Kiểm thử hiện có: **257 test** (254 đạt, 3 chỉ chạy khi bật cờ), gồm 11 bộ hồi quy chạy cả ứng dụng (`regression/UserFlowRegressionTest`,
   `CouponFlowRegressionTest`, `InventoryFlowRegressionTest`, `OrderFlowRegressionTest`, `ProductUpdateRegressionTest`, `IdempotencyAndSearchRegressionTest`, `OrderEmailRegressionTest`, `ConcurrencyRegressionTest`, `CatalogCacheRegressionTest`, `RateLimitRegressionTest`, `RedisDownRegressionTest`); contract API **23/23**. Chạy: `cd backend && ./mvnw verify`;
   contract (cần Docker đang chạy): `./mvnw test -Dtest=ApiContractTest -Dcontract=verify`.
@@ -80,7 +81,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
   `java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=users,coupons,inventory,orders`.
 
 **Khi làm tiếp**
-1. Giai đoạn 7: trình bày lại 7.1, 7.2, 7.3 cho người dùng duyệt (7.3 đã duyệt), theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC".
+1. Làm tiếp **7.2** theo danh sách giai đoạn 7 đã duyệt, theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC".
    đã gửi: bảng tồn kho theo **size** (P3: không màu) + sổ kho, chuyển tồn kho 35 sản phẩm / 44 size, InventoryService, outbox đồng bộ MongoDB, hồi quy).
 2. **Quyết định cần chốt trước giai đoạn 5:** A4 (máy trạng thái đơn), C2 (giữ hàng tạm khi thanh toán online), C3 (tự `paid` khi COD hoàn tất),
    C4 (thống nhất freeship), E1 (từ chối khi giá đổi), E5 (tách doanh thu dự kiến / thực nhận).
@@ -198,8 +199,8 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 ### Giai đoạn 7. Vận hành
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 7.1 | Script sao lưu / khôi phục PostgreSQL (A8) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 7.2 | Xóa mềm (B5), lưu thời gian UTC (B6) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 7.1 | Script sao lưu / khôi phục PostgreSQL (A8): sao lưu hằng ngày giữ 7 bản, khôi phục 1 lệnh, **thử khôi phục thật** vào CSDL riêng và đối chiếu số liệu | ✅ | 2026-11-14 | **Dịch vụ `db-backup`** (docker-compose, image postgres:16.8): tự sao lưu **03:00 giờ VN mỗi ngày**, giữ 7 bản ở `backups/postgres/` (đã thêm vào `.gitignore` — chứa dữ liệu khách). `pg_dump` định dạng custom (nén), ghi file `.part` rồi mới đổi tên (không có file dở dang), kiểm tra đọc được (`pg_restore --list`) + mã **SHA-256**. Script trên máy: `scripts/db-backup.sh` (sao lưu ngay), `scripts/db-verify-backup.sh` (**thử khôi phục thật** vào CSDL tạm, đối chiếu số dòng mọi bảng + tổng tiền đơn / tiền đã thu / tồn kho / lượt mã với CSDL đang chạy, tự xóa CSDL tạm), `scripts/db-restore.sh` (khôi phục: dừng backend, bắt gõ `KHOI PHUC`, khôi phục vào CSDL mới rồi **đổi tên — CSDL cũ giữ lại làm phương án quay lui, không xóa**, cấp lại quyền kết nối cho tài khoản ứng dụng; file hỏng / khôi phục lỗi → CSDL đang chạy không bị đụng). Hướng dẫn: `docs/sao-luu-khoi-phuc.md`. **Kiểm thử thật:** lịch tính đúng (23:48 → lần kế 03:00 ngày 15/11); sao lưu 72 KB; **khôi phục thật vào CSDL tạm: 18 bảng + 4 tổng số khớp hoàn toàn** (91 đơn, Σ tiền đơn 108.340.300đ, Σ đã thu 2.922.000đ, Σ tồn 105); diễn tập khôi phục 2 lần vào CSDL riêng: lần 1 tạo mới, lần 2 giữ bản cũ đúng tên; trên CSDL khôi phục **tài khoản ứng dụng kết nối + đọc dữ liệu được** (website chạy được ngay); giữ N bản: 4 lần sao lưu với giới hạn 3 → còn đúng 3; **file bị sửa 3 byte → cả kiểm tra lẫn khôi phục đều từ chối, không tạo CSDL nào**. **Lỗi phát hiện nhờ kiểm thử, đã sửa:** (1) script kiểm tra phát hiện SHA-256 sai nhưng VẪN chạy tiếp sang khôi phục (lệnh trong chuỗi `&&` không bị `set -e` dừng) → nay dừng ngay với thông báo rõ; (2) thông báo "đã giữ bản cũ" in sai khi CSDL đích chưa tồn tại. Đã xóa mọi CSDL diễn tập; backend vẫn healthy | | Bản sao lưu nằm cùng máy với CSDL → khi chạy thật nên chép `backups/postgres/` sang nơi khác định kỳ. Ghi nhận cho 7.2: 47 biến thể tồn kho / 40 dòng "đã bán" trong khi cửa hàng có 35 sản phẩm → nhiều khả năng dữ liệu mồ côi của sản phẩm đã xóa (gồm sản phẩm thử) — dọn ở 7.2 |
+| 7.2 | Xóa mềm (B5) sản phẩm / bộ sưu tập + dọn tồn kho mồ côi khi xóa sản phẩm (ghi nhận 5.9), lưu thời gian UTC (B6) | ⬜ | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 | 7.3 (phát sinh) | **Công cụ admin gửi lại sự kiện outbox lỗi** (email…): xem sự kiện FAILED / hết lượt thử, bấm thử lại — không phải chạy SQL tay (phát hiện khi Gmail từ chối đăng nhập ở 5.10) | ⬜ | | | | Người dùng duyệt 2026-11-14 |
 
 ### Giai đoạn 8. Kiểm thử tổng thể và tài liệu
@@ -227,7 +228,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 > **Phạm vi đã chốt (P1–P3):** KHÔNG làm trang Yêu thích, bình luận / đánh giá, màu sắc sản phẩm. Các giai đoạn sau (catalog, tồn kho, đơn hàng) bỏ qua những phần này: tồn kho theo size, cột `color` để NULL, không chuyển đánh giá.
 
-**Tổng quan:** **36 / 43 việc chính hoàn thành** (Giai đoạn 0–6 xong) · việc phát sinh: 17 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-14 — task 6.3 (xong giai đoạn 6)
+**Tổng quan:** **37 / 43 việc chính hoàn thành** (Giai đoạn 0–6 xong, 7.1 xong) · việc phát sinh: 17 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-14 — task 7.1
 
 ---
 
