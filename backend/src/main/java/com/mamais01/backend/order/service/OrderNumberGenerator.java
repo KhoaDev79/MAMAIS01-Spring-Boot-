@@ -38,6 +38,12 @@ public class OrderNumberGenerator {
         return format(LocalDate.now(clock.withZone(VIETNAM)), seq == null ? 0 : seq);
     }
 
+    /** Mã đơn theo NGÀY ĐẶT thực tế (giờ VN) — dùng khi chuyển đơn cũ để mã phản ánh đúng ngày đặt. */
+    public String nextFor(java.time.Instant createdAt) {
+        Long seq = jdbc.queryForObject("SELECT nextval('order_number_seq')", Long.class);
+        return format(LocalDate.ofInstant(createdAt, VIETNAM), seq == null ? 0 : seq);
+    }
+
     static String format(LocalDate day, long seq) {
         return "DH" + day.format(DAY) + String.format("%04d", seq);
     }

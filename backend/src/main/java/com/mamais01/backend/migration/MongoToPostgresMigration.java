@@ -2,6 +2,8 @@ package com.mamais01.backend.migration;
 
 import com.mamais01.backend.coupon.dto.CouponImportRecord;
 import com.mamais01.backend.coupon.service.CouponImportService;
+import com.mamais01.backend.order.dto.OrderImportRecord;
+import com.mamais01.backend.order.service.OrderImportService;
 import com.mamais01.backend.inventory.dto.ProductInventoryImportRecord;
 import com.mamais01.backend.inventory.service.InventoryImportService;
 import com.mamais01.backend.user.dto.UserImportRecord;
@@ -31,6 +33,7 @@ import java.util.Optional;
  * Cách chạy (từ thư mục backend, sau khi build jar):
  *   java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=users
  *   java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=coupons
+ *   java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=orders
  *
  * Mỗi bước: đọc nguồn → ghi đè an toàn vào PostgreSQL → đọc ngược lại đối chiếu từng bản ghi → in báo cáo.
  * Có thể chạy lại nhiều lần (không tạo trùng). Thoát với mã 1 nếu có bản ghi lỗi / lệch.
@@ -51,6 +54,8 @@ public class MongoToPostgresMigration implements ApplicationRunner {
     private final boolean overwriteExistingCoupons;
     private final InventoryImportService inventoryImport;
     private final boolean overwriteExistingInventory;
+    private final OrderImportService orderImport;
+    private final boolean overwriteExistingOrders;
     private boolean failed;
 
     public MongoToPostgresMigration(MongoTemplate mongo, UserImportService userImport,
@@ -61,7 +66,11 @@ public class MongoToPostgresMigration implements ApplicationRunner {
                                     @Value("${migration.coupons.overwrite-existing:false}") boolean overwriteExistingCoupons,
                                     InventoryImportService inventoryImport,
                                     @Value("${migration.inventory.overwrite-existing:false}") boolean overwriteExistingInventory,
+                                    OrderImportService orderImport,
+                                    @Value("${migration.orders.overwrite-existing:false}") boolean overwriteExistingOrders,
                                     ApplicationContext context) {
+        this.orderImport = orderImport;
+        this.overwriteExistingOrders = overwriteExistingOrders;
         this.couponImport = couponImport;
         this.overwriteExistingCoupons = overwriteExistingCoupons;
         this.inventoryImport = inventoryImport;
@@ -85,6 +94,7 @@ public class MongoToPostgresMigration implements ApplicationRunner {
                 case "users" -> migrateUsers();
                 case "coupons" -> migrateCoupons();
                 case "inventory" -> migrateInventory();
+                case "orders" -> migrateOrders();
                 default -> {
                     log.error("[migration] Bước không hỗ trợ: {}", step);
                     failed = true;
@@ -270,5 +280,68 @@ public class MongoToPostgresMigration implements ApplicationRunner {
             failed = true;
         }
         log.info("[migration] Bước inventory: {}", failed && !failedBefore ? "CÓ LỖI, xem chi tiết ở trên" : "THÀNH CÔNG");
+    }
+
+    private void migrateOrders() {
+        log.info("[migration] === Bước orders: MongoDB.orders → PostgreSQL.orders / order_items / order_status_history / payments ===");
+        // Danh mục hiện tại của sản phẩm để chụp vào món (đơn cũ không lưu danh mục)
+        Map<String, String> categoryByProduct = new java.util.HashMap<>();
+        for (Document p : mongo.getCollection("products").find().projection(new Document("category", 1))) {
+            String c = p.getString("category");
+            if (c != null) categoryByProduct.put(UserDocumentMapper.idOf(p.get("_id")), c);
+        }
+
+        Map<OrderImportService.Result, Integer> results = new EnumMap<>(OrderImportService.Result.class);
+        List<String> skipped = new ArrayList<>();
+        List<String> mismatched = new ArrayList<>();
+        List<OrderImportRecord> sources = new ArrayList<>();
+        int sourceCount = 0, sourceItems = 0, guests = 0, missingUsers = 0, totalFormula = 0, itemsFormula = 0, deletedProducts = 0;
+        java.math.BigDecimal sourceTotal = java.math.BigDecimal.ZERO;
+        boolean failedBefore = failed;
+
+        // Theo thứ tự thời gian đặt → mã đơn cấp mới tăng dần đúng thứ tự đặt hàng
+        for (Document d : mongo.getCollection("orders").find().sort(new Document("createdAt", 1).append("_id", 1))) {
+            sourceCount++;
+            String id = UserDocumentMapper.idOf(d.get("_id"));
+            try {
+                OrderImportRecord record = OrderDocumentMapper.map(d, categoryByProduct);
+                sourceItems += record.items().size();
+                sourceTotal = sourceTotal.add(record.totalPrice());
+                if (record.userId() == null) guests++;
+                if (!OrderImportService.totalConsistent(record)) totalFormula++;
+                if (!OrderImportService.itemsConsistent(record)) itemsFormula++;
+                deletedProducts += (int) record.items().stream().filter(it -> !categoryByProduct.containsKey(it.productId())).count();
+                OrderImportRecord resolved = orderImport.resolveUser(record);
+                if (record.userId() != null && resolved.userId() == null) missingUsers++;
+                OrderImportService.Result result = orderImport.upsert(record, overwriteExistingOrders);
+                results.merge(result, 1, Integer::sum);
+                if (result != OrderImportService.Result.KEPT_TARGET) sources.add(resolved);
+            } catch (Exception e) {
+                skipped.add(id + " (" + e.getMessage() + ")");
+            }
+        }
+
+        for (OrderImportRecord source : sources) {
+            Optional<OrderImportRecord> stored = orderImport.export(source.id());
+            if (stored.isEmpty() || !stored.get().equals(OrderImportService.normalize(source))) mismatched.add(source.id());
+        }
+
+        long target = orderImport.count();
+        log.info("[migration] Nguồn MongoDB: {} đơn, {} món, tổng tiền {}đ, khách vãng lai {}", sourceCount, sourceItems,
+                String.format("%,.0f", sourceTotal), guests);
+        log.info("[migration] Kết quả: tạo mới {}, cập nhật {}, không đổi {}, giữ bản PostgreSQL {}, bỏ qua {}",
+                results.getOrDefault(OrderImportService.Result.CREATED, 0),
+                results.getOrDefault(OrderImportService.Result.UPDATED, 0),
+                results.getOrDefault(OrderImportService.Result.UNCHANGED, 0),
+                results.getOrDefault(OrderImportService.Result.KEPT_TARGET, 0), skipped.size());
+        log.info("[migration] Ghi nhận (giữ nguyên số liệu nguồn, không tự sửa tiền): tổng tiền ≠ hàng + ship − giảm: {} đơn; "
+                + "tiền hàng ≠ tổng các món: {} đơn; món của sản phẩm đã xóa: {}; tài khoản không còn: {}", totalFormula, itemsFormula,
+                deletedProducts, missingUsers);
+        log.info("[migration] PostgreSQL hiện có {} đơn, tổng tiền {}đ. Đối chiếu từng đơn: {} khớp, {} lệch", target,
+                String.format("%,.0f", orderImport.sumTotal()), sources.size() - mismatched.size(), mismatched.size());
+        skipped.forEach(x -> log.warn("[migration] Bỏ qua đơn {}", x));
+        mismatched.forEach(id -> log.error("[migration] LỆCH dữ liệu đơn {}", id));
+        if (!skipped.isEmpty() || !mismatched.isEmpty() || target < sourceCount) failed = true;
+        log.info("[migration] Bước orders: {}", failed && !failedBefore ? "CÓ LỖI, xem chi tiết ở trên" : "THÀNH CÔNG");
     }
 }
