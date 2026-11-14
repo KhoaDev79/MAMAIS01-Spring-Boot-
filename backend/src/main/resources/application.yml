@@ -17,8 +17,10 @@ spring:
       host: ${REDIS_HOST:localhost} # trong Docker là "redis" (xem docker-compose.yml)
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
-      timeout: 2s
-      connect-timeout: 2s
+      # Redis cùng mạng nội bộ (bình thường < 1ms): timeout ngắn để khi Redis lỗi khách chỉ chờ tối đa ~0,5 giây
+      # ở lần đầu, sau đó các thành phần tự bỏ qua Redis 30 giây (fail-open, task 6.3)
+      timeout: 500ms
+      connect-timeout: 500ms
       repositories:
         enabled: false # không dùng Redis repository, tránh nhầm với repository JPA / Mongo
 

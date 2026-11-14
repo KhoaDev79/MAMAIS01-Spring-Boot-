@@ -95,7 +95,9 @@ class CatalogCacheTest {
         long t1 = System.currentTimeMillis();
         for (int i = 0; i < 20; i++) c.get("products", Map.of("a", i), () -> Map.of("from", "db"));
         assertThat(System.currentTimeMillis() - t1).as("đã bỏ qua Redis: 20 request không phải chờ timeout").isLessThan(500);
-        c.invalidate(); // không ném lỗi
+        long t2 = System.currentTimeMillis();
+        for (int i = 0; i < 10; i++) c.invalidate(); // không ném lỗi
+        assertThat(System.currentTimeMillis() - t2).as("10 lần xóa cache khi Redis chết: không chờ timeout từng lần").isLessThan(300);
         assertThat(t1 - t0).as("request đầu chỉ chờ tối đa thời gian timeout").isLessThan(5000);
     }
 

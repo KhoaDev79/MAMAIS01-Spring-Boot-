@@ -96,6 +96,10 @@ public class CatalogCache {
     }
 
     private void bump() {
+        if (System.currentTimeMillis() < skipUntil) {
+            missedChanges = true; // Redis đang lỗi: không chờ timeout ở mỗi thay đổi, bù 1 lần khi Redis sống lại
+            return;
+        }
         try {
             redis.opsForValue().increment(VERSION_KEY);
         } catch (Exception e) {
