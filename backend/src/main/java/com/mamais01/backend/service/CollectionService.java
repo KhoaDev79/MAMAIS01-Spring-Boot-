@@ -23,9 +23,9 @@ public class CollectionService {
 
     public List<Collection> getAllCollections(boolean isAdmin) {
         if (isAdmin) {
-            return collectionRepository.findAllByOrderByPositionAsc();
+            return collectionRepository.findByDeletedAtIsNullOrderByPositionAsc();
         } else {
-            return collectionRepository.findByIsActiveTrueOrderByPositionAsc();
+            return collectionRepository.findByIsActiveTrueAndDeletedAtIsNullOrderByPositionAsc();
         }
     }
 
@@ -39,7 +39,7 @@ public class CollectionService {
     }
 
     public Collection updateCollection(String id, Collection updateData) {
-        Collection existing = collectionRepository.findById(id)
+        Collection existing = collectionRepository.findById(id).filter(c -> c.getDeletedAt() == null)
                 .orElseThrow(() -> ApiException.notFound("Collection not found"));
 
         if (updateData.getTitle() != null) existing.setTitle(updateData.getTitle());
@@ -54,10 +54,13 @@ public class CollectionService {
         return saved;
     }
 
+    /** Xóa MỀM (B5): ẩn khỏi trang chủ và trang quản trị, vẫn còn trong CSDL để khôi phục. */
     public void deleteCollection(String id) {
-        Collection existing = collectionRepository.findById(id)
+        Collection existing = collectionRepository.findById(id).filter(c -> c.getDeletedAt() == null)
                 .orElseThrow(() -> ApiException.notFound("Collection not found"));
-        collectionRepository.delete(existing);
+        existing.setDeletedAt(java.time.Instant.now());
+        existing.setActive(false);
+        collectionRepository.save(existing);
         changed("xóa bộ sưu tập");
     }
 

@@ -183,6 +183,13 @@ public class ProductController {
         return ResponseEntity.ok(Map.of("success", true, "message", "Product deleted"));
     }
 
+    // POST /api/products/{id}/restore (Admin only) — khôi phục sản phẩm đã xóa mềm (trở lại ở trạng thái ẩn)
+    @PostMapping("/{id}/restore")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> restoreProduct(@PathVariable String id) {
+        return ResponseEntity.ok(Map.of("success", true, "product", productService.restoreProduct(id)));
+    }
+
     // POST /api/products/{id}/reviews (Protected)
     @PostMapping("/{id}/reviews")
     public ResponseEntity<Map<String, Object>> addReview(

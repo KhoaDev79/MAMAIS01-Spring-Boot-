@@ -33,6 +33,7 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
             Pageable pageable) {
 
         Query query = new Query();
+        query.addCriteria(Criteria.where("deletedAt").is(null)); // xóa mềm (7.2): không hiện ở đâu, kể cả trang quản trị
 
         if (isAdmin == null || !isAdmin) {
             query.addCriteria(Criteria.where("isActive").is(true));

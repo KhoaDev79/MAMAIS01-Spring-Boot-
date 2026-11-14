@@ -49,6 +49,8 @@ public class InventoryAdminController {
         out.put("mirrorFixed", r.mirrorFixed());
         out.put("productsWithoutInventory", r.productsWithoutInventory());
         out.put("ledgerMismatches", r.ledgerMismatches());
+        out.put("orphanInventory", r.orphanInventory());   // tồn kho / đã bán của sản phẩm không còn (7.2)
+        out.put("orphanRemoved", r.orphanRemoved());
         out.put("details", r.details());
         out.put("outbox", outbox.stats());
         return out;

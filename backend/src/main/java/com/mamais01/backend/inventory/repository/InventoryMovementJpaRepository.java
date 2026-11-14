@@ -12,6 +12,9 @@ import java.util.List;
  */
 public interface InventoryMovementJpaRepository extends JpaRepository<InventoryMovementEntity, Long> {
 
+    /** Sản phẩm có lịch sử kho (sổ kho) — không được xóa tồn kho của nó. */
+    boolean existsByProductId(String productId);
+
     List<InventoryMovementEntity> findByVariantIdOrderByCreatedAtDesc(Long variantId);
 
     List<InventoryMovementEntity> findByProductIdOrderByCreatedAtDesc(String productId);

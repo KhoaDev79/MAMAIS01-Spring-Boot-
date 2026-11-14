@@ -23,7 +23,7 @@ public class OrderReportService {
 
     public Map<String, Object> adminStats() {
         Map<String, Object> out = new LinkedHashMap<>(stats.overview());
-        out.put("totalProducts", products.count());
+        out.put("totalProducts", products.countByDeletedAtIsNull());
         return out;
     }
 

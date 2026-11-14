@@ -7,4 +7,7 @@ import java.util.Optional;
 
 public interface ProductRepository extends MongoRepository<Product, String>, ProductRepositoryCustom {
     Optional<Product> findBySlug(String slug);
+
+    /** Số sản phẩm chưa bị xóa mềm (thẻ "Products" trên Dashboard). */
+    long countByDeletedAtIsNull();
 }

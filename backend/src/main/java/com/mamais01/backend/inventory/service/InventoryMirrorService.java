@@ -69,7 +69,8 @@ public class InventoryMirrorService implements OutboxHandler {
 
     /** Kết quả đối soát (trả cho admin / ghi log). */
     public record ReconciliationReport(int productsChecked, int mirrorMismatches, int mirrorFixed,
-                                       int productsWithoutInventory, int ledgerMismatches, List<String> details) {
+                                       int productsWithoutInventory, int ledgerMismatches,
+                                       int orphanInventory, int orphanRemoved, List<String> details) {
     }
 
     @Override
@@ -119,9 +120,11 @@ public class InventoryMirrorService implements OutboxHandler {
     }
 
     /**
-     * Đối soát toàn bộ. {@code fix = true}: sửa bản sao MongoDB bị lệch (PostgreSQL là nguồn gốc).
+     * Đối soát toàn bộ. {@code fix = true}: sửa bản sao MongoDB bị lệch (PostgreSQL là nguồn gốc) và dọn tồn kho / số
+     * đã bán MỒ CÔI (sản phẩm không còn trong MongoDB — do xóa cứng trước khi có xóa mềm ở 7.2) nhưng CHỈ khi không có
+     * lịch sử kho (sổ kho giữ nguyên làm bằng chứng; khóa ngoại cũng chặn xóa biến thể đã có biến động).
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public ReconciliationReport reconcile(boolean fix) {
         Map<String, List<ProductVariantEntity>> pgByProduct = variants.findAll().stream()
                 .collect(Collectors.groupingBy(ProductVariantEntity::getProductId));
@@ -130,8 +133,10 @@ public class InventoryMirrorService implements OutboxHandler {
 
         List<String> details = new ArrayList<>();
         int checked = 0, mismatched = 0, fixed = 0, withoutInventory = 0;
+        java.util.Set<String> inMongo = new java.util.HashSet<>();
         for (Product doc : mongo.findAll(Product.class)) {
             checked++;
+            inMongo.add(doc.getId());
             List<ProductVariantEntity> pg = pgByProduct.getOrDefault(doc.getId(), List.of());
             boolean hasMongoVariants = doc.getVariants() != null && !doc.getVariants().isEmpty();
             if (pg.isEmpty()) {
@@ -151,15 +156,40 @@ public class InventoryMirrorService implements OutboxHandler {
             }
         }
 
+        java.util.Set<String> orphanIds = new java.util.TreeSet<>(pgByProduct.keySet());
+        orphanIds.addAll(soldByProduct.keySet());
+        orphanIds.removeAll(inMongo);
+        int orphanRemoved = 0;
+        // Chốt an toàn: MongoDB trả về rỗng / thiếu bất thường (trỏ nhầm CSDL, lỗi đọc) → mọi tồn kho sẽ bị coi là mồ côi.
+        // Mồ côi > 20% số sản phẩm (và > 5) → chỉ báo cáo, KHÔNG xóa gì.
+        boolean safeToRemove = orphanIds.size() <= Math.max(5, inMongo.size() / 5);
+        if (fix && !safeToRemove && !orphanIds.isEmpty()) {
+            details.add("KHÔNG dọn tồn kho mồ côi: số lượng bất thường (" + orphanIds.size() + " / " + inMongo.size()
+                    + " sản phẩm MongoDB) — kiểm tra kết nối MongoDB trước");
+        }
+        for (String pid : orphanIds) {
+            boolean history = movements.existsByProductId(pid);
+            details.add("Tồn kho mồ côi: sản phẩm " + pid + " không còn trong MongoDB ("
+                    + pgByProduct.getOrDefault(pid, List.of()).size() + " size, đã bán " + soldByProduct.getOrDefault(pid, 0)
+                    + (history ? ", có sổ kho → giữ lại" : ", không có lịch sử") + ")");
+            if (fix && safeToRemove && !history) {
+                variants.deleteAll(pgByProduct.getOrDefault(pid, List.of()));
+                sales.findById(pid).ifPresent(sales::delete);
+                orphanRemoved++;
+            }
+        }
+
         List<Object[]> ledger = movements.findLedgerMismatches();
         for (Object[] row : ledger) {
             details.add("Sổ kho lệch: biến thể " + row[0] + " (sản phẩm " + row[1] + ", size " + row[2] + "): tồn " + row[3]
                     + " nhưng tổng biến động " + row[4]);
         }
-        ReconciliationReport report = new ReconciliationReport(checked, mismatched, fixed, withoutInventory, ledger.size(), details);
-        if (mismatched > 0 || withoutInventory > 0 || !ledger.isEmpty()) {
-            log.warn("[đối soát kho] kiểm {} sản phẩm: bản sao lệch {} (đã sửa {}), chưa có tồn kho PostgreSQL {}, sổ kho lệch {}",
-                    checked, mismatched, fixed, withoutInventory, ledger.size());
+        ReconciliationReport report = new ReconciliationReport(checked, mismatched, fixed, withoutInventory, ledger.size(),
+                orphanIds.size(), orphanRemoved, details);
+        if (mismatched > 0 || withoutInventory > 0 || !ledger.isEmpty() || !orphanIds.isEmpty()) {
+            log.warn("[đối soát kho] kiểm {} sản phẩm: bản sao lệch {} (đã sửa {}), chưa có tồn kho PostgreSQL {}, sổ kho lệch {}, "
+                    + "tồn kho mồ côi {} (đã dọn {})", checked, mismatched, fixed, withoutInventory, ledger.size(),
+                    orphanIds.size(), orphanRemoved);
             details.forEach(d -> log.warn("[đối soát kho] {}", d));
         } else {
             log.info("[đối soát kho] kiểm {} sản phẩm: khớp hoàn toàn", checked);

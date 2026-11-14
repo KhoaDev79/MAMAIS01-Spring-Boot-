@@ -106,8 +106,7 @@ public class ProductService {
      * mất "nổi bật".
      */
     public Product updateProduct(String id, Product updateData, java.util.Set<String> provided) {
-        Product existing = productRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Product not found"));
+        Product existing = findLive(id);
         java.util.function.Predicate<String> has = k -> provided == null || provided.contains(k);
 
         if (has.test("name") && updateData.getName() != null) {
@@ -141,16 +140,37 @@ public class ProductService {
         return saved;
     }
 
+    /**
+     * Xóa MỀM (B5): đánh dấu đã xóa + ngừng bán; sản phẩm biến mất khỏi cửa hàng, trang quản trị, chatbot, nhưng vẫn còn
+     * trong CSDL (đơn cũ, tồn kho, sổ kho, báo cáo vẫn đúng; khôi phục được). Trước đây xóa hẳn → tồn kho PostgreSQL mồ côi.
+     */
     public void deleteProduct(String id) {
-        Product existing = productRepository.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Product not found"));
-        productRepository.delete(existing);
+        Product existing = findLive(id);
+        existing.setDeletedAt(java.time.Instant.now());
+        existing.setActive(false);
+        productRepository.save(existing);
         eventPublisher.publishEvent(new ProductChangedEvent(id, true));
     }
 
-    public Product getProductById(String id) {
-        Product product = productRepository.findById(id)
+    /** Khôi phục sản phẩm đã xóa mềm — trở lại ở trạng thái ẨN, admin bật bán lại khi sẵn sàng. */
+    public Product restoreProduct(String id) {
+        Product p = productRepository.findById(id).filter(x -> x.getDeletedAt() != null)
+                .orElseThrow(() -> ApiException.notFound("Không có sản phẩm đã xóa với mã này"));
+        p.setDeletedAt(null);
+        Product saved = productRepository.save(p);
+        eventPublisher.publishEvent(new ProductChangedEvent(id, false));
+        if (inventoryService != null) inventoryService.hydrateVariants(saved);
+        return saved;
+    }
+
+    /** Sản phẩm chưa bị xóa mềm; đã xóa → 404 như không tồn tại. */
+    private Product findLive(String id) {
+        return productRepository.findById(id).filter(p -> p.getDeletedAt() == null)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
+    }
+
+    public Product getProductById(String id) {
+        Product product = findLive(id);
         if (inventoryService != null) {
             inventoryService.hydrateVariants(product);
         }
@@ -158,7 +178,7 @@ public class ProductService {
     }
 
     public Product getProductBySlug(String slug) {
-        Product product = productRepository.findBySlug(slug)
+        Product product = productRepository.findBySlug(slug).filter(p -> p.getDeletedAt() == null)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
         if (inventoryService != null) {
             inventoryService.hydrateVariants(product);
