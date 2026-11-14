@@ -33,12 +33,18 @@ const CheckoutPage = () => {
   return <CheckoutContent />;
 };
 
+/** Khóa ngẫu nhiên 32 ký tự hex (crypto.randomUUID chỉ có trên HTTPS / localhost → dùng getRandomValues). */
+const newIdempotencyKey = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
 const CheckoutContent = () => {
   const { items, coupon, discountAmount, itemsPrice, shippingPrice, totalPrice, clearCart, updateQuantity, removeFromCart } = useCart();
   const { user, fetchMe } = useAuthStore();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const isOrderPlacedRef = useRef(false);
+  // A1: 1 khóa cho lần đặt hàng này — gửi lại (bấm 2 lần / mạng chập chờn) thì server trả đúng đơn đã tạo
+  const idempotencyKeyRef = useRef(null);
   const [showCodModal, setShowCodModal] = useState(false);
   const [guestOrderSuccess, setGuestOrderSuccess] = useState(null);
 
@@ -198,6 +204,7 @@ const CheckoutContent = () => {
     }));
 
     setIsLoading(true);
+    if (!idempotencyKeyRef.current) idempotencyKeyRef.current = newIdempotencyKey();
     try {
       const { data } = await createOrderAPI({
         items: orderItems,
@@ -213,7 +220,8 @@ const CheckoutContent = () => {
         },
         paymentMethod: form.paymentMethod,
         couponCode: coupon?.code || '',
-      });
+      }, idempotencyKeyRef.current);
+      idempotencyKeyRef.current = null; // đặt xong → lần đặt sau dùng khóa mới
 
       isOrderPlacedRef.current = true;
       track('purchase', {

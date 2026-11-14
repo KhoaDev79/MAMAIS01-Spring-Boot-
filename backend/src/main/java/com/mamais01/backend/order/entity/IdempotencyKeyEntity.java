@@ -33,15 +33,25 @@ public class IdempotencyKeyEntity implements Persistable<String> {
     @Column(name = "order_id", length = 24)
     private String orderId;
 
+    /** Người đặt: id tài khoản hoặc "guest:&lt;SĐT&gt;". */
+    @Column(nullable = false, length = 64)
+    private String owner;
+
+    /** SHA-256 nội dung đơn — cùng khóa nhưng nội dung khác thì từ chối. */
+    @Column(name = "request_hash", nullable = false, length = 64)
+    private String requestHash;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    public IdempotencyKeyEntity(String key, String orderId, Instant expiresAt) {
+    /** Giữ khóa ngay đầu giao dịch đặt hàng (chưa có đơn); gắn đơn khi lưu đơn xong (cùng giao dịch). */
+    public IdempotencyKeyEntity(String key, String owner, String requestHash, Instant expiresAt) {
         this.key = key;
-        this.orderId = orderId;
+        this.owner = owner;
+        this.requestHash = requestHash;
         this.expiresAt = expiresAt;
     }
 

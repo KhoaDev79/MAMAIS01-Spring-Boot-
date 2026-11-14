@@ -15,4 +15,9 @@ public interface IdempotencyKeyRepository extends JpaRepository<IdempotencyKeyEn
     @Modifying
     @Query("delete from IdempotencyKeyEntity k where k.expiresAt < :now")
     int deleteExpired(@Param("now") Instant now);
+
+    /** Xóa đúng 1 khóa đã hết hạn để dùng lại tên khóa đó. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from IdempotencyKeyEntity k where k.key = :key and k.expiresAt < :now")
+    int deleteIfExpired(@Param("key") String key, @Param("now") Instant now);
 }

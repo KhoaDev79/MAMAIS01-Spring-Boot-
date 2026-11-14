@@ -55,14 +55,56 @@ public class OrderStore {
     private final PaymentRepository payments;
     private final OrderNumberGenerator numbers;
     private final InventoryService inventory;
+    private final com.mamais01.backend.order.repository.IdempotencyKeyRepository keys;
 
     public OrderStore(OrderJpaRepository orders, OrderStatusHistoryRepository history, PaymentRepository payments,
-                      OrderNumberGenerator numbers, InventoryService inventory) {
+                      OrderNumberGenerator numbers, InventoryService inventory,
+                      com.mamais01.backend.order.repository.IdempotencyKeyRepository keys) {
         this.orders = orders;
         this.history = history;
         this.payments = payments;
         this.numbers = numbers;
         this.inventory = inventory;
+        this.keys = keys;
+    }
+
+    // ------------------------------------------------------------------ chống tạo đơn trùng (A1)
+
+    /** Khóa đã dùng (còn hạn, đã gắn đơn): đơn nào, của ai, nội dung gì. */
+    public record IdempotencyHit(String orderId, String owner, String requestHash) {
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<IdempotencyHit> findIdempotencyKey(String key) {
+        return keys.findById(key)
+                .filter(k -> k.getOrderId() != null && k.getExpiresAt().isAfter(Instant.now()))
+                .map(k -> new IdempotencyHit(k.getOrderId(), k.getOwner(), k.getRequestHash()));
+    }
+
+    /**
+     * Giữ khóa NGAY ĐẦU giao dịch đặt hàng (trước khi giành mã / trừ kho). 2 request cùng khóa chạy song song:
+     * request sau bị CSDL giữ lại ở lệnh INSERT tới khi request trước xong → trùng khóa chính → toàn bộ giao dịch của
+     * nó hoàn lại (không trừ kho / không dùng mã lần 2), tầng service trả đơn của request trước.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void reserveIdempotencyKey(String key, String owner, String requestHash, java.time.Duration ttl) {
+        keys.deleteIfExpired(key, Instant.now());
+        keys.saveAndFlush(new com.mamais01.backend.order.entity.IdempotencyKeyEntity(key, owner, requestHash, Instant.now().plus(ttl)));
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void attachIdempotencyKey(String key, String orderId) {
+        keys.findById(key).orElseThrow().setOrderId(orderId);
+        keys.flush();
+    }
+
+    /** Dọn khóa hết hạn mỗi ngày lúc 03:30 giờ VN. */
+    @org.springframework.scheduling.annotation.Scheduled(cron = "0 30 3 * * *", zone = "Asia/Ho_Chi_Minh")
+    @Transactional
+    public int purgeExpiredIdempotencyKeys() {
+        int removed = keys.deleteExpired(Instant.now());
+        if (removed > 0) org.slf4j.LoggerFactory.getLogger(OrderStore.class).info("Đã dọn {} khóa chống trùng hết hạn", removed);
+        return removed;
     }
 
     // ------------------------------------------------------------------ ghi
@@ -158,9 +200,13 @@ public class OrderStore {
         return orders.findByUserIdAndOrderStatus(userId, s.get(), pageable).map(OrderStore::toModel);
     }
 
-    /** Danh sách đơn cho admin: lọc trạng thái đơn / thanh toán, tìm theo mã giảm giá (giữ hành vi cũ), sắp xếp theo trường cho phép. */
+    /**
+     * Danh sách đơn cho admin: lọc trạng thái đơn / thanh toán, sắp xếp theo trường cho phép, và TÌM (lỗi #8 — trước chỉ
+     * tìm được theo mã giảm giá) theo: mã đơn 8 ký tự ("#ABCD1234"), mã đơn DH…, SĐT (09… / +84…), tên, email người nhận,
+     * mã giảm giá. Tìm kết hợp được với bộ lọc trạng thái.
+     */
     @Transactional(readOnly = true)
-    public Page<Order> search(String status, String paymentStatus, String couponSearch, String sortField, String dir,
+    public Page<Order> search(String status, String paymentStatus, String query, String sortField, String dir,
                               int page, int limit) {
         Sort.Direction direction = "asc".equalsIgnoreCase(dir) ? Sort.Direction.ASC : Sort.Direction.DESC;
         String property = SORTABLE.getOrDefault(sortField == null ? "" : sortField, "createdAt");
@@ -168,20 +214,34 @@ public class OrderStore {
         PageRequest pageable = PageRequest.of(page - 1, limit, sort);
 
         Specification<OrderEntity> spec = (root, q, cb) -> cb.conjunction();
-        if (couponSearch != null && !couponSearch.isEmpty()) {
-            String like = "%" + escapeLike(couponSearch.toLowerCase()) + "%";
-            spec = spec.and((root, q, cb) -> cb.like(cb.lower(root.get("couponCode")), like, '\\'));
-        } else {
-            if (status != null) {
-                Optional<OrderStatus> s = OrderStatus.fromCode(status);
-                if (s.isEmpty()) return Page.empty(pageable);
-                spec = spec.and((root, q, cb) -> cb.equal(root.get("orderStatus"), s.get()));
-            }
-            if (paymentStatus != null) {
-                Optional<PaymentStatus> p = PaymentStatus.fromCode(paymentStatus);
-                if (p.isEmpty()) return Page.empty(pageable);
-                spec = spec.and((root, q, cb) -> cb.equal(root.get("paymentStatus"), p.get()));
-            }
+        String text = query == null ? "" : query.trim().replace("#", "").toLowerCase();
+        if (!text.isEmpty()) {
+            String like = "%" + escapeLike(text) + "%";
+            String digits = text.replaceAll("\\D", "");
+            String phone = digits.startsWith("84") && digits.length() >= 11 ? "0" + digits.substring(2) : digits;
+            spec = spec.and((root, q, cb) -> {
+                List<jakarta.persistence.criteria.Predicate> any = new java.util.ArrayList<>(List.of(
+                        cb.like(cb.lower(root.get("id")), like, '\\'),
+                        cb.like(cb.lower(root.get("orderNumber")), like, '\\'),
+                        cb.like(cb.lower(root.get("shipFullName")), like, '\\'),
+                        cb.like(cb.lower(root.get("shipEmail")), like, '\\'),
+                        cb.like(cb.lower(root.get("couponCode")), like, '\\')));
+                if (phone.length() >= 4) {
+                    any.add(cb.like(cb.function("regexp_replace", String.class, root.get("shipPhone"), cb.literal("\\D"),
+                            cb.literal(""), cb.literal("g")), "%" + phone.substring(phone.startsWith("0") ? 1 : 0) + "%"));
+                }
+                return cb.or(any.toArray(jakarta.persistence.criteria.Predicate[]::new));
+            });
+        }
+        if (status != null && !status.isEmpty()) {
+            Optional<OrderStatus> s = OrderStatus.fromCode(status);
+            if (s.isEmpty()) return Page.empty(pageable);
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("orderStatus"), s.get()));
+        }
+        if (paymentStatus != null && !paymentStatus.isEmpty()) {
+            Optional<PaymentStatus> p = PaymentStatus.fromCode(paymentStatus);
+            if (p.isEmpty()) return Page.empty(pageable);
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("paymentStatus"), p.get()));
         }
         return orders.findAll(spec, pageable).map(OrderStore::toModel);
     }

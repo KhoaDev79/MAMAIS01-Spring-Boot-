@@ -71,7 +71,7 @@ public class SecurityConfig {
         config.setAllowedOrigins(List.of(allowedOrigins.split(",")));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
-        config.setExposedHeaders(List.of(com.mamais01.backend.common.web.RequestIdFilter.HEADER)); // trình duyệt đọc được mã truy vết
+        config.setExposedHeaders(List.of(com.mamais01.backend.common.web.RequestIdFilter.HEADER, "Idempotent-Replayed")); // trình duyệt đọc được mã truy vết
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

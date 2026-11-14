@@ -17,18 +17,24 @@ import java.util.Map;
 public class OrderController {
 
     private final OrderService orderService;
+    private final com.mamais01.backend.service.OrderPlacementService placement;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, com.mamais01.backend.service.OrderPlacementService placement) {
         this.orderService = orderService;
+        this.placement = placement;
     }
 
     // POST /api/orders (Public / Protected mixed)
     @PostMapping
     public ResponseEntity<Map<String, Object>> createOrder(
             @RequestBody Order order,
-            @AuthenticationPrincipal User currentUser) {
-        Order created = orderService.createOrder(order, currentUser);
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("success", true, "order", created));
+            @AuthenticationPrincipal User currentUser,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        var placed = placement.place(order, currentUser, idempotencyKey);
+        // Gửi trùng → trả lại đúng đơn đã tạo (cùng mã 201 như lần đầu), kèm header báo đây là kết quả cũ
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .header("Idempotent-Replayed", String.valueOf(placed.replayed()))
+                .body(Map.of("success", true, "order", placed.order()));
     }
 
     // GET /api/orders/my

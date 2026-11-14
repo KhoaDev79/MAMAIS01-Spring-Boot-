@@ -181,11 +181,11 @@ class OrderRepositoryTest {
         assertThat(payments.findByOrderIdOrderByCreatedAtAsc(id)).singleElement()
                 .satisfies(x -> assertThat(x.getStatus()).isEqualTo(PaymentStatus.PENDING));
 
-        keys.saveAndFlush(new IdempotencyKeyEntity("key-1", id, Instant.now().plus(1, ChronoUnit.DAYS)));
-        assertThatThrownBy(() -> keys.saveAndFlush(new IdempotencyKeyEntity("key-1", id, Instant.now())))
+        keys.saveAndFlush(withOrder(new IdempotencyKeyEntity("key-1", "u1", "h", Instant.now().plus(1, ChronoUnit.DAYS)), id));
+        assertThatThrownBy(() -> keys.saveAndFlush(withOrder(new IdempotencyKeyEntity("key-1", "u1", "h", Instant.now()), id)))
                 .as("cùng khóa không được ghi đè: luôn INSERT, trùng thì CSDL chặn").isInstanceOf(DataIntegrityViolationException.class);
         assertThat(keys.findById("key-1").orElseThrow().getOrderId()).isEqualTo(id);
-        keys.saveAndFlush(new IdempotencyKeyEntity("key-old", id, Instant.now().minus(1, ChronoUnit.HOURS)));
+        keys.saveAndFlush(withOrder(new IdempotencyKeyEntity("key-old", "u1", "h", Instant.now().minus(1, ChronoUnit.HOURS)), id));
         int removed = new TransactionTemplate(txManager).execute(s -> keys.deleteExpired(Instant.now()));
         assertThat(removed).isEqualTo(1);
         assertThat(keys.findById("key-1")).isPresent();
@@ -205,5 +205,10 @@ class OrderRepositoryTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM order_items WHERE order_id = ?", Integer.class, id)).isZero();
         assertThat(history.findByOrderIdOrderByChangedAtAscIdAsc(id)).isEmpty();
         assertThat(payments.findByOrderIdOrderByCreatedAtAsc(id)).isEmpty();
+    }
+
+    private static IdempotencyKeyEntity withOrder(IdempotencyKeyEntity k, String orderId) {
+        k.setOrderId(orderId);
+        return k;
     }
 }

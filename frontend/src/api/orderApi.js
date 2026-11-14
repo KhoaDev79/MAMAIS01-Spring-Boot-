@@ -1,6 +1,8 @@
 import axiosClient from './axiosClient.js';
 
-export const createOrderAPI = (data) => axiosClient.post('/orders', data);
+// idempotencyKey: 1 khóa cho mỗi lần đặt hàng — gửi lại (bấm 2 lần, mạng chập chờn) không tạo đơn thứ 2
+export const createOrderAPI = (data, idempotencyKey) =>
+  axiosClient.post('/orders', data, idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined);
 export const getMyOrdersAPI = (params) => axiosClient.get('/orders/my', { params });
 export const getOrderByIdAPI = (id) => axiosClient.get(`/orders/${id}`);
 export const cancelOrderAPI = (id, data) => axiosClient.put(`/orders/${id}/cancel`, data);
