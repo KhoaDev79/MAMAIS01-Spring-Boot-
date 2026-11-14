@@ -192,7 +192,9 @@ public class ProductService {
         double avg = product.getReviews().stream().mapToInt(Review::getRating).average().orElse(0.0);
         product.setRating(avg);
 
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        eventPublisher.publishEvent(new com.mamais01.backend.event.CatalogChangedEvent("đánh giá " + productId)); // điểm đánh giá hiển thị → bỏ cache
+        return saved;
     }
 
     private String generateSlug(String name) {

@@ -15,23 +15,25 @@ import java.util.Map;
 public class CollectionController {
 
     private final CollectionService collectionService;
+    private final com.mamais01.backend.common.cache.CatalogCache cache;
 
-    public CollectionController(CollectionService collectionService) {
+    public CollectionController(CollectionService collectionService, com.mamais01.backend.common.cache.CatalogCache cache) {
         this.collectionService = collectionService;
+        this.cache = cache;
     }
 
     // GET /api/collections
     @GetMapping
-    public ResponseEntity<Map<String, Object>> getCollections(
+    public ResponseEntity<Object> getCollections(
             @RequestParam(required = false) String admin) {
-        
+
         boolean isAdmin = "true".equals(admin);
-        List<Collection> collections = collectionService.getAllCollections(isAdmin);
-        
-        return ResponseEntity.ok(Map.of(
+        java.util.function.Supplier<Object> load = () -> Map.of(
                 "success", true,
-                "collections", collections
-        ));
+                "collections", collectionService.getAllCollections(isAdmin));
+        if (isAdmin) return ResponseEntity.ok(load.get()); // trang quản trị: luôn đọc dữ liệu mới nhất
+        var r = cache.get("collections", Map.of(), load);
+        return ResponseEntity.ok().header("X-Cache", r.hit() ? "HIT" : "MISS").body(r.body());
     }
 
     // POST /api/collections (Admin only)

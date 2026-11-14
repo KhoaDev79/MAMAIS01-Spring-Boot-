@@ -56,7 +56,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 ## ĐIỂM DỪNG HIỆN TẠI (2026-11-13) — ĐỌC TRƯỚC KHI LÀM TIẾP
 
-**Trạng thái (cập nhật 2026-11-14):** đã xong **giai đoạn 0–4** và **5.1–5.5**: đơn hàng chạy hoàn toàn trên PostgreSQL (đặt hàng = 1 giao dịch), giá lấy từ CSDL, freeship tính sau giảm giá, COD hoàn tất → đã thu, trạng thái đơn chỉ đi tiến từng bước + lịch sử ghi đúng người đổi, chống tạo đơn trùng (Idempotency-Key), admin tìm đơn qua API, email đơn hàng qua outbox (gửi sau commit, tự thử lại), thống kê SQL theo giờ VN tách thực thu / dự kiến, kiểm thử đồng thời (khóa dòng đơn khi đổi trạng thái), hồi quy E2E trên Chrome. **Xong giai đoạn 5.** 11/11 quyết định đã chốt. Tiếp theo: **giai đoạn 6 (Redis)** — trình bày danh sách việc cho người dùng duyệt trước.
+**Trạng thái (cập nhật 2026-11-14):** đã xong **giai đoạn 0–4** và **5.1–5.5**: đơn hàng chạy hoàn toàn trên PostgreSQL (đặt hàng = 1 giao dịch), giá lấy từ CSDL, freeship tính sau giảm giá, COD hoàn tất → đã thu, trạng thái đơn chỉ đi tiến từng bước + lịch sử ghi đúng người đổi, chống tạo đơn trùng (Idempotency-Key), admin tìm đơn qua API, email đơn hàng qua outbox (gửi sau commit, tự thử lại), thống kê SQL theo giờ VN tách thực thu / dự kiến, kiểm thử đồng thời (khóa dòng đơn khi đổi trạng thái), hồi quy E2E trên Chrome. **Xong giai đoạn 5.** Giai đoạn 6 đã được duyệt (kèm 7.3); 6.1 cache cửa hàng xong. Tiếp theo: **6.2** (giới hạn tần suất chatbot / tracking bằng Redis).
 
 **Hệ thống hiện tại chạy như thế nào**
 
@@ -69,23 +69,24 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | Sản phẩm (nội dung), bộ sưu tập | MongoDB | Giữ ở MongoDB (nội dung) |
 | Vector DB chatbot, tracking | MongoDB | Giữ lâu dài ở MongoDB (đúng thiết kế) |
 | Chống dò mật khẩu | **Redis** | Redis lỗi → không chặn ai (fail-open) |
+| Cache cửa hàng (sản phẩm, bộ sưu tập) | **Redis** (từ 6.1) | Bỏ cache ngay khi admin sửa / tồn kho đổi; Redis lỗi → đọc thẳng CSDL |
 
 - Xem dữ liệu PostgreSQL: **Adminer** http://localhost:8081 (hướng dẫn `docs/huong-dan-xem-du-lieu.md`).
-- Kiểm thử hiện có: **239 test** (236 đạt, 3 chỉ chạy khi bật cờ), gồm 8 bộ hồi quy chạy cả ứng dụng (`regression/UserFlowRegressionTest`,
-  `CouponFlowRegressionTest`, `InventoryFlowRegressionTest`, `OrderFlowRegressionTest`, `ProductUpdateRegressionTest`, `IdempotencyAndSearchRegressionTest`, `OrderEmailRegressionTest`, `ConcurrencyRegressionTest`); contract API **23/23**. Chạy: `cd backend && ./mvnw verify`;
+- Kiểm thử hiện có: **248 test** (245 đạt, 3 chỉ chạy khi bật cờ), gồm 9 bộ hồi quy chạy cả ứng dụng (`regression/UserFlowRegressionTest`,
+  `CouponFlowRegressionTest`, `InventoryFlowRegressionTest`, `OrderFlowRegressionTest`, `ProductUpdateRegressionTest`, `IdempotencyAndSearchRegressionTest`, `OrderEmailRegressionTest`, `ConcurrencyRegressionTest`, `CatalogCacheRegressionTest`); contract API **23/23**. Chạy: `cd backend && ./mvnw verify`;
   contract (cần Docker đang chạy): `./mvnw test -Dtest=ApiContractTest -Dcontract=verify`.
 - Công cụ chuyển dữ liệu (chỉ đọc MongoDB, không ghi đè dữ liệu mới ở PostgreSQL):
   `java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=users,coupons,inventory,orders`.
 
 **Khi làm tiếp**
-1. Bắt đầu **giai đoạn 6 (Redis)**: liệt kê task cho người dùng duyệt trước, theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC".
+1. Làm tiếp **6.2** theo danh sách giai đoạn 6 đã duyệt, theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC".
    đã gửi: bảng tồn kho theo **size** (P3: không màu) + sổ kho, chuyển tồn kho 35 sản phẩm / 44 size, InventoryService, outbox đồng bộ MongoDB, hồi quy).
 2. **Quyết định cần chốt trước giai đoạn 5:** A4 (máy trạng thái đơn), C2 (giữ hàng tạm khi thanh toán online), C3 (tự `paid` khi COD hoàn tất),
    C4 (thống nhất freeship), E1 (từ chối khi giá đổi), E5 (tách doanh thu dự kiến / thực nhận).
 3. ✅ (5.3) Đã gắn lại khóa ngoại `coupon_usages.order_id → orders` (V5, kiểm tra lúc commit) và đưa áp mã + trừ kho + lưu đơn vào chung 1 giao dịch.
 
 **Việc tồn đọng / ghi nhận (chưa làm, cần người dùng quyết khi phù hợp)**
-- **[GẤP] Email không gửi được:** Gmail từ chối đăng nhập → tạo lại Mật khẩu ứng dụng, cập nhật `EMAIL_PASS` trong `backend/.env`, khởi động lại backend; rồi đưa email đơn thật lúc 23:01 (outbox #13) về hàng chờ (xem ghi chú 5.10).
+- ~~Email không gửi được~~ → đã xử lý 2026-11-14 (mật khẩu ứng dụng mới; 2 email đơn thật đã gửi).
 - **1 đơn đã hủy nhưng đã thu tiền** → admin cần hoàn tiền (số liệu `refundPendingOrders` trên API thống kê).
 - Giao diện chờ quyết: ô tìm kiếm Admin / Orders; hiện "dự kiến" + "cần hoàn tiền" trên Dashboard; dropdown trạng thái chỉ hiện bước hợp lệ; giỏ hàng tự cập nhật khi giá đổi; nút "Hủy đơn" cho khách (API có, giao diện chưa có).
 - Xóa sản phẩm không dọn tồn kho PostgreSQL → xử lý ở 7.2 (xóa mềm).
@@ -189,15 +190,16 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 ### Giai đoạn 6. Redis
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 6.1 | Cache sản phẩm / bộ sưu tập + xóa cache theo sự kiện | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 6.2 | Rate limit chatbot, tracking, đăng nhập bằng Redis (lỗi #9) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Riêng chống dò mật khẩu đăng nhập bằng Redis ĐÃ LÀM ở 2.4 (A6); còn chatbot, tracking |
-| 6.3 | Fail-open: tắt Redis, website vẫn chạy | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Đã kiểm chứng cho đăng nhập ở 2.4 (tắt Redis → vẫn đăng nhập được); còn cache khi làm 6.1 |
+| 6.1 | Cache sản phẩm / bộ sưu tập (API công khai) trên Redis + xóa cache ngay khi admin sửa / tồn kho đổi; hết hạn 10 phút; JSON không đổi | ✅ | 2026-11-14 | `CatalogCache` (module dùng chung): cache NGUYÊN nội dung JSON phản hồi của API công khai — danh sách sản phẩm (mọi bộ lọc / trang), nổi bật, chi tiết theo id / slug, liên quan, bộ sưu tập; header `X-Cache: HIT/MISS`; KHÔNG cache trang quản trị (`admin=true`) và lỗi (404...). **Bỏ cache bằng số phiên bản** (INCR 1 khóa → toàn bộ cache cũ hết hiệu lực, không dò xóa từng khóa), **chỉ sau khi giao dịch commit**; nguồn: admin tạo / sửa / xóa sản phẩm, bộ sưu tập, đánh giá, **tồn kho đổi** (đặt / hủy đơn — bỏ ngay sau commit vì trang sản phẩm đọc tồn kho PostgreSQL) và **sau khi bản sao MongoDB đồng bộ** (lọc còn hàng / bán chạy đọc bản sao → bỏ lần 2, tránh cache bị nạp lại bằng bản sao cũ trong ~2 giây). Hết hạn 10 phút phòng sót. **Fail-open:** Redis lỗi → đọc thẳng CSDL, bỏ qua Redis 30 giây (không chờ timeout ở mọi request); Redis sống lại → tự bỏ cache cũ (có thể đã lỡ thay đổi). **Test:** CatalogCacheTest 5/5 (Redis thật: miss → hit, thứ tự tham số, bỏ cache, không cache lỗi, **Redis chết → vẫn trả dữ liệu, 20 request sau không chờ timeout**, tắt cache); CatalogCacheRegressionTest 4/4 (lần 2 HIT nội dung y hệt; admin sửa giá → thấy ngay cả theo id và slug; **đặt hàng → hết hàng hiện ngay + lọc còn hàng cập nhật sau đồng bộ**; bộ sưu tập; quản trị không cache; 404 không cache) — **đã chứng minh test thất bại khi bỏ dòng xóa cache lúc tồn kho đổi**. Toàn bộ **248 chạy: 245 đạt, 3 bỏ qua**; contract **23/23**. **Docker:** Shop 374ms → **8ms**, chi tiết sản phẩm 93ms → **6ms**, nội dung giống từng byte; admin sửa giá sản phẩm thử → khách thấy giá mới ngay; xóa → 404. **Chrome:** trang chủ, Shop, chi tiết, lọc còn hàng hiển thị bình thường, 0 lỗi JS | | **Ngoài kế hoạch, đã sửa ngay (5.10 → 6):** mật khẩu Gmail mới (người dùng cập nhật `.env`) đã đăng nhập được (kiểm bằng đăng nhập SMTP, không gửi thư thử) → khởi động lại backend → đưa email đơn thật 23:01 về hàng chờ → **2 email xác nhận của 2 đơn thật (23:01, 23:20) đã gửi thành công**, 0 email kẹt |
+| 6.2 | Rate limit chatbot, tracking, đăng nhập bằng Redis (lỗi #9) — giữ mức giới hạn, dùng chung mọi server, Redis lỗi → tạm đếm trong RAM | ⬜ | | | | Riêng chống dò mật khẩu đăng nhập bằng Redis ĐÃ LÀM ở 2.4 (A6); còn chatbot, tracking |
+| 6.3 | Fail-open: tắt Redis, website vẫn chạy (duyệt, đăng nhập, chat, đặt hàng); bật lại tự dùng cache; health check backend không phụ thuộc Redis | ⬜ | | | | Đã kiểm chứng cho đăng nhập ở 2.4 (tắt Redis → vẫn đăng nhập được); còn cache khi làm 6.1 |
 
 ### Giai đoạn 7. Vận hành
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
 | 7.1 | Script sao lưu / khôi phục PostgreSQL (A8) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 | 7.2 | Xóa mềm (B5), lưu thời gian UTC (B6) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 7.3 (phát sinh) | **Công cụ admin gửi lại sự kiện outbox lỗi** (email…): xem sự kiện FAILED / hết lượt thử, bấm thử lại — không phải chạy SQL tay (phát hiện khi Gmail từ chối đăng nhập ở 5.10) | ⬜ | | | | Người dùng duyệt 2026-11-14 |
 
 ### Giai đoạn 8. Kiểm thử tổng thể và tài liệu
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
@@ -224,7 +226,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 > **Phạm vi đã chốt (P1–P3):** KHÔNG làm trang Yêu thích, bình luận / đánh giá, màu sắc sản phẩm. Các giai đoạn sau (catalog, tồn kho, đơn hàng) bỏ qua những phần này: tồn kho theo size, cột `color` để NULL, không chuyển đánh giá.
 
-**Tổng quan:** **33 / 42 việc chính hoàn thành** (Giai đoạn 0–5 xong) · việc phát sinh: 17 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-14 — task 5.10 (xong giai đoạn 5)
+**Tổng quan:** **34 / 43 việc chính hoàn thành** (Giai đoạn 0–5 xong, 6.1 xong) · việc phát sinh: 17 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-14 — task 6.1
 
 ---
 

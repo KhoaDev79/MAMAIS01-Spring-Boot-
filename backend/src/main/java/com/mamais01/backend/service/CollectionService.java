@@ -12,7 +12,12 @@ public class CollectionService {
 
     private final CollectionRepository collectionRepository;
 
-    public CollectionService(CollectionRepository collectionRepository) {
+    private final org.springframework.context.ApplicationEventPublisher events;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CollectionService(CollectionRepository collectionRepository,
+                             org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.collectionRepository = collectionRepository;
     }
 
@@ -28,7 +33,9 @@ public class CollectionService {
         if (collection.getTitle() == null || collection.getImageUrl() == null) {
             throw ApiException.badRequest("Vui lòng cung cấp tiêu đề và ảnh collection");
         }
-        return collectionRepository.save(collection);
+        Collection saved = collectionRepository.save(collection);
+        changed("tạo bộ sưu tập");
+        return saved;
     }
 
     public Collection updateCollection(String id, Collection updateData) {
@@ -42,12 +49,20 @@ public class CollectionService {
 
         existing.setActive(updateData.isActive());
 
-        return collectionRepository.save(existing);
+        Collection saved = collectionRepository.save(existing);
+        changed("sửa bộ sưu tập");
+        return saved;
     }
 
     public void deleteCollection(String id) {
         Collection existing = collectionRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Collection not found"));
         collectionRepository.delete(existing);
+        changed("xóa bộ sưu tập");
+    }
+
+    /** Bộ sưu tập hiển thị trên trang chủ → bỏ cache cửa hàng (6.1). */
+    private void changed(String reason) {
+        events.publishEvent(new com.mamais01.backend.event.CatalogChangedEvent(reason));
     }
 }

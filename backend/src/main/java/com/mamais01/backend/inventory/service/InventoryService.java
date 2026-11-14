@@ -43,17 +43,23 @@ public class InventoryService {
     public InventoryService(ProductVariantJpaRepository variants,
                             ProductSalesJpaRepository sales,
                             InventoryMovementJpaRepository movements,
-                            OutboxService outbox) {
+                            OutboxService outbox,
+                            org.springframework.context.ApplicationEventPublisher events) {
         this.variants = variants;
         this.sales = sales;
         this.movements = movements;
         this.outbox = outbox;
+        this.events = events;
     }
+
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     /** Ghi sự kiện "tồn kho đổi" CÙNG giao dịch → bản sao MongoDB được đồng bộ sau khi commit (B1). */
     private void stockChanged(String productId) {
         outbox.enqueue(InventoryMirrorService.AGGREGATE, productId, InventoryMirrorService.EVENT_STOCK_CHANGED,
                 Map.of("productId", productId));
+        // Trang sản phẩm đọc tồn kho PostgreSQL → bỏ cache cửa hàng ngay sau khi giao dịch commit (6.1)
+        events.publishEvent(new com.mamais01.backend.event.CatalogChangedEvent("stock " + productId));
     }
 
     /** Tồn kho hiện tại đọc lại từ CSDL ngay sau câu UPDATE (đúng cả khi nhiều đơn cùng lúc). */

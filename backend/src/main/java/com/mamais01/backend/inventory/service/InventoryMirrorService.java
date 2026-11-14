@@ -53,9 +53,13 @@ public class InventoryMirrorService implements OutboxHandler {
     private final MongoTemplate mongo;
     private final boolean scheduledReconciliationEnabled;
 
+    private final org.springframework.context.ApplicationEventPublisher events;
+
     public InventoryMirrorService(ProductVariantJpaRepository variants, ProductSalesJpaRepository sales,
                                   InventoryMovementJpaRepository movements, MongoTemplate mongo,
-                                  @Value("${inventory.reconciliation.enabled:true}") boolean scheduledReconciliationEnabled) {
+                                  @Value("${inventory.reconciliation.enabled:true}") boolean scheduledReconciliationEnabled,
+                                  org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.scheduledReconciliationEnabled = scheduledReconciliationEnabled;
         this.variants = variants;
         this.sales = sales;
@@ -91,6 +95,8 @@ public class InventoryMirrorService implements OutboxHandler {
         int sold = sales.findById(productId).map(ProductSalesEntity::getSold).orElse(0);
         mongo.updateFirst(query(where("_id").is(doc.getId())),
                 new Update().set("variants", merge(doc.getVariants(), pg)).set("sold", sold), Product.class);
+        // Lọc "còn hàng" / sắp xếp "bán chạy" đọc bản sao này → bỏ cache lần nữa sau khi bản sao đã mới (6.1)
+        events.publishEvent(new com.mamais01.backend.event.CatalogChangedEvent("mirror " + productId));
         return true;
     }
 

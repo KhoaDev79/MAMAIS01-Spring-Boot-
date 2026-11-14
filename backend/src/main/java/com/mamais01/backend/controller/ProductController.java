@@ -20,15 +20,23 @@ public class ProductController {
 
     private final ProductService productService;
     private final com.fasterxml.jackson.databind.ObjectMapper json;
+    private final com.mamais01.backend.common.cache.CatalogCache cache;
 
-    public ProductController(ProductService productService, com.fasterxml.jackson.databind.ObjectMapper json) {
+    public ProductController(ProductService productService, com.fasterxml.jackson.databind.ObjectMapper json,
+                             com.mamais01.backend.common.cache.CatalogCache cache) {
         this.productService = productService;
         this.json = json;
+        this.cache = cache;
+    }
+
+    /** Trả phản hồi kèm header X-Cache (HIT / MISS) để theo dõi hiệu quả cache. */
+    private static ResponseEntity<Object> cached(com.mamais01.backend.common.cache.CatalogCache.Result r) {
+        return ResponseEntity.ok().header("X-Cache", r.hit() ? "HIT" : "MISS").body(r.body());
     }
 
     // GET /api/products
     @GetMapping
-    public ResponseEntity<Map<String, Object>> getProducts(
+    public ResponseEntity<Object> getProducts(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String gender,
@@ -44,15 +52,28 @@ public class ProductController {
             @RequestParam(required = false) String featured,
             @RequestParam(required = false) String admin) {
 
-        page = Pagination.page(page);   // A10: page < 1 → 1
-        limit = Pagination.limit(limit); // A10: limit trong khoảng 1..100
+        int p = Pagination.page(page);   // A10: page < 1 → 1
+        int l = Pagination.limit(limit); // A10: limit trong khoảng 1..100
+        java.util.function.Supplier<Object> load = () -> listBody(search, category, gender, condition, availability,
+                minPrice, maxPrice, sizes, sort, order, p, l, featured, admin);
+        if (admin != null) return ResponseEntity.ok(load.get()); // trang quản trị: luôn đọc dữ liệu mới nhất
+        Map<String, Object> params = new java.util.HashMap<>();
+        params.put("search", search); params.put("category", category); params.put("gender", gender);
+        params.put("condition", condition); params.put("availability", availability); params.put("minPrice", minPrice);
+        params.put("maxPrice", maxPrice); params.put("sizes", sizes); params.put("sort", sort); params.put("order", order);
+        params.put("page", p); params.put("limit", l); params.put("featured", featured);
+        return cached(cache.get("products", params, load));
+    }
 
+    private Map<String, Object> listBody(String search, String category, String gender, String condition, String availability,
+                                         String minPrice, String maxPrice, String sizes, String sort, String order,
+                                         int page, int limit, String featured, String admin) {
         Page<Product> productPage = productService.getProducts(
                 search, category, gender, condition, availability,
                 minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin
         );
 
-        return ResponseEntity.ok(Map.of(
+        return Map.of(
                 "success", true,
                 "products", productPage.getContent(),
                 "pagination", Map.of(
@@ -61,7 +82,7 @@ public class ProductController {
                         "total", productPage.getTotalElements(),
                         "pages", productPage.getTotalPages()
                 )
-        ));
+        );
     }
 
     // POST /api/products (Admin only)
@@ -77,7 +98,11 @@ public class ProductController {
 
     // GET /api/products/featured
     @GetMapping("/featured")
-    public ResponseEntity<Map<String, Object>> getFeaturedProducts() {
+    public ResponseEntity<Object> getFeaturedProducts() {
+        return cached(cache.get("featured", Map.of(), this::featuredBody));
+    }
+
+    private Map<String, Object> featuredBody() {
         // We reuse the standard getProducts with limit 10, featured=true
         Page<Product> productPage = productService.getProducts(
                 null, null, null, null, null, null, null, null,
@@ -92,29 +117,33 @@ public class ProductController {
             );
         }
 
-        return ResponseEntity.ok(Map.of(
+        return Map.of(
                 "success", true,
                 "products", productPage.getContent()
-        ));
+        );
     }
 
     // GET /api/products/slug/{slug}
     @GetMapping("/slug/{slug}")
-    public ResponseEntity<Map<String, Object>> getProductBySlug(@PathVariable String slug) {
-        Product product = productService.getProductBySlug(slug);
-        return ResponseEntity.ok(Map.of("success", true, "product", product));
+    public ResponseEntity<Object> getProductBySlug(@PathVariable String slug) {
+        return cached(cache.get("product-slug", Map.of("slug", slug),
+                () -> Map.of("success", true, "product", productService.getProductBySlug(slug))));
     }
 
     // GET /api/products/{id}
     @GetMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> getProductById(@PathVariable String id) {
-        Product product = productService.getProductById(id);
-        return ResponseEntity.ok(Map.of("success", true, "product", product));
+    public ResponseEntity<Object> getProductById(@PathVariable String id) {
+        return cached(cache.get("product-id", Map.of("id", id),
+                () -> Map.of("success", true, "product", productService.getProductById(id))));
     }
 
     // GET /api/products/{id}/related
     @GetMapping("/{id}/related")
-    public ResponseEntity<Map<String, Object>> getRelatedProducts(@PathVariable String id) {
+    public ResponseEntity<Object> getRelatedProducts(@PathVariable String id) {
+        return cached(cache.get("related", Map.of("id", id), () -> relatedBody(id)));
+    }
+
+    private Map<String, Object> relatedBody(String id) {
         Product product = productService.getProductById(id);
         
         // Find by same category, exclude self
@@ -128,7 +157,7 @@ public class ProductController {
                 .limit(4)
                 .toList();
 
-        return ResponseEntity.ok(Map.of("success", true, "products", content));
+        return Map.of("success", true, "products", content);
     }
 
     // PUT /api/products/{id} (Admin only)
