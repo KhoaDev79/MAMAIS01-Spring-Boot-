@@ -16,7 +16,7 @@ export const SHOP_CONTACT = {
 };
 
 export const SHOP_POLICIES = {
-  shipping: `Phí vận chuyển ${formatVND(SHIPPING_FEE)}/đơn. MIỄN PHÍ vận chuyển cho đơn có tiền hàng từ ${formatVND(FREE_SHIPPING_THRESHOLD)}.`,
+  shipping: `Phí vận chuyển ${formatVND(SHIPPING_FEE)}/đơn. MIỄN PHÍ vận chuyển cho đơn có tiền hàng (sau khi trừ mã giảm giá) từ ${formatVND(FREE_SHIPPING_THRESHOLD)}.`,
   payment: 'Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.',
   orderStatuses:
     'Trạng thái đơn: Chờ xác nhận (pending) → Đã xác nhận (confirmed) → Đang giao (shipping) → Hoàn thành (completed); hoặc Đã hủy (cancelled).',

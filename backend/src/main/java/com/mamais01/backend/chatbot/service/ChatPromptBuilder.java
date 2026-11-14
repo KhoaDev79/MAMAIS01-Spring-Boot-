@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 @Component
 public class ChatPromptBuilder {
 
-    private static final double FREE_SHIPPING_THRESHOLD = 500_000;
+    private static final double FREE_SHIPPING_THRESHOLD = com.mamais01.backend.order.service.OrderPricing.FREE_SHIPPING_THRESHOLD.doubleValue();
 
     private final String policies;
 
@@ -103,7 +103,7 @@ public class ChatPromptBuilder {
         double missing = Math.max(0, FREE_SHIPPING_THRESHOLD - turn.cartSubtotal());
         return "Giỏ hàng hiện tại (tạm tính %s):\n%s\n  → %s".formatted(
                 vnd(turn.cartSubtotal()), lines,
-                missing > 0 ? "Còn thiếu " + vnd(missing) + " để được miễn phí vận chuyển." : "Đã đủ điều kiện miễn phí vận chuyển.");
+                missing > 0 ? "Còn thiếu " + vnd(missing) + " để được miễn phí vận chuyển (tính trên tiền hàng sau khi trừ mã giảm giá)." : "Đã đủ điều kiện miễn phí vận chuyển.");
     }
 
     private static String vnd(double amount) {

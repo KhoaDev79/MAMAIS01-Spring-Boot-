@@ -49,13 +49,20 @@ class OrderCreateTest {
     private final OrderService service = new OrderService(orders, products, coupons, mock(UserAccountService.class),
             mock(EmailService.class), inventory);
 
-    private void product(int pgStock) {
+    private Product product(int pgStock) {
+        return product(pgStock, 200000.0);
+    }
+
+    private Product product(int pgStock, double price) {
         Product p = new Product();
         p.setId(PID);
         p.setName("Áo Thun");
+        p.setPrice(price);
+        p.setImages(new ArrayList<>(List.of("https://cdn/ao-thun.jpg")));
         when(products.findById(PID)).thenReturn(Optional.of(p));
         when(inventory.getVariant(PID, "M")).thenReturn(Optional.of(new ProductVariantEntity(PID, PID + "-M", "M", null, pgStock)));
         when(orders.create(any(Order.class), any(), anyString())).thenAnswer(inv -> inv.getArgument(0));
+        return p;
     }
 
     private static OrderItem item(int qty, String size) {
@@ -163,5 +170,103 @@ class OrderCreateTest {
         verify(inventory).releaseStock(eq(PID), eq("M"), eq(1), eq(o.getId()), eq("admin"),
                 eq(InventoryMovementReason.DELIVERY_FAILED), anyString());
         verify(coupons, never()).releaseForOrder(anyString()); // E3: đang giao thì không hoàn lượt mã
+    }
+
+    // ------------------------------------------------------------------ 5.4: giá & tiền
+
+    private static void assertNothingWritten(InventoryService inventory, CouponService coupons, OrderStore orders) {
+        verify(inventory, never()).reserveStock(anyString(), anyString(), anyInt(), anyString(), anyString());
+        verify(coupons, never()).applyToOrder(anyString(), anyDouble(), any(), any(), any());
+        verify(orders, never()).create(any(), any(), any());
+    }
+
+    @Test
+    void E1_giaTrongGioKhacGiaHienTai_tuChoi_khongGhiGi() {
+        product(5, 250000.0); // admin vừa tăng giá, giỏ vẫn 200.000đ
+        assertThatThrownBy(() -> service.createOrder(request(List.of(item(1, "M")), "WELCOME"), null))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Giá sản phẩm Áo Thun đã thay đổi").hasMessageContaining("250.000đ");
+        assertNothingWritten(inventory, coupons, orders);
+    }
+
+    @Test
+    void E1_giaGiamCungTuChoi_khachSuaGiaCungBiChan() {
+        product(5, 150000.0);
+        assertThatThrownBy(() -> service.createOrder(request(List.of(item(1, "M")), ""), null)).hasMessageContaining("đã thay đổi");
+        Product p = product(5, 200000.0);
+        OrderItem cheat = item(1, "M");
+        cheat.setPrice(1.0);
+        assertThatThrownBy(() -> service.createOrder(request(List.of(cheat), ""), null)).hasMessageContaining("đã thay đổi");
+        assertThat(p.getPrice()).isEqualTo(200000.0);
+    }
+
+    @Test
+    void sanPhamNgungBan_tuChoi() {
+        product(5).setActive(false);
+        assertThatThrownBy(() -> service.createOrder(request(List.of(item(1, "M")), ""), null)).hasMessageContaining("ngừng bán");
+        assertNothingWritten(inventory, coupons, orders);
+    }
+
+    @Test
+    void tenVaAnhLayTuCSDL_khongTinTrinhDuyet() {
+        product(5);
+        OrderItem fake = item(1, "M");
+        fake.setName("Tên giả");
+        fake.setImage("https://evil/img.png");
+        Order created = service.createOrder(request(List.of(fake), ""), null);
+        assertThat(created.getItems().get(0).getName()).isEqualTo("Áo Thun");
+        assertThat(created.getItems().get(0).getImage()).isEqualTo("https://cdn/ao-thun.jpg");
+    }
+
+    @Test
+    void C4_freeshipTinhSauGiamGia() {
+        // 3 × 200k = 600k, giảm 150k → còn 450k < 500k → mất freeship (trước đây tính trên 600k → freeship, lệch giỏ hàng)
+        product(10);
+        when(coupons.applyToOrder(eq("GIAM150"), eq(600000.0), isNull(), anyString(), anyString()))
+                .thenReturn(new AppliedCoupon("GIAM150", 150000));
+        Order a = service.createOrder(request(List.of(item(3, "M")), "GIAM150"), null);
+        assertThat(a.getShippingPrice()).isEqualTo(30000.0);
+        assertThat(a.getTotalPrice()).isEqualTo(600000.0 - 150000.0 + 30000.0);
+
+        // Đúng ngưỡng 500k sau giảm → freeship
+        when(coupons.applyToOrder(eq("GIAM100"), eq(600000.0), isNull(), anyString(), anyString()))
+                .thenReturn(new AppliedCoupon("GIAM100", 100000));
+        Order b = service.createOrder(request(List.of(item(3, "M")), "GIAM100"), null);
+        assertThat(b.getShippingPrice()).isZero();
+        assertThat(b.getTotalPrice()).isEqualTo(500000.0);
+
+        // Không mã: 600k ≥ 500k → freeship
+        assertThat(service.createOrder(request(List.of(item(2, "M"), item(1, "M")), ""), null).getShippingPrice()).isZero();
+    }
+
+    @Test
+    void tienTinhBangBigDecimal_khongSaiSoDouble() {
+        product(99, 33333.33);
+        OrderItem it = item(3, "M");
+        it.setPrice(33333.33);
+        Order o = service.createOrder(request(List.of(it), ""), null);
+        assertThat(o.getItemsPrice()).isEqualTo(99999.99); // double cộng dồn cho 99999.98999999999
+        assertThat(o.getTotalPrice()).isEqualTo(129999.99);
+    }
+
+    private Order existing(String method, String status) {
+        Order o = new Order();
+        o.setId("64b7f0c2a1b2c3d4e5f6c0" + method.length() + status.length());
+        o.setOrderStatus(status);
+        o.setPaymentMethod(method);
+        o.setPaymentStatus("pending");
+        o.setItems(new ArrayList<>(List.of(item(1, "M"))));
+        when(orders.findById(o.getId())).thenReturn(Optional.of(o));
+        when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
+        return o;
+    }
+
+    @Test
+    void C3_codGiaoThanhCong_tuDongDaThu_chuyenKhoanThiKhong_adminChiDinhThiTheoAdmin() {
+        assertThat(service.updateOrderStatus(existing("cod", "shipping").getId(), "completed", null).getPaymentStatus()).isEqualTo("paid");
+        assertThat(service.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", null).getPaymentStatus())
+                .as("chuyển khoản: tiền xác nhận riêng, không tự đánh dấu").isEqualTo("pending");
+        assertThat(service.updateOrderStatus(existing("cod", "shipping").getId(), "completed", "failed").getPaymentStatus()).isEqualTo("failed");
+        assertThat(service.updateOrderStatus(existing("cod", "confirmed").getId(), "shipping", null).getPaymentStatus()).isEqualTo("pending");
     }
 }

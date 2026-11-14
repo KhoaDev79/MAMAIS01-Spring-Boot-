@@ -95,35 +95,43 @@ public class ProductService {
         return saved;
     }
 
+    /** Cập nhật đầy đủ (mọi trường của updateData đều được coi là gửi lên). */
     public Product updateProduct(String id, Product updateData) {
+        return updateProduct(id, updateData, null);
+    }
+
+    /**
+     * Cập nhật sản phẩm: chỉ đổi những trường có trong {@code provided} (tên khóa JSON); {@code null} = mọi trường.
+     * Trước đây trường KHÔNG gửi bị coi là gửi rỗng: admin đổi vị trí (chỉ gửi "position") → mất hết size + tồn kho về 0,
+     * mất "nổi bật".
+     */
+    public Product updateProduct(String id, Product updateData, java.util.Set<String> provided) {
         Product existing = productRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));
+        java.util.function.Predicate<String> has = k -> provided == null || provided.contains(k);
 
-        if (updateData.getName() != null) {
+        if (has.test("name") && updateData.getName() != null) {
             existing.setName(updateData.getName());
             existing.setSlug(generateSlug(updateData.getName()));
         }
-        if (updateData.getDescription() != null) existing.setDescription(updateData.getDescription());
-        if (updateData.getPrice() != null) existing.setPrice(updateData.getPrice());
-        if (updateData.getOriginalPrice() != null) existing.setOriginalPrice(updateData.getOriginalPrice());
-        if (updateData.getImages() != null) existing.setImages(updateData.getImages());
-        if (updateData.getCategory() != null) existing.setCategory(updateData.getCategory());
-        if (updateData.getGender() != null) existing.setGender(updateData.getGender());
-        if (updateData.getCondition() != null) existing.setCondition(updateData.getCondition());
-        if (updateData.getPosition() != null) existing.setPosition(updateData.getPosition());
-        if (updateData.getVariants() != null) {
+        if (has.test("description") && updateData.getDescription() != null) existing.setDescription(updateData.getDescription());
+        if (has.test("price") && updateData.getPrice() != null) existing.setPrice(updateData.getPrice());
+        if (has.test("originalPrice") && updateData.getOriginalPrice() != null) existing.setOriginalPrice(updateData.getOriginalPrice());
+        if (has.test("images") && updateData.getImages() != null) existing.setImages(updateData.getImages());
+        if (has.test("category") && updateData.getCategory() != null) existing.setCategory(updateData.getCategory());
+        if (has.test("gender") && updateData.getGender() != null) existing.setGender(updateData.getGender());
+        if (has.test("condition") && updateData.getCondition() != null) existing.setCondition(updateData.getCondition());
+        if (has.test("position") && updateData.getPosition() != null) existing.setPosition(updateData.getPosition());
+        if (has.test("variants") && updateData.getVariants() != null) {
             existing.setVariants(updateData.getVariants());
             if (inventoryService != null) {
                 inventoryService.syncVariantsFromAdmin(existing.getId(), updateData.getVariants(), "admin");
             }
         }
-        if (updateData.getTags() != null) existing.setTags(updateData.getTags());
-        if (updateData.getSizeGuide() != null) existing.setSizeGuide(updateData.getSizeGuide());
-
-        // Handle booleans (they might be passed in, so we update them)
-        // Since we map directly, we just overwrite
-        existing.setFeatured(updateData.isFeatured());
-        existing.setActive(updateData.isActive());
+        if (has.test("tags") && updateData.getTags() != null) existing.setTags(updateData.getTags());
+        if (has.test("sizeGuide") && updateData.getSizeGuide() != null) existing.setSizeGuide(updateData.getSizeGuide());
+        if (has.test("isFeatured")) existing.setFeatured(updateData.isFeatured());
+        if (has.test("isActive")) existing.setActive(updateData.isActive());
 
         Product saved = productRepository.save(existing);
         if (inventoryService != null) {

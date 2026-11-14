@@ -6,6 +6,7 @@ import com.mamais01.backend.coupon.dto.AppliedCoupon;
 import com.mamais01.backend.coupon.service.CouponService;
 import com.mamais01.backend.inventory.entity.InventoryMovementReason;
 import com.mamais01.backend.inventory.service.InventoryService;
+import com.mamais01.backend.order.service.OrderPricing;
 import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -88,10 +90,23 @@ public class OrderService {
         //    Tồn kho đọc từ PostgreSQL (nguồn gốc, task 4.3); MongoDB chỉ còn là bản sao để lọc / hiển thị.
         Map<String, Product> products = new LinkedHashMap<>();
         Map<String, Integer> requested = new LinkedHashMap<>(); // "productId|SIZE" → tổng số lượng
-        double itemsPrice = 0.0;
+        BigDecimal itemsPrice = BigDecimal.ZERO;
         for (OrderItem item : orderRequest.getItems()) {
             Product product = products.computeIfAbsent(item.getProduct(), pid -> productRepository.findById(pid)
                     .orElseThrow(() -> ApiException.badRequest("Không tìm thấy sản phẩm " + item.getName())));
+            if (!product.isActive()) {
+                throw ApiException.badRequest("Sản phẩm " + product.getName() + " đã ngừng bán, vui lòng xóa khỏi giỏ hàng");
+            }
+            // E1: giá lấy từ CSDL. Giá trong giỏ khác giá hiện tại (admin vừa đổi giá / giỏ cũ / sửa request) → từ chối,
+            // không tự lấy giá mới để khách không bị tính số tiền khác với số đã thấy khi bấm Đặt hàng.
+            if (!OrderPricing.samePrice(item.getPrice(), product.getPrice())) {
+                throw ApiException.badRequest("Giá sản phẩm " + product.getName() + " đã thay đổi (giá hiện tại "
+                        + formatCurrency(product.getPrice()) + "). Vui lòng xóa sản phẩm khỏi giỏ và thêm lại");
+            }
+            // Ảnh chụp lúc mua lấy từ CSDL (không tin tên / ảnh do trình duyệt gửi)
+            item.setPrice(product.getPrice());
+            item.setName(product.getName());
+            if (product.getImages() != null && !product.getImages().isEmpty()) item.setImage(product.getImages().get(0));
             String size = item.getSize().trim().toUpperCase();
             int stock = inventory.getVariant(product.getId(), size)
                     .orElseThrow(() -> ApiException.badRequest("Không tìm thấy size " + item.getSize() + " cho sản phẩm " + product.getName()))
@@ -100,23 +115,17 @@ public class OrderService {
             if (stock < totalQty) {
                 throw ApiException.badRequest("Sản phẩm " + product.getName() + " (Size " + item.getSize() + ") không đủ hàng trong kho (Còn: " + stock + ")");
             }
-            itemsPrice += item.getPrice() * item.getQty();
+            itemsPrice = itemsPrice.add(OrderPricing.lineTotal(OrderPricing.money(product.getPrice()), item.getQty()));
         }
-
-        orderRequest.setItemsPrice(itemsPrice);
-
-        // Shipping logic
-        double shippingPrice = itemsPrice >= 500000 ? 0.0 : 30000.0;
-        orderRequest.setShippingPrice(shippingPrice);
 
         // 2) Mã giảm giá (PostgreSQL, cùng giao dịch với việc tạo đơn): giành lượt nguyên tử, kiểm tra mỗi khách 1 lần.
         //    Mã không dùng được → 400 kèm lý do, chưa có gì bị ghi. Tạo đơn lỗi phía sau → giao dịch rollback → lượt tự trả lại.
-        double discountAmount = 0.0;
+        BigDecimal discountAmount = BigDecimal.ZERO;
         String couponCode = orderRequest.getCouponCode() == null ? "" : orderRequest.getCouponCode().trim();
         if (!couponCode.isEmpty()) {
-            AppliedCoupon applied = couponService.applyToOrder(couponCode, itemsPrice,
+            AppliedCoupon applied = couponService.applyToOrder(couponCode, itemsPrice.doubleValue(),
                     currentUser == null ? null : currentUser.getId(), orderRequest.getShippingInfo().getPhone(), orderRequest.getId());
-            discountAmount = applied.discountAmount();
+            discountAmount = BigDecimal.valueOf(applied.discountAmount());
             couponCode = applied.code();
         }
         orderRequest.setCouponCode(couponCode);
@@ -130,8 +139,12 @@ public class OrderService {
             inventory.reserveStock(key[0], key[1], e.getValue(), orderRequest.getId(), actor);
         }
 
-        orderRequest.setDiscountAmount(discountAmount);
-        orderRequest.setTotalPrice(itemsPrice + shippingPrice - discountAmount);
+        // C4: phí ship tính trên tiền hàng SAU giảm giá (1 quy tắc chung với giỏ hàng)
+        BigDecimal shippingPrice = OrderPricing.shipping(itemsPrice, discountAmount);
+        orderRequest.setItemsPrice(itemsPrice.doubleValue());
+        orderRequest.setDiscountAmount(discountAmount.doubleValue());
+        orderRequest.setShippingPrice(shippingPrice.doubleValue());
+        orderRequest.setTotalPrice(OrderPricing.total(itemsPrice, discountAmount, shippingPrice).doubleValue());
 
         // 4) Lưu đơn ở PostgreSQL — CÙNG giao dịch với lượt mã + trừ kho: lỗi ở bất kỳ bước nào → không còn gì bị ghi
         Map<String, String> categoryByProduct = new HashMap<>();
@@ -310,8 +323,12 @@ public class OrderService {
         if (orderStatus != null) order.setOrderStatus(orderStatus);
         if (paymentStatus != null) order.setPaymentStatus(paymentStatus);
 
-        if ("completed".equals(orderStatus)) {
+        if ("completed".equals(orderStatus) && !"completed".equals(previousStatus)) {
             order.setDeliveredAt(Instant.now());
+            // C3: COD giao thành công = đã thu tiền (trừ khi admin chỉ định trạng thái thanh toán khác)
+            if (paymentStatus == null && "cod".equals(order.getPaymentMethod()) && "pending".equals(order.getPaymentStatus())) {
+                order.setPaymentStatus("paid");
+            }
         }
 
         if ("cancelled".equals(orderStatus) && !"cancelled".equals(previousStatus)) {

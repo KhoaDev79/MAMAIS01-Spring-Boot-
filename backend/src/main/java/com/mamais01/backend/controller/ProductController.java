@@ -19,9 +19,11 @@ import java.util.Map;
 public class ProductController {
 
     private final ProductService productService;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
 
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, com.fasterxml.jackson.databind.ObjectMapper json) {
         this.productService = productService;
+        this.json = json;
     }
 
     // GET /api/products
@@ -134,8 +136,13 @@ public class ProductController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> updateProduct(
             @PathVariable String id,
-            @RequestBody Product updateData) {
-        Product updated = productService.updateProduct(id, updateData);
+            @RequestBody com.fasterxml.jackson.databind.JsonNode body) throws java.io.IOException {
+        if (body == null || !body.isObject()) throw com.mamais01.backend.exception.ApiException.badRequest("Dữ liệu sản phẩm không hợp lệ");
+        // Chỉ cập nhật các trường admin GỬI LÊN (vd. đổi vị trí chỉ gửi {"position": 3}); trường không gửi giữ nguyên
+        Product updateData = json.treeToValue(body, Product.class);
+        java.util.Set<String> provided = new java.util.HashSet<>();
+        body.fieldNames().forEachRemaining(provided::add);
+        Product updated = productService.updateProduct(id, updateData, provided);
         return ResponseEntity.ok(Map.of("success", true, "product", updated));
     }
 

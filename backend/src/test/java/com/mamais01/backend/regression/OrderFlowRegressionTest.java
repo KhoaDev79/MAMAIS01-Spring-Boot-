@@ -137,6 +137,10 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         assertThat(shipped.get("deliveredAt").isNull()).isFalse();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM order_status_history WHERE order_id = ?", Long.class, id))
                 .as("đặt hàng + 3 lần đổi trạng thái").isEqualTo(4);
+        // C3: COD giao thành công → đã thu tiền (đơn + lần thanh toán)
+        assertThat(shipped.get("paymentStatus").asText()).isEqualTo("paid");
+        assertThat(jdbc.queryForObject("SELECT status FROM payments WHERE order_id = ?", String.class, id)).isEqualTo("paid");
+        assertThat(jdbc.queryForObject("SELECT paid_at IS NOT NULL FROM payments WHERE order_id = ?", Boolean.class, id)).isTrue();
         call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"lost\"}"), 400);
 
         // Thống kê / báo cáo đọc PostgreSQL
@@ -174,5 +178,32 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         assertThat(jdbc.queryForObject("SELECT to_status FROM order_status_history WHERE order_id = ? ORDER BY id DESC LIMIT 1",
                 String.class, id)).isEqualTo("cancelled");
         call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{}"), 400);
+    }
+
+    @Test
+    void adminDoiGia_gioCuBiTuChoi_giaMoiThiDuoc_freeshipSauGiamGia() throws Exception {
+        Product p = product(260000, 10);
+        String token = customer();
+        String oldCart = orderJson(p, 2, "0912000003", "", "cod");
+
+        // Admin tăng giá qua API quản trị
+        call(body(auth(put("/api/products/" + p.getId()), adminToken), "{\"price\":280000}"), 200);
+        JsonNode rejected = call(auth(body(post("/api/orders"), oldCart), token), 400);
+        assertThat(rejected.get("message").asText()).contains("đã thay đổi").contains("280.000đ");
+        assertThat(inventory.getStock(p.getId(), "M")).as("không trừ kho").isEqualTo(10);
+
+        // Giỏ cập nhật giá mới → đặt được; mã 70k: 560k − 70k = 490k < 500k → tính phí ship 30k (C4)
+        String code = "HQ" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        call(body(auth(post("/api/admin/coupons"), adminToken),
+                "{\"code\":\"" + code + "\",\"discountType\":\"fixed\",\"discountValue\":70000,\"isActive\":true}"), 201);
+        Product updated = products.findById(p.getId()).orElseThrow();
+        JsonNode o = call(auth(body(post("/api/orders"), orderJson(updated, 2, "0912000003", code, "cod")), token), 201).get("order");
+        assertThat(o.get("itemsPrice").asDouble()).isEqualTo(560000.0);
+        assertThat(o.get("discountAmount").asDouble()).isEqualTo(70000.0);
+        assertThat(o.get("shippingPrice").asDouble()).isEqualTo(30000.0);
+        assertThat(o.get("totalPrice").asDouble()).isEqualTo(520000.0);
+        assertThat(o.get("items").get(0).get("name").asText()).as("tên chụp từ CSDL").isEqualTo("Áo Hồi Quy Đơn");
+        assertThat(jdbc.queryForObject("SELECT amount FROM payments WHERE order_id = ?", java.math.BigDecimal.class, o.get("_id").asText()))
+                .isEqualByComparingTo("520000");
     }
 }
