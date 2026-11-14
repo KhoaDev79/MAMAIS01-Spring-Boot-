@@ -252,38 +252,6 @@ public class OrderStore {
         return orders.findByShipPhoneIn(List.copyOf(phones)).stream().map(OrderStore::toModel).toList();
     }
 
-    @Transactional(readOnly = true)
-    public long count() {
-        return orders.count();
-    }
-
-    @Transactional(readOnly = true)
-    public long countByStatus(String status) {
-        return OrderStatus.fromCode(status).map(orders::countByOrderStatus).orElse(0L);
-    }
-
-    /** Tổng tiền các đơn chưa hủy (giữ cách tính hiện tại; tách doanh thu dự kiến / thực thu ở task 5.8). */
-    @Transactional(readOnly = true)
-    public BigDecimal sumTotalNotCancelled() {
-        return orders.sumTotalExcluding(OrderStatus.CANCELLED);
-    }
-
-    /** Số đơn theo từng trạng thái (giữ thứ tự cố định của enum). */
-    @Transactional(readOnly = true)
-    public Map<String, Long> countGroupedByStatus() {
-        Map<String, Long> out = new LinkedHashMap<>();
-        for (Object[] row : orders.countGroupByStatus()) {
-            out.put(((OrderStatus) row[0]).code(), (Long) row[1]);
-        }
-        return out;
-    }
-
-    /** Đơn tạo sau thời điểm cho trước (báo cáo theo ngày). Không cần món → không tải món. */
-    @Transactional(readOnly = true)
-    public List<Order> findCreatedAfter(Instant threshold) {
-        return orders.findByCreatedAtAfter(threshold).stream().map(OrderStore::toSummaryModel).toList();
-    }
-
     // ------------------------------------------------------------------ chuyển đổi
 
     static Order toModel(OrderEntity e) {

@@ -17,8 +17,11 @@ public class AdminOrderController {
 
     private final OrderService orderService;
 
-    public AdminOrderController(OrderService orderService) {
+    private final com.mamais01.backend.service.OrderReportService reports;
+
+    public AdminOrderController(OrderService orderService, com.mamais01.backend.service.OrderReportService reports) {
         this.orderService = orderService;
+        this.reports = reports;
     }
 
     // GET /api/admin/orders
@@ -77,7 +80,7 @@ public class AdminOrderController {
     // GET /api/admin/orders/stats
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getAdminStats() {
-        Map<String, Object> stats = orderService.getAdminStats();
+        Map<String, Object> stats = reports.adminStats();
         return ResponseEntity.ok(Map.of("success", true, "stats", stats));
     }
 
@@ -85,13 +88,13 @@ public class AdminOrderController {
     @GetMapping("/reports")
     public ResponseEntity<Map<String, Object>> getAdminReports(
             @RequestParam(defaultValue = "30") int days) {
-        Map<String, Object> reports = orderService.getAdminReports(days);
-        
+        Map<String, Object> data = reports.adminReports(days);
+
         return ResponseEntity.ok(Map.of(
             "success", true,
-            "revenueByDay", reports.get("revenueByDay"),
-            "topProducts", reports.get("topProducts"),
-            "ordersByStatus", reports.get("ordersByStatus")
+            "revenueByDay", data.get("revenueByDay"),
+            "topProducts", data.get("topProducts"),
+            "ordersByStatus", data.get("ordersByStatus")
         ));
     }
 }

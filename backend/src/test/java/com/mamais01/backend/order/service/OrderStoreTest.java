@@ -191,7 +191,7 @@ class OrderStoreTest {
     }
 
     @Test
-    void adminLoc_timTheoMa_sapXepTruongLaVeMacDinh_thongKe() {
+    void adminLoc_timTheoMa_sapXepTruongLaVeMacDinh() {
         String tag = "T" + System.nanoTime();
         Order a = create(newOrder(new ObjectId().toHexString(), tag + "A", 100.0, "0902000001"));
         Order b = create(newOrder(new ObjectId().toHexString(), "", 300.0, "0902000002"));
@@ -209,13 +209,6 @@ class OrderStoreTest {
 
         assertThat(store.findByUser("khong-ton-tai", null, 1, 10)).isEmpty();
         assertThat(store.findByShipPhones(List.of("0902000001"))).extracting(Order::getId).containsExactly(a.getId());
-        assertThat(store.countGroupedByStatus()).containsKeys("pending", "cancelled");
-        long all = store.count();
-        assertThat(store.countByStatus("pending") + store.countByStatus("cancelled")).isLessThanOrEqualTo(all);
-        assertThat(store.countByStatus("la")).isZero();
-        assertThat(store.sumTotalNotCancelled()).isEqualByComparingTo(
-                jdbc.queryForObject("SELECT coalesce(sum(total_price),0) FROM orders WHERE order_status <> 'cancelled'", java.math.BigDecimal.class));
-        assertThat(store.findCreatedAfter(Instant.now().minusSeconds(3600))).extracting(Order::getId).contains(a.getId(), b.getId());
     }
 
     @Test
