@@ -56,7 +56,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 ## ĐIỂM DỪNG HIỆN TẠI (2026-11-13) — ĐỌC TRƯỚC KHI LÀM TIẾP
 
-**Trạng thái (cập nhật 2026-11-14):** đã xong **giai đoạn 0–4** và **5.1–5.5**: đơn hàng chạy hoàn toàn trên PostgreSQL (đặt hàng = 1 giao dịch), giá lấy từ CSDL, freeship tính sau giảm giá, COD hoàn tất → đã thu, trạng thái đơn chỉ đi tiến từng bước + lịch sử ghi đúng người đổi, chống tạo đơn trùng (Idempotency-Key), admin tìm đơn qua API, email đơn hàng qua outbox (gửi sau commit, tự thử lại), thống kê SQL theo giờ VN tách thực thu / dự kiến, kiểm thử đồng thời (khóa dòng đơn khi đổi trạng thái), hồi quy E2E trên Chrome. **Xong giai đoạn 5.** Giai đoạn 6 đã được duyệt (kèm 7.3); **Xong giai đoạn 6** (cache cửa hàng, giới hạn tần suất bằng Redis, tắt Redis website vẫn chạy). **Xong giai đoạn 7**; giai đoạn 8 đã duyệt (thứ tự: 8.5 → 8.2 → 8.1 → 8.4 → 8.3 tài liệu cuối cùng); 8.5 lưu trữ MongoDB cũ xong. Tiếp theo: **8.2**.
+**Trạng thái (cập nhật 2026-11-14):** đã xong **giai đoạn 0–4** và **5.1–5.5**: đơn hàng chạy hoàn toàn trên PostgreSQL (đặt hàng = 1 giao dịch), giá lấy từ CSDL, freeship tính sau giảm giá, COD hoàn tất → đã thu, trạng thái đơn chỉ đi tiến từng bước + lịch sử ghi đúng người đổi, chống tạo đơn trùng (Idempotency-Key), admin tìm đơn qua API, email đơn hàng qua outbox (gửi sau commit, tự thử lại), thống kê SQL theo giờ VN tách thực thu / dự kiến, kiểm thử đồng thời (khóa dòng đơn khi đổi trạng thái), hồi quy E2E trên Chrome. **Xong giai đoạn 5.** Giai đoạn 6 đã được duyệt (kèm 7.3); **Xong giai đoạn 6** (cache cửa hàng, giới hạn tần suất bằng Redis, tắt Redis website vẫn chạy). **Xong giai đoạn 7**; giai đoạn 8 đã duyệt (thứ tự: 8.5 → 8.2 → 8.1 → 8.4 → 8.3 tài liệu cuối cùng); 8.5 lưu trữ MongoDB cũ, 8.2 đối chiếu JSON API xong. Tiếp theo: **8.1** (kiểm thử tổng thể).
 
 **Hệ thống hiện tại chạy như thế nào**
 
@@ -81,7 +81,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
   `java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=users,coupons,inventory,orders`.
 
 **Khi làm tiếp**
-1. Làm tiếp **8.2** (rồi 8.1, 8.4, cuối cùng 8.3 tài liệu) theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC".
+1. Làm tiếp **8.1** (rồi 8.4, cuối cùng 8.3 tài liệu) theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC".
    đã gửi: bảng tồn kho theo **size** (P3: không màu) + sổ kho, chuyển tồn kho 35 sản phẩm / 44 size, InventoryService, outbox đồng bộ MongoDB, hồi quy).
 2. **Quyết định cần chốt trước giai đoạn 5:** A4 (máy trạng thái đơn), C2 (giữ hàng tạm khi thanh toán online), C3 (tự `paid` khi COD hoàn tất),
    C4 (thống nhất freeship), E1 (từ chối khi giá đổi), E5 (tách doanh thu dự kiến / thực nhận).
@@ -207,7 +207,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
 | 8.1 | Chạy toàn bộ checklist kiểm thử (tự động + trình duyệt) | ⬜ | | | | Người dùng duyệt 2026-11-15: làm hết các việc khác trước, tài liệu (8.3) làm sau cùng |
-| 8.2 | So sánh JSON API trước / sau với mốc ở 0.3 | ⬜ | | | | Người dùng duyệt 2026-11-15: làm hết các việc khác trước, tài liệu (8.3) làm sau cùng |
+| 8.2 | So sánh JSON API trước / sau với mốc ở 0.3 | ✅ | 2026-11-15 | So mốc ban đầu (commit c9f8141, 12/11, 23 endpoint) với hiện tại bằng script phân loại từng khác biệt cấu trúc: **14/23 endpoint khác, KHÔNG có thay đổi làm vỡ frontend** — **không bớt trường, không đổi kiểu trường nào**. (1) **Thêm trường** (frontend cũ bỏ qua được): `admin-coupons.perUserLimit` (C1, 3.3); `admin-stats.expectedRevenue` + `refundPendingOrders` (E5, 5.8). (2) **Sửa lỗi:** `order-detail-admin-guest` 500 `{message}` → 200 `{success, order}` (admin xem đơn khách vãng lai, 2.2a). (3) **Chỉ do dữ liệu** (cùng cấu trúc, giá trị mẫu null ↔ có giá trị): `variants[].sku` null → chuỗi ở 7 endpoint sản phẩm (SKU gán từ tồn kho PostgreSQL, 4.3); `items[].color / colorName`, `shippingInfo.note` (đơn mẫu đổi khi chọn mẫu từ PostgreSQL, 5.3); `addresses[]`, `sizeGuide[]`, `usedBy[]` (mảng mẫu lúc rỗng lúc có). Mốc đã được cập nhật 8 lần, mỗi lần kèm lý do trong task tương ứng (1.8, 2.2a, 2.5, 3.3, 3.4, 4.3a, 5.3, 5.8); contract hiện **23/23** | | |
 | 8.3 | README, `docs/database.md` (ERD), `docs/architecture.md` (B7, D12) | ⬜ | | | | Người dùng duyệt 2026-11-15: làm hết các việc khác trước, tài liệu (8.3) làm sau cùng |
 | 8.4 | Trình bày các mục chờ quyết định (C1–C5) | ⬜ | | | | Người dùng duyệt 2026-11-15: làm hết các việc khác trước, tài liệu (8.3) làm sau cùng |
 | 8.5 (phát sinh) | **Lưu trữ MongoDB `users` / `coupons` / `orders`** (đã là bản sao lưu từ giai đoạn 2, 3, 5): xuất file sao lưu, kiểm tra khôi phục được, đổi tên thành `*_archived_<ngày>` — KHÔNG xóa | ✅ | 2026-11-15 | Kiểm tra trước: không còn code runtime nào đọc / ghi 3 collection (repository đơn hàng MongoDB không ai dùng → xóa; bỏ `@Document` trên model `Order` — giờ chỉ là định dạng JSON, không để Spring tự tạo lại collection `orders`); contract test chuyển mẫu admin / mã giảm giá sang PostgreSQL (chỉ còn đọc MongoDB cho sản phẩm) → 23/23. **mongodump** (container mongo:7.0.14, không cài gì lên máy, nén gzip): users 12, coupons 3, orders 89 → `backups/mongodb/20261115-000856/` (28 KB, không commit). **Khôi phục thử thật** vào collection tạm `*_restorecheck`: cả 3 đủ số + **danh sách id khớp từng bản ghi** → xóa collection tạm (lần đầu ra 0 do URI có sẵn tên database → sửa đường dẫn thư mục). **Đổi tên** → `users_archived_20261115` (12/12), `coupons_archived_20261115` (3/3), `orders_archived_20261115` (89/89). MongoDB còn: products, collections, chatbot_knowledge, tracking_events + 3 bản lưu trữ. Toàn bộ **263 chạy: 260 đạt, 3 bỏ qua**; contract **23/23**; Docker: khởi động lại không tạo lại collection cũ; đăng ký / đăng nhập / đơn của tôi / admin mã giảm giá / kiểm tra mã / thống kê / danh sách khách đều 200; đã xóa tài khoản thử | | Khôi phục MongoDB cũ khi cần: `mongorestore --gzip` từ thư mục trên (hoặc đổi tên collection `*_archived_20261115` về tên cũ). Công cụ chuyển dữ liệu (profile `migrate`) đọc tên collection cũ → nay chỉ thấy 0 bản ghi (việc chuyển đã xong) |
@@ -229,7 +229,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 > **Phạm vi đã chốt (P1–P3):** KHÔNG làm trang Yêu thích, bình luận / đánh giá, màu sắc sản phẩm. Các giai đoạn sau (catalog, tồn kho, đơn hàng) bỏ qua những phần này: tồn kho theo size, cột `color` để NULL, không chuyển đánh giá.
 
-**Tổng quan:** **40 / 44 việc chính hoàn thành** (Giai đoạn 0–7 xong, 8.5 xong) · việc phát sinh: 17 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-15 — task 8.5
+**Tổng quan:** **41 / 44 việc chính hoàn thành** (Giai đoạn 0–7 xong, 8.2 + 8.5 xong) · việc phát sinh: 17 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-15 — task 8.2
 
 ---
 
