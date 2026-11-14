@@ -169,16 +169,16 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 ### Giai đoạn 5. Đơn hàng
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
 |---|---|---|---|---|---|---|
-| 5.1 | Entity / repository: orders (order_number), order_items (snapshot + category), order_status_history (A3), payments (E4) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 5.2 | Migration orders + items + lịch sử ban đầu | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 5.3 | createOrder trong 1 giao dịch: giá từ DB (lỗi #1, E1), trừ kho có điều kiện, mã giảm giá, BigDecimal (A9) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 5.4 | Chống tạo đơn trùng (A1) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 5.5 | Hủy đơn, admin đổi trạng thái, giao thất bại (A4, hỏi trước), sửa thông tin giao hàng | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 5.6 | Đơn của tôi, chi tiết đơn (sửa lỗi #4), tra đơn, admin list + tìm kiếm (lỗi #8), tool chatbot | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Phần lỗi #4 (xem / hủy đơn khách vãng lai → 500) ĐÃ SỬA sớm ở 2.2a; còn lại chờ chuyển đơn sang PostgreSQL |
-| 5.7 | Email sau commit qua outbox (lỗi #5, #6) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Lỗi #5, #6 (người nhận email, mã đơn 8 ký tự) ĐÃ SỬA sớm ở 2.2b; còn việc gửi email sau commit qua outbox |
-| 5.8 | Stats & reports bằng SQL, múi giờ Việt Nam (lỗi #7, E5) | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
-| 5.9 | Test đồng thời: mua món cuối, mã còn 1 lượt | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13). Phần "mã còn 1 lượt" ĐÃ CÓ test đồng thời ở 3.1 / 3.3; còn phần "mua món cuối" (cần tồn kho PostgreSQL) |
-| 5.10 | Hồi quy toàn bộ luồng đặt hàng, hủy, admin, email, chatbot tra đơn | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 5.1 | Entity + repository module `order`: orders (mã đơn đọc được `order_number` từ `order_number_seq`, ví dụ DH2611140001), order_items (snapshot tên / ảnh / danh mục / giá / size / sku / variant lúc mua), order_status_history (A3), payments (E4), idempotency_keys; tiền BigDecimal. Kiểm thử: Testcontainers (ràng buộc, mã đơn tăng dần, khóa lạc quan, quyền tài khoản app) | ✅ | 2026-11-14 | Module `order`: `OrderEntity` (tiền BigDecimal, địa chỉ giao dạng ảnh chụp, `@Version`), `OrderItemEntity` (ảnh chụp tên / ảnh / danh mục / giá / size / sku lúc mua, đánh số dòng), `OrderStatusHistoryEntity` (A3), `PaymentEntity` (E4), `IdempotencyKeyEntity` (A1); enum `OrderStatus` / `PaymentStatus` / `PaymentMethod` lưu chữ thường như dữ liệu cũ; `OrderNumberGenerator`: mã đơn `DH` + ngày giờ VN + số thứ tự từ sequence (vd DH2611140001). **Lỗi thiết kế phát hiện nhờ test:** khóa chống trùng có id tự gán → save() GHI ĐÈ khóa cũ thay vì báo trùng → sửa bằng `Persistable` (luôn INSERT, trùng thì CSDL chặn). **Test** OrderRepositoryTest 6/6 trên PostgreSQL thật (lưu đơn + món đúng thứ tự, tiền chính xác, trạng thái lưu chữ thường; mã đơn đúng dạng, tăng dần, trùng bị chặn; tiền âm / qty 0 / trạng thái lạ bị CHECK chặn; 2 admin cùng đổi → người sau bị từ chối; lịch sử / thanh toán / khóa chống trùng; xóa tài khoản → đơn còn, thành khách vãng lai; xóa đơn → xóa dây chuyền). Toàn bộ 176 chạy: 173 đạt, 3 bỏ qua; contract 23/23; Docker healthy | | Website chưa đổi (đơn vẫn ở MongoDB tới 5.3); bảng orders chưa có dữ liệu (chuyển ở 5.2) |
+| 5.2 | Chuyển 89 đơn / 90 món từ MongoDB (khách vãng lai 20, 1 món trỏ sản phẩm đã xóa → giữ snapshot, 85 đơn thiếu email, 1 thiếu quận); lịch sử trạng thái ban đầu, bản ghi thanh toán; chạy lại an toàn, không ghi đè, đối chiếu từng đơn + tổng tiền 107.028.300đ; **V5: gắn lại khóa ngoại coupon_usages.order_id → orders**. Website vẫn đọc MongoDB ở task này | ⬜ | | | | |
+| 5.3 | **Chuyển TOÀN BỘ API đơn hàng sang PostgreSQL trong 1 lần** (đặt hàng, đơn của tôi, chi tiết, tra đơn, hủy, admin danh sách / đổi trạng thái / sửa giao hàng, thống kê, tool chatbot), JSON giữ nguyên (contract 23/23); đặt hàng: lượt mã + trừ kho + lưu đơn **chung 1 giao dịch PostgreSQL** (hết bù trừ 2 CSDL). MongoDB orders thành bản sao lưu. Hành vi nghiệp vụ giữ như hiện tại (đổi hành vi ở các task sau) | ⬜ | | | | |
+| 5.4 | **Giá & tiền (E1, C4, A9, E4, C3):** giá lấy từ DB, giá trong giỏ khác giá hiện tại → từ chối "Giá sản phẩm X đã thay đổi"; phí ship 1 quy tắc chung (500.000đ, tính SAU giảm giá — sửa lỗi #10 lệch frontend / backend); BigDecimal; ghi `payments`; COD completed → tự paid. Kiểm thử: unit + hồi quy giá đổi / freeship | ⬜ | | | | |
+| 5.5 | **Máy trạng thái (A4) + lịch sử (A3):** chỉ đi tiến pending → confirmed → shipping → completed, hủy trước khi hoàn tất, không quay ngược (400 kèm lý do); mỗi lần đổi ghi `order_status_history` (ai, lúc nào, từ → tới); hủy khi đang giao = giao thất bại (hoàn kho DELIVERY_FAILED, không hoàn lượt mã); admin chỉ sửa địa chỉ giao khi chưa giao | ⬜ | | | | |
+| 5.6 | **Chống tạo đơn trùng (A1):** frontend gửi `Idempotency-Key` (không đổi giao diện), bấm Đặt hàng 2 lần / mạng chập chờn gửi lại → trả đúng đơn đã tạo, không tạo đơn thứ 2; khóa hết hạn 24 giờ. Kèm **admin tìm đơn** theo mã đơn / SĐT / tên / mã giảm giá (lỗi #8: hiện chỉ tìm theo mã giảm giá) | ⬜ | | | | |
+| 5.7 | Email xác nhận / đổi trạng thái gửi qua **outbox** (OrderPlaced, OrderStatusChanged) SAU khi đơn đã lưu chắc chắn, lỗi SMTP thì tự thử lại; không bao giờ gửi email cho đơn bị rollback | ⬜ | | | | |
+| 5.8 | Thống kê / báo cáo bằng SQL trên PostgreSQL, **múi giờ Việt Nam** (lỗi #7: đang dùng giờ máy chủ), **E5: tách doanh thu dự kiến / thực nhận** (thêm trường, giữ trường cũ để dashboard không vỡ); đối chiếu số liệu với cách tính cũ | ⬜ | | | | |
+| 5.9 | Test đồng thời trên cả ứng dụng: nhiều khách mua món cuối + mã còn 1 lượt + bấm đặt hàng 2 lần cùng lúc → không bán vượt, không dùng mã quá lượt, không tạo đơn trùng, số liệu kho / mã / đơn khớp nhau | ⬜ | | | | |
+| 5.10 | Hồi quy toàn bộ: đặt hàng (đăng nhập / vãng lai, có / không mã), hủy, admin, email, tra đơn, chatbot tra đơn; trình duyệt (Thanh toán, Đơn của tôi, Chi tiết đơn, Admin Đơn hàng, Báo cáo); contract | ⬜ | | | | |
 
 ### Giai đoạn 6. Redis
 | Mã | Việc | Trạng thái | Ngày | Kiểm thử / kết quả | Commit | Ghi chú |
@@ -218,7 +218,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 > **Phạm vi đã chốt (P1–P3):** KHÔNG làm trang Yêu thích, bình luận / đánh giá, màu sắc sản phẩm. Các giai đoạn sau (catalog, tồn kho, đơn hàng) bỏ qua những phần này: tồn kho theo size, cột `color` để NULL, không chuyển đánh giá.
 
-**Tổng quan:** **23 / 42 việc chính hoàn thành** (Giai đoạn 0–4 xong; còn giai đoạn 5–8) · việc phát sinh: 16 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-14 — task 4.5 (xong giai đoạn 4)
+**Tổng quan:** **24 / 42 việc chính hoàn thành** (Giai đoạn 0–4 xong, 5.1 xong) · việc phát sinh: 16 xong, 1 không làm (2.5c theo P1) · 11 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-14 — task 5.1
 
 ---
 
