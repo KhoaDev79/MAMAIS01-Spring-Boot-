@@ -4,6 +4,8 @@ import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.model.*;
 import com.mamais01.backend.coupon.dto.AppliedCoupon;
 import com.mamais01.backend.coupon.service.CouponService;
+import com.mamais01.backend.inventory.entity.InventoryMovementReason;
+import com.mamais01.backend.inventory.service.InventoryService;
 import com.mamais01.backend.repository.OrderRepository;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
@@ -37,17 +39,20 @@ public class OrderService {
     private final CouponService couponService;
     private final UserAccountService accounts;
     private final EmailService emailService;
+    private final InventoryService inventory;
 
     public OrderService(OrderRepository orderRepository,
                         ProductRepository productRepository,
                         CouponService couponService,
                         UserAccountService accounts,
-                        EmailService emailService) {
+                        EmailService emailService,
+                        InventoryService inventory) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.couponService = couponService;
         this.accounts = accounts;
         this.emailService = emailService;
+        this.inventory = inventory;
     }
 
     @Transactional
@@ -83,16 +88,20 @@ public class OrderService {
 
         // 1) Kiểm tra TOÀN BỘ món trước khi ghi bất cứ gì. Gộp các dòng cùng sản phẩm + size
         //    (trước đây kiểm tra từng dòng riêng → 2 dòng cùng size có thể trừ kho xuống âm; món sau lỗi thì món trước đã bị trừ kho)
+        //    Tồn kho đọc từ PostgreSQL (nguồn gốc, task 4.3); MongoDB chỉ còn là bản sao để lọc / hiển thị.
         Map<String, Product> products = new LinkedHashMap<>();
-        Map<String, Integer> requested = new HashMap<>();
+        Map<String, Integer> requested = new LinkedHashMap<>(); // "productId|SIZE" → tổng số lượng
         double itemsPrice = 0.0;
         for (OrderItem item : orderRequest.getItems()) {
             Product product = products.computeIfAbsent(item.getProduct(), pid -> productRepository.findById(pid)
                     .orElseThrow(() -> ApiException.badRequest("Không tìm thấy sản phẩm " + item.getName())));
-            Variant variant = findVariant(product, item.getSize());
-            int totalQty = requested.merge(product.getId() + "|" + item.getSize(), item.getQty(), Integer::sum);
-            if (variant.getStock() < totalQty) {
-                throw ApiException.badRequest("Sản phẩm " + product.getName() + " (Size " + item.getSize() + ") không đủ hàng trong kho (Còn: " + variant.getStock() + ")");
+            String size = item.getSize().trim().toUpperCase();
+            int stock = inventory.getVariant(product.getId(), size)
+                    .orElseThrow(() -> ApiException.badRequest("Không tìm thấy size " + item.getSize() + " cho sản phẩm " + product.getName()))
+                    .getStock();
+            int totalQty = requested.merge(product.getId() + "|" + size, item.getQty(), Integer::sum);
+            if (stock < totalQty) {
+                throw ApiException.badRequest("Sản phẩm " + product.getName() + " (Size " + item.getSize() + ") không đủ hàng trong kho (Còn: " + stock + ")");
             }
             itemsPrice += item.getPrice() * item.getQty();
         }
@@ -115,14 +124,14 @@ public class OrderService {
         }
         orderRequest.setCouponCode(couponCode);
 
-        // 3) Mọi kiểm tra đã qua → trừ kho, tăng đã bán
-        for (OrderItem item : orderRequest.getItems()) {
-            Product product = products.get(item.getProduct());
-            Variant variant = findVariant(product, item.getSize());
-            variant.setStock(variant.getStock() - item.getQty());
-            product.setSold(product.getSold() + item.getQty());
+        // 3) Mọi kiểm tra đã qua → trừ kho NGUYÊN TỬ ở PostgreSQL (UPDATE ... WHERE stock >= qty) + ghi sổ kho + tăng đã bán,
+        //    cùng giao dịch với lượt mã giảm giá. 2 khách cùng mua món cuối: chỉ 1 người được, người kia nhận 400 và
+        //    toàn bộ giao dịch (cả lượt mã) được hoàn lại. Bản sao MongoDB tự đồng bộ qua outbox sau khi commit.
+        String actor = currentUser != null ? currentUser.getId() : "guest";
+        for (Map.Entry<String, Integer> e : requested.entrySet()) {
+            String[] key = e.getKey().split("\\|", 2);
+            inventory.reserveStock(key[0], key[1], e.getValue(), orderRequest.getId(), actor);
         }
-        products.values().forEach(productRepository::save);
 
         orderRequest.setDiscountAmount(discountAmount);
         orderRequest.setTotalPrice(itemsPrice + shippingPrice - discountAmount);
@@ -137,13 +146,6 @@ public class OrderService {
         }
 
         return createdOrder;
-    }
-
-    private static Variant findVariant(Product product, String size) {
-        return product.getVariants().stream()
-                .filter(v -> java.util.Objects.equals(v.getSize(), size))
-                .findFirst()
-                .orElseThrow(() -> ApiException.badRequest("Không tìm thấy size " + size + " cho sản phẩm " + product.getName()));
     }
 
     /** Các trường do server quyết định khi tạo đơn; mã đơn do server cấp (không nhận _id từ trình duyệt). */
@@ -287,8 +289,8 @@ public class OrderService {
         order.setCancelledAt(Instant.now());
         order.setCancelledReason(reason != null ? reason : "Cancelled by user");
 
-        // Restore stock
-        restoreStock(order);
+        // Hoàn kho (PostgreSQL, ghi sổ kho ORDER_CANCELLED)
+        restoreStock(order, InventoryMovementReason.ORDER_CANCELLED, currentUser.getId(), "Khách hủy đơn");
         // E3: hủy trước khi giao → hoàn lượt dùng mã
         couponService.releaseForOrder(order.getId());
 
@@ -333,7 +335,10 @@ public class OrderService {
 
         if ("cancelled".equals(orderStatus) && !"cancelled".equals(previousStatus)) {
             order.setCancelledAt(Instant.now());
-            restoreStock(order);
+            // Hủy khi đang giao = giao không thành công (hàng quay về kho); còn lại là hủy trước khi giao
+            boolean deliveryFailed = "shipping".equals(previousStatus);
+            restoreStock(order, deliveryFailed ? InventoryMovementReason.DELIVERY_FAILED : InventoryMovementReason.ORDER_CANCELLED,
+                    "admin", deliveryFailed ? "Giao hàng không thành công, hàng về kho" : "Admin hủy đơn");
             // E3: chỉ hoàn lượt khi hủy TRƯỚC khi giao (chờ xác nhận / đã xác nhận)
             if ("pending".equals(previousStatus) || "confirmed".equals(previousStatus)) {
                 couponService.releaseForOrder(order.getId());
@@ -455,17 +460,16 @@ public class OrderService {
         );
     }
 
-    private void restoreStock(Order order) {
+    /** Hoàn kho ở PostgreSQL cho mọi món của đơn (gộp cùng sản phẩm + size), ghi sổ kho kèm lý do; sản phẩm đã xóa thì bỏ qua. */
+    private void restoreStock(Order order, InventoryMovementReason reason, String actor, String note) {
+        Map<String, Integer> qty = new LinkedHashMap<>();
         for (OrderItem item : order.getItems()) {
-            Product product = productRepository.findById(item.getProduct()).orElse(null);
-            if (product != null) {
-                product.setSold(product.getSold() - item.getQty());
-                product.getVariants().stream()
-                        .filter(v -> v.getSize().equals(item.getSize()))
-                        .findFirst()
-                        .ifPresent(v -> v.setStock(v.getStock() + item.getQty()));
-                productRepository.save(product);
-            }
+            if (item.getProduct() == null || item.getSize() == null || item.getQty() == null) continue;
+            qty.merge(item.getProduct() + "|" + item.getSize().trim().toUpperCase(), item.getQty(), Integer::sum);
+        }
+        for (Map.Entry<String, Integer> e : qty.entrySet()) {
+            String[] key = e.getKey().split("\\|", 2);
+            inventory.releaseStock(key[0], key[1], e.getValue(), order.getId(), actor, reason, note);
         }
     }
     

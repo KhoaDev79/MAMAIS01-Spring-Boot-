@@ -113,6 +113,19 @@ security:
     max-per-ip: ${LOGIN_MAX_PER_IP:20}        # ngưỡng theo IP cao hơn: nhiều người có thể dùng chung 1 IP
     window: ${LOGIN_THROTTLE_WINDOW:15m}
 
+# Outbox (B1): sự kiện ghi cùng giao dịch, xử lý nền (đồng bộ bản sao tồn kho sang MongoDB...)
+outbox:
+  publisher:
+    enabled: ${OUTBOX_PUBLISHER_ENABLED:true}
+    interval-ms: ${OUTBOX_INTERVAL_MS:2000}   # mỗi 2 giây nhận sự kiện mới
+    initial-delay-ms: 5000
+
+# Tồn kho: PostgreSQL là nguồn gốc; đối soát bản sao MongoDB + sổ kho mỗi giờ (phút 15, giờ Việt Nam)
+inventory:
+  reconciliation:
+    enabled: ${INVENTORY_RECONCILIATION_ENABLED:true}
+    cron: "0 15 * * * *"
+
 # Cloudinary
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME:}

@@ -21,7 +21,8 @@ class OrderServiceAccessTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final OrderService service = new OrderService(orders, mock(ProductRepository.class),
-            mock(CouponService.class), mock(UserAccountService.class), mock(EmailService.class));
+            mock(CouponService.class), mock(UserAccountService.class), mock(EmailService.class),
+            mock(com.mamais01.backend.inventory.service.InventoryService.class));
 
     private static User user(String id, String role) {
         User u = new User();

@@ -47,7 +47,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(InventoryService.class)
+@Import({InventoryService.class, com.mamais01.backend.common.outbox.OutboxService.class,
+        org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration.class})
 @Testcontainers
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class InventoryServiceTest {
@@ -216,9 +217,30 @@ class InventoryServiceTest {
 
         assertThat(mongoProduct.getSold()).isEqualTo(8);
         assertThat(mongoProduct.getVariants()).hasSize(2);
-        assertThat(mongoProduct.getVariants().get(0).getSize()).isEqualTo("M");
-        assertThat(mongoProduct.getVariants().get(0).getStock()).isEqualTo(24);
-        assertThat(mongoProduct.getVariants().get(1).getSize()).isEqualTo("S");
-        assertThat(mongoProduct.getVariants().get(1).getStock()).isEqualTo(12);
+        // Thứ tự size chuẩn cửa hàng (S trước M), KHÔNG sắp theo chữ cái (trước đây ra M, S / L, M, S, XL)
+        assertThat(mongoProduct.getVariants()).extracting(Variant::getSize).containsExactly("S", "M");
+        assertThat(mongoProduct.getVariants()).extracting(Variant::getStock).containsExactly(12, 24);
+    }
+
+    @Test
+    void hydrateVariants_giuThuTuSizeAdminDaNhap_tonKhoLayTuPostgres() {
+        String pId = randomId();
+        Variant xl = new Variant(); xl.setSize("XL"); xl.setStock(1);
+        Variant s = new Variant(); s.setSize("S"); s.setStock(2);
+        Variant l = new Variant(); l.setSize("L"); l.setStock(3);
+        Variant m = new Variant(); m.setSize("M"); m.setStock(4);
+        inventory.syncVariantsFromAdmin(pId, List.of(xl, s, l, m), "admin");
+
+        Product mongoProduct = new Product();
+        mongoProduct.setId(pId);
+        Variant ms = new Variant(); ms.setSize("S"); ms.setStock(99);   // bản sao MongoDB cũ: thứ tự S, M, L, XL
+        Variant mm = new Variant(); mm.setSize("M"); mm.setStock(99);
+        Variant ml = new Variant(); ml.setSize("L"); ml.setStock(99);
+        Variant mxl = new Variant(); mxl.setSize("XL"); mxl.setStock(99);
+        mongoProduct.setVariants(new java.util.ArrayList<>(List.of(ms, mm, ml, mxl)));
+
+        inventory.hydrateVariants(mongoProduct);
+        assertThat(mongoProduct.getVariants()).extracting(Variant::getSize).containsExactly("S", "M", "L", "XL");
+        assertThat(mongoProduct.getVariants()).extracting(Variant::getStock).as("tồn kho từ PostgreSQL").containsExactly(2, 4, 3, 1);
     }
 }

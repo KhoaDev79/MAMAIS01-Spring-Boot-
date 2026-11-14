@@ -34,6 +34,7 @@ class CouponFlowRegressionTest extends FullAppTestBase {
 
     @Autowired UserImportService users;
     @Autowired ProductRepository products;
+    @Autowired com.mamais01.backend.inventory.service.InventoryService inventory;
     @Autowired OrderRepository orders;
 
     private static final Set<String> ADMIN_COUPON_KEYS = Set.of("_id", "active", "code", "createdAt", "description", "discountType",
@@ -65,11 +66,13 @@ class CouponFlowRegressionTest extends FullAppTestBase {
         v.setSize("M");
         v.setStock(stock);
         p.setVariants(new ArrayList<>(List.of(v)));
-        return products.save(p);
+        Product saved = products.save(p);
+        inventory.syncVariantsFromAdmin(saved.getId(), saved.getVariants(), "admin"); // tồn kho gốc ở PostgreSQL như khi admin tạo
+        return saved;
     }
 
     private int stock(Product p) {
-        return products.findById(p.getId()).orElseThrow().getVariants().get(0).getStock();
+        return inventory.getStock(p.getId(), "M"); // PostgreSQL là nguồn gốc tồn kho
     }
 
     private JsonNode createCoupon(String jsonBody) throws Exception {

@@ -35,5 +35,17 @@ public interface InventoryMovementJpaRepository extends JpaRepository<InventoryM
      */
     @Query("SELECT COALESCE(SUM(m.delta), 0) FROM InventoryMovementEntity m")
     long sumAllDelta();
+
+    /**
+     * Đối soát sổ kho: biến thể có tổng delta KHÁC tồn kho hiện tại (1 truy vấn cho toàn hệ thống).
+     * Mỗi dòng: [variantId, productId, size, stock, sumDelta].
+     */
+    @Query(value = """
+            SELECT v.id, v.product_id, v.size, v.stock, COALESCE(SUM(m.delta), 0) AS ledger
+            FROM product_variants v LEFT JOIN inventory_movements m ON m.variant_id = v.id
+            GROUP BY v.id, v.product_id, v.size, v.stock
+            HAVING COALESCE(SUM(m.delta), 0) <> v.stock
+            """, nativeQuery = true)
+    List<Object[]> findLedgerMismatches();
 }
 

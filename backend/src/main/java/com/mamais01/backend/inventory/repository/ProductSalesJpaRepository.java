@@ -16,7 +16,7 @@ public interface ProductSalesJpaRepository extends JpaRepository<ProductSalesEnt
     /**
      * Tăng số lượng đã bán của sản phẩm một cách nguyên tử (hỗ trợ upsert nếu bản ghi chưa tồn tại).
      */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true) // ghi thay đổi đang chờ TRƯỚC khi xóa bộ nhớ đệm (tránh mất dữ liệu cùng giao dịch)
     @Query(value = "INSERT INTO product_sales (product_id, sold, updated_at) VALUES (:productId, :qty, :now) " +
                    "ON CONFLICT (product_id) DO UPDATE SET sold = product_sales.sold + :qty, updated_at = :now",
            nativeQuery = true)
@@ -25,7 +25,7 @@ public interface ProductSalesJpaRepository extends JpaRepository<ProductSalesEnt
     /**
      * Giảm số lượng đã bán (khi đơn hàng bị hủy), đảm bảo số lượng sold không bao giờ âm.
      */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true) // ghi thay đổi đang chờ TRƯỚC khi xóa bộ nhớ đệm (tránh mất dữ liệu cùng giao dịch)
     @Query("UPDATE ProductSalesEntity s SET s.sold = s.sold - :qty, s.updatedAt = :now " +
            "WHERE s.productId = :productId AND s.sold >= :qty")
     int decrementSold(@Param("productId") String productId, @Param("qty") int qty, @Param("now") Instant now);

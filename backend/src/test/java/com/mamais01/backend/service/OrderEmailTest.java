@@ -29,7 +29,8 @@ class OrderEmailTest {
     private final UserAccountService users = mock(UserAccountService.class);
     private final EmailService email = mock(EmailService.class);
     private final OrderService service = new OrderService(orders, mock(ProductRepository.class),
-            mock(CouponService.class), users, email);
+            mock(CouponService.class), users, email,
+            mock(com.mamais01.backend.inventory.service.InventoryService.class));
 
     private static Order order(String userId, String shippingEmail) {
         Order o = new Order();

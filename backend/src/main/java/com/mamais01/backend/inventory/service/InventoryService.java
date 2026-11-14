@@ -1,5 +1,6 @@
 package com.mamais01.backend.inventory.service;
 
+import com.mamais01.backend.common.outbox.OutboxService;
 import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.inventory.entity.InventoryMovementEntity;
 import com.mamais01.backend.inventory.entity.InventoryMovementReason;
@@ -35,13 +36,27 @@ public class InventoryService {
     private final ProductVariantJpaRepository variants;
     private final ProductSalesJpaRepository sales;
     private final InventoryMovementJpaRepository movements;
+    private final OutboxService outbox;
 
     public InventoryService(ProductVariantJpaRepository variants,
                             ProductSalesJpaRepository sales,
-                            InventoryMovementJpaRepository movements) {
+                            InventoryMovementJpaRepository movements,
+                            OutboxService outbox) {
         this.variants = variants;
         this.sales = sales;
         this.movements = movements;
+        this.outbox = outbox;
+    }
+
+    /** Ghi sự kiện "tồn kho đổi" CÙNG giao dịch → bản sao MongoDB được đồng bộ sau khi commit (B1). */
+    private void stockChanged(String productId) {
+        outbox.enqueue(InventoryMirrorService.AGGREGATE, productId, InventoryMirrorService.EVENT_STOCK_CHANGED,
+                Map.of("productId", productId));
+    }
+
+    /** Tồn kho hiện tại đọc lại từ CSDL ngay sau câu UPDATE (đúng cả khi nhiều đơn cùng lúc). */
+    private int currentStock(Long variantId) {
+        return variants.findById(variantId).map(ProductVariantEntity::getStock).orElse(0);
     }
 
     /**
@@ -94,16 +109,8 @@ public class InventoryService {
         if (product == null || product.getId() == null) return;
         List<ProductVariantEntity> vList = variants.findByProductId(product.getId());
         if (!vList.isEmpty()) {
-            List<Variant> mappedVariants = vList.stream()
-                    .sorted(Comparator.comparing(ProductVariantEntity::getSize))
-                    .map(v -> {
-                        Variant m = new Variant();
-                        m.setSize(v.getSize());
-                        m.setStock(v.getStock());
-                        m.setSku(v.getSku());
-                        return m;
-                    }).toList();
-            product.setVariants(mappedVariants);
+            // Giữ thứ tự size admin đã nhập (S, M, L, XL...), chỉ thay tồn kho bằng số liệu PostgreSQL
+            product.setVariants(InventoryMirrorService.merge(product.getVariants(), vList));
         }
 
         sales.findById(product.getId()).ifPresent(s -> product.setSold(s.getSold()));
@@ -134,16 +141,7 @@ public class InventoryService {
             if (p.getId() == null) continue;
             List<ProductVariantEntity> vList = variantsByProduct.get(p.getId());
             if (vList != null && !vList.isEmpty()) {
-                List<Variant> mappedVariants = vList.stream()
-                        .sorted(Comparator.comparing(ProductVariantEntity::getSize))
-                        .map(v -> {
-                            Variant m = new Variant();
-                            m.setSize(v.getSize());
-                            m.setStock(v.getStock());
-                            m.setSku(v.getSku());
-                            return m;
-                        }).toList();
-                p.setVariants(mappedVariants);
+                p.setVariants(InventoryMirrorService.merge(p.getVariants(), vList));
             }
             if (soldByProduct.containsKey(p.getId())) {
                 p.setSold(soldByProduct.get(p.getId()));
@@ -220,6 +218,7 @@ public class InventoryService {
                 movements.saveAndFlush(movement);
             }
         }
+        stockChanged(productId);
     }
 
     /**
@@ -246,6 +245,7 @@ public class InventoryService {
                     actor != null ? actor : "admin",
                     note != null ? note : "Admin điều chỉnh tồn kho");
             movements.saveAndFlush(movement);
+            stockChanged(productId);
         }
 
         return newStock;
@@ -270,7 +270,7 @@ public class InventoryService {
             throw ApiException.badRequest("Sản phẩm (Size " + safeSize + ") không đủ hàng trong kho (Còn: " + currentStock + ")");
         }
 
-        int stockAfter = variant.getStock() - qty;
+        int stockAfter = currentStock(variant.getId());
         InventoryMovementEntity movement = new InventoryMovementEntity(
                 variant.getId(), productId, safeSize, -qty, stockAfter,
                 InventoryMovementReason.ORDER_PLACED, orderId,
@@ -279,6 +279,7 @@ public class InventoryService {
         movements.saveAndFlush(movement);
 
         sales.addSold(productId, qty, Instant.now());
+        stockChanged(productId);
     }
 
     /**
@@ -295,7 +296,7 @@ public class InventoryService {
 
         ProductVariantEntity variant = variantOpt.get();
         variants.incrementStock(variant.getId(), qty, Instant.now());
-        int stockAfter = variant.getStock() + qty;
+        int stockAfter = currentStock(variant.getId());
 
         InventoryMovementEntity movement = new InventoryMovementEntity(
                 variant.getId(), productId, safeSize, qty, stockAfter,
@@ -305,6 +306,7 @@ public class InventoryService {
         movements.saveAndFlush(movement);
 
         sales.decrementSold(productId, qty, Instant.now());
+        stockChanged(productId);
     }
 }
 

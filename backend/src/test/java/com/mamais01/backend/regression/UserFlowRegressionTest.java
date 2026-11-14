@@ -33,6 +33,7 @@ class UserFlowRegressionTest extends FullAppTestBase {
 
     @Autowired UserImportService importer;
     @Autowired ProductRepository products;
+    @Autowired com.mamais01.backend.inventory.service.InventoryService inventory;
 
     /** Khóa JSON của user mà frontend / contract đang dùng (giữ nguyên như thời MongoDB). */
     private static final Set<String> USER_KEYS = Set.of("_id", "active", "addresses", "authProvider", "avatar", "createdAt",
@@ -220,6 +221,7 @@ class UserFlowRegressionTest extends FullAppTestBase {
         v.setStock(5);
         p.setVariants(new ArrayList<>(List.of(v)));
         p = products.save(p);
+        inventory.syncVariantsFromAdmin(p.getId(), p.getVariants(), "admin"); // tồn kho gốc ở PostgreSQL như khi admin tạo
 
         String email = uniqueEmail();
         String token = register(email, "MatKhau#123").get("token").asText();

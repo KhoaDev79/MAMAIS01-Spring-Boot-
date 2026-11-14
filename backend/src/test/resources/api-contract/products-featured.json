@@ -27,7 +27,7 @@
       "updatedAt" : "string",
       "variants" : [ {
         "size" : "string",
-        "sku" : "null",
+        "sku" : "string",
         "stock" : "number"
       } ]
     } ],

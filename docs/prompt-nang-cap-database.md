@@ -56,8 +56,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 ## ĐIỂM DỪNG HIỆN TẠI (2026-11-13) — ĐỌC TRƯỚC KHI LÀM TIẾP
 
-**Trạng thái:** đã xong **giai đoạn 0–3** (khảo sát, hạ tầng, người dùng, mã giảm giá). Theo yêu cầu người dùng, **giai đoạn 4–8 tạm dừng,
-để phát triển sau** (các dòng ⏸ trong bảng tiến độ). Mọi thay đổi đã commit; website đang chạy ổn định ở trạng thái này.
+**Trạng thái (cập nhật 2026-11-14):** đã xong **giai đoạn 0–3** và **task 4.1–4.4** (tồn kho PostgreSQL + outbox đồng bộ bản sao MongoDB + đối soát). Tiếp theo: **4.5** (hồi quy giai đoạn 4), rồi giai đoạn 5 (đơn hàng). Giai đoạn 5–8 vẫn ⏸ cho tới khi người dùng yêu cầu làm tiếp.
 
 **Hệ thống hiện tại chạy như thế nào**
 
@@ -65,7 +64,8 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 |---|---|---|
 | Tài khoản, địa chỉ, wishlist | **PostgreSQL** (từ task 2.3) | MongoDB `users` chỉ còn là bản sao lưu, không đọc / ghi nữa |
 | Mã giảm giá, lượt dùng mã | **PostgreSQL** (từ task 3.3) | MongoDB `coupons` chỉ còn là bản sao lưu |
-| Sản phẩm, tồn kho, đơn hàng, bộ sưu tập | MongoDB | Sẽ chuyển ở giai đoạn 4 (tồn kho) và 5 (đơn hàng) |
+| Tồn kho theo size, đã bán, sổ kho | **PostgreSQL** (từ 4.3 / 4.3a) | MongoDB giữ BẢN SAO tồn kho để lọc / sắp xếp, đồng bộ qua outbox (4.4), đối soát mỗi giờ |
+| Sản phẩm (nội dung), đơn hàng, bộ sưu tập | MongoDB | Đơn hàng chuyển ở giai đoạn 5 |
 | Vector DB chatbot, tracking | MongoDB | Giữ lâu dài ở MongoDB (đúng thiết kế) |
 | Chống dò mật khẩu | **Redis** | Redis lỗi → không chặn ai (fail-open) |
 
@@ -77,7 +77,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
   `java -jar target/backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=migrate --migration.steps=users,coupons`.
 
 **Khi làm tiếp**
-1. Bắt đầu từ **task 4.1**; theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC" (liệt kê task giai đoạn 4 cho người dùng duyệt trước — danh sách đề xuất
+1. Làm **task 4.5** (hồi quy giai đoạn 4: shop, lọc size / còn hàng, bán chạy, chi tiết, chatbot tồn kho, Vector DB); theo đúng "QUY TRÌNH LÀM VIỆC BẮT BUỘC".
    đã gửi: bảng tồn kho theo **size** (P3: không màu) + sổ kho, chuyển tồn kho 35 sản phẩm / 44 size, InventoryService, outbox đồng bộ MongoDB, hồi quy).
 2. **Quyết định cần chốt trước giai đoạn 5:** A4 (máy trạng thái đơn), C2 (giữ hàng tạm khi thanh toán online), C3 (tự `paid` khi COD hoàn tất),
    C4 (thống nhất freeship), E1 (từ chối khi giá đổi), E5 (tách doanh thu dự kiến / thực nhận).
@@ -160,8 +160,9 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 |---|---|---|---|---|---|---|
 | 4.1 | Entity / repository: product_variants, product_sales, inventory_movements (A2) | ✅ | 2026-11-13 | `InventoryRepositoryTest` 10/10 trên PostgreSQL 16 (Testcontainers); `ArchitectureTest` 4/4; toàn bộ test 139 chạy (136 đạt, 3 bỏ qua); frontend lint 0 lỗi | `735797a` | Module `inventory`: `ProductVariantEntity` (@Version, stock >= 0, SKU unique), `ProductSalesEntity` (sold >= 0), `InventoryMovementEntity` (delta <> 0, stock_after >= 0); repositories hỗ trợ trừ/cộng kho nguyên tử và đối soát SUM(delta) = stock |
 | 4.2 | Migration tồn kho + sold từ products.variants | ✅ | 2026-11-13 | `ProductDocumentMapperTest` 4/4; `InventoryImportTest` 4/4; chạy migration thật trên DB: 35 sản phẩm, 44 biến thể (SKU tự sinh), tổng tồn 79, tổng sold 96; sổ kho 18 dòng ban đầu, đối soát SUM(delta) = 79 == totalStock; đối chiếu 35/35 khớp; chạy lại lần 2 không đổi (35 unchanged); toàn bộ test 147 chạy (144 đạt, 3 bỏ qua) | `f32ac07` | Bước `inventory` trong `MongoToPostgresMigration`, `ProductDocumentMapper`, `InventoryImportService`; mặc định không ghi đè; lệnh: `--spring.profiles.active=migrate --migration.steps=inventory` |
-| 4.3 | InventoryService: điều chỉnh kho, ghi sổ kho; admin sửa variant ghi qua PostgreSQL | ✅ | 2026-11-13 | `InventoryServiceTest` 5/5 (test đồng thời 10 luồng cùng mua món tồn 1 -> đúng 1 luồng thành công; admin điều chỉnh; hoàn kho; nạp hydrate đúng); `ProductServiceEventTest` 3/3; toàn bộ test 152 chạy (149 đạt, 3 bỏ qua) | | `InventoryService` là cổng duy nhất cho tồn kho, trừ kho có điều kiện `decrementStock`, hoàn kho `incrementStock`, ghi nhận sổ kho `ADMIN_ADJUST`/`ORDER_PLACED`/`ORDER_CANCELLED`; `ProductService` nạp tồn kho thời gian thực từ PostgreSQL cho chi tiết sản phẩm và đồng bộ khi admin thêm/sửa size |
-| 4.4 | Outbox (B1) + đồng bộ bản sao MongoDB + job đối soát | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
+| 4.3 | InventoryService: điều chỉnh kho, ghi sổ kho; admin sửa variant ghi qua PostgreSQL | ✅ | 2026-11-13 | `InventoryServiceTest` 5/5 (test đồng thời 10 luồng cùng mua món tồn 1 -> đúng 1 luồng thành công; admin điều chỉnh; hoàn kho; nạp hydrate đúng); `ProductServiceEventTest` 3/3; toàn bộ test 152 chạy (149 đạt, 3 bỏ qua) | `a18ae61` | `InventoryService` là cổng duy nhất cho tồn kho, trừ kho có điều kiện `decrementStock`, hoàn kho `incrementStock`, ghi nhận sổ kho `ADMIN_ADJUST`/`ORDER_PLACED`/`ORDER_CANCELLED`; `ProductService` nạp tồn kho thời gian thực từ PostgreSQL cho chi tiết sản phẩm và đồng bộ khi admin thêm/sửa size |
+| 4.3a (phát sinh) | **Lỗi để lại sau 4.3:** website HIỂN THỊ tồn kho từ PostgreSQL nhưng đặt hàng / hủy đơn vẫn trừ / trả kho ở MongoDB (`reserveStock` / `releaseStock` chưa được gọi ở đâu) → mua hàng xong số tồn hiển thị không giảm, 2 nơi lệch nhau; thứ tự size hiển thị bị sắp theo chữ cái (L, M, S, XL); sổ kho tính "tồn sau" từ giá trị đọc trước khi trừ (sai khi đặt cùng lúc) | ✅ | 2026-11-14 | Đặt hàng: kiểm tra + trừ kho NGUYÊN TỬ ở PostgreSQL (`reserveStock`, gộp cùng sản phẩm + size), cùng giao dịch với lượt mã giảm giá; không còn sửa tồn kho / đã bán trong MongoDB. Hủy đơn: hoàn kho PostgreSQL, sổ kho ghi lý do (khách hủy / admin hủy = ORDER_CANCELLED; hủy khi đang giao = DELIVERY_FAILED). Hiển thị giữ thứ tự size admin nhập (S, M, L, XL; size mới xếp theo thứ tự chuẩn). Sổ kho ghi "tồn sau" đọc lại từ CSDL ngay sau câu UPDATE. **Lỗi thứ 2 phát hiện nhờ test hồi quy:** các câu UPDATE kho xóa bộ nhớ đệm Hibernate mà không ghi trước (`clearAutomatically` không có `flushAutomatically`) → đặt hàng làm MẤT thay đổi khác cùng giao dịch (ví dụ lưu SĐT vào hồ sơ); đã sửa. Test: OrderCreateTest 6/6, InventoryServiceTest 6/6 (sửa test cũ đang khẳng định thứ tự sai M trước S) | | Phát hiện khi kiểm tra lại 4.1–4.3 (phiên trước) trước khi làm 4.4 |
+| 4.4 | Outbox (B1) + đồng bộ bản sao MongoDB + job đối soát | ✅ | 2026-11-14 | **Outbox dùng chung** (`common/outbox`): ghi sự kiện BẮT BUỘC trong giao dịch (MANDATORY), gộp sự kiện trùng đang chờ, nhận theo lô bằng `UPDATE ... FOR UPDATE SKIP LOCKED RETURNING` (nhiều máy chủ không nhận trùng), lỗi → thử lại chờ tăng dần 2s…10 phút, tối đa 10 lần, sự kiện treo quá 5 phút được nhận lại, dọn sự kiện xong sau 7 ngày; tác vụ nền mỗi 2 giây (`SchedulingConfig` riêng, không phụ thuộc chatbot). **Đồng bộ bản sao:** `InventoryMirrorService` xử lý `StockChanged` → ghi đè tồn kho + đã bán trong MongoDB bằng số liệu PostgreSQL (chạy lại an toàn). **Đối soát:** mỗi giờ (phút 15, giờ VN) + API admin `GET/POST /api/admin/inventory/reconciliation` (GET chỉ kiểm, POST sửa bản sao): so bản sao với PostgreSQL, sản phẩm chưa có tồn kho, sổ kho (tổng biến động phải bằng tồn — lệch thì báo, không tự sửa). **Test:** OutboxServiceTest 6/6 (rollback thì mất sự kiện, gộp trùng, 2 luồng nhận 40 sự kiện không trùng, thử lại, dừng sau 10 lần, nhận lại khi treo), OutboxPublisherTest 1/1, **InventoryFlowRegressionTest 5/5 chạy cả ứng dụng** (admin tạo sản phẩm → tồn PostgreSQL + sổ kho + đúng thứ tự size; đặt hàng → trừ PostgreSQL, sổ kho đúng, trang hiện ngay số mới, bản sao đồng bộ, hết hàng thì biến khỏi lọc "còn hàng"; **6 khách tranh 2 món → đúng 2**, sổ kho ghi tồn sau 1 và 0; hủy → hoàn kho + sổ kho + bản sao; làm lệch bản sao → đối soát phát hiện, POST sửa được, sổ kho khớp, khách thường 403). Cập nhật 2 bộ hồi quy cũ tạo tồn kho PostgreSQL như admin. Toàn bộ 167 chạy: 164 đạt, 3 bỏ qua. Contract 23/23 (cập nhật có chủ đích 7 mốc sản phẩm: chỉ `sku` null → chuỗi, do SKU tự sinh ở 4.2; frontend không dùng sku). **Thật:** trước khi bật, so PostgreSQL ↔ MongoDB: 0 lệch, 0 đơn mới từ lúc chuyển kho → triển khai Docker; đối soát thật: 35 sản phẩm, lệch 0, sổ kho lệch 0, outbox không lỗi; Chrome: Shop, lọc còn hàng, chi tiết sản phẩm size S, M, L, không lỗi JS | | Lọc "còn hàng" / size / sắp xếp bán chạy đọc bản sao MongoDB → trễ tối đa ~2 giây sau khi kho đổi (thiết kế CQRS: trang chi tiết và đặt hàng luôn dùng PostgreSQL). Tạo sản phẩm vẫn ghi MongoDB rồi mới ghi tồn kho PostgreSQL (2 CSDL, không chung giao dịch): nếu bước sau lỗi, đối soát sẽ báo "chưa có tồn kho" |
 | 4.5 | Hồi quy: shop (lọc size / còn hàng / bán chạy), chi tiết, chatbot tồn kho, Vector DB | ⏸ để sau | | | | Tạm dừng theo yêu cầu người dùng (2026-11-13) |
 
 ### Giai đoạn 5. Đơn hàng
@@ -216,7 +217,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 
 > **Phạm vi đã chốt (P1–P3):** KHÔNG làm trang Yêu thích, bình luận / đánh giá, màu sắc sản phẩm. Các giai đoạn sau (catalog, tồn kho, đơn hàng) bỏ qua những phần này: tồn kho theo size, cột `color` để NULL, không chuyển đánh giá.
 
-**Tổng quan:** **21 / 42 việc chính hoàn thành** (Giai đoạn 0–3 xong; Task 4.1, 4.2, 4.3 xong; 21 việc còn lại ⏸) · việc phát sinh: 14 xong, 1 không làm (2.5c theo P1) · 5 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-13 — **đang thực hiện Giai đoạn 4 (Tồn kho)**
+**Tổng quan:** **22 / 42 việc chính hoàn thành** (Giai đoạn 0–3 xong; Task 4.1–4.4 xong; còn 4.5 và giai đoạn 5–8) · việc phát sinh: 15 xong, 1 không làm (2.5c theo P1) · 5 / 11 quyết định đã chốt · Cập nhật lần cuối: 2026-11-14 — task 4.4 (+ sửa 4.3a)
 
 ---
 

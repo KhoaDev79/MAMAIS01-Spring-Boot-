@@ -37,7 +37,7 @@ public interface ProductVariantJpaRepository extends JpaRepository<ProductVarian
      * Trừ tồn kho nguyên tử có điều kiện (chống bán vượt khi nhiều luồng cùng mua).
      * @return số dòng bị ảnh hưởng (1 nếu thành công, 0 nếu không đủ tồn kho).
      */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true) // ghi thay đổi đang chờ TRƯỚC khi xóa bộ nhớ đệm (tránh mất dữ liệu cùng giao dịch)
     @Query("UPDATE ProductVariantEntity v SET v.stock = v.stock - :qty, v.version = v.version + 1, v.updatedAt = :now " +
            "WHERE v.id = :id AND v.stock >= :qty")
     int decrementStock(@Param("id") Long id, @Param("qty") int qty, @Param("now") Instant now);
@@ -45,7 +45,7 @@ public interface ProductVariantJpaRepository extends JpaRepository<ProductVarian
     /**
      * Hoàn tồn kho nguyên tử (khi đơn hàng bị hủy hoặc admin nhập thêm).
      */
-    @Modifying(clearAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true) // ghi thay đổi đang chờ TRƯỚC khi xóa bộ nhớ đệm (tránh mất dữ liệu cùng giao dịch)
     @Query("UPDATE ProductVariantEntity v SET v.stock = v.stock + :qty, v.version = v.version + 1, v.updatedAt = :now " +
            "WHERE v.id = :id")
     int incrementStock(@Param("id") Long id, @Param("qty") int qty, @Param("now") Instant now);
