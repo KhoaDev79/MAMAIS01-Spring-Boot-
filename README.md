@@ -1,6 +1,19 @@
 # MAMAIS01 — Clothes Shop
 
-Web bán quần áo gồm **frontend Next.js** và **backend Spring Boot**, dữ liệu lưu trên MongoDB Atlas.
+Website bán quần áo gồm **frontend Next.js** và **backend Spring Boot**. Dữ liệu nằm ở 3 cơ sở dữ liệu, mỗi loại giữ đúng phần việc của nó:
+
+| CSDL | Giữ dữ liệu gì |
+|---|---|
+| **PostgreSQL 16** | Tiền và hàng: tài khoản, mã giảm giá, **tồn kho**, **đơn hàng**, thanh toán, sổ kho |
+| **MongoDB Atlas** | Nội dung sản phẩm, bộ sưu tập, **Vector DB** của chatbot, tracking |
+| **Redis 7** | Cache cửa hàng, giới hạn tần suất, chống dò mật khẩu (Redis lỗi thì website vẫn chạy) |
+
+Tài liệu:
+- [Kiến trúc](docs/architecture.md): luồng đặt hàng, outbox, cache, khi một thành phần gặp sự cố.
+- [Cơ sở dữ liệu](docs/database.md): sơ đồ bảng, khóa ngoại, migration.
+- [Sao lưu / khôi phục](docs/sao-luu-khoi-phuc.md).
+- [Việc còn lại](docs/viec-con-lai.md).
+- [Nhật ký nâng cấp database](docs/prompt-nang-cap-database.md).
 
 ## Cấu trúc thư mục
 
@@ -8,31 +21,28 @@ Web bán quần áo gồm **frontend Next.js** và **backend Spring Boot**, dữ
 MAMAIS01/
 ├── frontend/                 # Next.js 16 + React 19 + Tailwind 4
 │   ├── src/
-│   │   ├── app/              # Các trang (App Router) + API route chatbot
+│   │   ├── app/              # Các trang (App Router) + API route chatbot dự phòng
 │   │   ├── components/       # Component dùng chung (layout, ui, admin, pages)
 │   │   ├── api/              # Hàm gọi backend (axios)
-│   │   ├── hooks/            # Custom hooks
-│   │   ├── store/            # State toàn cục (zustand)
-│   │   ├── lib/, utils/      # Hằng số, hàm tiện ích
-│   │   └── middleware.js
-│   ├── public/               # Ảnh, icon tĩnh
-│   ├── .env.example          # Mẫu biến môi trường frontend
-│   └── package.json
+│   │   ├── hooks/, store/    # Custom hooks, state toàn cục (zustand)
+│   │   └── lib/, utils/      # Hằng số, hàm tiện ích, tracking
+│   └── .env.example          # Mẫu biến môi trường frontend
 │
-├── backend/                  # Spring Boot 3.4 (Java 21) + MongoDB
+├── backend/                  # Spring Boot 3.5 (Java 21)
 │   ├── src/main/java/com/mamais01/backend/
-│   │   ├── config/           # Security, CORS...
-│   │   ├── controller/       # REST API
-│   │   ├── security/         # JWT
-│   │   └── ...
-│   ├── src/main/resources/application.yml
+│   │   ├── user/ coupon/ inventory/ order/   # Module nghiệp vụ trên PostgreSQL
+│   │   ├── common/           # Outbox, cache, giới hạn tần suất
+│   │   ├── chatbot/ tracking/                # Spring AI + Gemini, tracking (MongoDB)
+│   │   └── controller/ service/ model/ ...   # Sản phẩm, bộ sưu tập (MongoDB), điều phối
+│   ├── src/main/resources/db/migration/      # Flyway: cấu trúc bảng PostgreSQL (V1–V7)
 │   ├── .env.example          # Mẫu biến môi trường backend
-│   ├── Dockerfile
-│   └── pom.xml
+│   └── Dockerfile
 │
-├── docs/                     # Tài liệu phân tích, thiết kế
-├── docker-compose.yml        # Chạy backend bằng Docker
-└── README.md
+├── docker/                   # Script khởi tạo PostgreSQL, script sao lưu
+├── scripts/                  # db-backup.sh, db-verify-backup.sh, db-restore.sh
+├── backups/                  # Bản sao lưu (KHÔNG commit)
+├── docs/                     # Tài liệu
+└── docker-compose.yml        # backend, postgres, redis, adminer, db-backup
 ```
 
 ## Cài đặt lần đầu
@@ -45,26 +55,44 @@ cd frontend && npm install
 
 ## Chạy project
 
-**1. Backend** (cổng 8080), chọn một trong hai cách:
+**1. Backend + CSDL** (Docker, cổng 8080):
 
 ```bash
-# Cách A: Docker (khuyên dùng)
-docker compose up -d --build
+docker compose up -d --build     # backend, PostgreSQL, Redis, Adminer, sao lưu tự động
+docker compose ps                # xem trạng thái (backend / postgres / redis phải "healthy")
 docker compose logs -f backend   # xem log
-docker compose down              # tắt
-
-# Cách B: chạy trực tiếp (cần Java 21)
-cd backend && ./mvnw spring-boot:run
+docker compose down              # tắt (dữ liệu vẫn giữ trong volume)
 ```
+
+Lần đầu, Flyway tự tạo bảng PostgreSQL. Chạy trực tiếp không qua Docker (cần Java 21 và PostgreSQL / Redis đang chạy): `cd backend && ./mvnw spring-boot:run`.
 
 **2. Frontend** (cổng 3000):
 
 ```bash
 cd frontend
-npm run dev
+npm run dev                      # phát triển
+npm run build && npm start       # bản production
 ```
 
-Mở http://localhost:3000
+Mở http://localhost:3000. Tài khoản admin vào trang `/admin`.
+
+## Công cụ vận hành
+
+| Việc | Cách làm |
+|---|---|
+| Xem dữ liệu PostgreSQL trên trình duyệt | **Adminer** http://localhost:8081 (server `postgres`, tài khoản trong `backend/.env`) |
+| Sao lưu ngay / kiểm tra bản sao lưu / khôi phục | `sh scripts/db-backup.sh`, `sh scripts/db-verify-backup.sh`, `sh scripts/db-restore.sh <file>`. Tự sao lưu 03:00 mỗi ngày. Xem [hướng dẫn](docs/sao-luu-khoi-phuc.md). |
+| Email / sự kiện bị lỗi (ví dụ sai mật khẩu Gmail) | Trang **Admin / Email & Events**: xem lý do, bấm **Gửi lại** |
+| Đối soát tồn kho PostgreSQL ↔ MongoDB | Tự chạy mỗi giờ. Gọi tay: `GET` (chỉ báo cáo) hoặc `POST` (sửa) `/api/admin/inventory/reconciliation` |
+| Khôi phục sản phẩm đã xóa (xóa mềm) | `POST /api/products/{id}/restore` (admin) |
+
+## Kiểm thử
+
+```bash
+cd backend && ./mvnw test        # 263 test: unit, tích hợp, hồi quy toàn ứng dụng (cần Docker cho Testcontainers)
+cd backend && ./mvnw test -Dtest=ApiContractTest -Dcontract=verify   # hợp đồng JSON của 23 API (cần CSDL thật đang chạy)
+cd frontend && npx eslint src && npm run build
+```
 
 ## Chatbot AI (Gemini)
 
@@ -76,7 +104,7 @@ Mở http://localhost:3000
 | Kiểm tra mã giảm giá | Tính số tiền giảm theo giỏ hàng hiện tại |
 | Biết giỏ hàng của khách | Nhắc còn thiếu bao nhiêu để được freeship |
 | Chuyển nhân viên | Messenger / hotline / email |
-| Chống spam, lưu lịch sử chat 24h | Giới hạn 10 tin/phút, 150 tin/ngày mỗi IP |
+| Chống spam, lưu lịch sử chat 24h | Giới hạn 10 tin/phút, 150 tin/ngày mỗi IP (đếm trên Redis) |
 
 ### Kiến trúc: Spring Boot + Spring AI 1.1 (Google Gemini)
 
@@ -87,7 +115,7 @@ Giao diện chat (Next.js) ──POST /api/chat (stream NDJSON)──▶ ChatCon
                                                         ChatbotService ── ChatPromptBuilder (system prompt + policies.md + giỏ hàng)
                                                               │ ChatClient.stream() + tools + model dự phòng
                                                               ▼
-                                                   Gemini ⇄ ShopTools (@Tool) ⇄ ProductService / CouponService / OrderService
+                                                   Gemini ⇄ ShopTools (@Tool) ⇄ ProductService / CouponService / OrderService (đơn hàng đọc từ PostgreSQL)
 ```
 
 Code backend (`backend/src/main/java/com/mamais01/backend/chatbot/`):
@@ -120,7 +148,9 @@ Bản dự phòng: chatbot cũ chạy trên server Next.js (`frontend/src/app/ap
 
 | File | Dùng cho |
 |------|----------|
-| `backend/.env` | MongoDB, JWT, Cloudinary, Gmail SMTP, CORS |
-| `frontend/.env.local` | `NEXT_PUBLIC_API_URL` (địa chỉ backend), `GEMINI_API_KEY` (chatbot) |
+| `backend/.env` | PostgreSQL (`POSTGRES_*`, tài khoản ứng dụng `APP_DB_*`), Redis (`REDIS_*`), MongoDB (`MONGODB_URI`), JWT, Cloudinary, Gmail SMTP (`EMAIL_USER`, `EMAIL_PASS` là **Mật khẩu ứng dụng** của Google), Gemini, CORS. Xem chú thích trong `backend/.env.example` |
+| `frontend/.env.local` | `NEXT_PUBLIC_API_URL` (địa chỉ backend), `GEMINI_API_KEY` (chatbot dự phòng) |
+
+Khi đưa lên server thật: bật HTTPS, đặt mật khẩu mạnh cho database và Redis, và nếu chạy sau reverse proxy thì khai báo IP proxy trong `security.trusted-proxies`. Xem [việc còn lại](docs/viec-con-lai.md).
 
 Không commit các file `.env` và `.env.local`. Chỉ commit file `.env.example`.
