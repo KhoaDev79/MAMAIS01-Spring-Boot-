@@ -64,12 +64,22 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
             query.addCriteria(Criteria.where("condition").in(conditions));
         }
 
+        boolean hasSizes = sizes != null && !sizes.isEmpty();
+        boolean inStockOnly = false;
         if (availability != null && !availability.isEmpty()) {
             boolean inStock = availability.contains("in-stock");
             boolean outOfStock = availability.contains("out-of-stock");
 
             if (inStock && !outOfStock) {
-                query.addCriteria(Criteria.where("variants.stock").gt(0));
+                inStockOnly = true;
+                if (hasSizes) {
+                    // "Size M + còn hàng" phải đúng trên CÙNG 1 size: size M còn hàng.
+                    // (Trước đây 2 điều kiện tách rời → sản phẩm hết size M nhưng còn size S vẫn hiện.)
+                    query.addCriteria(Criteria.where("variants").elemMatch(
+                            Criteria.where("size").in(sizes).and("stock").gt(0)));
+                } else {
+                    query.addCriteria(Criteria.where("variants.stock").gt(0));
+                }
             } else if (outOfStock && !inStock) {
                 query.addCriteria(Criteria.where("variants.stock").not().gt(0));
             }
@@ -86,7 +96,7 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
             query.addCriteria(priceCriteria);
         }
 
-        if (sizes != null && !sizes.isEmpty()) {
+        if (hasSizes && !inStockOnly) {
             query.addCriteria(Criteria.where("variants.size").in(sizes));
         }
 

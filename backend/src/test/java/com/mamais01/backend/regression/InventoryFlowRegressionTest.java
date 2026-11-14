@@ -210,6 +210,69 @@ class InventoryFlowRegressionTest extends FullAppTestBase {
         call(auth(get("/api/admin/inventory/reconciliation"), customer()), 403);
     }
 
+    // ------------------------------------------------------------------ 4.5: Shop, chatbot
+
+    private List<String> shopIds(String search, String... params) throws Exception {
+        var req = get("/api/products").param("search", search).param("limit", "50");
+        for (int i = 0; i < params.length; i += 2) req = req.param(params[i], params[i + 1]);
+        List<String> ids = new ArrayList<>();
+        call(req, 200).get("products").forEach(p -> ids.add(p.get("_id").asText()));
+        return ids;
+    }
+
+    @Test
+    void locSizeVaConHang_dungTrenCungMotSize_sauKhiBanDongBoNgay() throws Exception {
+        String id = createProduct("[{\"size\":\"S\",\"stock\":1},{\"size\":\"M\",\"stock\":1}]");
+        syncMirror();
+        String name = mongo.findById(id, Product.class).getName();
+        assertThat(shopIds(name, "sizes", "M", "availability", "in-stock")).containsExactly(id);
+
+        order(id, "M", 1, 201);   // bán hết size M, size S vẫn còn
+        syncMirror();
+        assertThat(shopIds(name, "sizes", "M", "availability", "in-stock"))
+                .as("hết size M → không hiện khi lọc 'size M + còn hàng' (trước đây vẫn hiện vì còn size S)").isEmpty();
+        assertThat(shopIds(name, "sizes", "S", "availability", "in-stock")).containsExactly(id);
+        assertThat(shopIds(name, "availability", "in-stock")).as("còn size S → vẫn là sản phẩm còn hàng").containsExactly(id);
+        assertThat(shopIds(name, "sizes", "M")).as("chỉ lọc size (không chọn còn hàng): giữ như cũ").containsExactly(id);
+    }
+
+    @Test
+    void sapXepBanChay_capNhatTheoDonThat() throws Exception {
+        String tag = "BanChay" + UUID.randomUUID().toString().substring(0, 6);
+        String a = createProduct("[{\"size\":\"M\",\"stock\":10}]");
+        String b = createProduct("[{\"size\":\"M\",\"stock\":10}]");
+        for (String id : List.of(a, b)) {
+            mongo.updateFirst(query(where("_id").is(new ObjectId(id))), new Update().set("name", tag + " " + id), Product.class);
+        }
+        order(a, "M", 1, 201);
+        order(b, "M", 3, 201);
+        syncMirror();
+        assertThat(shopIds(tag, "sort", "sold", "order", "desc")).containsExactly(b, a);
+        order(a, "M", 5, 201);
+        syncMirror();
+        assertThat(shopIds(tag, "sort", "sold", "order", "desc")).as("bán thêm → thứ hạng đổi").containsExactly(a, b);
+    }
+
+    @Autowired com.mamais01.backend.chatbot.tools.ShopTools shopTools;
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void chatbot_hoiTonKho_docSoLieuPostgres_ngayCaKhiBanSaoChuaDongBo() throws Exception {
+        String id = createProduct("[{\"size\":\"S\",\"stock\":2},{\"size\":\"M\",\"stock\":1}]");
+        syncMirror();
+        order(id, "M", 1, 201);                       // chưa đồng bộ bản sao MongoDB
+        String slug = mongo.findById(id, Product.class).getSlug();
+        var ctx = new org.springframework.ai.chat.model.ToolContext(Map.of(
+                com.mamais01.backend.chatbot.service.ChatTurnContext.KEY,
+                new com.mamais01.backend.chatbot.service.ChatTurnContext(null, List.of())));
+
+        Map<String, Object> detail = shopTools.getProductDetails(slug, ctx);
+        Map<String, Integer> stockBySize = (Map<String, Integer>) detail.get("stockBySize");
+        assertThat(stockBySize).as("chatbot trả lời theo tồn kho thật, size đúng thứ tự")
+                .containsExactly(Map.entry("S", 2), Map.entry("M", 0));
+        assertThat(detail.get("inStock")).isEqualTo(true);
+    }
+
     private String customer() throws Exception {
         return call(body(post("/api/auth/register"),
                 "{\"name\":\"K\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
