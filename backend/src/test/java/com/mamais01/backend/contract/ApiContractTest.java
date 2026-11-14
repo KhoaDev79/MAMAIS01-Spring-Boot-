@@ -74,15 +74,15 @@ class ApiContractTest {
 
     @BeforeAll
     void pickTestData() {
-        Document admin = mongo.getCollection("users").find(new Document("role", "admin").append("isActive", true)).first();
-        // Đơn hàng: PostgreSQL là nguồn gốc từ task 5.3 (MongoDB orders chỉ còn là bản sao lưu, không có đơn mới)
+        // Tài khoản, mã giảm giá, đơn hàng: PostgreSQL là nguồn gốc (MongoDB users / coupons / orders đã lưu trữ ở 8.5)
+        Map<String, Object> admin = first("SELECT id FROM users WHERE role = 'admin' AND is_active ORDER BY id LIMIT 1");
         Map<String, Object> customerOrder = first("SELECT id, user_id FROM orders WHERE NOT is_guest AND user_id IS NOT NULL ORDER BY id LIMIT 1");
         Map<String, Object> guestOrder = first("SELECT id FROM orders WHERE is_guest ORDER BY id LIMIT 1");
         Document product = mongo.getCollection("products").find(new Document("isActive", true)).first();
-        Document coupon = mongo.getCollection("coupons").find(new Document("isActive", true)).first();
+        Map<String, Object> coupon = first("SELECT code FROM coupons WHERE is_active ORDER BY id LIMIT 1");
         Map<String, Object> trackable = first("SELECT id, ship_phone FROM orders WHERE coalesce(ship_phone, '') <> '' ORDER BY id LIMIT 1");
 
-        adminToken = admin == null ? null : jwt.generateToken(String.valueOf(admin.get("_id")));
+        adminToken = admin == null ? null : jwt.generateToken(String.valueOf(admin.get("id")));
         if (customerOrder != null) {
             customerOrderId = String.valueOf(customerOrder.get("id"));
             customerToken = jwt.generateToken(String.valueOf(customerOrder.get("user_id")));
@@ -92,7 +92,7 @@ class ApiContractTest {
             productId = String.valueOf(product.get("_id"));
             productSlug = product.getString("slug");
         }
-        couponCode = coupon == null ? null : coupon.getString("code");
+        couponCode = coupon == null ? null : String.valueOf(coupon.get("code"));
         if (trackable != null) {
             String id = String.valueOf(trackable.get("id"));
             trackCode = id.substring(id.length() - 8);

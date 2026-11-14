@@ -2,34 +2,24 @@ package com.mamais01.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.Id;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.DocumentReference;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * MongoDB document for orders.
- * Maps 1:1 with Mongoose orderSchema.
+ * Đơn hàng dạng JSON của API (giữ nguyên cấu trúc từ thời MongoDB để frontend không đổi).
+ * Từ task 5.3 dữ liệu lưu ở PostgreSQL (OrderEntity, chuyển đổi trong OrderStore); collection MongoDB "orders" đã lưu
+ * trữ thành orders_archived_20261115 ở task 8.5 — model này KHÔNG còn gắn với MongoDB.
  */
 @Data
-@Document(collection = "orders")
 public class Order {
 
-    @Id
     @JsonProperty("_id")
     private String id;
 
-    // Use string to represent ObjectId reference to User
+    /** Id tài khoản đặt đơn; null = khách vãng lai. Thông tin tài khoản (tên, email) trả kèm ở userObj khi cần. */
     private String user;
-
-    // Optional: DocumentReference if we need auto-population, but storing as String is safer for simple migration
-    // If we need to populate, we can use @DocumentReference(lazy=true) or manual fetching.
-    // In our controllers, we might need to fetch the User separately to include email/name if not embedded.
 
     private boolean isGuest = false;
 
@@ -59,14 +49,11 @@ public class Order {
 
     private Instant deliveredAt;
 
-    @CreatedDate
     private Instant createdAt;
 
-    @LastModifiedDate
     private Instant updatedAt;
     
     // Virtual field for populated user (optional, can be populated in service layer)
-    @org.springframework.data.annotation.Transient
     private UserDto userObj;
 
     @Data
