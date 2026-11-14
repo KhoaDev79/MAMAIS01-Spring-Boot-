@@ -147,6 +147,8 @@ class OrderCreateTest {
         o.setOrderStatus("pending");
         o.setItems(new ArrayList<>(List.of(item(2, "M"))));
         when(orders.findById(o.getId())).thenReturn(Optional.of(o));
+
+        when(orders.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
         when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
         User u = new User();
         u.setId("u1");
@@ -164,6 +166,8 @@ class OrderCreateTest {
         o.setOrderStatus("shipping");
         o.setItems(new ArrayList<>(List.of(item(1, "M"))));
         when(orders.findById(o.getId())).thenReturn(Optional.of(o));
+
+        when(orders.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
         when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.updateOrderStatus(o.getId(), "cancelled", null);
@@ -257,6 +261,8 @@ class OrderCreateTest {
         o.setPaymentStatus("pending");
         o.setItems(new ArrayList<>(List.of(item(1, "M"))));
         when(orders.findById(o.getId())).thenReturn(Optional.of(o));
+
+        when(orders.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
         when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
         return o;
     }

@@ -61,6 +61,8 @@ class OrderEmailTest {
         s.setEmail(shippingEmail);
         o.setShippingInfo(s);
         when(orders.findById(ORDER_ID)).thenReturn(Optional.of(o));
+
+        when(orders.findByIdForUpdate(ORDER_ID)).thenReturn(Optional.of(o));
         return o;
     }
 
@@ -110,6 +112,8 @@ class OrderEmailTest {
         notifier.sendStatusUpdate(ORDER_ID);
         notifier.sendConfirmation(ORDER_ID);
         when(orders.findById("khong-con")).thenReturn(Optional.empty());
+
+        when(orders.findByIdForUpdate("khong-con")).thenReturn(Optional.empty());
         notifier.sendConfirmation("khong-con");
         verify(email, never()).send(anyString(), anyString(), anyString());
     }

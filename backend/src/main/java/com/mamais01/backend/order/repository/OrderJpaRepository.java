@@ -21,6 +21,15 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, String>, 
     @Query("select o from OrderEntity o where o.id = :id")
     Optional<OrderEntity> findWithItemsById(@Param("id") String id);
 
+    /**
+     * Khóa dòng đơn (SELECT ... FOR UPDATE) trước khi đổi trạng thái: 2 thao tác cùng lúc trên 1 đơn (khách bấm hủy
+     * nhiều lần, 2 admin, khách hủy đúng lúc admin chuyển giao) phải chạy LẦN LƯỢT — thao tác sau thấy trạng thái mới
+     * và bị máy trạng thái từ chối, thay vì cùng vượt qua kiểm tra trên dữ liệu cũ (hoàn kho / hoàn mã nhiều lần).
+     */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select o from OrderEntity o where o.id = :id")
+    Optional<OrderEntity> lockById(@Param("id") String id);
+
     Optional<OrderEntity> findByOrderNumber(String orderNumber);
 
     /** "Đơn của tôi" (chỉ mục ix_orders_user_created). */

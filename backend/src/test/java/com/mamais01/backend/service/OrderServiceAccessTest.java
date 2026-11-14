@@ -37,6 +37,8 @@ class OrderServiceAccessTest {
         o.setGuest(true);
         o.setOrderStatus("pending");
         when(orders.findById(o.getId())).thenReturn(Optional.of(o));
+
+        when(orders.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
         return o;
     }
 

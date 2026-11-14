@@ -285,7 +285,7 @@ public class OrderService {
 
     @Transactional
     public Order cancelOrder(String id, String reason, User currentUser) {
-        Order order = orderStore.findById(id)
+        Order order = orderStore.findByIdForUpdate(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
 
         if (!java.util.Objects.equals(order.getUser(), currentUser.getId())) {
@@ -328,7 +328,7 @@ public class OrderService {
      */
     @Transactional
     public Order updateOrderStatus(String id, String orderStatus, String paymentStatus, String actor) {
-        Order order = orderStore.findById(id)
+        Order order = orderStore.findByIdForUpdate(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
         if (orderStatus == null && paymentStatus == null) {
             throw ApiException.badRequest("Thiếu trạng thái cần cập nhật");
@@ -388,7 +388,7 @@ public class OrderService {
 
     @Transactional
     public Order updateOrderShippingInfo(String id, ShippingInfo newShippingInfo, String actor) {
-        Order order = orderStore.findById(id)
+        Order order = orderStore.findByIdForUpdate(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
         if (!OrderStateMachine.canEditShipping(order.getOrderStatus())) {
             throw ApiException.badRequest("Đơn đang ở trạng thái \"" + OrderStateMachine.label(order.getOrderStatus())

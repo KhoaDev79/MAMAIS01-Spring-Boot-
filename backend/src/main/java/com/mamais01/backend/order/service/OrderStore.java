@@ -185,6 +185,13 @@ public class OrderStore {
 
     // ------------------------------------------------------------------ đọc
 
+    /** Đọc đơn KÈM KHÓA dòng tới hết giao dịch — dùng trước mọi thao tác đổi trạng thái / sửa đơn. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public Optional<Order> findByIdForUpdate(String id) {
+        if (id == null) return Optional.empty();
+        return orders.lockById(id).map(OrderStore::toModel);
+    }
+
     @Transactional(readOnly = true)
     public Optional<Order> findById(String id) {
         if (id == null) return Optional.empty();
