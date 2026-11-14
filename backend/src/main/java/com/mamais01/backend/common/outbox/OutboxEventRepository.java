@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.List;
 
 /** Truy cập bảng outbox_events. Chỉ {@link OutboxService} dùng. */
 public interface OutboxEventRepository extends JpaRepository<OutboxEventEntity, Long> {
@@ -17,6 +18,14 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEventEntity, 
                           @Param("eventType") String eventType);
 
     long countByStatus(String status);
+
+    /** Sự kiện chưa xong (chờ / đang xử lý / lỗi), mới nhất trước — trang quản trị (7.3). */
+    List<OutboxEventEntity> findTop200ByStatusNotOrderByIdDesc(String status);
+
+    /** Đưa MỌI sự kiện lỗi (kể cả đã hết lượt thử) về hàng chờ, xử lý ngay. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update OutboxEventEntity e set e.status = 'PENDING', e.attempts = 0, e.availableAt = :now where e.status = 'FAILED'")
+    int requeueAllFailed(@Param("now") Instant now);
 
     /** Dọn sự kiện đã xử lý xong quá lâu (giữ bảng gọn). */
     @Modifying

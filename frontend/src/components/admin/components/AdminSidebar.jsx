@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: '/admin/collections', label: 'COLLECTIONS' },
   { href: '/admin/reports', label: 'REPORTS' },
   { href: '/admin/analytics', label: 'ANALYTICS' },
+  { href: '/admin/events', label: 'EMAIL & EVENTS' },
 ];
 
 const AdminSidebar = () => {

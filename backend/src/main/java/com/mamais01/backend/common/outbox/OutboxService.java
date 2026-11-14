@@ -25,7 +25,7 @@ import java.util.Map;
 public class OutboxService {
 
     /** Sự kiện xử lý lỗi bao nhiêu lần thì ngừng tự thử (vẫn giữ trong bảng để người vận hành xem / chạy lại). */
-    static final int MAX_ATTEMPTS = 10;
+    public static final int MAX_ATTEMPTS = 10;
     private static final Duration MAX_BACKOFF = Duration.ofMinutes(10);
     private static final Duration LEASE = Duration.ofMinutes(5);
 
@@ -111,6 +111,39 @@ public class OutboxService {
                 OutboxEventEntity.PROCESSING, events.countByStatus(OutboxEventEntity.PROCESSING),
                 OutboxEventEntity.FAILED, events.countByStatus(OutboxEventEntity.FAILED),
                 OutboxEventEntity.DONE, events.countByStatus(OutboxEventEntity.DONE));
+    }
+
+    // ------------------------------------------------------------------ quản trị (7.3)
+
+    /** Sự kiện chưa xong: chờ xử lý, đang xử lý, lỗi (đang tự thử lại hoặc đã hết lượt). Tối đa 200, mới nhất trước. */
+    @Transactional(readOnly = true)
+    public List<OutboxEventEntity> unfinished() {
+        return events.findTop200ByStatusNotOrderByIdDesc(OutboxEventEntity.DONE);
+    }
+
+    /** Đã hết lượt tự thử lại → chỉ chạy lại khi admin bấm "Gửi lại". */
+    public static boolean gaveUp(OutboxEventEntity e) {
+        return OutboxEventEntity.FAILED.equals(e.getStatus()) && e.getAttempts() >= MAX_ATTEMPTS;
+    }
+
+    /**
+     * Admin gửi lại 1 sự kiện lỗi (sau khi đã sửa nguyên nhân, ví dụ mật khẩu Gmail): về hàng chờ, đếm lượt lại từ 0,
+     * xử lý ngay ở lượt chạy kế tiếp (~2 giây). Sự kiện không ở trạng thái lỗi → false (không làm gì).
+     */
+    @Transactional
+    public boolean retry(Long id) {
+        return events.findById(id).filter(e -> OutboxEventEntity.FAILED.equals(e.getStatus())).map(e -> {
+            e.setStatus(OutboxEventEntity.PENDING);
+            e.setAttempts(0);
+            e.setAvailableAt(Instant.now());
+            return true;
+        }).orElse(false);
+    }
+
+    /** Gửi lại TẤT CẢ sự kiện lỗi. Trả số sự kiện đã đưa về hàng chờ. */
+    @Transactional
+    public int retryAllFailed() {
+        return events.requeueAllFailed(Instant.now());
     }
 
     /** Dọn sự kiện đã xong quá 7 ngày. */
