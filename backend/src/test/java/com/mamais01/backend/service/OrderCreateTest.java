@@ -47,7 +47,7 @@ class OrderCreateTest {
     private final CouponService coupons = mock(CouponService.class);
     private final InventoryService inventory = mock(InventoryService.class);
     private final OrderService service = new OrderService(orders, products, coupons, mock(UserAccountService.class),
-            mock(EmailService.class), inventory);
+            mock(OrderNotifier.class), inventory);
 
     private Product product(int pgStock) {
         return product(pgStock, 200000.0);

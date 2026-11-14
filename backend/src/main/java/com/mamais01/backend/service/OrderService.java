@@ -38,20 +38,20 @@ public class OrderService {
     private final ProductRepository productRepository;
     private final CouponService couponService;
     private final UserAccountService accounts;
-    private final EmailService emailService;
+    private final OrderNotifier notifier;
     private final InventoryService inventory;
 
     public OrderService(OrderStore orderStore,
                         ProductRepository productRepository,
                         CouponService couponService,
                         UserAccountService accounts,
-                        EmailService emailService,
+                        OrderNotifier notifier,
                         InventoryService inventory) {
         this.orderStore = orderStore;
         this.productRepository = productRepository;
         this.couponService = couponService;
         this.accounts = accounts;
-        this.emailService = emailService;
+        this.notifier = notifier;
         this.inventory = inventory;
     }
 
@@ -152,12 +152,9 @@ public class OrderService {
         products.values().forEach(p -> { if (p.getCategory() != null) categoryByProduct.put(p.getId(), p.getCategory()); });
         Order createdOrder = orderStore.create(orderRequest, categoryByProduct, actor);
 
-        // Email xác nhận: lỗi gửi email không được làm hỏng đơn đã đặt thành công
-        try {
-            sendOrderConfirmationEmail(createdOrder, currentUser);
-        } catch (Exception e) {
-            log.warn("Đơn #{}: không gửi được email xác nhận", getShortId(createdOrder.getId()), e);
-        }
+        // 5) Email xác nhận qua outbox (B1): ghi CÙNG giao dịch, gửi SAU KHI đơn đã lưu chắc chắn, lỗi thì tự thử lại.
+        //    Đặt hàng bị hoàn lại (vd. trùng khóa chống tạo trùng) → không có email "ma" cho đơn không tồn tại.
+        notifier.orderPlaced(createdOrder.getId());
 
         return createdOrder;
     }
@@ -376,13 +373,9 @@ public class OrderService {
 
         Order saved = orderStore.update(order, actor, note);
 
-        // Notify user if status changed to confirmed or shipping
+        // Báo khách khi đơn được xác nhận / đang giao (qua outbox, gửi sau khi lưu xong)
         if (statusChanges && ("confirmed".equals(orderStatus) || "shipping".equals(orderStatus))) {
-            try {
-                sendStatusUpdateEmail(saved);
-            } catch (Exception e) {
-                log.warn("Đơn #{}: không gửi được email cập nhật trạng thái", getShortId(saved.getId()), e);
-            }
+            notifier.statusChanged(saved.getId());
         }
 
         return saved;
@@ -519,156 +512,15 @@ public class OrderService {
         }
     }
 
-    private void sendOrderConfirmationEmail(Order order, User currentUser) {
-        String code = getShortId(order.getId());
-        Optional<String> to = resolveRecipient(order, currentUser != null ? currentUser.getEmail() : null);
-        if (to.isEmpty()) {
-            log.info("Đơn #{}: không có email người nhận, bỏ qua email xác nhận", code);
-            return;
-        }
-        emailService.sendEmail(to.get(), "[MAMAIS01] Xác nhận đơn hàng #" + code, buildOrderHtmlTemplate(order));
-    }
-
-    private void sendStatusUpdateEmail(Order order) {
-        String code = getShortId(order.getId());
-        String accountEmail = order.getUser() == null ? null
-                : accounts.findEmailById(order.getUser()).orElse(null);
-        Optional<String> to = resolveRecipient(order, accountEmail);
-        if (to.isEmpty()) {
-            log.info("Đơn #{}: không có email người nhận, bỏ qua email cập nhật trạng thái", code);
-            return;
-        }
-        String statusText = "confirmed".equals(order.getOrderStatus()) ? "Đã xác nhận" : "Đang giao hàng";
-
-        String html = "<h2>Cập nhật đơn hàng MAMAIS01</h2>" +
-                      "<p>Đơn hàng <strong>#" + code + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
-
-        emailService.sendEmail(to.get(), "[MAMAIS01] Cập nhật đơn hàng #" + code, html);
-    }
-
-    /**
-     * Người nhận email của đơn: ưu tiên email khách nhập khi đặt đơn (thông tin giao hàng),
-     * không có thì dùng email tài khoản. Khách vãng lai không nhập email → không gửi.
-     */
-    static Optional<String> resolveRecipient(Order order, String accountEmail) {
-        String shippingEmail = order.getShippingInfo() != null ? order.getShippingInfo().getEmail() : null;
-        return java.util.stream.Stream.of(shippingEmail, accountEmail)
-                .filter(e -> e != null && EMAIL_PATTERN.matcher(e.trim()).matches())
-                .map(String::trim)
-                .findFirst();
-    }
-
-    private static final java.util.regex.Pattern EMAIL_PATTERN =
-            java.util.regex.Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
-
-    /** Mã đơn 8 ký tự cuối của id, viết hoa — giống mã hiển thị trên website và dùng để tra cứu đơn. */
-    static String getShortId(String id) {
-        if (id == null || id.length() < 8) return id;
-        return id.substring(id.length() - 8).toUpperCase();
-    }
-    
-    private String formatCurrency(Double amount) {
+    /** Tiền hiển thị kiểu Việt Nam: 390.000đ. */
+    static String formatCurrency(Double amount) {
         if (amount == null) return "0đ";
         java.text.NumberFormat format = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN"));
         return format.format(amount) + "đ";
     }
 
-    private String buildOrderHtmlTemplate(Order order) {
-        StringBuilder itemsHtml = new StringBuilder();
-        if (order.getItems() != null) {
-            for (OrderItem item : order.getItems()) {
-                itemsHtml.append(String.format("""
-                    <tr>
-                        <td style="padding-bottom: 15px;">
-                            <p style="margin: 0 0 5px 0; font-weight: bold; font-size: 14px;">%s</p>
-                            <p style="margin: 0; color: #9ca3af; font-size: 12px;">SIZE: %s</p>
-                        </td>
-                        <td align="center" style="padding-bottom: 15px; color: #9ca3af; font-size: 14px;">x%d</td>
-                        <td align="right" style="padding-bottom: 15px; font-size: 14px;">%s</td>
-                    </tr>
-                """, item.getName(), item.getSize(), item.getQty(), formatCurrency(item.getPrice())));
-            }
-        }
-        
-        ShippingInfo ship = order.getShippingInfo();
-        String fullName = ship != null && ship.getFullName() != null ? ship.getFullName() : "";
-        String phone = ship != null && ship.getPhone() != null ? ship.getPhone() : "";
-        String address = ship != null ? String.format("%s, %s, %s, %s", ship.getStreet(), ship.getWard(), ship.getDistrict(), ship.getProvince()) : "";
-        String note = ship != null && ship.getNote() != null && !ship.getNote().isEmpty() ? ship.getNote() : "Không có";
-        
-        String shippingText = order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Freeship" : formatCurrency(order.getShippingPrice());
-        String paymentText = "cod".equals(order.getPaymentMethod()) ? "Thanh toán khi nhận hàng" : 
-                             ("momo".equals(order.getPaymentMethod()) ? "Thanh toán qua MoMo" : "Chuyển khoản ngân hàng");
-
-        return String.format("""
-            <table width="100%%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; font-family: 'Inter', Arial, sans-serif; color: #000; line-height: 1.5;">
-                <tr>
-                    <td align="center" style="padding-bottom: 20px;">
-                        <h1 style="margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -1px;">MAMA<span style="color: #9ca3af;">IS</span>01</h1>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px; padding-bottom: 20px;">
-                        <h2 style="font-size: 16px; margin: 0 0 5px 0; text-transform: uppercase;">ĐƠN HÀNG ĐÃ ĐƯỢC XÁC NHẬN</h2>
-                        <p style="margin: 0; color: #6b7280; font-size: 14px;">Mã đơn: <strong style="color: #000;">#%s</strong></p>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
-                        <table width="100%%" cellpadding="0" cellspacing="0">
-                            %s
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px; padding-bottom: 20px;">
-                        <table width="100%%" cellpadding="0" cellspacing="0">
-                            <tr>
-                                <td style="color: #6b7280; font-size: 14px; padding-bottom: 10px;">Phí ship:</td>
-                                <td align="right" style="font-size: 14px; padding-bottom: 10px;">%s</td>
-                            </tr>
-                            <tr>
-                                <td style="color: #6b7280; font-size: 14px;">Thanh toán:</td>
-                                <td align="right" style="font-size: 14px;">%s</td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding-bottom: 30px;">
-                        <table width="100%%" cellpadding="0" cellspacing="0">
-                            <tr>
-                                <td style="font-size: 16px; font-weight: bold;">TỔNG CỘNG:</td>
-                                <td align="right" style="font-size: 18px; font-weight: bold;">%s</td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding-bottom: 30px;">
-                        <div style="background-color: #f9fafb; padding: 24px; border-radius: 8px;">
-                            <p style="font-size: 12px; font-weight: bold; color: #9ca3af; margin: 0 0 12px 0; letter-spacing: 1px;">GIAO ĐẾN:</p>
-                            <p style="margin: 0 0 6px 0; font-weight: bold; font-size: 15px;">%s</p>
-                            <p style="margin: 0 0 6px 0; font-size: 14px;">%s</p>
-                            <p style="margin: 0 0 8px 0; font-size: 14px; color: #374151;">%s</p>
-                            <p style="margin: 0; color: #6b7280; font-size: 14px;">Ghi chú: %s</p>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 24px; text-align: center;">
-                        <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: 500;">Cảm ơn bạn đã tin tưởng <strong style="font-weight: 900;">MAMA<span style="color: #9ca3af;">IS</span>01</strong>.</p>
-                        <p style="margin: 0 0 24px 0; font-size: 14px; color: #6b7280;">Đơn hàng sẽ được xử lý trong 1-2 ngày làm việc.</p>
-                        <p style="margin: 0; font-size: 12px; color: #9ca3af; letter-spacing: 0.5px;">&copy; 2026 MAMAIS01. ALL RIGHTS RESERVED.</p>
-                    </td>
-                </tr>
-            </table>
-        """, 
-        getShortId(order.getId()), 
-        itemsHtml.toString(), 
-        shippingText, 
-        paymentText, 
-        formatCurrency(order.getTotalPrice()), 
-        fullName, phone, address, note);
+    /** Mã đơn 8 ký tự cuối của id, viết hoa — giống mã hiển thị trên website và dùng để tra cứu đơn. */
+    static String getShortId(String id) {
+        return OrderNotifier.shortId(id);
     }
 }

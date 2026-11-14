@@ -1,26 +1,38 @@
 package com.mamais01.backend.service;
 
-import com.mamais01.backend.model.Order;
-import com.mamais01.backend.model.ShippingInfo;
+import com.mamais01.backend.common.outbox.OutboxService;
 import com.mamais01.backend.coupon.service.CouponService;
+import com.mamais01.backend.inventory.service.InventoryService;
+import com.mamais01.backend.model.Order;
+import com.mamais01.backend.model.OrderItem;
+import com.mamais01.backend.model.ShippingInfo;
 import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.junit.jupiter.api.Test;
+import org.springframework.mail.MailSendException;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Lỗi #5 + #6: email đơn hàng phải tới đúng khách và dùng mã đơn 8 ký tự như trang tra cứu. */
+/**
+ * Email đơn hàng (lỗi #5, #6; task 5.7): tới đúng người, mã đơn 8 ký tự như trang tra cứu, đi qua outbox
+ * (nghiệp vụ chỉ ghi sự kiện, job nền gửi theo dữ liệu mới nhất, lỗi gửi → ném ra để thử lại).
+ */
 class OrderEmailTest {
 
     private static final String ORDER_ID = "64b7f0c2a1b2c3d4e5f6a0b1";
@@ -28,56 +40,98 @@ class OrderEmailTest {
     private final OrderStore orders = mock(OrderStore.class);
     private final UserAccountService users = mock(UserAccountService.class);
     private final EmailService email = mock(EmailService.class);
-    private final OrderService service = new OrderService(orders, mock(ProductRepository.class),
-            mock(CouponService.class), users, email,
-            mock(com.mamais01.backend.inventory.service.InventoryService.class));
+    private final OutboxService outbox = mock(OutboxService.class);
+    private final OrderNotifier notifier = new OrderNotifier(outbox, orders, users, email);
 
-    private static Order order(String userId, String shippingEmail) {
+    private Order order(String userId, String shippingEmail, String status) {
         Order o = new Order();
         o.setId(ORDER_ID);
         o.setUser(userId);
         o.setGuest(userId == null);
-        o.setOrderStatus("pending");
+        o.setOrderStatus(status);
+        o.setTotalPrice(230000.0);
+        o.setShippingPrice(30000.0);
+        OrderItem i = new OrderItem();
+        i.setName("Áo Thun");
+        i.setSize("M");
+        i.setQty(1);
+        i.setPrice(200000.0);
+        o.setItems(new ArrayList<>(List.of(i)));
         ShippingInfo s = new ShippingInfo();
         s.setEmail(shippingEmail);
         o.setShippingInfo(s);
+        when(orders.findById(ORDER_ID)).thenReturn(Optional.of(o));
         return o;
     }
 
     @Test
     void maDon_8KyTuGiongTrangTraCuu() {
+        assertThat(OrderNotifier.shortId(ORDER_ID)).isEqualTo("E5F6A0B1");
         assertThat(OrderService.getShortId(ORDER_ID)).isEqualTo("E5F6A0B1");
     }
 
     @Test
     void nguoiNhan_uuTienEmailGiaoHang_sauDoEmailTaiKhoan() {
-        assertThat(OrderService.resolveRecipient(order("u1", " khach@mail.com "), "tk@mail.com")).contains("khach@mail.com");
-        assertThat(OrderService.resolveRecipient(order("u1", ""), "tk@mail.com")).contains("tk@mail.com");
-        assertThat(OrderService.resolveRecipient(order("u1", "khong-hop-le"), "tk@mail.com")).contains("tk@mail.com");
-        assertThat(OrderService.resolveRecipient(order(null, null), null)).isEmpty();
+        assertThat(OrderNotifier.resolveRecipient(order("u1", " khach@mail.com ", "pending"), "tk@mail.com")).contains("khach@mail.com");
+        assertThat(OrderNotifier.resolveRecipient(order("u1", "", "pending"), "tk@mail.com")).contains("tk@mail.com");
+        assertThat(OrderNotifier.resolveRecipient(order("u1", "khong-hop-le", "pending"), "tk@mail.com")).contains("tk@mail.com");
+        assertThat(OrderNotifier.resolveRecipient(order(null, null, "pending"), null)).isEmpty();
     }
 
     @Test
-    void doiTrangThai_guiToiEmailTaiKhoan_maDon8KyTu() {
-        Order o = order("u1", null);
-        when(orders.findById(ORDER_ID)).thenReturn(Optional.of(o));
-        when(orders.update(any(Order.class), anyString(), anyString())).thenAnswer(inv -> inv.getArgument(0));
-        when(users.findEmailById("u1")).thenReturn(Optional.of("tk@mail.com"));
-
-        service.updateOrderStatus(ORDER_ID, "confirmed", null);
-
-        verify(email).sendEmail(eq("tk@mail.com"), eq("[MAMAIS01] Cập nhật đơn hàng #E5F6A0B1"), contains("#E5F6A0B1"));
-    }
-
-    @Test
-    void khachVangLaiKhongCoEmail_khongGui() {
-        Order o = order(null, null);
-        o.setOrderStatus("confirmed"); // A4: chỉ chuyển sang "đang giao" từ "đã xác nhận"
-        when(orders.findById(ORDER_ID)).thenReturn(Optional.of(o));
-        when(orders.update(any(Order.class), anyString(), anyString())).thenAnswer(inv -> inv.getArgument(0));
-
-        service.updateOrderStatus(ORDER_ID, "shipping", null);
-
+    void nghiepVuChiGhiSuKienOutbox_khongGuiNgay() {
+        notifier.orderPlaced(ORDER_ID);
+        notifier.statusChanged(ORDER_ID);
+        verify(outbox).enqueue("order", ORDER_ID, OrderNotifier.CONFIRMATION, Map.of());
+        verify(outbox).enqueue("order", ORDER_ID, OrderNotifier.STATUS_UPDATE, Map.of());
         verify(email, never()).sendEmail(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void xacNhanDon_guiEmailGiaoHang_noiDungDayDu() throws Exception {
+        order("u1", "khach@mail.com", "pending");
+        notifier.sendConfirmation(ORDER_ID);
+        verify(email).send(eq("khach@mail.com"), eq("[MAMAIS01] Xác nhận đơn hàng #E5F6A0B1"), contains("Áo Thun"));
+    }
+
+    @Test
+    void doiTrangThai_guiToiEmailTaiKhoan_theoTrangThaiHienTai() throws Exception {
+        order("u1", null, "shipping");
+        when(users.findEmailById("u1")).thenReturn(Optional.of("tk@mail.com"));
+        notifier.sendStatusUpdate(ORDER_ID);
+        verify(email).send(eq("tk@mail.com"), eq("[MAMAIS01] Cập nhật đơn hàng #E5F6A0B1"), contains("Đang giao hàng"));
+    }
+
+    @Test
+    void donDaSangTrangThaiKhac_khongGuiEmailCu_khachVangLaiKhongEmail_khongGui() throws Exception {
+        order("u1", "khach@mail.com", "cancelled");
+        notifier.sendStatusUpdate(ORDER_ID);
+        order(null, null, "confirmed");
+        notifier.sendStatusUpdate(ORDER_ID);
+        notifier.sendConfirmation(ORDER_ID);
+        when(orders.findById("khong-con")).thenReturn(Optional.empty());
+        notifier.sendConfirmation("khong-con");
+        verify(email, never()).send(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void loiMayChuMail_nemRaDeOutboxThuLai() throws Exception {
+        order("u1", "khach@mail.com", "pending");
+        doThrow(new MailSendException("SMTP lỗi")).when(email).send(anyString(), anyString(), anyString());
+        assertThatThrownBy(() -> notifier.sendConfirmation(ORDER_ID)).isInstanceOf(MailSendException.class);
+    }
+
+    @Test
+    void dichVuDonHang_doiTrangThai_chiGhiSuKien() {
+        OrderNotifier n = mock(OrderNotifier.class);
+        OrderService service = new OrderService(orders, mock(ProductRepository.class), mock(CouponService.class), users, n,
+                mock(InventoryService.class));
+        Order o = order("u1", null, "pending");
+        when(orders.update(any(Order.class), anyString(), anyString())).thenAnswer(inv -> inv.getArgument(0));
+        service.updateOrderStatus(ORDER_ID, "confirmed", null);
+        verify(n).statusChanged(ORDER_ID);
+        o.setOrderStatus("shipping");
+        service.updateOrderStatus(ORDER_ID, "completed", null);
+        verify(n, org.mockito.Mockito.times(1)).statusChanged(ORDER_ID); // hoàn tất: không gửi email cập nhật
     }
 }

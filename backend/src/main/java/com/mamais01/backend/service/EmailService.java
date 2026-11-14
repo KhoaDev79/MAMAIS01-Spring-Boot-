@@ -25,16 +25,19 @@ public class EmailService {
     @Async
     public void sendEmail(String to, String subject, String htmlBody) {
         try {
-            MimeMessage message = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(htmlBody, true); // true indicates HTML
-
-            mailSender.send(message);
+            send(to, subject, htmlBody);
         } catch (MessagingException | MailException e) {
             log.warn("Không gửi được email \"{}\"", subject, e);
         }
+    }
+
+    /** Gửi ngay và BÁO LỖI cho người gọi (dùng cho outbox: lỗi → thử lại sau). */
+    public void send(String to, String subject, String htmlBody) throws MessagingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setText(htmlBody, true); // HTML
+        mailSender.send(message);
     }
 }
