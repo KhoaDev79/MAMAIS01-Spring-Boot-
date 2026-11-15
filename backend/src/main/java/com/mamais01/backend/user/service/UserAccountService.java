@@ -83,6 +83,8 @@ public class UserAccountService {
         u.setRole(e.getRole());
         u.setAvatar(e.getAvatar());
         u.setPhone(e.getPhone());
+        u.setBirthDate(e.getBirthDate());
+        u.setGender(e.getGender());
         u.setActive(e.isActive());
         u.setGoogleId(e.getGoogleId());
         u.setAuthProvider(e.getAuthProvider());

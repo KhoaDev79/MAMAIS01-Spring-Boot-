@@ -44,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "jwt.secret=test-secret-test-secret-test-secret-test-secret-0123456789",
         "jwt.expiration=3600000"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({AuthService.class, UserAccountService.class, JwtTokenProvider.class, AuthServiceTest.Beans.class})
+@Import({AuthService.class, UserAccountService.class, ProfileService.class, JwtTokenProvider.class, AuthServiceTest.Beans.class})
 @Testcontainers
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @ExtendWith(OutputCaptureExtension.class)
@@ -211,7 +211,7 @@ class AuthServiceTest {
         r.setPhone("0".repeat(21));
         assertThatThrownBy(() -> auth.updateProfile(me, r))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(400))
-                .hasMessageContaining("Số điện thoại quá dài");
+                .hasMessageContaining("Số điện thoại không hợp lệ"); // 9.1: kiểm đúng định dạng SĐT Việt Nam (chặt hơn "quá dài")
 
         UpdateProfileRequest r2 = new UpdateProfileRequest();
         r2.setAddresses(List.of(addr("x".repeat(256), false)));
@@ -266,9 +266,11 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> auth.updateUserInfo(b.getId(), null, a.getEmail().toUpperCase(), null))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(400)).hasMessage("Email is already in use by another account");
-        User changed = auth.updateUserInfo(b.getId(), "Bình Mới", null, "0909");
+        User changed = auth.updateUserInfo(b.getId(), "Bình Mới", null, "0909 123 456");
         assertThat(changed.getName()).isEqualTo("Bình Mới");
-        assertThat(changed.getPhone()).isEqualTo("0909");
+        assertThat(changed.getPhone()).as("9.1: chuẩn hóa SĐT").isEqualTo("0909123456");
+        assertThatThrownBy(() -> auth.updateUserInfo(b.getId(), null, null, "0909"))
+                .satisfies(e -> assertThat(status(e)).isEqualTo(400)).hasMessageContaining("Số điện thoại không hợp lệ");
 
         assertThatThrownBy(() -> auth.toggleUserActive("000000000000000000000000"))
                 .satisfies(e -> assertThat(status(e)).isEqualTo(404));

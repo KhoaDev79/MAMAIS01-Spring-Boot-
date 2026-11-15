@@ -19,4 +19,10 @@ public class UpdateProfileRequest {
     private String avatar;
     @Size(max = 20, message = "Tối đa 20 địa chỉ")
     private List<@jakarta.validation.Valid Address> addresses;
+
+    /** Ngày sinh yyyy-MM-dd (9.1) — chỉ đặt được 1 lần. */
+    private String birthDate;
+
+    /** male | female | other | undisclosed (9.1). */
+    private String gender;
 }

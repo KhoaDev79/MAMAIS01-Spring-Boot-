@@ -130,12 +130,14 @@ public class AuthController {
 
     // PUT /api/auth/users/{id}
     @PutMapping("/users/{id}")
-    public ResponseEntity<Map<String, Object>> updateUserInfo(@PathVariable String id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, Object>> updateUserInfo(@PathVariable String id, @RequestBody Map<String, String> body,
+                                                              @AuthenticationPrincipal User admin) {
         String name = body.get("name");
         String email = body.get("email");
         String phone = body.get("phone");
-        
-        User user = authService.updateUserInfo(id, name, email, phone);
+
+        User user = authService.updateUserInfo(id, name, email, phone, body.get("birthDate"), body.get("gender"),
+                admin != null ? admin.getId() : "admin");
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "user", user

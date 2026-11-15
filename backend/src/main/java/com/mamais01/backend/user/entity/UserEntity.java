@@ -55,6 +55,14 @@ public class UserEntity {
     @Column(nullable = false, length = 20)
     private String phone = "";
 
+    /** Ngày sinh (9.1) — khách tự đặt được 1 lần; null = chưa cập nhật. */
+    @Column(name = "birth_date")
+    private java.time.LocalDate birthDate;
+
+    /** Giới tính (9.1): male | female | other | undisclosed; null = chưa cập nhật. */
+    @Column(length = 20)
+    private String gender;
+
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 

@@ -45,6 +45,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final GoogleIdentityClient google;
+    private final ProfileService profiles;
 
     public AuthService(UserJpaRepository users,
                        UserWishlistRepository wishlist,
@@ -52,7 +53,9 @@ public class AuthService {
                        LoginAttemptService loginAttempts,
                        PasswordEncoder passwordEncoder,
                        JwtTokenProvider jwtTokenProvider,
-                       GoogleIdentityClient google) {
+                       GoogleIdentityClient google,
+                       ProfileService profiles) {
+        this.profiles = profiles;
         this.users = users;
         this.wishlist = wishlist;
         this.accounts = accounts;
@@ -157,8 +160,8 @@ public class AuthService {
     public User updateProfile(User currentUser, UpdateProfileRequest request) {
         UserEntity user = load(currentUser.getId());
 
-        if (request.getName() != null) user.setName(InputLimits.check(request.getName(), InputLimits.NAME, "Họ tên"));
-        if (request.getPhone() != null) user.setPhone(InputLimits.check(request.getPhone(), InputLimits.PHONE, "Số điện thoại"));
+        // Họ tên / SĐT / ngày sinh / giới tính: quy tắc + nhật ký ở ProfileService (SĐT đã có và ngày sinh đã đặt bị khóa)
+        profiles.applyOwn(user, request.getName(), request.getPhone(), request.getBirthDate(), request.getGender());
         if (request.getAvatar() != null) user.setAvatar(InputLimits.check(request.getAvatar(), InputLimits.AVATAR, "Ảnh đại diện"));
         if (request.getAddresses() != null) {
             if (request.getAddresses().size() > InputLimits.MAX_ADDRESSES) {
@@ -231,6 +234,13 @@ public class AuthService {
 
     @Transactional
     public User updateUserInfo(String targetUserId, String name, String email, String phone) {
+        return updateUserInfo(targetUserId, name, email, phone, null, null, "admin");
+    }
+
+    /** Admin sửa thông tin khách (khi khách liên hệ shop): họ tên, email, SĐT, ngày sinh, giới tính — có ghi nhật ký. */
+    @Transactional
+    public User updateUserInfo(String targetUserId, String name, String email, String phone, String birthDate, String gender,
+                               String adminId) {
         UserEntity user = load(targetUserId);
 
         if (email != null && !email.trim().isEmpty()) {
@@ -239,11 +249,11 @@ public class AuthService {
                 if (users.existsByEmail(normalized)) {
                     throw ApiException.badRequest("Email is already in use by another account");
                 }
+                profiles.logEmailChange(user, user.getEmail(), normalized, adminId);
                 user.setEmail(normalized);
             }
         }
-        if (name != null) user.setName(InputLimits.check(name, InputLimits.NAME, "Họ tên"));
-        if (phone != null) user.setPhone(InputLimits.check(phone, InputLimits.PHONE, "Số điện thoại"));
+        profiles.applyByAdmin(user, name, phone, birthDate, gender, adminId);
 
         try {
             users.saveAndFlush(user);

@@ -32,6 +32,12 @@ public class User {
 
     private String phone = "";
 
+    /** Ngày sinh dạng yyyy-MM-dd (9.1); null = chưa cập nhật. */
+    private java.time.LocalDate birthDate;
+
+    /** male | female | other | undisclosed (9.1); null = chưa cập nhật. */
+    private String gender;
+
     private List<Address> addresses = new ArrayList<>();
 
     private List<String> wishlist = new ArrayList<>();

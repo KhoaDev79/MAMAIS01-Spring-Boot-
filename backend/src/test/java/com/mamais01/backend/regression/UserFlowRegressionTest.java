@@ -36,8 +36,8 @@ class UserFlowRegressionTest extends FullAppTestBase {
     @Autowired com.mamais01.backend.inventory.service.InventoryService inventory;
 
     /** Khóa JSON của user mà frontend / contract đang dùng (giữ nguyên như thời MongoDB). */
-    private static final Set<String> USER_KEYS = Set.of("_id", "active", "addresses", "authProvider", "avatar", "createdAt",
-            "email", "googleId", "isActive", "name", "phone", "role", "updatedAt", "wishlist");
+    private static final Set<String> USER_KEYS = Set.of("_id", "active", "addresses", "authProvider", "avatar", "birthDate",
+            "createdAt", "email", "gender", "googleId", "isActive", "name", "phone", "role", "updatedAt", "wishlist"); // + birthDate, gender (9.1)
     private static final Set<String> AUTH_USER_KEYS = Set.of("_id", "name", "email", "role", "avatar", "wishlist");
 
     // ------------------------------------------------------------------ hàm phụ
@@ -204,7 +204,7 @@ class UserFlowRegressionTest extends FullAppTestBase {
         call(body(auth(put("/api/auth/users/" + id + "/role"), adminToken), "{\"role\":\"superadmin\"}"), 400);
         call(auth(put("/api/auth/users/" + id + "/toggle-active"), adminToken), 400);    // không khóa được admin
 
-        assertThat(call(body(auth(put("/api/auth/users/" + id), adminToken), "{\"name\":\"Tên Mới\",\"phone\":\"0912\"}"), 200)
+        assertThat(call(body(auth(put("/api/auth/users/" + id), adminToken), "{\"name\":\"Tên Mới\",\"phone\":\"0912345678\"}"), 200)
                 .get("user").get("name").asText()).isEqualTo("Tên Mới");
         call(auth(put("/api/auth/users/000000000000000000000000/toggle-active"), adminToken), 404);
     }
