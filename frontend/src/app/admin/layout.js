@@ -1,16 +1,20 @@
 import AdminSidebar from '@/components/admin/components/AdminSidebar';
+import RequireAdmin from '@/components/admin/components/RequireAdmin';
 
 export const metadata = {
-  title: 'MAMAIS01',
+  title: 'MAMAIS01 Admin',
 };
 
+/** Trang quản trị: không có thanh điều hướng / footer của cửa hàng — chỉ thanh menu admin + nội dung. */
 export default function AdminLayout({ children }) {
   return (
-    <div className="flex min-h-screen bg-white pt-[52px] sm:pt-[60px]">
-      <AdminSidebar />
-      <main className="flex-1">
-        {children}
-      </main>
-    </div>
+    <RequireAdmin>
+      <div className="flex min-h-screen bg-white">
+        <AdminSidebar />
+        <main className="flex-1 min-w-0">
+          {children}
+        </main>
+      </div>
+    </RequireAdmin>
   );
 }

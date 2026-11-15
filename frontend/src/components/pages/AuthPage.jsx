@@ -151,6 +151,8 @@ const AuthPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const from = searchParams.get('from') || '/';
+  // Đăng nhập xong: admin vào thẳng Dashboard (không xem / đặt hàng); khách quay lại trang đang xem
+  const afterLogin = () => (useAuthStore.getState().user?.role === 'admin' ? '/admin' : from);
 
   // Ban đầu là banner toàn màn hình; bấm "Đăng nhập / Đăng ký" thì banner tách đôi, form hiện ở giữa.
   // Bị chuyển tới từ trang cần đăng nhập (?from=...) thì mở form luôn, không bắt khách bấm thêm.
@@ -176,7 +178,7 @@ const AuthPage = () => {
 
   useEffect(() => {
     document.title = tab === 'login' ? t.titleLogin : t.titleRegister;
-    if (token) router.replace(from);
+    if (token) router.replace(useAuthStore.getState().user?.role === 'admin' ? '/admin' : from);
   }, [token, router, tab, from]);
 
   const handleGoogleLogin = useGoogleLogin({
@@ -184,7 +186,7 @@ const AuthPage = () => {
       const result = await googleLogin(tokenResponse.access_token);
       if (result.success) {
         toast.success('Google login successful!');
-        router.replace(from);
+        router.replace(afterLogin());
       } else {
         setErrorMsg(result.message || 'Google login failed');
       }
@@ -203,7 +205,7 @@ const AuthPage = () => {
     const result = await login({ email: form.email, password: form.password });
     if (result.success) {
       toast.success('Login successful!');
-      router.replace(from);
+      router.replace(afterLogin());
     } else {
       setErrorMsg(result.message || 'Invalid email or password');
       if (passwordRef.current) {
@@ -243,13 +245,16 @@ const AuthPage = () => {
         inert={!opened ? true : undefined}
       >
         {/* my-auto: form ngắn thì nằm giữa, form dài (Đăng ký) thì bắt đầu từ trên, không bị cắt dưới thanh menu */}
-        <div className="min-h-full flex justify-center px-6 sm:px-10 pt-24 pb-12">
+        <div className="min-h-full flex justify-center px-6 sm:px-10 py-10">
           <div className="relative w-full max-w-[380px] my-auto">
+            <Link href="/" aria-label="Về trang chủ MAMAIS01" className="inline-block mb-8 lg:mb-10">
+              <Logo variant="dark" size="md" />
+            </Link>
             <button
               type="button"
               onClick={() => setOpened(false)}
               aria-label="Đóng"
-              className="absolute -top-2 right-0 p-1 text-[#BBBBBB] hover:text-[#111] transition-colors"
+              className="absolute top-1 right-0 p-1 text-[#BBBBBB] hover:text-[#111] transition-colors"
             >
               <X size={18} strokeWidth={1.5} />
             </button>
@@ -522,6 +527,22 @@ const AuthPage = () => {
       {/* ─── Lớp trên: 2 nửa ảnh banner (ban đầu ghép thành 1 ảnh toàn màn hình) ─── */}
       <BannerHalf side="left" offset={bannerOffset} transition={doorTransition} />
       <BannerHalf side="right" offset={bannerOffset} transition={doorTransition} />
+
+      {/* ─── Góc trên: logo về trang chủ + link quay lại cửa hàng (trên ảnh banner, chữ trắng).
+          Khi đã mở form thì ẩn — form có logo riêng ở đầu (tránh 2 logo). ─── */}
+      <div className={`absolute top-0 inset-x-0 z-30 items-center justify-between px-6 sm:px-10 py-6 pointer-events-none ${opened ? 'hidden' : 'flex'}`}>
+        <Link href="/" aria-label="Về trang chủ MAMAIS01" className="pointer-events-auto">
+          <Logo variant="light" size="md" />
+        </Link>
+        {/* "SHOP" cùng kiểu chữ với logo: Helvetica đậm, chữ khít, ánh kim trắng */}
+        <Link
+          href="/shop"
+          className="pointer-events-auto text-xl md:text-2xl font-black uppercase text-transparent bg-clip-text bg-gradient-to-b from-white via-[#e0e0e0] to-[#b0b0b0] opacity-90 hover:opacity-100 transition-opacity"
+          style={{ fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif", letterSpacing: '-0.04em', filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.15))' }}
+        >
+          SHOP
+        </Link>
+      </div>
 
       {/* ─── Chữ giữa màn hình: bấm để mở form ─── */}
       <AnimatePresence>

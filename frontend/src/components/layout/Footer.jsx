@@ -1,6 +1,7 @@
 "use client";
 import Link from 'next/link';
 import Logo from '../ui/Logo.jsx';
+import { OPEN_COOKIE_SETTINGS } from '@/components/tracking/CookieConsent';
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -91,6 +92,11 @@ const Footer = () => {
             <Link href="/contact" className="flex items-center gap-1.5 py-2 text-xs md:text-[13px] tracking-normal uppercase text-[#111] hover:text-[#6B6B6B] transition-colors font-bold">
               CONTACT
             </Link>
+            {/* Đổi / rút lại đồng ý cookie bất cứ lúc nào (Nghị định 13/2023) */}
+            <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS))}
+              className="flex items-center gap-1.5 py-2 text-xs md:text-[13px] tracking-normal uppercase text-[#111] hover:text-[#6B6B6B] transition-colors font-bold">
+              COOKIE
+            </button>
           </div>
 
         </div>

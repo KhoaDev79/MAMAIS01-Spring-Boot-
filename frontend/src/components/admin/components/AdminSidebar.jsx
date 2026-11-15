@@ -35,7 +35,7 @@ const AdminSidebar = () => {
   };
 
   return (
-    <aside className="w-56 min-h-screen bg-white flex flex-col" style={{ borderRight: '1px solid #E5E5E5' }}>
+    <aside className="w-56 shrink-0 h-screen sticky top-0 overflow-y-auto bg-white flex flex-col" style={{ borderRight: '1px solid #E5E5E5' }}>
       {/* Logo */}
       <div className="px-6 py-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
         <div className="flex flex-col">
@@ -84,9 +84,6 @@ const AdminSidebar = () => {
           <LogOut size={14} strokeWidth={1.5} />
           Đăng xuất
         </button>
-        <Link href="/" className="block text-[10px] tracking-normal text-[#6B6B6B] uppercase hover:text-[#111] transition-colors duration-150">
-          ← RETURN TO STORE
-        </Link>
       </div>
 
       <Sheet
