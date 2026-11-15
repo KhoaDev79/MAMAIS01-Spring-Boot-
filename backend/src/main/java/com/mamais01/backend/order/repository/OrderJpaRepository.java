@@ -39,4 +39,10 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, String>, 
 
     /** Tra đơn bằng SĐT (chỉ mục ix_orders_ship_phone); lọc tiếp theo mã ở tầng service. */
     List<OrderEntity> findByShipPhoneIn(List<String> phones);
+
+    /** Tổng chi tiêu của 1 khách (9.2): tiền hàng sau giảm, chỉ đơn đã giao thành công + đã thu (chỉ mục ix_orders_user_spend). */
+    @Query("select coalesce(sum(o.itemsPrice - o.discountAmount), 0) from OrderEntity o where o.userId = :userId "
+            + "and o.orderStatus = com.mamais01.backend.order.entity.OrderStatus.COMPLETED "
+            + "and o.paymentStatus = com.mamais01.backend.order.entity.PaymentStatus.PAID")
+    java.math.BigDecimal sumSpend(@Param("userId") String userId);
 }

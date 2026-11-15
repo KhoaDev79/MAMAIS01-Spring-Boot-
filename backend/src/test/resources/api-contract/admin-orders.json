@@ -21,6 +21,8 @@
         "size" : "string"
       } ],
       "itemsPrice" : "number",
+      "memberDiscount" : "number",
+      "memberTier" : "null",
       "orderStatus" : "string",
       "paymentMethod" : "string",
       "paymentStatus" : "string",

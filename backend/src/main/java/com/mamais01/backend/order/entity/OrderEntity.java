@@ -93,6 +93,14 @@ public class OrderEntity {
     @Column(name = "discount_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal discountAmount = BigDecimal.ZERO;
 
+    /** Hạng thành viên được áp ưu đãi cho đơn này (9.2); null = không áp ưu đãi thành viên. */
+    @Column(name = "member_tier", length = 20)
+    private String memberTier;
+
+    /** Tiền giảm do ưu đãi thành viên (9.2) — đã tính trong discountAmount (tổng tiền giảm). */
+    @Column(name = "member_discount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal memberDiscount = BigDecimal.ZERO;
+
     @Column(name = "items_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal itemsPrice = BigDecimal.ZERO;
 

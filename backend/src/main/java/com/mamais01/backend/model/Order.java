@@ -37,6 +37,12 @@ public class Order {
 
     private Double discountAmount = 0.0;
 
+    /** Hạng thành viên được áp ưu đãi cho đơn này (9.2), vd "SILVER"; null = không áp. */
+    private String memberTier;
+
+    /** Tiền giảm do ưu đãi thành viên (9.2), đã nằm trong discountAmount. Không cộng dồn với mã giảm giá. */
+    private Double memberDiscount = 0.0;
+
     private Double itemsPrice;
 
     private Double shippingPrice = 0.0;

@@ -126,6 +126,8 @@ public class OrderStore {
         e.setOrderStatus(OrderStatus.PENDING);
         e.setCouponCode(order.getCouponCode() == null ? "" : order.getCouponCode());
         e.setDiscountAmount(money(order.getDiscountAmount()));
+        e.setMemberTier(order.getMemberTier());
+        e.setMemberDiscount(money(order.getMemberDiscount()));
         e.setItemsPrice(money(order.getItemsPrice()));
         e.setShippingPrice(money(order.getShippingPrice()));
         e.setTotalPrice(money(order.getTotalPrice()));
@@ -287,6 +289,8 @@ public class OrderStore {
         o.setOrderStatus(e.getOrderStatus().code());
         o.setCouponCode(e.getCouponCode());
         o.setDiscountAmount(toDouble(e.getDiscountAmount()));
+        o.setMemberTier(e.getMemberTier());
+        o.setMemberDiscount(toDouble(e.getMemberDiscount()));
         o.setItemsPrice(toDouble(e.getItemsPrice()));
         o.setShippingPrice(toDouble(e.getShippingPrice()));
         o.setTotalPrice(toDouble(e.getTotalPrice()));

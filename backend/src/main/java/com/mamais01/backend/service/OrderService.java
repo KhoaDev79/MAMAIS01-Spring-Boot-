@@ -6,6 +6,7 @@ import com.mamais01.backend.coupon.dto.AppliedCoupon;
 import com.mamais01.backend.coupon.service.CouponService;
 import com.mamais01.backend.inventory.entity.InventoryMovementReason;
 import com.mamais01.backend.inventory.service.InventoryService;
+import com.mamais01.backend.order.service.MembershipService;
 import com.mamais01.backend.order.service.OrderPricing;
 import com.mamais01.backend.order.service.OrderStateMachine;
 import com.mamais01.backend.order.service.OrderStore;
@@ -39,6 +40,12 @@ public class OrderService {
     private final CouponService couponService;
     private final UserAccountService accounts;
     private final OrderNotifier notifier;
+    private MembershipService membership; // 9.2 — gắn qua setter (test unit cũ không cần)
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMembership(MembershipService membership) {
+        this.membership = membership;
+    }
     private final InventoryService inventory;
 
     public OrderService(OrderStore orderStore,
@@ -121,13 +128,31 @@ public class OrderService {
 
         // 2) Mã giảm giá (PostgreSQL, cùng giao dịch với việc tạo đơn): giành lượt nguyên tử, kiểm tra mỗi khách 1 lần.
         //    Mã không dùng được → 400 kèm lý do, chưa có gì bị ghi. Tạo đơn lỗi phía sau → giao dịch rollback → lượt tự trả lại.
+        //    9.2 — Ưu đãi thành viên KHÔNG cộng dồn với mã: chỉ áp khoản giảm NHIỀU TIỀN HƠN (bằng nhau → thành viên).
+        //    Mã chỉ được giành lượt khi thực sự được áp → mã thua ưu đãi thành viên KHÔNG bị trừ lượt, khách giữ lại.
         BigDecimal discountAmount = BigDecimal.ZERO;
+        String userId = currentUser == null ? null : currentUser.getId();
+        MembershipService.Quote member = membership == null ? MembershipService.Quote.NONE : membership.quote(userId, itemsPrice);
         String couponCode = orderRequest.getCouponCode() == null ? "" : orderRequest.getCouponCode().trim();
-        if (!couponCode.isEmpty()) {
+        boolean useCoupon = !couponCode.isEmpty();
+        if (useCoupon && member.tier() != null) {
+            // Báo giá mã (không giữ lượt); mã không hợp lệ vẫn báo lỗi như trước để khách biết
+            long couponQuote = couponService.calculateDiscount(
+                    couponService.validateCoupon(couponCode, itemsPrice.doubleValue(), userId), itemsPrice.doubleValue());
+            useCoupon = BigDecimal.valueOf(couponQuote).compareTo(member.amount()) > 0;
+        }
+        if (useCoupon) {
             AppliedCoupon applied = couponService.applyToOrder(couponCode, itemsPrice.doubleValue(),
-                    currentUser == null ? null : currentUser.getId(), orderRequest.getShippingInfo().getPhone(), orderRequest.getId());
+                    userId, orderRequest.getShippingInfo().getPhone(), orderRequest.getId());
             discountAmount = BigDecimal.valueOf(applied.discountAmount());
             couponCode = applied.code();
+        } else {
+            couponCode = "";
+            if (member.tier() != null) {
+                discountAmount = member.amount();
+                orderRequest.setMemberTier(member.tier().code());
+                orderRequest.setMemberDiscount(member.amount().doubleValue());
+            }
         }
         orderRequest.setCouponCode(couponCode);
 
@@ -171,6 +196,8 @@ public class OrderService {
         order.setUpdatedAt(null);
         order.setUserObj(null);
         order.setDiscountAmount(0.0);
+        order.setMemberTier(null);       // 9.2: ưu đãi thành viên do server tính, không nhận từ trình duyệt
+        order.setMemberDiscount(0.0);
     }
 
     static final int MAX_ITEMS_PER_ORDER = 50;
