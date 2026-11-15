@@ -13,3 +13,6 @@ export const getAdminStatsAPI = () => axiosClient.get('/admin/orders/stats');
 export const getDetailedReportsAPI = (params) => axiosClient.get('/admin/orders/reports', { params });
 export const updateOrderStatusAPI = (id, data) => axiosClient.put(`/admin/orders/${id}/status`, data);
 export const updateOrderShippingAPI = (id, data) => axiosClient.put(`/admin/orders/${id}/shipping`, data);
+
+// Trang tài khoản (9.3): số đơn theo trạng thái cho các tab
+export const getMyOrderCountsAPI = () => axiosClient.get('/orders/my/counts');

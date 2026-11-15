@@ -255,7 +255,7 @@ const CheckoutContent = () => {
           }
         });
       } else {
-        router.push(`/orders/${data.order._id}`);
+        router.push(`/account/orders/${data.order._id}`);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Đặt hàng thất bại');

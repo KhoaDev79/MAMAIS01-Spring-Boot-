@@ -469,19 +469,21 @@ const Header = () => {
               {token ? (
                 <div className="flex flex-col items-center space-y-6">
                   <Link
-                    href="/profile"
+                    href={user?.role === 'admin' ? '/admin' : '/account'}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                   >
-                    ACCOUNT
+                    {user?.role === 'admin' ? 'DASHBOARD' : 'ACCOUNT'}
                   </Link>
-                  <Link
-                    href="/orders"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
-                  >
-                    MY ORDERS
-                  </Link>
+                  {user?.role !== 'admin' && (
+                    <Link
+                      href="/account/orders"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
+                    >
+                      MY ORDERS
+                    </Link>
+                  )}
                   <button
                     onClick={() => {
                       setIsMobileMenuOpen(false);

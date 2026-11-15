@@ -166,7 +166,7 @@ function toOrderCard(o, source) {
     itemCount: (o.items || []).reduce((sum, i) => sum + (i.qty || 0), 0),
     firstItem: o.items?.[0]?.name || '',
     // Trang chi tiết đơn yêu cầu đăng nhập, chỉ có link khi lấy từ tài khoản
-    href: source === 'account' ? `/orders/${id}` : null,
+    href: source === 'account' ? `/account/orders/${id}` : null,
   };
 }
 

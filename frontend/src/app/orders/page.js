@@ -1,14 +1,6 @@
-import RequireAuth from '@/components/RequireAuth';
-import OrdersPage from '@/components/pages/OrdersPage';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'MAMAIS01 - Đơn hàng của tôi',
-};
-
+/** Link cũ — chuyển sang Lịch sử đơn hàng trong trang tài khoản. */
 export default function Page() {
-  return (
-    <RequireAuth>
-      <OrdersPage />
-    </RequireAuth>
-  );
+  redirect('/account/orders');
 }

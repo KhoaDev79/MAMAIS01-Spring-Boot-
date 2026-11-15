@@ -1,14 +1,6 @@
-import RequireAuth from '@/components/RequireAuth';
-import ProfilePage from '@/components/pages/ProfilePage';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'MAMAIS01 - Hồ sơ',
-};
-
+/** Link cũ — chuyển sang trang tài khoản mới. */
 export default function Page() {
-  return (
-    <RequireAuth>
-      <ProfilePage />
-    </RequireAuth>
-  );
+  redirect('/account/profile');
 }

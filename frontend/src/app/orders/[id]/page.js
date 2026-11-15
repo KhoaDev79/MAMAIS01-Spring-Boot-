@@ -1,14 +1,7 @@
-import RequireAuth from '@/components/RequireAuth';
-import OrderDetailPage from '@/components/pages/OrderDetailPage';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'MAMAIS01 - Chi tiết đơn hàng',
-};
-
-export default function Page() {
-  return (
-    <RequireAuth>
-      <OrderDetailPage />
-    </RequireAuth>
-  );
+/** Link cũ (kể cả trong email đã gửi) — chuyển sang chi tiết đơn trong trang tài khoản. */
+export default async function Page({ params }) {
+  const { id } = await params;
+  redirect(`/account/orders/${encodeURIComponent(id)}`);
 }

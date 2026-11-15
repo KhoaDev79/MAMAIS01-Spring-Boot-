@@ -1,0 +1,150 @@
+"use client";
+import { Star } from 'lucide-react';
+import useAuthStore from '@/store/useAuthStore';
+import Logo from '@/components/ui/Logo';
+import { formatVND } from '@/utils/formatCurrency';
+import { useAccount } from './AccountContext';
+import { tierStyle } from './accountConfig';
+
+/** Huy hiệu hạng: vòng tròn viền màu hạng; hạng MAMAIS01 là chữ "M". */
+export function TierBadge({ tier, size = 40 }) {
+  const style = tierStyle(tier);
+  const top = tier?.code === 'MAMAIS01';
+  return (
+    <span
+      className="inline-flex items-center justify-center rounded-full shrink-0"
+      style={{
+        width: size,
+        height: size,
+        border: `1.5px solid ${style.ring}`,
+        background: top ? 'linear-gradient(135deg,#FFFFFF,#9A9A9A)' : 'rgba(255,255,255,0.06)',
+        boxShadow: tier ? `0 0 0 4px ${top ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}` : 'none',
+      }}
+      aria-hidden="true"
+    >
+      {top
+        ? <span className="font-black text-[#111]" style={{ fontSize: size * 0.45, letterSpacing: '-0.04em' }}>M</span>
+        : <Star size={size * 0.45} strokeWidth={1.5} color={style.accent} fill={tier ? style.accent : 'none'} />}
+    </span>
+  );
+}
+
+function CardSkeleton() {
+  return (
+    <div className="rounded-2xl bg-[#1A1A1A] p-5 h-[232px] animate-pulse" aria-busy="true" aria-label="Đang tải thẻ thành viên">
+      <div className="flex justify-between">
+        <div className="h-3 w-32 rounded bg-white/10" />
+        <div className="h-10 w-10 rounded-full bg-white/10" />
+      </div>
+      <div className="h-5 w-40 rounded bg-white/10 mt-3" />
+      <div className="mt-5 rounded-xl bg-white/[0.06] p-4 space-y-3">
+        <div className="h-3 w-20 rounded bg-white/10" />
+        <div className="h-6 w-36 rounded bg-white/10" />
+        <div className="h-1.5 w-full rounded bg-white/10" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Thẻ thành viên (spec mục 4): nền đen, tên khách, tổng chi tiêu, thanh tiến độ trong khoảng hạng hiện tại → hạng kế.
+ * Hạng MAMAIS01 (cao nhất): thẻ đặc biệt — viền ánh kim, chữ MAMAIS01 lớn mờ làm họa tiết, không còn thanh tiến độ.
+ */
+export default function MembershipCard() {
+  const user = useAuthStore((s) => s.user);
+  const { membership: m, membershipLoading, membershipError, reloadMembership } = useAccount();
+
+  if (membershipLoading) return <CardSkeleton />;
+
+  const tier = m?.tier || null;
+  const next = m?.nextTier || null;
+  const style = tierStyle(tier);
+  const top = tier?.code === 'MAMAIS01';
+  const progress = Math.min(100, Math.max(0, m?.progressPercent ?? 0));
+
+  const card = (
+    <div
+      className={`relative overflow-hidden rounded-2xl text-white ${top ? 'bg-black' : 'bg-[#111]'}`}
+      style={{ backgroundImage: top ? undefined : 'radial-gradient(120% 90% at 100% 0%, #2A2A2A 0%, #111 55%)' }}
+    >
+      {/* Họa tiết */}
+      {top ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-6 -bottom-6 font-black leading-none select-none"
+          style={{ fontSize: 120, letterSpacing: '-0.06em', color: 'rgba(255,255,255,0.05)' }}
+        >
+          MAMAIS01
+        </span>
+      ) : (
+        <svg aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 opacity-[0.07]" width="220" height="220" viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="108" stroke="white" />
+          <circle cx="110" cy="110" r="80" stroke="white" />
+          <circle cx="110" cy="110" r="52" stroke="white" />
+        </svg>
+      )}
+
+      <div className="relative p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex items-baseline gap-1.5">
+              <Logo variant="light" size="sm" />
+              <span className="text-xs font-semibold uppercase tracking-[0.04em]" style={{ color: tier ? style.accent : 'rgba(255,255,255,0.6)' }}>
+                {tier ? tier.name : 'Member'}
+              </span>
+            </p>
+            <p className="mt-1.5 text-lg font-semibold truncate" title={user?.name}>{user?.name || 'Khách hàng'}</p>
+          </div>
+          <TierBadge tier={tier} />
+        </div>
+
+        <div className="mt-4 rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <p className="text-xs text-white/60">Tổng chi tiêu</p>
+          <p className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight">
+            {membershipError && !m ? '—' : formatVND(m?.spend ?? 0)}
+          </p>
+
+          {membershipError && !m ? (
+            <button type="button" onClick={reloadMembership} className="mt-2 text-xs underline underline-offset-2 text-white/80 hover:text-white">
+              Không tải được thẻ · Thử lại
+            </button>
+          ) : top ? (
+            <p className="mt-3 text-[13px] leading-relaxed text-white/80">
+              Hạng cao nhất
+            </p>
+          ) : (
+            <>
+              <div className="mt-3 flex items-center gap-2.5">
+                <div
+                  className="relative h-1.5 flex-1 rounded-full bg-white/15 overflow-hidden"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={progress}
+                  aria-label={next ? `Tiến độ lên hạng ${next.name}` : 'Tiến độ hạng'}
+                >
+                  <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out" style={{ width: `${progress}%`, background: style.bar }} />
+                </div>
+                {next && <TierBadge tier={next} size={22} />}
+              </div>
+              <p className="mt-3 text-[13px] leading-relaxed text-white/75">
+                {next && <>Còn <b className="text-white tabular-nums">{formatVND(m.remaining)}</b> nữa lên hạng <b className="text-white">{next.name}</b></>}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div>
+      {top ? (
+        // Viền ánh kim cho hạng cao nhất
+        <div className="rounded-[18px] p-[1.5px]" style={{ background: 'linear-gradient(135deg,#FFFFFF 0%,#8A8A8A 35%,#F2F2F2 55%,#6E6E6E 80%,#FFFFFF 100%)' }}>
+          {card}
+        </div>
+      ) : card}
+    </div>
+  );
+}

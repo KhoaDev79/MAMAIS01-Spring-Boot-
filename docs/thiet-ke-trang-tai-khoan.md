@@ -1,6 +1,6 @@
 # Prompt thiết kế: Trang tài khoản khách hàng (Account)
 
-> Trạng thái: **bản thiết kế, chưa làm**. Chỉ bắt đầu khi chủ shop xác nhận.
+> Trạng thái: **đã làm (task 9.1–9.6, 15/11)**. Chỉnh theo chủ shop khi xem giao diện: nền trắng; bỏ dòng chào và các chú thích phụ; thẻ dùng logo shop; bấm ACCOUNT vào thẳng trang (admin → Dashboard).
 > Ảnh tham khảo là trang tài khoản của một thương hiệu khác (do chủ shop gửi ngày 15/11). Chỉ lấy **bố cục và cách tổ chức thông tin**. **Không** sao chép logo, tên thương hiệu, màu thương hiệu hay thông tin liên hệ của họ. Toàn bộ dùng nhận diện MAMAIS01.
 
 ---
@@ -22,7 +22,7 @@ Trải nghiệm phải giống các sàn và website thời trang lớn: rõ rà
 | Màu chữ chính / phụ | `#111` / `#6B6B6B` |
 | Viền, đường kẻ | `#E5E5E5` |
 | Nền mục đang chọn | `#F5F5F5` |
-| Nền trang | `#FAFAFA`; thẻ nội dung nền trắng, bo góc 16px, đổ bóng rất nhẹ |
+| Nền trang | Trắng `#FFFFFF` (chủ shop chốt 15/11); thẻ nội dung nền trắng, viền `#EDEDED`, bo góc 16px, đổ bóng rất nhẹ |
 | Tiêu đề nhỏ | chữ in hoa cỡ 10–12px, màu `#6B6B6B` (như các trang hiện có) |
 | Icon | `lucide-react` (đang dùng), nét 1.5 |
 | Thẻ thành viên | **nền đen** (`#111`), họa tiết hình học mờ hoặc gradient đen → xám đậm; chữ trắng. Mỗi hạng có điểm nhấn riêng (xem mục 4). |

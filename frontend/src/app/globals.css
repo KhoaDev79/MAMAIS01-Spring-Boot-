@@ -208,3 +208,11 @@ input:-webkit-autofill:active {
 body.hide-chatbot #chatbot-wrapper {
   display: none !important;
 }
+/* Dải cuộn ngang không hiện thanh cuộn (tab trạng thái đơn ở trang tài khoản) */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
