@@ -197,7 +197,7 @@ function LockedSheet({ info, onClose }) {
       title={info.title}
       footer={<SheetButton onClick={onClose}>Đã hiểu</SheetButton>}
     >
-      {info.value && <p className="rounded-xl bg-[#FAFAFA] px-4 py-3 text-sm text-[#111] break-all">{info.value}</p>}
+      {info.value && <p className="rounded-xl border border-[#EDEDED] bg-white px-4 py-3 text-sm text-[#111] break-all">{info.value}</p>}
       <p className="mt-3 text-[13px] leading-relaxed text-[#6B6B6B]">{info.message}</p>
     </Sheet>
   );

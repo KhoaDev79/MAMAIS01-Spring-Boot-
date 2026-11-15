@@ -109,7 +109,7 @@ export function CancelOrderSheet({ order, onClose, onCancelled }) {
             <label
               key={r}
               className={`flex items-center gap-3 px-3.5 min-h-[44px] rounded-xl border cursor-pointer text-sm transition-colors ${
-                reason === r ? 'border-[#111] bg-[#FAFAFA]' : 'border-[#E5E5E5] hover:border-[#BDBDBD]'
+                reason === r ? 'border-[#111] bg-white' : 'border-[#E5E5E5] hover:border-[#BDBDBD]'
               }`}
             >
               <input type="radio" name="cancel-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="accent-[#111] h-4 w-4" />

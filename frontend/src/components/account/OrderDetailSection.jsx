@@ -190,7 +190,7 @@ export default function OrderDetailSection() {
             <Row label="Phí vận chuyển" value={order.shippingPrice > 0 ? formatVND(order.shippingPrice) : 'Miễn phí'} />
             <div className="my-2 border-t border-[#F0F0F0]" />
             <Row label="Tổng cộng" value={formatVND(order.totalPrice)} strong />
-            <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FAFAFA] px-3 py-2.5 text-[13px] text-[#333]">
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#EDEDED] bg-white px-3 py-2.5 text-[13px] text-[#333]">
               <CreditCard size={16} strokeWidth={1.5} className="text-[#6B6B6B]" />
               {PAYMENT_LABEL[order.paymentMethod] || order.paymentMethod}
               <span className="text-[#9E9E9E]">·</span>

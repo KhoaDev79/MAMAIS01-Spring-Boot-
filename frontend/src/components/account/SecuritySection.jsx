@@ -116,7 +116,7 @@ export default function SecuritySection() {
           <PasswordInput id="pw-confirm" label="Nhập lại mật khẩu mới" value={form.confirm} autoComplete="new-password"
             onChange={(v) => setForm((f) => ({ ...f, confirm: v }))}
             error={submitted && form.confirm && !rules.match ? 'Mật khẩu nhập lại không khớp' : ''} />
-          <ul className="space-y-1.5 rounded-xl bg-[#FAFAFA] px-4 py-3">
+          <ul className="space-y-1.5 py-1">
             <Rule ok={rules.length}>Ít nhất 6 ký tự</Rule>
             <Rule ok={rules.differs}>Khác mật khẩu hiện tại</Rule>
             <Rule ok={rules.match}>Nhập lại khớp mật khẩu mới</Rule>
