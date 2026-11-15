@@ -5,7 +5,6 @@ export const createOrderAPI = (data, idempotencyKey) =>
   axiosClient.post('/orders', data, idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined);
 export const getMyOrdersAPI = (params) => axiosClient.get('/orders/my', { params });
 export const getOrderByIdAPI = (id) => axiosClient.get(`/orders/${id}`);
-export const cancelOrderAPI = (id, data) => axiosClient.put(`/orders/${id}/cancel`, data);
 
 // Admin
 export const getAllOrdersAPI = (params) => axiosClient.get('/admin/orders', { params });

@@ -18,7 +18,6 @@ export function OrderButton({ variant = 'outline', className = '', ...props }) {
   const styles = {
     outline: 'border border-[#D4D4D4] text-[#111] hover:border-[#111] bg-white',
     solid: 'bg-[#111] text-white hover:bg-[#333] border border-[#111]',
-    ghost: 'text-[#DC2626] hover:bg-[#FDEEEE] border border-transparent',
   };
   return (
     <button
@@ -30,14 +29,13 @@ export function OrderButton({ variant = 'outline', className = '', ...props }) {
 }
 
 /** Thẻ 1 đơn (spec mục 5.3). Cả thẻ bấm được để mở chi tiết; các nút bên trong không kích hoạt việc mở thẻ. */
-export default function OrderCard({ order, onCancel, onRebuy, rebuying }) {
+export default function OrderCard({ order, onRebuy, rebuying }) {
   const router = useRouter();
   const href = `/account/orders/${order._id}`;
   const items = order.items || [];
   const thumbs = items.slice(0, 3);
   const extra = items.length - thumbs.length;
   const first = items[0];
-  const canCancel = order.orderStatus === 'pending' || order.orderStatus === 'confirmed';
   const canRebuy = order.orderStatus === 'completed' || order.orderStatus === 'cancelled';
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 
@@ -88,7 +86,6 @@ export default function OrderCard({ order, onCancel, onRebuy, rebuying }) {
           )}
         </div>
         <div className="flex flex-wrap gap-2 sm:justify-end">
-          {canCancel && <OrderButton variant="ghost" onClick={stop(() => onCancel(order))}>Hủy đơn</OrderButton>}
           <Link
             href={href}
             onClick={(e) => e.stopPropagation()}

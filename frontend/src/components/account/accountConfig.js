@@ -40,27 +40,37 @@ export const PAYMENT_STATUS_LABEL = {
   refunded: 'Đã hoàn tiền',
 };
 
-export const CANCEL_REASONS = [
-  'Muốn đổi size / sản phẩm khác',
-  'Muốn đổi địa chỉ giao hàng',
-  'Đặt nhầm / đặt trùng đơn',
-  'Tìm được giá tốt hơn',
-  'Không còn nhu cầu',
-];
-
-/** Mã đơn dễ đọc: `DH…` nếu có, đơn cũ → `#` + 8 ký tự cuối của id. */
-export const orderCode = (order) => order?.orderNumber || `#${String(order?._id || '').slice(-8).toUpperCase()}`;
+export { orderCode } from '@/utils/orderCode';
 
 /**
- * Điểm nhấn từng hạng trên thẻ đen. Khóa theo `code` của hạng (admin chỉ đổi tên / mốc / %, không đổi mã).
- * `null` = chưa có hạng.
+ * Màu thẻ + huy hiệu theo hạng (khóa theo `code`; admin chỉ đổi tên / mốc / %, không đổi mã). Lên hạng → thẻ đổi màu:
+ * chưa có hạng = đen; Đồng / Bạc / Vàng = nền kim loại tối (chữ trắng vẫn đủ tương phản); MAMAIS01 = đen tuyền viền ánh kim.
+ * - `card`: nền thẻ · `badge`: nền huy hiệu · `icon`: màu ngôi sao · `bar`: thanh tiến độ khi hướng tới hạng này.
  */
 export const TIER_STYLE = {
-  none: { accent: '#FFFFFF', ring: 'rgba(255,255,255,0.55)', bar: '#FFFFFF', label: 'MEMBER' },
-  BRONZE: { accent: '#C98A5A', ring: '#B87333', bar: 'linear-gradient(90deg,#8C5A2B,#C98A5A)' },
-  SILVER: { accent: '#D9D9D9', ring: '#C0C0C0', bar: 'linear-gradient(90deg,#8E8E8E,#E2E2E2)' },
-  GOLD: { accent: '#E2C25B', ring: '#C9A227', bar: 'linear-gradient(90deg,#A8841C,#E8CB6A)' },
-  MAMAIS01: { accent: '#FFFFFF', ring: '#FFFFFF', bar: '#FFFFFF' },
+  none: {
+    card: 'radial-gradient(120% 90% at 100% 0%, #2A2A2A 0%, #111 55%)',
+    badge: 'rgba(255,255,255,0.06)', ring: 'rgba(255,255,255,0.55)', icon: '#FFFFFF', bar: '#FFFFFF',
+  },
+  BRONZE: {
+    card: 'linear-gradient(135deg, #3A2111 0%, #7A4B26 45%, #4F2E15 70%, #24140A 100%)',
+    badge: 'linear-gradient(135deg, #F3CFA6 0%, #C98A5A 45%, #8C5A2B 100%)', ring: 'rgba(255,255,255,0.35)', icon: '#FFFFFF',
+    bar: 'linear-gradient(90deg, #8C5A2B, #E0A877)',
+  },
+  SILVER: {
+    card: 'linear-gradient(135deg, #2F3338 0%, #6B7279 45%, #4A5056 70%, #23272B 100%)',
+    badge: 'linear-gradient(135deg, #FFFFFF 0%, #C9CDD2 45%, #8A9098 100%)', ring: 'rgba(255,255,255,0.45)', icon: '#3A3F45',
+    bar: 'linear-gradient(90deg, #8A9098, #F1F3F5)',
+  },
+  GOLD: {
+    card: 'linear-gradient(135deg, #3D2F08 0%, #8C6B14 45%, #5E480D 70%, #261D04 100%)',
+    badge: 'linear-gradient(135deg, #FFF0B8 0%, #E2C25B 45%, #A8841C 100%)', ring: 'rgba(255,255,255,0.4)', icon: '#5E480D',
+    bar: 'linear-gradient(90deg, #A8841C, #F5DC85)',
+  },
+  MAMAIS01: {
+    card: 'radial-gradient(120% 90% at 100% 0%, #1C1C1C 0%, #000 60%)',
+    badge: 'linear-gradient(135deg, #FFFFFF 0%, #9A9A9A 100%)', ring: '#FFFFFF', icon: '#111', bar: '#FFFFFF',
+  },
 };
 
 export const tierStyle = (tier) => TIER_STYLE[tier?.code] || TIER_STYLE.none;

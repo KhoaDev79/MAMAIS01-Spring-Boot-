@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from '@/utils/constants';
 
 const useCartStore = create(
   persist(
@@ -70,15 +69,13 @@ const useCartStore = create(
       itemsPrice: () => get().items.reduce((acc, i) => acc + i.price * i.qty, 0),
 
       // Computed — shipping price
-      shippingPrice: () => {
-        const subtotal = get().itemsPrice() - get().discountAmount;
-        return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : get().items.length > 0 ? SHIPPING_FEE : 0;
-      },
+      // Phí ship không tính trên website: shop liên hệ báo phí riêng cho khách (hiện "Liên hệ")
+      shippingPrice: () => 0,
 
       // Computed — final total
       totalPrice: () => {
-        const { itemsPrice, discountAmount, shippingPrice } = get();
-        return Math.max(0, itemsPrice() - discountAmount + shippingPrice());
+        const { itemsPrice, discountAmount } = get();
+        return Math.max(0, itemsPrice() - discountAmount);
       },
     }),
     {

@@ -7,7 +7,7 @@ import { getMyOrdersAPI, getMyOrderCountsAPI } from '@/api/orderApi';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { SectionHeader } from './AccountShell';
 import OrderCard, { OrderCardSkeleton } from './OrderCard';
-import { CancelOrderSheet, useRebuy } from './orderActions';
+import { useRebuy } from './orderActions';
 import { ORDER_TABS } from './accountConfig';
 
 const PAGE_SIZE = 10;
@@ -90,8 +90,8 @@ function EmptyState({ query, status, onClear }) {
         <>
           <p className="mt-5 text-[15px] font-medium text-[#111]">{status ? 'Chưa có đơn ở mục này' : 'Bạn chưa có đơn hàng nào'}</p>
           <p className="mt-1 text-[13px] text-[#6B6B6B]">Khám phá các sản phẩm mới nhất của MAMAIS01</p>
-          <Link href="/shop" className="mt-6 inline-flex items-center h-11 px-7 rounded-full border border-[#111] text-[13px] font-semibold tracking-[0.06em] text-[#111] hover:bg-[#111] hover:text-white transition-colors">
-            MUA SẮM NGAY
+          <Link href="/shop" className="mt-6 inline-flex items-center h-11 px-7 rounded-full border border-[#111] text-[13px] font-semibold text-[#111] hover:bg-[#111] hover:text-white transition-colors">
+            Mua sắm ngay
           </Link>
         </>
       )}
@@ -133,14 +133,14 @@ function OrdersContent() {
 
   // Số đếm theo trạng thái
   const loadCounts = useCallback(() => getMyOrderCountsAPI().then(({ data }) => data.counts), []);
-  const { data: counts, reload: reloadCounts } = useAsyncData(loadCounts);
+  const { data: counts } = useAsyncData(loadCounts);
 
   // Trang 1 theo tab + từ khóa; "Xem thêm đơn" nối thêm trang sau (không cuộn vô hạn để còn tới chân trang)
   const loadFirst = useCallback(
     () => getMyOrdersAPI({ status: status || undefined, q: query || undefined, page: 1, limit: PAGE_SIZE }).then(({ data }) => data),
     [status, query]
   );
-  const { data, error, isLoading, reload, setData } = useAsyncData(loadFirst);
+  const { data, error, isLoading, reload } = useAsyncData(loadFirst);
   const key = `${status}|${query}`;
   const [more, setMore] = useState({ key, orders: [], page: 1, loading: false, error: false });
   const extra = more.key === key ? more : { key, orders: [], page: 1, loading: false, error: false };
@@ -160,15 +160,8 @@ function OrdersContent() {
     }
   };
 
-  const [cancelling, setCancelling] = useState(null);
   const { rebuy, rebuyingId } = useRebuy();
 
-  const onCancelled = (updated) => {
-    const patch = (list) => list.map((o) => (o._id === updated._id ? { ...o, ...updated } : o));
-    setData((d) => (d ? { ...d, orders: patch(d.orders) } : d));
-    setMore((m) => ({ ...m, orders: patch(m.orders) }));
-    reloadCounts();
-  };
 
   const showSkeleton = isLoading && !data;
   const switching = isLoading && !!data;
@@ -230,7 +223,7 @@ function OrdersContent() {
             )}
             <div className={`space-y-3 transition-opacity ${switching ? 'opacity-50' : ''}`}>
               {orders.map((o) => (
-                <OrderCard key={o._id} order={o} onCancel={setCancelling} onRebuy={rebuy} rebuying={rebuyingId === o._id} />
+                <OrderCard key={o._id} order={o} onRebuy={rebuy} rebuying={rebuyingId === o._id} />
               ))}
             </div>
             {hasMore && (
@@ -249,7 +242,6 @@ function OrdersContent() {
         )}
       </div>
 
-      <CancelOrderSheet key={cancelling?._id || "none"} order={cancelling} onClose={() => setCancelling(null)} onCancelled={onCancelled} />
     </div>
   );
 }

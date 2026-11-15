@@ -8,6 +8,7 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI } from '@/api/orderApi';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS } from '@/utils/constants';
+import { orderCode } from '@/utils/orderCode';
 
 const STATUS_OPTIONS = ['', 'pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
 const STATUS_LABELS = { '': 'Tất cả', ...Object.fromEntries(Object.entries(ORDER_STATUS).map(([k, v]) => [k, v.label])) };
@@ -134,7 +135,7 @@ const AdminOrdersPage = () => {
                     <tr key={order._id} className="hover:bg-[#FAFAFA] transition-colors duration-100" style={{ borderBottom: '1px solid #F0F0F0' }}>
                       <td className="px-4 py-3">
                         <span className="font-mono text-sm font-semibold text-[#111] tracking-normal">
-                          #{order._id.slice(-8).toUpperCase()}
+                          {orderCode(order)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
@@ -225,7 +226,7 @@ const AdminOrdersPage = () => {
           <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto" style={{ border: '1px solid #E5E5E5' }}>
             <div className="sticky top-0 bg-white flex justify-between items-center p-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
               <h2 className="text-sm uppercase tracking-normal font-semibold text-[#111]">
-                Chi tiết đơn hàng #{selectedOrder._id.slice(-8).toUpperCase()}
+                Chi tiết đơn hàng {orderCode(selectedOrder)}
               </h2>
               <button onClick={() => setIsModalOpen(false)} className="text-[#6B6B6B] hover:text-[#111] transition-colors">
                 <X size={20} />

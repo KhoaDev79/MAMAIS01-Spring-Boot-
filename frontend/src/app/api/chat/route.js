@@ -3,7 +3,6 @@ import { TOOL_DECLARATIONS, runTool } from '@/lib/chatbot/tools';
 import { buildPolicyText, SHOP_CONTACT } from '@/lib/chatbot/knowledge';
 import { checkRateLimit, getClientKey } from '@/lib/chatbot/rateLimit';
 import { formatVND } from '@/utils/formatCurrency';
-import { FREE_SHIPPING_THRESHOLD } from '@/utils/constants';
 
 /*
  * BẢN DỰ PHÒNG. Chatbot chính đã chuyển sang backend Spring Boot + Spring AI
@@ -43,9 +42,7 @@ function buildSystemInstruction({ isLoggedIn, cart }) {
   let cartText = 'Giỏ hàng: trống.';
   if (cart?.items?.length) {
     const lines = cart.items.map((i) => `  - ${i.name} (size ${i.size}) x${i.qty}: ${formatVND(i.price * i.qty)}`);
-    const missing = Math.max(0, FREE_SHIPPING_THRESHOLD - cart.subtotal);
-    cartText = `Giỏ hàng hiện tại (tạm tính ${formatVND(cart.subtotal)}):\n${lines.join('\n')}\n` +
-      (missing > 0 ? `  → Còn thiếu ${formatVND(missing)} để được miễn phí vận chuyển.` : '  → Đã đủ điều kiện miễn phí vận chuyển.');
+    cartText = `Giỏ hàng hiện tại (tạm tính ${formatVND(cart.subtotal)}, chưa gồm phí ship — shop báo phí ship riêng):\n${lines.join('\n')}`;
   }
 
   return `Bạn là nhân viên tư vấn bán hàng online của thương hiệu thời trang MAMAIS01.
@@ -67,7 +64,7 @@ function buildSystemInstruction({ isLoggedIn, cart }) {
 - Đưa ra 1 size đề xuất + lý do ngắn gọn dựa trên số đo. Nếu sản phẩm chưa có bảng size, nói rõ và tư vấn chung, khuyên khách liên hệ shop để chắc chắn.
 
 # Đơn hàng
-- Khách ${isLoggedIn ? 'ĐÃ đăng nhập → dùng getMyOrders' : 'CHƯA đăng nhập → hỏi mã đơn (8 ký tự) + số điện thoại đặt hàng rồi dùng trackOrder, hoặc mời khách đăng nhập'}.
+- Khách ${isLoggedIn ? 'ĐÃ đăng nhập → dùng getMyOrders' : 'CHƯA đăng nhập → hỏi mã đơn (DH…, hoặc 8 ký tự với đơn cũ) + số điện thoại đặt hàng rồi dùng trackOrder, hoặc mời khách đăng nhập'}.
 - Không đọc lại đầy đủ số điện thoại của khách. Không tự hủy/sửa đơn: hướng khách liên hệ nhân viên.
 
 # Mã giảm giá

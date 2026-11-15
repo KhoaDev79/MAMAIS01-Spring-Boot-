@@ -10,6 +10,9 @@ import { createOrderAPI } from '@/api/orderApi';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import CouponInput from '@/components/CouponInput';
+import { orderCode } from '@/utils/orderCode';
+import DiscountRows from '@/components/DiscountRows';
+import useMemberPricing from '@/hooks/useMemberPricing';
 import Logo from '@/components/ui/Logo';
 import Modal from '@/components/ui/Modal';
 import { formatVND } from '@/utils/formatCurrency';
@@ -38,7 +41,11 @@ const newIdempotencyKey = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 const CheckoutContent = () => {
-  const { items, coupon, discountAmount, itemsPrice, shippingPrice, totalPrice, clearCart, updateQuantity, removeFromCart } = useCart();
+  const { items, coupon, itemsPrice, clearCart, updateQuantity, removeFromCart } = useCart();
+  // 9.7: giá có ưu đãi thành viên (chỉ áp khoản giảm cao hơn giữa mã và hạng; server tính lại khi đặt)
+  const pricing = useMemberPricing();
+  const { shippingPrice, totalPrice } = pricing;
+  const discountAmount = pricing.memberAmount + pricing.couponAmount;
   const { user, fetchMe } = useAuthStore();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -160,6 +167,7 @@ const CheckoutContent = () => {
 
   const handleChange = (e) => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    // Chọn COD → nhắc khách để lại số Zalo trong ghi chú (chỉ nhắc, KHÔNG bắt buộc khi đặt hàng)
     if (e.target.name === 'paymentMethod' && e.target.value === 'cod') {
       setShowCodModal(true);
     }
@@ -184,14 +192,6 @@ const CheckoutContent = () => {
         if (el) el.focus();
         return;
       }
-    }
-
-    const noteDigitsCount = (form.note || '').replace(/\D/g, '').length;
-    if (!form.note || form.note.trim() === '' || noteDigitsCount < 10) {
-      setShowCodModal(true);
-      const el = document.querySelector(`[name="note"]`);
-      if (el) el.focus();
-      return;
     }
 
     const orderItems = items.map((item) => ({
@@ -241,7 +241,7 @@ const CheckoutContent = () => {
       
       if (isGuestCheckout) {
         setGuestOrderSuccess({
-          orderCode: data.order._id.toString().slice(-8).toUpperCase(),
+          orderCode: orderCode(data.order),
           items: orderItems,
           totalPrice,
           shippingPrice,
@@ -520,12 +520,7 @@ const CheckoutContent = () => {
                     <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Tạm tính</span>
                     <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
-                  {discountAmount > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Giảm giá</span>
-                      <span className="text-xs text-[#111]">-{formatVND(discountAmount)}</span>
-                    </div>
-                  )}
+                  <DiscountRows pricing={pricing} coupon={coupon} />
                   <div className="flex justify-between pb-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
                     <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Phí ship</span>
                     <span className="text-xs font-medium text-[#111]">{shippingPrice === 0 ? 'LIÊN HỆ' : formatVND(shippingPrice)}</span>
@@ -607,7 +602,7 @@ const CheckoutContent = () => {
                 <Logo variant="dark" size="lg" />
               </div>
               <h2 className="text-lg sm:text-xl font-bold uppercase tracking-normal text-[#111] mb-2">Cảm ơn bạn đã đặt hàng!</h2>
-              <p className="text-[#666] text-xs sm:text-sm mb-5 sm:mb-6">Mã đơn hàng: <strong className="text-black">#{guestOrderSuccess.orderCode}</strong></p>
+              <p className="text-[#666] text-xs sm:text-sm mb-5 sm:mb-6">Mã đơn hàng: <strong className="text-black">{guestOrderSuccess.orderCode}</strong></p>
               
               <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-left mb-5 sm:mb-6 space-y-4">
                 <div>

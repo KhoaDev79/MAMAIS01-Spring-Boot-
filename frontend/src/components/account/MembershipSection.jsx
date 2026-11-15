@@ -5,6 +5,7 @@ import { formatVND } from '@/utils/formatCurrency';
 import { useAccount } from './AccountContext';
 import { Card, SectionHeader } from './AccountShell';
 import MembershipCard, { TierBadge } from './MembershipCard';
+import { tierStyle } from './accountConfig';
 
 const pct = (n) => `${+Number(n).toFixed(1)}%`;
 
@@ -21,6 +22,7 @@ function Ladder({ tiers, current, spend }) {
             className={`relative flex items-center gap-4 rounded-2xl px-4 sm:px-5 py-4 transition-colors ${
               isCurrent ? 'bg-[#111] text-white shadow-[0_8px_24px_rgba(0,0,0,0.15)]' : 'bg-white border border-[#EDEDED]'
             }`}
+            style={isCurrent ? { backgroundImage: tierStyle(t).card } : undefined}
           >
             <div className={`rounded-full ${isCurrent ? '' : 'bg-[#111]'}`}>
               <TierBadge tier={t} size={44} />
@@ -28,7 +30,7 @@ function Ladder({ tiers, current, spend }) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[15px] font-semibold tracking-tight">{t.name}</p>
-                {isCurrent && <span className="h-5 px-2 rounded-full bg-white text-[#111] text-[10px] font-bold uppercase tracking-[0.06em] leading-5">Hạng của bạn</span>}
+                {isCurrent && <span className="h-5 px-2 rounded-full bg-white text-[#111] text-[11px] font-semibold leading-5">Hạng của bạn</span>}
               </div>
               <p className={`mt-0.5 text-[13px] ${isCurrent ? 'text-white/70' : 'text-[#6B6B6B]'}`}>
                 Tổng chi tiêu từ <span className="tabular-nums">{formatVND(t.minSpend)}</span>
@@ -67,14 +69,14 @@ export default function MembershipSection() {
 
       <div className="lg:hidden mb-6"><MembershipCard /></div>
 
-      <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#6B6B6B] mb-3">Các hạng thành viên</h3>
+      <h3 className="text-sm font-semibold text-[#111] mb-3">Các hạng thành viên</h3>
       {membershipLoading || !m ? (
         <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-[76px] rounded-2xl bg-white border border-[#EDEDED] animate-pulse" />)}</div>
       ) : (
         <Ladder tiers={m.tiers} current={m.tier} spend={m.spend} />
       )}
 
-      <h3 className="mt-8 text-[11px] uppercase tracking-[0.1em] font-semibold text-[#6B6B6B] mb-3">Quyền lợi & cách tính</h3>
+      <h3 className="mt-8 text-sm font-semibold text-[#111] mb-3">Quyền lợi & cách tính</h3>
       <Card className="divide-y divide-[#EFEFEF]">
         {rules.map(({ icon: Icon, title, text }) => (
           <div key={title} className="flex gap-4 p-5">

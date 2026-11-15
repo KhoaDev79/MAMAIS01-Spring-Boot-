@@ -68,10 +68,6 @@ export const PAYMENT_STATUS = {
   refunded: { label: 'Refunded', color: 'text-blue-400' },
 };
 
-// Shipping logic
-export const FREE_SHIPPING_THRESHOLD = 500000;
-export const SHIPPING_FEE = 30000;
-
 // Coupon types
 export const COUPON_TYPES = [
   { value: 'percent', label: 'Percentage (%)' },

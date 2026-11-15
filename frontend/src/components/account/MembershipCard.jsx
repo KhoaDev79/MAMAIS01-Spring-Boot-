@@ -6,7 +6,7 @@ import { formatVND } from '@/utils/formatCurrency';
 import { useAccount } from './AccountContext';
 import { tierStyle } from './accountConfig';
 
-/** Huy hiệu hạng: vòng tròn viền màu hạng; hạng MAMAIS01 là chữ "M". */
+/** Huy hiệu hạng: đồng tiền kim loại theo màu hạng (ngôi sao); hạng MAMAIS01 là chữ "M"; chưa có hạng là vòng viền trắng. */
 export function TierBadge({ tier, size = 40 }) {
   const style = tierStyle(tier);
   const top = tier?.code === 'MAMAIS01';
@@ -17,14 +17,14 @@ export function TierBadge({ tier, size = 40 }) {
         width: size,
         height: size,
         border: `1.5px solid ${style.ring}`,
-        background: top ? 'linear-gradient(135deg,#FFFFFF,#9A9A9A)' : 'rgba(255,255,255,0.06)',
-        boxShadow: tier ? `0 0 0 4px ${top ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.04)'}` : 'none',
+        background: style.badge,
+        boxShadow: tier ? '0 2px 8px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.6)' : 'none',
       }}
       aria-hidden="true"
     >
       {top
-        ? <span className="font-black text-[#111]" style={{ fontSize: size * 0.45, letterSpacing: '-0.04em' }}>M</span>
-        : <Star size={size * 0.45} strokeWidth={1.5} color={style.accent} fill={tier ? style.accent : 'none'} />}
+        ? <span className="font-black" style={{ color: style.icon, fontSize: size * 0.45, letterSpacing: '-0.04em' }}>M</span>
+        : <Star size={size * 0.45} strokeWidth={1.5} color={style.icon} fill={tier ? style.icon : 'none'} />}
     </span>
   );
 }
@@ -64,9 +64,14 @@ export default function MembershipCard() {
 
   const card = (
     <div
-      className={`relative overflow-hidden rounded-2xl text-white ${top ? 'bg-black' : 'bg-[#111]'}`}
-      style={{ backgroundImage: top ? undefined : 'radial-gradient(120% 90% at 100% 0%, #2A2A2A 0%, #111 55%)' }}
+      className="relative overflow-hidden rounded-2xl text-white bg-[#111] transition-[background] duration-500"
+      style={{ backgroundImage: style.card }}
     >
+      {/* Ánh kim chéo cho thẻ đã có hạng */}
+      {tier && !top && (
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0"
+          style={{ background: 'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.10) 45%, transparent 60%)' }} />
+      )}
       {/* Họa tiết */}
       {top ? (
         <span
@@ -89,16 +94,14 @@ export default function MembershipCard() {
           <div className="min-w-0">
             <p className="flex items-baseline gap-1.5">
               <Logo variant="light" size="sm" />
-              <span className="text-xs font-semibold uppercase tracking-[0.04em]" style={{ color: tier ? style.accent : 'rgba(255,255,255,0.6)' }}>
-                {tier ? tier.name : 'Member'}
-              </span>
+              <span className="text-xs font-semibold uppercase tracking-[0.04em] text-white/70">Member</span>
             </p>
             <p className="mt-1.5 text-lg font-semibold truncate" title={user?.name}>{user?.name || 'Khách hàng'}</p>
           </div>
           <TierBadge tier={tier} />
         </div>
 
-        <div className="mt-4 rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="mt-4 rounded-xl p-4 backdrop-blur-[2px]" style={{ background: tier && !top ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}>
           <p className="text-xs text-white/60">Tổng chi tiêu</p>
           <p className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight">
             {membershipError && !m ? '—' : formatVND(m?.spend ?? 0)}
@@ -116,14 +119,14 @@ export default function MembershipCard() {
             <>
               <div className="mt-3 flex items-center gap-2.5">
                 <div
-                  className="relative h-1.5 flex-1 rounded-full bg-white/15 overflow-hidden"
+                  className="relative h-1.5 flex-1 rounded-full bg-white/20 overflow-hidden"
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progress}
                   aria-label={next ? `Tiến độ lên hạng ${next.name}` : 'Tiến độ hạng'}
                 >
-                  <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out" style={{ width: `${progress}%`, background: style.bar }} />
+                  <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out" style={{ width: `${progress}%`, background: tierStyle(next).bar }} />
                 </div>
                 {next && <TierBadge tier={next} size={22} />}
               </div>

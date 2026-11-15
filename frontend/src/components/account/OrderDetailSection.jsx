@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Check, X, MapPin, CreditCard, RotateCw } from 'lucide-react';
@@ -7,9 +7,8 @@ import { getOrderByIdAPI } from '@/api/orderApi';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { Card } from './AccountShell';
-import { useAccount } from './AccountContext';
 import { StatusChip, OrderButton } from './OrderCard';
-import { CancelOrderSheet, useRebuy } from './orderActions';
+import { useRebuy } from './orderActions';
 import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, orderCode } from './accountConfig';
 
 const FLOW = ['pending', 'confirmed', 'shipping', 'completed'];
@@ -97,10 +96,8 @@ function DetailSkeleton() {
 
 export default function OrderDetailSection() {
   const { id } = useParams();
-  const { membership } = useAccount();
   const load = useCallback(() => getOrderByIdAPI(id).then(({ data }) => data), [id]);
-  const { data, error, isLoading, reload, setData } = useAsyncData(load);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const { data, error, isLoading, reload } = useAsyncData(load);
   const { rebuy, rebuyingId } = useRebuy();
 
   const order = data?.order;
@@ -131,8 +128,6 @@ export default function OrderDetailSection() {
   const info = order.shippingInfo || {};
   const memberDiscount = order.memberDiscount || 0;
   const couponDiscount = Math.max(0, (order.discountAmount || 0) - memberDiscount);
-  const tierName = membership?.tiers?.find((t) => t.code === order.memberTier)?.name || order.memberTier;
-  const canCancel = order.orderStatus === 'pending' || order.orderStatus === 'confirmed';
   const canRebuy = order.orderStatus === 'completed' || order.orderStatus === 'cancelled';
   const itemCount = order.items.reduce((n, i) => n + (i.qty || 0), 0);
 
@@ -152,12 +147,12 @@ export default function OrderDetailSection() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] items-start">
         <div className="space-y-4 min-w-0">
           <Card className="p-5 sm:p-6">
-            <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#6B6B6B] mb-5">Trạng thái đơn hàng</h3>
+            <h3 className="text-sm font-semibold text-[#111] mb-5">Trạng thái đơn hàng</h3>
             <Timeline steps={steps} />
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#6B6B6B] mb-2">Sản phẩm ({itemCount})</h3>
+            <h3 className="text-sm font-semibold text-[#111] mb-2">Sản phẩm ({itemCount})</h3>
             <ul className="divide-y divide-[#F0F0F0]">
               {order.items.map((item, i) => (
                 <li key={i} className="flex gap-4 py-4 last:pb-0">
@@ -183,25 +178,24 @@ export default function OrderDetailSection() {
 
         <div className="space-y-4 xl:sticky xl:top-24">
           <Card className="p-5 sm:p-6">
-            <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#6B6B6B] mb-3">Thanh toán</h3>
+            <h3 className="text-sm font-semibold text-[#111] mb-3">Thanh toán</h3>
             <Row label="Tạm tính" value={formatVND(order.itemsPrice)} />
             {couponDiscount > 0 && <Row label={`Mã giảm giá${order.couponCode ? ` (${order.couponCode})` : ''}`} value={`−${formatVND(couponDiscount)}`} accent />}
-            {memberDiscount > 0 && <Row label={`Ưu đãi thành viên${tierName ? ` ${tierName}` : ''}`} value={`−${formatVND(memberDiscount)}`} accent />}
-            <Row label="Phí vận chuyển" value={order.shippingPrice > 0 ? formatVND(order.shippingPrice) : 'Miễn phí'} />
+            {memberDiscount > 0 && <Row label="Chiết khấu" value={`−${formatVND(memberDiscount)}`} accent />}
+            <Row label="Phí vận chuyển" value={order.shippingPrice > 0 ? formatVND(order.shippingPrice) : 'Liên hệ'} />
             <div className="my-2 border-t border-[#F0F0F0]" />
             <Row label="Tổng cộng" value={formatVND(order.totalPrice)} strong />
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#EDEDED] bg-white px-3 py-2.5 text-[13px] text-[#333]">
               <CreditCard size={16} strokeWidth={1.5} className="text-[#6B6B6B]" />
               {PAYMENT_LABEL[order.paymentMethod] || order.paymentMethod}
-              <span className="text-[#9E9E9E]">·</span>
-              <span className={order.paymentStatus === 'paid' ? 'text-[#16A34A]' : 'text-[#6B6B6B]'}>
+              <span className={`ml-auto ${order.paymentStatus === 'paid' ? 'text-[#16A34A]' : 'text-[#6B6B6B]'}`}>
                 {PAYMENT_STATUS_LABEL[order.paymentStatus] || order.paymentStatus}
               </span>
             </div>
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <h3 className="text-[11px] uppercase tracking-[0.1em] font-semibold text-[#6B6B6B] mb-3">Giao tới</h3>
+            <h3 className="text-sm font-semibold text-[#111] mb-3">Giao tới</h3>
             <div className="flex gap-3">
               <MapPin size={18} strokeWidth={1.5} className="text-[#6B6B6B] mt-0.5 shrink-0" />
               <div className="min-w-0 text-[13px] leading-relaxed">
@@ -213,19 +207,10 @@ export default function OrderDetailSection() {
             </div>
           </Card>
 
-          {(canCancel || canRebuy) && (
-            <div className="flex gap-2">
-              {canCancel && (
-                <OrderButton variant="outline" className="flex-1 h-12 !text-[#DC2626] hover:!border-[#DC2626]" onClick={() => setCancelOpen(true)}>
-                  Hủy đơn
-                </OrderButton>
-              )}
-              {canRebuy && (
-                <OrderButton variant="solid" className="flex-1 h-12" onClick={() => rebuy(order)} disabled={rebuyingId === order._id}>
-                  {rebuyingId === order._id ? 'Đang thêm…' : 'Mua lại'}
-                </OrderButton>
-              )}
-            </div>
+          {canRebuy && (
+            <OrderButton variant="solid" className="w-full h-12" onClick={() => rebuy(order)} disabled={rebuyingId === order._id}>
+              {rebuyingId === order._id ? 'Đang thêm…' : 'Mua lại'}
+            </OrderButton>
           )}
           {order.orderStatus === 'shipping' && (
             <p className="text-[13px] text-[#6B6B6B] px-1">
@@ -234,17 +219,6 @@ export default function OrderDetailSection() {
           )}
         </div>
       </div>
-
-      {cancelOpen && (
-        <CancelOrderSheet
-          order={order}
-          onClose={() => setCancelOpen(false)}
-          onCancelled={(updated) => {
-            setData((d) => ({ ...d, order: { ...d.order, ...updated } }));
-            reload();
-          }}
-        />
-      )}
     </div>
   );
 }

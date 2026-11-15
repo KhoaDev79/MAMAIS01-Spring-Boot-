@@ -11,6 +11,7 @@
  */
 import { CATEGORIES } from '@/utils/constants';
 import { SHOP_CONTACT } from './knowledge';
+import { orderCode } from '@/utils/orderCode';
 
 const CATEGORY_VALUES = CATEGORIES.map((c) => c.value).join(', ');
 
@@ -67,11 +68,11 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'trackOrder',
-    description: 'Tra cứu 1 đơn hàng cho khách CHƯA đăng nhập, cần mã đơn (8 ký tự, ví dụ ABCD1234) VÀ số điện thoại đặt hàng. Phải hỏi khách đủ 2 thông tin trước khi gọi.',
+    description: 'Tra cứu 1 đơn hàng cho khách CHƯA đăng nhập, cần mã đơn (dạng DH2611150107; đơn cũ là 8 ký tự như ABCD1234) VÀ số điện thoại đặt hàng. Phải hỏi khách đủ 2 thông tin trước khi gọi.',
     parameters: {
       type: 'OBJECT',
       properties: {
-        code: { type: 'STRING', description: 'Mã đơn hàng 8 ký tự.' },
+        code: { type: 'STRING', description: 'Mã đơn hàng DH… (hoặc 8 ký tự với đơn cũ).' },
         phone: { type: 'STRING', description: 'Số điện thoại dùng khi đặt hàng.' },
       },
       required: ['code', 'phone'],
@@ -139,11 +140,12 @@ function productForModel(p) {
   };
 }
 
-const orderCode = (id) => (id ? id.slice(-8).toUpperCase() : '');
+// Mã hiển thị: backend trả sẵn `code` (DH…) khi tra cứu; danh sách đơn có `orderNumber`
+const codeOf = (o) => o.code || orderCode(o);
 
 function orderForModel(o) {
   return {
-    code: orderCode(o.id || o._id),
+    code: codeOf(o),
     status: o.orderStatus,
     paymentMethod: o.paymentMethod,
     paymentStatus: o.paymentStatus,
@@ -159,7 +161,7 @@ function toOrderCard(o, source) {
   const id = o.id || o._id;
   return {
     id,
-    code: orderCode(id),
+    code: codeOf(o),
     status: o.orderStatus,
     totalPrice: o.totalPrice,
     createdAt: o.createdAt,

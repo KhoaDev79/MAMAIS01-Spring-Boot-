@@ -7,12 +7,16 @@ import useCart from '@/hooks/useCart';
 import { formatVND } from '@/utils/formatCurrency';
 import CouponInput from '@/components/CouponInput';
 import useAuthStore from '@/store/useAuthStore';
+import useMemberPricing from '@/hooks/useMemberPricing';
+import DiscountRows from '@/components/DiscountRows';
 
 const CartDrawer = () => {
   const {
     items, isOpen, closeCart, removeFromCart, updateQuantity,
-    itemsPrice, discountAmount, shippingPrice, totalPrice, coupon,
+    itemsPrice, coupon,
   } = useCart();
+  const pricing = useMemberPricing();
+  const { shippingPrice, totalPrice } = pricing;
   const token = useAuthStore((s) => s.token);
 
   return (
@@ -93,12 +97,7 @@ const CartDrawer = () => {
                     <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Tạm tính</span>
                     <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
-                  {discountAmount > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Giảm giá ({coupon?.code})</span>
-                      <span className="text-xs text-[#111]">-{formatVND(discountAmount)}</span>
-                    </div>
-                  )}
+                  <DiscountRows pricing={pricing} coupon={coupon} />
                   <div className="flex justify-between pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
                     <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Phí vận chuyển</span>
                     <span className="text-xs text-[#111] font-medium">{shippingPrice === 0 ? 'LIÊN HỆ' : formatVND(shippingPrice)}</span>

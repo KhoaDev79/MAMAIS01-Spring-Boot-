@@ -4,8 +4,6 @@
  * CHỦ SHOP CẬP NHẬT FILE NÀY khi chính sách thay đổi.
  * Mục nào để `null` thì bot sẽ KHÔNG tự đoán mà hướng khách liên hệ shop.
  */
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from '@/utils/constants';
-import { formatVND } from '@/utils/formatCurrency';
 
 export const SHOP_CONTACT = {
   email: 'CONTACT@MAMAIS01.COM',
@@ -16,7 +14,7 @@ export const SHOP_CONTACT = {
 };
 
 export const SHOP_POLICIES = {
-  shipping: `Phí vận chuyển ${formatVND(SHIPPING_FEE)}/đơn. MIỄN PHÍ vận chuyển cho đơn có tiền hàng (sau khi trừ mã giảm giá) từ ${formatVND(FREE_SHIPPING_THRESHOLD)}.`,
+  shipping: 'Phí vận chuyển KHÔNG tính trên website: phí tùy đơn vị vận chuyển và địa chỉ nhận, shop sẽ liên hệ báo phí cho khách sau khi đặt hàng. Tổng tiền khi đặt hàng chưa gồm phí vận chuyển.',
   payment: 'Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.',
   orderStatuses:
     'Trạng thái đơn: Chờ xác nhận (pending) → Đã xác nhận (confirmed) → Đang giao (shipping) → Hoàn thành (completed); hoặc Đã hủy (cancelled).',
