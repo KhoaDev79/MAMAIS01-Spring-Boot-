@@ -22,14 +22,21 @@
 - Khách muốn hủy đơn hãy liên hệ shop qua hotline/Messenger kèm mã đơn.
 
 ## Tra cứu đơn hàng
-- Khách đã đăng nhập xem đơn tại trang "Đơn hàng của tôi" (/orders).
-- Khách chưa đăng nhập tra cứu bằng mã đơn (8 ký tự, ví dụ #ABCD1234) + số điện thoại đặt hàng.
+- Khách đã đăng nhập xem đơn tại trang Tài khoản > Lịch sử đơn hàng (/account/orders).
+- Khách chưa đăng nhập tra cứu bằng mã đơn (dạng DH2611150107; đơn cũ là 8 ký tự, ví dụ #ABCD1234) + số điện thoại đặt hàng.
+
+## Khách hàng thân thiết (hạng thành viên)
+- Khách có tài khoản được xếp hạng theo tổng chi tiêu: tiền hàng (sau giảm giá, không tính phí ship) của các đơn đã giao thành công và đã thanh toán.
+- Đạt hạng là được chiết khấu % trên tiền hàng cho mọi đơn đặt sau đó, tự động, không cần nhập mã. Hạng cao hơn được chiết khấu nhiều hơn.
+- Chiết khấu thành viên KHÔNG cộng dồn với mã giảm giá: hệ thống tự áp khoản giảm nhiều tiền hơn; mã không được áp thì không bị trừ lượt.
+- Đơn đang xử lý được cộng vào tổng chi tiêu khi giao thành công; đơn hủy hoặc hoàn tiền không được tính.
+- Các hạng, mốc chi tiêu và mức chiết khấu cụ thể: xem ở trang Tài khoản > Khách hàng thân thiết (/account/membership).
 
 ## Mã giảm giá
 - Nhập mã ở bước thanh toán (/checkout). Mỗi mã có thể có giá trị đơn tối thiểu, hạn dùng và giới hạn lượt dùng.
 
 ## Tình trạng sản phẩm
-- Một số sản phẩm có ghi tình trạng (condition), ví dụ "New 100% (còn nguyên tag)" hoặc "Like new 99%". Luôn báo tình trạng cho khách nếu sản phẩm có ghi.
+- Một số sản phẩm có ghi tình trạng (condition), ví dụ "New 100% (còn nguyên tag)" hoặc "Like new 99%". Chỉ nói tình trạng khi khách hỏi.
 
 ## Đổi trả
 - CHƯA CÓ THÔNG TIN.

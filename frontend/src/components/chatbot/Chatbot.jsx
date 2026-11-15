@@ -14,6 +14,7 @@ const QUICK_REPLIES = [
   'Tư vấn size cho mình',
   'Sản phẩm bán chạy nhất',
   'Tra cứu đơn hàng',
+  'Hạng thành viên của tôi',
   'Phí ship thế nào?',
   'Kiểm tra mã giảm giá',
 ];
@@ -145,6 +146,21 @@ export default function Chatbot() {
                 m.role === 'assistant' && !m.content && !m.products && !m.orders && !m.contact ? null : (
                   <ChatMessage key={m.id} message={m} onNavigate={closeChat} />
                 )
+              )}
+
+              {/* Gợi ý câu tiếp theo: chỉ dưới câu trả lời MỚI NHẤT, khi AI đã trả lời xong */}
+              {!isLoading && lastMessage?.role === 'assistant' && lastMessage.suggestions?.length > 0 && (
+                <div className="flex flex-wrap gap-2 pl-1" aria-label="Gợi ý câu hỏi tiếp theo">
+                  {lastMessage.suggestions.map((q) => (
+                    <button
+                      key={q}
+                      onClick={() => submit(q, { quickReply: true })}
+                      className="text-xs text-left px-3 py-1.5 bg-white border border-[#E5E5E5] rounded-full hover:border-[#111] transition-colors"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
               )}
 
               {waitingFirstToken && (

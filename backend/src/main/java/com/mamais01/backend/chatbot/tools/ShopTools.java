@@ -9,6 +9,7 @@ import com.mamais01.backend.model.Coupon;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.coupon.service.CouponService;
+import com.mamais01.backend.order.service.MembershipService;
 import com.mamais01.backend.service.OrderNotifier;
 import com.mamais01.backend.service.OrderService;
 import com.mamais01.backend.service.ProductService;
@@ -199,6 +200,60 @@ public class ShopTools {
         } catch (ApiException e) {
             return Map.of("valid", false, "reason", e.getMessage());
         }
+    }
+
+    // ===================== Khách hàng thân thiết =====================
+
+    private MembershipService membership;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMembership(MembershipService membership) {
+        this.membership = membership;
+    }
+
+    @Tool(description = "Hạng thành viên (khách hàng thân thiết) và chiết khấu. Dùng khi khách hỏi: mình đang hạng gì, đã chi bao nhiêu, "
+            + "còn bao nhiêu nữa lên hạng, đơn / giỏ hàng này được chiết khấu bao nhiêu, chương trình thành viên có những hạng nào. "
+            + "Khách chưa đăng nhập vẫn gọi được để giới thiệu chương trình.")
+    public Map<String, Object> getMyMembership(ToolContext toolContext) {
+        ChatTurnContext turn = turn(toolContext);
+        log.info("[chatbot] getMyMembership loggedIn={}", turn.isLoggedIn());
+        turn.recordTool("getMyMembership");
+        if (membership == null) return Map.of("error", "Chương trình thành viên tạm thời không khả dụng.");
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("rules", List.of(
+                "Hạng xét theo TỔNG CHI TIÊU = tiền hàng (sau giảm giá, không tính phí ship) của các đơn đã giao thành công và đã thanh toán.",
+                "Đạt hạng là được chiết khấu % trên tiền hàng cho MỌI đơn đặt sau đó, tự động, không cần nhập mã.",
+                "KHÔNG cộng dồn với mã giảm giá: hệ thống tự áp khoản giảm nhiều tiền hơn; mã không được áp thì không bị trừ lượt.",
+                "Đơn đang xử lý được cộng vào tổng chi tiêu khi giao thành công; đơn hủy / hoàn tiền không được tính."));
+        out.put("tiers", membership.tiers().stream().map(t -> Map.of(
+                "name", t.name(), "minSpend", t.minSpend().doubleValue(),
+                "discountPercent", t.discountPercent().stripTrailingZeros().doubleValue())).toList());
+
+        if (!turn.isLoggedIn()) {
+            out.put("loggedIn", false);
+            out.put("message", "Khách chưa đăng nhập: giới thiệu các hạng ở trên và mời khách đăng nhập để xem hạng, tổng chi tiêu của mình "
+                    + "(trang Tài khoản > Khách hàng thân thiết).");
+            return out;
+        }
+
+        Map<String, Object> card = membership.summary(turn.user().getId());
+        out.put("loggedIn", true);
+        out.put("spend", card.get("spend"));
+        out.put("currentTier", card.get("tier"));          // null = chưa có hạng
+        out.put("nextTier", card.get("nextTier"));          // null = đã ở hạng cao nhất
+        out.put("remainingToNextTier", card.get("remaining"));
+        out.put("progressPercent", card.get("progressPercent"));
+
+        // Chiết khấu ước tính cho giỏ hàng đang có (server tính lại chính xác khi đặt hàng)
+        double subtotal = turn.cartSubtotal();
+        if (subtotal > 0 && card.get("tier") instanceof Map<?, ?> tier && tier.get("discountPercent") instanceof Number pct) {
+            double amount = Math.round(subtotal * pct.doubleValue() / 100);
+            out.put("cartEstimate", Map.of("cartSubtotal", subtotal, "memberDiscount", amount, "totalAfterDiscount", subtotal - amount,
+                    "note", "Ước tính, chưa gồm phí ship (shop báo riêng). Nếu khách nhập mã giảm nhiều hơn thì áp mã thay vì chiết khấu thành viên."));
+        }
+        out.put("accountPage", "/account/membership");
+        return out;
     }
 
     // ===================== Đơn hàng =====================

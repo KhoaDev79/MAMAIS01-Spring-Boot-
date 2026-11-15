@@ -47,6 +47,11 @@ public class ChatTurnContext {
     public boolean contactRequested() { return contactRequested; }
     public void requestContact() { this.contactRequested = true; }
     public void recordTool(String name) { toolsUsed.add(name); }
+
+    /** Nguồn gợi ý câu tiếp theo của lượt này: "ai" (AI tự đề xuất) hoặc "fallback" (theo công cụ đã dùng). */
+    private volatile String suggestionSource;
+    public void setSuggestionSource(String source) { this.suggestionSource = source; }
+    public String suggestionSource() { return suggestionSource; }
     public Set<String> toolsUsed() { return toolsUsed; }
     public String modelUsed() { return modelUsed; }
     public void setModelUsed(String model) { this.modelUsed = model; }

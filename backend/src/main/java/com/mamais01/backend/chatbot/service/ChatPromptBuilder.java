@@ -69,8 +69,19 @@ public class ChatPromptBuilder {
                 - %s
                 - Không đọc lại đầy đủ số điện thoại của khách. Không tự hủy/sửa đơn: hướng khách liên hệ nhân viên.
 
+                # Khách hàng thân thiết
+                - Khách hỏi về hạng thành viên, tổng chi tiêu, còn bao nhiêu lên hạng, chiết khấu của mình / giỏ hàng, hay chương trình thành viên: gọi getMyMembership. Dùng đúng số liệu công cụ trả về (mốc chi tiêu, phần trăm, số tiền), không tự đoán.
+                - Khách chưa có hạng: báo còn bao nhiêu nữa lên hạng đầu tiên và mức chiết khấu sẽ được. Khách chưa đăng nhập: giới thiệu các hạng và mời đăng nhập.
+                - Nhắc quy tắc khi liên quan: chiết khấu thành viên không cộng dồn với mã giảm giá, hệ thống tự áp khoản giảm nhiều hơn.
+
                 # Mã giảm giá
                 - Dùng checkCoupon để kiểm tra. Báo số tiền giảm với giỏ hiện tại và nhắc khách nhập mã ở bước thanh toán.
+
+                # Gợi ý câu tiếp theo (BẮT BUỘC)
+                - Kết thúc MỌI câu trả lời bằng đúng 1 dòng cuối cùng theo định dạng: <<GỢI Ý: câu 1 | câu 2 | câu 3>>
+                - 2 đến 3 câu NGẮN (tối đa khoảng 40 ký tự), viết như LỜI KHÁCH sẽ hỏi hoặc trả lời tiếp, ví dụ: "Tư vấn size cho mình", "Còn màu khác không?", "Có mã giảm giá nào không?".
+                - Bám sát nội dung vừa trả lời; không lặp lại câu khách vừa hỏi; nếu vừa hỏi lại khách (vd hỏi chiều cao, cân nặng) thì gợi ý các câu trả lời mẫu.
+                - Không nhắc tới dòng này trong câu trả lời; không đặt gì sau dòng này.
 
                 # Chuyển nhân viên
                 - Gọi contactSupport khi khách muốn gặp người thật, khiếu nại, đổi trả, hủy đơn, hoặc khi bạn không giải quyết được.

@@ -148,6 +148,7 @@ public class ChatbotService {
         properties.put("cancelled", cancelled);
         properties.put("durationMs", System.currentTimeMillis() - startedAt);
         properties.put("productCards", turn.products().size());
+        properties.put("suggestions", Objects.requireNonNullElse(turn.suggestionSource(), "none")); // ai | fallback | none
         ChatRequest.Tracking tracking = request.tracking();
         trackingService.recordServerEvent("chat_response", properties,
                 tracking == null ? null : tracking.anonymousId(),
@@ -166,6 +167,8 @@ public class ChatbotService {
                                                StringBuilder fullText) {
         String model = props.models().get(modelIndex);
         AtomicBoolean emitted = new AtomicBoolean(false);
+        // Số ký tự ĐÃ GỬI cho khách: chỉ gửi phần đứng trước dòng gợi ý "<<GỢI Ý: …>>" (xem ChatSuggestions)
+        java.util.concurrent.atomic.AtomicInteger sent = new java.util.concurrent.atomic.AtomicInteger();
 
         var request = chatClient.prompt()
                 .messages(messages)
@@ -186,6 +189,13 @@ public class ChatbotService {
                     emitted.set(true);
                     fullText.append(text);
                 })
+                .map(text -> {
+                    String visible = ChatSuggestions.visiblePart(fullText);
+                    String delta = visible.length() > sent.get() ? visible.substring(sent.get()) : "";
+                    sent.set(Math.max(sent.get(), visible.length()));
+                    return delta;
+                })
+                .filter(delta -> !delta.isEmpty())
                 .map(ChatEvent::text)
                 .onErrorResume(err -> {
                     boolean hasFallback = modelIndex + 1 < props.models().size();
@@ -205,8 +215,10 @@ public class ChatbotService {
 
     // ---------- Thẻ hiển thị sau câu trả lời ----------
 
-    private List<ChatEvent> finalEvents(ChatTurnContext turn, String fullText) {
+    private List<ChatEvent> finalEvents(ChatTurnContext turn, String rawText) {
         List<ChatEvent> events = new ArrayList<>();
+        // Chữ khách thấy (bỏ dòng gợi ý) dùng để chọn thẻ sản phẩm / đơn; dòng gợi ý tách thành sự kiện riêng
+        String fullText = ChatSuggestions.visiblePart(rawText).stripTrailing();
 
         // Chỉ hiện thẻ của những sản phẩm mà AI thực sự nhắc tới
         // Tên gốc (bỏ màu) chỉ dùng khi không có mẫu khác cùng tên gốc, tránh hiện cả các màu không được nhắc tới
@@ -231,7 +243,13 @@ public class ChatbotService {
 
         if (fullText.isBlank() && events.isEmpty()) {
             events.add(ChatEvent.error("AI chưa trả lời được câu này. Bạn thử hỏi lại theo cách khác nhé!"));
+            return events;
         }
+
+        List<String> suggestions = ChatSuggestions.parse(rawText);
+        if (suggestions.isEmpty()) suggestions = ChatSuggestions.fallback(turn.toolsUsed(), turn.isLoggedIn());
+        turn.setSuggestionSource(ChatSuggestions.parse(rawText).isEmpty() ? "fallback" : "ai");
+        events.add(ChatEvent.suggestions(suggestions));
         return events;
     }
 

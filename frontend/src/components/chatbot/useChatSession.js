@@ -119,13 +119,16 @@ export default function useChatSession() {
         } else if (event.type === 'products' || event.type === 'orders') {
           received = true;
           updateAssistant(assistantId, () => ({ [event.type]: event[event.type] }));
+        } else if (event.type === 'suggestions') {
+          // Câu gợi ý tiếp theo (khách bấm thay vì gõ)
+          updateAssistant(assistantId, () => ({ suggestions: event.suggestions }));
         } else if (event.type === 'contact') {
           received = true;
           updateAssistant(assistantId, () => ({ contact: true }));
         } else if (event.type === 'reset') {
           // Model lỗi giữa chừng, model dự phòng sẽ trả lời lại từ đầu
           received = false;
-          updateAssistant(assistantId, () => ({ content: '', products: undefined, orders: undefined, contact: undefined }));
+          updateAssistant(assistantId, () => ({ content: '', products: undefined, orders: undefined, contact: undefined, suggestions: undefined }));
         } else if (event.type === 'error') {
           streamError = event.message;
         }
