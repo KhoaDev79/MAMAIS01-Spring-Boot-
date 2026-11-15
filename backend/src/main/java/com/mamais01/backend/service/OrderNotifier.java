@@ -79,7 +79,7 @@ public class OrderNotifier {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email xác nhận", shortId(orderId));
             return;
         }
-        email.send(to.get(), "[MAMAIS01] Xác nhận đơn hàng #" + shortId(orderId), confirmationHtml(order));
+        email.send(to.get(), "[MAMAIS01] Xác nhận đơn hàng " + displayCode(order), confirmationHtml(order));
     }
 
     /** Gửi email cập nhật trạng thái theo trạng thái HIỆN TẠI; đơn đã sang trạng thái khác (hủy / hoàn tất) → không gửi. */
@@ -97,11 +97,11 @@ public class OrderNotifier {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email cập nhật trạng thái", shortId(orderId));
             return;
         }
-        String code = shortId(orderId);
+        String code = displayCode(order);
         String statusText = "confirmed".equals(status) ? "Đã xác nhận" : "Đang giao hàng";
         String html = "<h2>Cập nhật đơn hàng MAMAIS01</h2>"
-                + "<p>Đơn hàng <strong>#" + code + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
-        email.send(to.get(), "[MAMAIS01] Cập nhật đơn hàng #" + code, html);
+                + "<p>Đơn hàng <strong>" + code + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
+        email.send(to.get(), "[MAMAIS01] Cập nhật đơn hàng " + code, html);
     }
 
     private Optional<String> recipient(Order order) {
@@ -121,7 +121,16 @@ public class OrderNotifier {
                 .findFirst();
     }
 
-    /** Mã đơn 8 ký tự cuối của id, viết hoa — giống mã hiển thị trên website và dùng để tra cứu đơn. */
+    /**
+     * Mã đơn hiển thị cho khách và admin — thống nhất với website: mã {@code DH…}; đơn cũ chưa có thì {@code #} + 8 ký tự
+     * cuối của id.
+     */
+    public static String displayCode(Order order) {
+        if (order.getOrderNumber() != null && !order.getOrderNumber().isBlank()) return order.getOrderNumber();
+        return "#" + shortId(order.getId());
+    }
+
+    /** 8 ký tự cuối của id, viết hoa (mã cũ, vẫn tra cứu được). */
     static String shortId(String id) {
         if (id == null || id.length() < 8) return id;
         return id.substring(id.length() - 8).toUpperCase();
@@ -150,7 +159,7 @@ public class OrderNotifier {
         String address = ship != null ? String.format("%s, %s, %s, %s", ship.getStreet(), ship.getWard(), ship.getDistrict(), ship.getProvince()) : "";
         String note = ship != null && ship.getNote() != null && !ship.getNote().isEmpty() ? ship.getNote() : "Không có";
         
-        String shippingText = order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Freeship" : OrderService.formatCurrency(order.getShippingPrice());
+        String shippingText = order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Liên hệ" : OrderService.formatCurrency(order.getShippingPrice());
         String paymentText = "cod".equals(order.getPaymentMethod()) ? "Thanh toán khi nhận hàng" : 
                              ("momo".equals(order.getPaymentMethod()) ? "Thanh toán qua MoMo" : "Chuyển khoản ngân hàng");
 
@@ -164,7 +173,7 @@ public class OrderNotifier {
                 <tr>
                     <td style="border-top: 1px solid #e5e7eb; padding-top: 20px; padding-bottom: 20px;">
                         <h2 style="font-size: 16px; margin: 0 0 5px 0; text-transform: uppercase;">ĐƠN HÀNG ĐÃ ĐƯỢC XÁC NHẬN</h2>
-                        <p style="margin: 0; color: #6b7280; font-size: 14px;">Mã đơn: <strong style="color: #000;">#%s</strong></p>
+                        <p style="margin: 0; color: #6b7280; font-size: 14px;">Mã đơn: <strong style="color: #000;">%s</strong></p>
                     </td>
                 </tr>
                 <tr>
@@ -218,7 +227,7 @@ public class OrderNotifier {
                 </tr>
             </table>
         """, 
-        shortId(order.getId()), 
+        displayCode(order), 
         itemsHtml.toString(), 
         shippingText, 
         paymentText, 

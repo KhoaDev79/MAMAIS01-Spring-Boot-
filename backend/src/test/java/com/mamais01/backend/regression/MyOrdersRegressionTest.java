@@ -82,7 +82,7 @@ class MyOrdersRegressionTest extends FullAppTestBase {
         String admin = jwt.generateToken(adminId);
         call(body(auth(put("/api/admin/orders/" + b.get("_id").asText() + "/status"), admin), "{\"orderStatus\":\"confirmed\"}"), 200);
         call(body(auth(put("/api/admin/orders/" + b.get("_id").asText() + "/status"), admin), "{\"orderStatus\":\"shipping\"}"), 200);
-        call(body(auth(put("/api/orders/" + c.get("_id").asText() + "/cancel"), token), "{\"reason\":\"Đổi ý\"}"), 200);
+        call(body(auth(put("/api/admin/orders/" + c.get("_id").asText() + "/status"), admin), "{\"orderStatus\":\"cancelled\"}"), 200);
 
         // Tìm kiếm
         String aId = a.get("_id").asText();

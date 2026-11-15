@@ -205,7 +205,7 @@ class ConcurrencyRegressionTest extends FullAppTestBase {
     }
 
     @Test
-    void khachHuy3LanCungLuc_vaAdminChuyenDangGiao_ketQuaNhatQuan() throws Exception {
+    void adminHuy3LanCungLuc_vaAdminChuyenDangGiao_ketQuaNhatQuan() throws Exception {
         for (int round = 0; round < 5; round++) {
             Product p = product(10);
             String code = "HC" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
@@ -216,7 +216,7 @@ class ConcurrencyRegressionTest extends FullAppTestBase {
             call(setStatus(id, adminToken, "confirmed"), 200);
 
             List<MockHttpServletRequestBuilder> reqs = new ArrayList<>();
-            for (int i = 0; i < 3; i++) reqs.add(auth(body(put("/api/orders/" + id + "/cancel"), "{\"reason\":\"Đổi ý\"}"), token));
+            for (int i = 0; i < 3; i++) reqs.add(setStatus(id, i % 2 == 0 ? adminToken : admin2Token, "cancelled"));
             reqs.add(setStatus(id, admin2Token, "shipping"));
             List<MvcResult> results = concurrently(reqs);
             assertThat(results).allSatisfy(r -> assertThat(r.getResponse().getStatus()).isIn(200, 400, 409));
@@ -228,8 +228,12 @@ class ConcurrencyRegressionTest extends FullAppTestBase {
             int used = jdbc.queryForObject("SELECT used_count FROM coupons WHERE code = ?", Integer.class, code);
             if ("cancelled".equals(finalStatus)) {
                 assertThat(releases).as("hủy → hoàn kho đúng 1 lần").isEqualTo(1);
-                assertThat(used).as("hủy trước khi giao → trả lượt mã đúng 1 lần").isZero();
-                assertThat(status(results, 200)).as("chỉ 1 lần hủy thành công — " + codes(results)).isEqualTo(1);
+                // Hủy trùng của admin là thao tác không đổi gì (200). Nếu lệnh "đang giao" chạy trước thì lần hủy sau là
+                // GIAO KHÔNG THÀNH CÔNG: hoàn kho nhưng không trả lượt mã (E3)
+                String reason = jdbc.queryForObject("SELECT reason FROM inventory_movements WHERE order_id = ? AND delta > 0",
+                        String.class, id);
+                if ("DELIVERY_FAILED".equals(reason)) assertThat(used).as("giao không thành công → giữ lượt mã").isEqualTo(1);
+                else assertThat(used).as("hủy trước khi giao → trả lượt mã đúng 1 lần").isZero();
             } else {
                 assertThat(releases).as("đang giao → không hoàn kho").isZero();
                 assertThat(used).isEqualTo(1);
@@ -251,7 +255,7 @@ class ConcurrencyRegressionTest extends FullAppTestBase {
         }
         List<MockHttpServletRequestBuilder> reqs = new ArrayList<>();
         for (int i = 0; i < 6; i++) reqs.add(auth(body(post("/api/orders"), orderJson(p, 2, phone(), "")), customer()));
-        for (int i = 0; i < 4; i++) reqs.add(auth(body(put("/api/orders/" + placed.get(i) + "/cancel"), "{}"), tokens.get(i)));
+        for (int i = 0; i < 4; i++) reqs.add(setStatus(placed.get(i), i % 2 == 0 ? admin2Token : adminToken, "cancelled"));
         for (int i = 0; i < 4; i++) reqs.add(setStatus(placed.get(i), i % 2 == 0 ? adminToken : admin2Token, "confirmed"));
         String k = UUID.randomUUID().toString().replace("-", "");
         String dupJson = orderJson(p, 1, "0915000099", "");

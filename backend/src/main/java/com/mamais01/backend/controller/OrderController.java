@@ -1,5 +1,6 @@
 package com.mamais01.backend.controller;
 
+import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.common.web.Pagination;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.User;
@@ -88,14 +89,12 @@ public class OrderController {
                 "history", orderService.getOrderTimeline(id, currentUser)));
     }
 
-    // PUT /api/orders/{id}/cancel
+    /**
+     * PUT /api/orders/{id}/cancel — KHÁCH KHÔNG ĐƯỢC TỰ HỦY ĐƠN (chủ shop chốt 15/11): chỉ admin hủy qua
+     * {@code PUT /api/admin/orders/{id}/status}. Giữ đường dẫn để trình duyệt / app cũ nhận thông báo rõ ràng thay vì 404.
+     */
     @PutMapping("/{id}/cancel")
-    public ResponseEntity<Map<String, Object>> cancelOrder(
-            @PathVariable String id,
-            @RequestBody Map<String, String> body,
-            @AuthenticationPrincipal User currentUser) {
-        String reason = body.get("reason");
-        Order order = orderService.cancelOrder(id, reason, currentUser);
-        return ResponseEntity.ok(Map.of("success", true, "order", order));
+    public ResponseEntity<Map<String, Object>> cancelOrder(@PathVariable String id) {
+        throw ApiException.forbidden("Đơn hàng chỉ được hủy bởi shop. Vui lòng liên hệ shop nếu bạn cần hủy đơn");
     }
 }

@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /**
  * Task 9.2 — hạng thành viên qua API thật: tổng chi tiêu chỉ tính đơn đã giao + đã thu; giảm theo hạng; KHÔNG cộng dồn
- * với mã (chỉ áp khoản giảm nhiều hơn, bằng nhau → thành viên); mã thua KHÔNG bị trừ lượt; freeship tính sau giảm;
+ * với mã (chỉ áp khoản giảm nhiều hơn, bằng nhau → thành viên); mã thua KHÔNG bị trừ lượt; không tính phí ship;
  * khách không tự gửi được tiền giảm; admin chỉnh mốc có kiểm tra.
  */
 class MembershipRegressionTest extends FullAppTestBase {
@@ -127,7 +127,7 @@ class MembershipRegressionTest extends FullAppTestBase {
         history(c[1], 10_000_000, 0, "completed", "paid"); // hạng BẠC −7%
         Product p = product(500_000);
 
-        // 1) Chỉ thành viên: 2 × 500k = 1.000.000 → giảm 70.000; còn 930k ≥ 500k → freeship. Gửi kèm memberDiscount giả → bị bỏ qua
+        // 1) Chỉ thành viên: 2 × 500k = 1.000.000 → giảm 70.000; không phí ship. Gửi kèm memberDiscount giả → bị bỏ qua
         JsonNode a = order(c[0], p, 2, "");
         assertThat(a.get("memberTier").asText()).isEqualTo("SILVER");
         assertThat(a.get("memberDiscount").asDouble()).isEqualTo(70_000.0);
@@ -157,11 +157,11 @@ class MembershipRegressionTest extends FullAppTestBase {
         assertThat(e.get("memberDiscount").asDouble()).isEqualTo(70_000.0);
         assertThat(used(tie)).isZero();
 
-        // 5) Freeship tính SAU khoản giảm được áp: 1 × 500k − 35k = 465k < 500k → phí ship 30k
+        // 5) Đơn nhỏ: 1 × 500k − 35k = 465k, không cộng phí ship (shop báo phí riêng)
         JsonNode f = order(c[0], p, 1, "");
         assertThat(f.get("memberDiscount").asDouble()).isEqualTo(35_000.0);
-        assertThat(f.get("shippingPrice").asDouble()).isEqualTo(30_000.0);
-        assertThat(f.get("totalPrice").asDouble()).isEqualTo(495_000.0);
+        assertThat(f.get("shippingPrice").asDouble()).isZero();
+        assertThat(f.get("totalPrice").asDouble()).isEqualTo(465_000.0);
 
         // Lưu đúng xuống CSDL
         assertThat(jdbc.queryForObject("SELECT member_tier || ':' || member_discount FROM orders WHERE id = ?", String.class,

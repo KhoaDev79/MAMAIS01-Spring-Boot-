@@ -179,7 +179,8 @@ class InventoryFlowRegressionTest extends FullAppTestBase {
                 .formatted(id)), 201).get("order").get("_id").asText();
         assertThat(pgStock(id)).containsEntry("M", 3);
 
-        call(body(auth(put("/api/orders/" + orderId + "/cancel"), customer), "{\"reason\":\"Đổi ý\"}"), 200);
+        call(body(auth(put("/api/orders/" + orderId + "/cancel"), customer), "{\"reason\":\"Đổi ý\"}"), 403); // khách không tự hủy
+        call(body(auth(put("/api/admin/orders/" + orderId + "/status"), adminToken), "{\"orderStatus\":\"cancelled\"}"), 200);
         assertThat(pgStock(id)).containsEntry("M", 5);
         assertThat(jdbc.queryForList("SELECT reason FROM inventory_movements WHERE order_id = ? ORDER BY id", String.class, orderId))
                 .containsExactly("ORDER_PLACED", "ORDER_CANCELLED");

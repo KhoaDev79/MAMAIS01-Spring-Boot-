@@ -9,6 +9,7 @@ import com.mamais01.backend.model.Coupon;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.coupon.service.CouponService;
+import com.mamais01.backend.service.OrderNotifier;
 import com.mamais01.backend.service.OrderService;
 import com.mamais01.backend.service.ProductService;
 import org.slf4j.Logger;
@@ -217,13 +218,13 @@ public class ShopTools {
         List<Order> orders = orderService.getMyOrders(turn.user(), blankToNull(status), 1, 5).getContent();
         if (orders.isEmpty()) return Map.of("message", "Khách chưa có đơn hàng nào phù hợp.");
 
-        orders.forEach(o -> turn.orders().add(orderCard(o.getId(), o.getOrderStatus(), o.getTotalPrice(), o.getCreatedAt(),
+        orders.forEach(o -> turn.orders().add(orderCard(o.getId(), OrderNotifier.displayCode(o), o.getOrderStatus(), o.getTotalPrice(), o.getCreatedAt(),
                 o.getItems().stream().mapToInt(i -> i.getQty() == null ? 0 : i.getQty()).sum(),
                 o.getItems().isEmpty() ? "" : o.getItems().get(0).getName(), true)));
 
         return Map.of("orders", orders.stream().map(o -> {
             Map<String, Object> m = new LinkedHashMap<>();
-            m.put("code", OrderCard.codeOf(o.getId()));
+            m.put("code", OrderNotifier.displayCode(o));
             m.put("status", o.getOrderStatus());
             m.put("paymentMethod", o.getPaymentMethod());
             m.put("paymentStatus", o.getPaymentStatus());
@@ -236,11 +237,11 @@ public class ShopTools {
         }).toList());
     }
 
-    @Tool(description = "Tra cứu 1 đơn hàng cho khách CHƯA đăng nhập, cần mã đơn (8 ký tự, ví dụ ABCD1234) VÀ số điện thoại đặt hàng. "
+    @Tool(description = "Tra cứu 1 đơn hàng cho khách CHƯA đăng nhập, cần mã đơn (dạng DH2611150107; đơn cũ là 8 ký tự, ví dụ ABCD1234) VÀ số điện thoại đặt hàng. "
             + "Phải hỏi khách đủ 2 thông tin trước khi gọi.")
     @SuppressWarnings("unchecked")
     public Map<String, Object> trackOrder(
-            @ToolParam(description = "Mã đơn hàng 8 ký tự.") String code,
+            @ToolParam(description = "Mã đơn hàng DH… (hoặc 8 ký tự với đơn cũ).") String code,
             @ToolParam(description = "Số điện thoại dùng khi đặt hàng.") String phone,
             ToolContext toolContext) {
 
@@ -249,7 +250,7 @@ public class ShopTools {
         try {
             Map<String, Object> order = orderService.trackOrder(code, phone);
             List<Map<String, Object>> items = (List<Map<String, Object>>) order.get("items");
-            turn(toolContext).orders().add(orderCard((String) order.get("id"), (String) order.get("orderStatus"),
+            turn(toolContext).orders().add(orderCard((String) order.get("id"), (String) order.get("code"), (String) order.get("orderStatus"),
                     (Double) order.get("totalPrice"), (Instant) order.get("createdAt"),
                     items.stream().mapToInt(i -> ((Number) i.get("qty")).intValue()).sum(),
                     items.isEmpty() ? "" : String.valueOf(items.get(0).get("name")), false));
@@ -301,10 +302,10 @@ public class ShopTools {
         return m;
     }
 
-    private static OrderCard orderCard(String id, String status, Double total, Instant createdAt,
+    private static OrderCard orderCard(String id, String code, String status, Double total, Instant createdAt,
                                        int itemCount, String firstItem, boolean fromAccount) {
-        return new OrderCard(id, OrderCard.codeOf(id), status, total, createdAt, itemCount, firstItem,
-                fromAccount ? "/orders/" + id : null);
+        return new OrderCard(id, code, status, total, createdAt, itemCount, firstItem,
+                fromAccount ? "/account/orders/" + id : null);
     }
 
     private static String blankToNull(String s) {

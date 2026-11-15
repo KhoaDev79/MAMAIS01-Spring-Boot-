@@ -16,9 +16,4 @@ public record OrderCard(
         int itemCount,
         String firstItem,
         String href) {
-
-    /** Mã đơn hiển thị cho khách: 8 ký tự cuối của id, viết hoa (giống trang "Đơn hàng của tôi"). */
-    public static String codeOf(String id) {
-        return id == null || id.length() < 8 ? "" : id.substring(id.length() - 8).toUpperCase();
-    }
 }

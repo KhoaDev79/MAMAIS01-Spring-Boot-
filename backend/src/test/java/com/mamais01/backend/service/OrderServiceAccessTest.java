@@ -55,12 +55,4 @@ class OrderServiceAccessTest {
                 .isInstanceOf(ApiException.class)
                 .satisfies(e -> assertThat(((ApiException) e).getStatus().value()).isEqualTo(403));
     }
-
-    @Test
-    void nguoiKhacHuyDonKhachVangLai_bi403() {
-        Order o = guestOrder();
-        assertThatThrownBy(() -> service.cancelOrder(o.getId(), null, user("u-1", "user")))
-                .isInstanceOf(ApiException.class)
-                .satisfies(e -> assertThat(((ApiException) e).getStatus().value()).isEqualTo(403));
-    }
 }

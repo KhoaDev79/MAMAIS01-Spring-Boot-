@@ -73,10 +73,6 @@ public final class OrderStateMachine {
         return "pending".equals(status) || "confirmed".equals(status);
     }
 
-    /** Khách tự hủy được khi đơn chưa giao. */
-    public static boolean customerCanCancel(String status) {
-        return "pending".equals(status) || "confirmed".equals(status);
-    }
 
     public static String label(String status) {
         return ORDER_LABEL.getOrDefault(status, status);

@@ -57,12 +57,10 @@ class OrderStateMachineTest {
     }
 
     @Test
-    void suaDiaChi_vaKhachHuy_chiKhiChuaGiao() {
+    void suaDiaChi_chiKhiChuaGiao() {
         assertThat(OrderStateMachine.canEditShipping("pending")).isTrue();
         assertThat(OrderStateMachine.canEditShipping("confirmed")).isTrue();
         assertThat(OrderStateMachine.canEditShipping("shipping")).isFalse();
         assertThat(OrderStateMachine.canEditShipping("completed")).isFalse();
-        assertThat(OrderStateMachine.customerCanCancel("confirmed")).isTrue();
-        assertThat(OrderStateMachine.customerCanCancel("shipping")).isFalse();
     }
 }

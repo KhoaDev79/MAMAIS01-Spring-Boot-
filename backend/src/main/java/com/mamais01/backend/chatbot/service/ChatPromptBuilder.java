@@ -14,7 +14,6 @@ import java.util.stream.Collectors;
 @Component
 public class ChatPromptBuilder {
 
-    private static final double FREE_SHIPPING_THRESHOLD = com.mamais01.backend.order.service.OrderPricing.FREE_SHIPPING_THRESHOLD.doubleValue();
 
     private final String policies;
 
@@ -89,7 +88,7 @@ public class ChatPromptBuilder {
                 """.formatted(
                 turn.isLoggedIn()
                         ? "Khách ĐÃ đăng nhập → dùng getMyOrders."
-                        : "Khách CHƯA đăng nhập → hỏi mã đơn (8 ký tự) + số điện thoại đặt hàng rồi dùng trackOrder, hoặc mời khách đăng nhập.",
+                        : "Khách CHƯA đăng nhập → hỏi mã đơn (DH…, hoặc 8 ký tự với đơn cũ) + số điện thoại đặt hàng rồi dùng trackOrder, hoặc mời khách đăng nhập.",
                 ragEnabled ? RAG_POLICY_INSTRUCTION : FULL_POLICY_INSTRUCTION.formatted(policies),
                 turn.isLoggedIn() ? "đã đăng nhập" : "chưa đăng nhập",
                 cartText(turn));
@@ -100,10 +99,8 @@ public class ChatPromptBuilder {
         String lines = turn.cartItems().stream()
                 .map(i -> "  - %s (size %s) x%d: %s".formatted(i.name(), i.size(), i.qty(), vnd(i.price() * i.qty())))
                 .collect(Collectors.joining("\n"));
-        double missing = Math.max(0, FREE_SHIPPING_THRESHOLD - turn.cartSubtotal());
-        return "Giỏ hàng hiện tại (tạm tính %s):\n%s\n  → %s".formatted(
-                vnd(turn.cartSubtotal()), lines,
-                missing > 0 ? "Còn thiếu " + vnd(missing) + " để được miễn phí vận chuyển (tính trên tiền hàng sau khi trừ mã giảm giá)." : "Đã đủ điều kiện miễn phí vận chuyển.");
+        return "Giỏ hàng hiện tại (tạm tính %s, chưa gồm phí ship — shop báo phí ship riêng):\n%s".formatted(
+                vnd(turn.cartSubtotal()), lines);
     }
 
     private static String vnd(double amount) {

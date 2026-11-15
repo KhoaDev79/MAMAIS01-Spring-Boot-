@@ -89,7 +89,7 @@ class RedisDownRegressionTest extends FullAppTestBase {
                  "paymentMethod":"cod","couponCode":""}""".formatted(saved.getId())), token), 201).get("order");
         assertThat(inventory.getStock(saved.getId(), "M")).isEqualTo(4);
         t[0] += timed(() -> { try {
-            call(body(auth(put("/api/orders/" + o.get("_id").asText() + "/cancel"), token), "{}"), 200);
+            call(body(auth(put("/api/admin/orders/" + o.get("_id").asText() + "/status"), admin), "{\"orderStatus\":\"cancelled\"}"), 200);
         } catch (Exception e) { throw new RuntimeException(e); } });
         assertThat(inventory.getStock(saved.getId(), "M")).isEqualTo(5);
         assertThat(t[0]).as("7 thao tác sau lần lỗi đầu: không chờ timeout Redis (mỗi lần 500ms)").isLessThan(3000);

@@ -165,7 +165,7 @@ public class OrderService {
             inventory.reserveStock(key[0], key[1], e.getValue(), orderRequest.getId(), actor);
         }
 
-        // C4: phí ship tính trên tiền hàng SAU giảm giá (1 quy tắc chung với giỏ hàng)
+        // Phí ship không tính trên website (shop liên hệ báo phí riêng) → 0; tổng = tiền hàng − giảm giá
         BigDecimal shippingPrice = OrderPricing.shipping(itemsPrice, discountAmount);
         orderRequest.setItemsPrice(itemsPrice.doubleValue());
         orderRequest.setDiscountAmount(discountAmount.doubleValue());
@@ -266,14 +266,14 @@ public class OrderService {
 
     /**
      * Tra cứu đơn hàng không cần đăng nhập (dùng cho chatbot / khách vãng lai).
-     * Khách phải cung cấp đúng mã đơn (8 ký tự cuối, như hiển thị "#ABCD1234") VÀ SĐT đặt hàng.
+     * Khách phải cung cấp đúng mã đơn (mã {@code DH…}, hoặc 8 ký tự cuối kiểu cũ "#ABCD1234") VÀ SĐT đặt hàng.
      * Chỉ trả về thông tin tối thiểu, không trả địa chỉ chi tiết / email.
      */
     public Map<String, Object> trackOrder(String code, String phone) {
         String normalizedCode = code == null ? "" : code.trim().replace("#", "").toLowerCase();
         String digits = phone == null ? "" : phone.replaceAll("\\D", "");
         if (normalizedCode.length() < 8 || digits.length() < 9) {
-            throw ApiException.badRequest("Vui lòng cung cấp mã đơn hàng (8 ký tự) và số điện thoại đặt hàng");
+            throw ApiException.badRequest("Vui lòng cung cấp mã đơn hàng (DH… hoặc 8 ký tự) và số điện thoại đặt hàng");
         }
 
         // Chuẩn hóa SĐT về dạng 0xxxxxxxxx rồi sinh các cách viết phổ biến
@@ -283,7 +283,8 @@ public class OrderService {
         List<String> phoneVariants = List.of(local, "84" + national, "+84" + national, phone.trim());
 
         Order order = orderStore.findByShipPhones(phoneVariants).stream()
-                .filter(o -> o.getId() != null && o.getId().toLowerCase().endsWith(normalizedCode))
+                .filter(o -> (o.getOrderNumber() != null && o.getOrderNumber().equalsIgnoreCase(normalizedCode))
+                        || (o.getId() != null && o.getId().toLowerCase().endsWith(normalizedCode)))
                 .findFirst()
                 // Cùng một thông báo cho cả 2 trường hợp sai mã / sai SĐT để tránh dò thông tin
                 .orElseThrow(() -> ApiException.notFound("Không tìm thấy đơn hàng với mã và số điện thoại này"));
@@ -298,7 +299,7 @@ public class OrderService {
 
         Map<String, Object> result = new java.util.LinkedHashMap<>();
         result.put("id", order.getId());
-        result.put("code", order.getId().substring(order.getId().length() - 8).toUpperCase());
+        result.put("code", OrderNotifier.displayCode(order));
         result.put("orderStatus", order.getOrderStatus());
         result.put("paymentMethod", order.getPaymentMethod());
         result.put("paymentStatus", order.getPaymentStatus());
@@ -324,33 +325,6 @@ public class OrderService {
         
         populateUserObj(order);
         return order;
-    }
-
-    @Transactional
-    public Order cancelOrder(String id, String reason, User currentUser) {
-        Order order = orderStore.findByIdForUpdate(id)
-                .orElseThrow(() -> ApiException.notFound("Order not found"));
-
-        if (!java.util.Objects.equals(order.getUser(), currentUser.getId())) {
-            throw ApiException.forbidden("Not authorized");
-        }
-
-        if (!OrderStateMachine.customerCanCancel(order.getOrderStatus())) {
-            throw ApiException.badRequest("Đơn hàng đang ở trạng thái \"" + OrderStateMachine.label(order.getOrderStatus())
-                    + "\", không thể hủy. Vui lòng liên hệ cửa hàng nếu cần hỗ trợ");
-        }
-
-        order.setOrderStatus("cancelled");
-        order.setCancelledAt(Instant.now());
-        String why = reason == null || reason.isBlank() ? "Khách hủy đơn" : reason.trim();
-        order.setCancelledReason(why.length() > 500 ? why.substring(0, 500) : why);
-
-        // Hoàn kho (PostgreSQL, ghi sổ kho ORDER_CANCELLED)
-        restoreStock(order, InventoryMovementReason.ORDER_CANCELLED, currentUser.getId(), "Khách hủy đơn");
-        // E3: hủy trước khi giao → hoàn lượt dùng mã
-        couponService.releaseForOrder(order.getId());
-
-        return orderStore.update(order, currentUser.getId(), order.getCancelledReason());
     }
 
     public Page<Order> getAllOrders(String status, String paymentStatus, String search, String sortField, String orderDir, int page, int limit) {

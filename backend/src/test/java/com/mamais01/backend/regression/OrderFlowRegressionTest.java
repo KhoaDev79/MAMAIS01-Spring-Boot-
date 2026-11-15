@@ -98,7 +98,7 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         assertThat(keys(o)).isEqualTo(ORDER_KEYS);
         assertThat(keys(o.get("items").get(0))).isEqualTo(ITEM_KEYS);
         assertThat(keys(o.get("shippingInfo"))).isEqualTo(SHIPPING_KEYS);
-        assertThat(o.get("totalPrice").asDouble()).isEqualTo(500000.0); // freeship từ 500.000đ (quy tắc hiện tại)
+        assertThat(o.get("totalPrice").asDouble()).isEqualTo(500000.0); // không tính phí ship trên website
         assertThat(o.get("guest").asBoolean()).isFalse();
         assertThat(inventory.getStock(p.getId(), "M")).isEqualTo(3);
 
@@ -118,6 +118,11 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         JsonNode tracked = call(body(post("/api/orders/track"),
                 "{\"code\":\"#" + id.substring(16).toUpperCase() + "\",\"phone\":\"+84912000001\"}"), 200).get("order");
         assertThat(tracked.get("id").asText()).isEqualTo(id);
+        assertThat(tracked.get("code").asText()).as("mã hiển thị DH…").startsWith("DH");
+        // Tra bằng mã DH… (như trên website / email) cũng được, không phân biệt hoa thường
+        String dh = detail.get("orderNumber").asText();
+        assertThat(call(body(post("/api/orders/track"), "{\"code\":\"" + dh.toLowerCase() + "\",\"phone\":\"0912000001\"}"), 200)
+                .get("order").get("id").asText()).isEqualTo(id);
         call(body(post("/api/orders/track"), "{\"code\":\"" + id.substring(16) + "\",\"phone\":\"0999999999\"}"), 404);
         call(auth(get("/api/orders/" + id), customer()), 403);
 
@@ -166,23 +171,29 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         assertThat(jdbc.queryForObject("SELECT used_count FROM coupons WHERE id = ?", Integer.class, couponId)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM coupon_usages WHERE coupon_id = ?", Long.class, couponId)).isZero();
 
-        // Đặt lại đúng → được; khách hủy → hoàn kho + hoàn lượt mã (E3), lịch sử ghi người hủy
+        // Đặt lại đúng → được; khách KHÔNG tự hủy được (403); shop hủy → hoàn kho + hoàn lượt mã (E3)
         JsonNode o = call(auth(body(post("/api/orders"), orderJson(p, 2, "0912000002", code, "cod")), token), 201).get("order");
         String id = o.get("_id").asText();
         assertThat(jdbc.queryForObject("SELECT order_id FROM coupon_usages WHERE coupon_id = ?", String.class, couponId)).isEqualTo(id);
-        JsonNode cancelled = call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{\"reason\":\"Đổi ý\"}"), 200).get("order");
+        assertThat(call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{\"reason\":\"Đổi ý\"}"), 403)
+                .get("message").asText()).contains("chỉ được hủy bởi shop");
+        assertThat(inventory.getStock(p.getId(), "M")).as("khách gọi hủy → không đổi gì").isEqualTo(2);
+        JsonNode cancelled = call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"cancelled\"}"), 200).get("order");
         assertThat(cancelled.get("orderStatus").asText()).isEqualTo("cancelled");
-        assertThat(cancelled.get("cancelledReason").asText()).isEqualTo("Đổi ý");
+        assertThat(cancelled.get("cancelledReason").asText()).isEqualTo("Admin hủy đơn");
         assertThat(inventory.getStock(p.getId(), "M")).isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT used_count FROM coupons WHERE id = ?", Integer.class, couponId)).isZero();
         assertThat(jdbc.queryForObject("SELECT status FROM payments WHERE order_id = ?", String.class, id)).isEqualTo("cancelled");
         assertThat(jdbc.queryForObject("SELECT to_status FROM order_status_history WHERE order_id = ? ORDER BY id DESC LIMIT 1",
                 String.class, id)).isEqualTo("cancelled");
-        call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{}"), 400);
+        // Hủy lại đơn đã hủy: không làm gì thêm — không hoàn kho / hoàn lượt lần 2
+        call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"cancelled\"}"), 200);
+        assertThat(inventory.getStock(p.getId(), "M")).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM inventory_movements WHERE order_id = ? AND delta > 0", Long.class, id)).isEqualTo(1L);
     }
 
     @Test
-    void adminDoiGia_gioCuBiTuChoi_giaMoiThiDuoc_freeshipSauGiamGia() throws Exception {
+    void adminDoiGia_gioCuBiTuChoi_giaMoiThiDuoc_khongPhiShip() throws Exception {
         Product p = product(260000, 10);
         String token = customer();
         String oldCart = orderJson(p, 2, "0912000003", "", "cod");
@@ -193,7 +204,7 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         assertThat(rejected.get("message").asText()).contains("đã thay đổi").contains("280.000đ");
         assertThat(inventory.getStock(p.getId(), "M")).as("không trừ kho").isEqualTo(10);
 
-        // Giỏ cập nhật giá mới → đặt được; mã 70k: 560k − 70k = 490k < 500k → tính phí ship 30k (C4)
+        // Giỏ cập nhật giá mới → đặt được; mã 70k: 560k − 70k = 490k, không cộng phí ship
         String code = "HQ" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
         call(body(auth(post("/api/admin/coupons"), adminToken),
                 "{\"code\":\"" + code + "\",\"discountType\":\"fixed\",\"discountValue\":70000,\"isActive\":true}"), 201);
@@ -201,11 +212,11 @@ class OrderFlowRegressionTest extends FullAppTestBase {
         JsonNode o = call(auth(body(post("/api/orders"), orderJson(updated, 2, "0912000003", code, "cod")), token), 201).get("order");
         assertThat(o.get("itemsPrice").asDouble()).isEqualTo(560000.0);
         assertThat(o.get("discountAmount").asDouble()).isEqualTo(70000.0);
-        assertThat(o.get("shippingPrice").asDouble()).isEqualTo(30000.0);
-        assertThat(o.get("totalPrice").asDouble()).isEqualTo(520000.0);
+        assertThat(o.get("shippingPrice").asDouble()).isZero();
+        assertThat(o.get("totalPrice").asDouble()).isEqualTo(490000.0);
         assertThat(o.get("items").get(0).get("name").asText()).as("tên chụp từ CSDL").isEqualTo("Áo Hồi Quy Đơn");
         assertThat(jdbc.queryForObject("SELECT amount FROM payments WHERE order_id = ?", java.math.BigDecimal.class, o.get("_id").asText()))
-                .isEqualByComparingTo("520000");
+                .isEqualByComparingTo("490000");
     }
 
     @Test
@@ -223,8 +234,8 @@ class OrderFlowRegressionTest extends FullAppTestBase {
                 .contains("không được quay lại");
         call(body(auth(put(url), adminToken), "{\"orderStatus\":\"shipping\"}"), 200);
 
-        // Đang giao: khách không tự hủy được, admin không sửa địa chỉ được
-        assertThat(call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{}"), 400).get("message").asText()).contains("Đang giao");
+        // Đang giao: khách vẫn không hủy được (403), admin không sửa địa chỉ được
+        call(body(auth(put("/api/orders/" + id + "/cancel"), token), "{}"), 403);
         assertThat(call(body(auth(put("/api/admin/orders/" + id + "/shipping"), adminToken), "{\"street\":\"2 Khác\"}"), 400)
                 .get("message").asText()).contains("chỉ sửa khi chưa giao");
         call(body(auth(put(url), adminToken), "{\"paymentStatus\":\"refunded\"}"), 400); // chưa thu thì không hoàn tiền

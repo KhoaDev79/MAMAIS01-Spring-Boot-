@@ -102,7 +102,7 @@ class OrderCreateTest {
         assertThat(created.getOrderStatus()).isEqualTo("pending");
         assertThat(created.getDeliveredAt()).isNull();
         assertThat(created.getDiscountAmount()).isZero();
-        assertThat(created.getTotalPrice()).isEqualTo(200000.0 + 30000.0);
+        assertThat(created.getTotalPrice()).isEqualTo(200000.0); // không tính phí ship trên website
     }
 
     @Test
@@ -134,13 +134,13 @@ class OrderCreateTest {
 
         assertThat(created.getCouponCode()).isEqualTo("WELCOME20");
         assertThat(created.getDiscountAmount()).isEqualTo(80000.0);
-        assertThat(created.getTotalPrice()).isEqualTo(400000.0 + 30000.0 - 80000.0);
+        assertThat(created.getTotalPrice()).isEqualTo(400000.0 - 80000.0);
         verify(inventory).reserveStock(PID, "M", 2, created.getId(), "guest"); // gộp 2 dòng cùng size thành 1 lần trừ
         verify(products, never()).save(any());                                    // MongoDB không bị sửa trực tiếp
     }
 
     @Test
-    void khachHuyDon_hoanKhoPostgres_lyDoKhachHuy() {
+    void adminHuyDon_hoanKhoPostgres_hoanLuotMa() {
         Order o = new Order();
         o.setId("64b7f0c2a1b2c3d4e5f6c001");
         o.setUser("u1");
@@ -150,11 +150,9 @@ class OrderCreateTest {
 
         when(orders.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
         when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
-        User u = new User();
-        u.setId("u1");
-
-        service.cancelOrder(o.getId(), "Đổi ý", u);
-        verify(inventory).releaseStock(eq(PID), eq("M"), eq(2), eq(o.getId()), eq("u1"),
+        // Khách không tự hủy được (15/11) — chỉ admin hủy qua đổi trạng thái
+        service.updateOrderStatus(o.getId(), "cancelled", null, "admin-1");
+        verify(inventory).releaseStock(eq(PID), eq("M"), eq(2), eq(o.getId()), eq("admin-1"),
                 eq(InventoryMovementReason.ORDER_CANCELLED), anyString());
         verify(coupons).releaseForOrder(o.getId());
     }
@@ -223,23 +221,23 @@ class OrderCreateTest {
     }
 
     @Test
-    void C4_freeshipTinhSauGiamGia() {
-        // 3 × 200k = 600k, giảm 150k → còn 450k < 500k → mất freeship (trước đây tính trên 600k → freeship, lệch giỏ hàng)
+    void phiShipKhongTinhTrenWebsite_tongChiGomTienHangSauGiam() {
+        // Chủ shop chốt 15/11: phí ship do đơn vị vận chuyển báo riêng → đơn lưu 0, tổng = tiền hàng − giảm giá
         product(10);
         when(coupons.applyToOrder(eq("GIAM150"), eq(600000.0), isNull(), anyString(), anyString()))
                 .thenReturn(new AppliedCoupon("GIAM150", 150000));
         Order a = service.createOrder(request(List.of(item(3, "M")), "GIAM150"), null);
-        assertThat(a.getShippingPrice()).isEqualTo(30000.0);
-        assertThat(a.getTotalPrice()).isEqualTo(600000.0 - 150000.0 + 30000.0);
+        assertThat(a.getShippingPrice()).isZero();
+        assertThat(a.getTotalPrice()).isEqualTo(600000.0 - 150000.0);
 
-        // Đúng ngưỡng 500k sau giảm → freeship
+        // Tổng cao hay thấp đều không có phí ship
         when(coupons.applyToOrder(eq("GIAM100"), eq(600000.0), isNull(), anyString(), anyString()))
                 .thenReturn(new AppliedCoupon("GIAM100", 100000));
         Order b = service.createOrder(request(List.of(item(3, "M")), "GIAM100"), null);
         assertThat(b.getShippingPrice()).isZero();
         assertThat(b.getTotalPrice()).isEqualTo(500000.0);
 
-        // Không mã: 600k ≥ 500k → freeship
+        // Không mã
         assertThat(service.createOrder(request(List.of(item(2, "M"), item(1, "M")), ""), null).getShippingPrice()).isZero();
     }
 
@@ -250,7 +248,7 @@ class OrderCreateTest {
         it.setPrice(33333.33);
         Order o = service.createOrder(request(List.of(it), ""), null);
         assertThat(o.getItemsPrice()).isEqualTo(99999.99); // double cộng dồn cho 99999.98999999999
-        assertThat(o.getTotalPrice()).isEqualTo(129999.99);
+        assertThat(o.getTotalPrice()).isEqualTo(99999.99); // không cộng phí ship
     }
 
     private Order existing(String method, String status) {

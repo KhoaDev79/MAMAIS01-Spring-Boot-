@@ -132,7 +132,7 @@ class CouponFlowRegressionTest extends FullAppTestBase {
         JsonNode o = order(token, orderJson(p, 2, "0911000001", code.toLowerCase()), 201);
         assertThat(o.get("couponCode").asText()).isEqualTo(code);
         assertThat(o.get("discountAmount").asDouble()).isEqualTo(50000.0);
-        assertThat(o.get("totalPrice").asDouble()).isEqualTo(400000.0 + 30000.0 - 50000.0);
+        assertThat(o.get("totalPrice").asDouble()).isEqualTo(400000.0 - 50000.0);
         assertThat(stock(p)).isEqualTo(8);
         assertThat(adminCoupon(c.get("_id").asText()).get("usedCount").asInt()).isEqualTo(1);
 
@@ -185,7 +185,7 @@ class CouponFlowRegressionTest extends FullAppTestBase {
         createCoupon("{\"code\":\"" + code + "\",\"discountType\":\"fixed\",\"discountValue\":500000,\"isActive\":true}");
         JsonNode o = order(customer(), orderJson(product(100000, 5), 1, "0911000007", code), 201);
         assertThat(o.get("discountAmount").asDouble()).isEqualTo(100000.0);
-        assertThat(o.get("totalPrice").asDouble()).as("trước đây ra số âm").isEqualTo(30000.0);
+        assertThat(o.get("totalPrice").asDouble()).as("trước đây ra số âm; không phí ship").isEqualTo(0.0);
     }
 
     @Test
@@ -196,10 +196,10 @@ class CouponFlowRegressionTest extends FullAppTestBase {
         Product p = product(200000, 10);
         String token = customer();
 
-        // Khách hủy đơn đang chờ xác nhận → hoàn lượt, kho trả lại
+        // Shop hủy đơn đang chờ xác nhận → hoàn lượt, kho trả lại
         JsonNode o1 = order(token, orderJson(p, 1, "0911000008", code), 201);
         assertThat(adminCoupon(id).get("usedCount").asInt()).isEqualTo(1);
-        call(body(auth(put("/api/orders/" + o1.get("_id").asText() + "/cancel"), token), "{\"reason\":\"Đổi ý\"}"), 200);
+        call(body(auth(put("/api/admin/orders/" + o1.get("_id").asText() + "/status"), adminToken), "{\"orderStatus\":\"cancelled\"}"), 200);
         assertThat(adminCoupon(id).get("usedCount").asInt()).as("E3: hoàn lượt").isZero();
         assertThat(stock(p)).isEqualTo(10);
 

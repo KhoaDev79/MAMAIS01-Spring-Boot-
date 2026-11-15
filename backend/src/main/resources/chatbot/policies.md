@@ -7,8 +7,8 @@
 -->
 
 ## Vận chuyển
-- Phí vận chuyển 30.000đ/đơn.
-- MIỄN PHÍ vận chuyển cho đơn có tiền hàng (sau khi trừ mã giảm giá) từ 500.000đ.
+- Phí vận chuyển KHÔNG tính trên website: phí tùy đơn vị vận chuyển và địa chỉ nhận, shop sẽ liên hệ báo phí cho khách sau khi đặt hàng.
+- Tổng tiền hiển thị khi đặt hàng là tiền hàng (sau giảm giá), chưa gồm phí vận chuyển.
 - Thời gian giao hàng: CHƯA CÓ THÔNG TIN.
 
 ## Thanh toán

@@ -93,18 +93,19 @@ class OrderEmailRegressionTest extends FullAppTestBase {
         String to = "khach" + UUID.randomUUID().toString().substring(0, 6) + "@mail.com";
         JsonNode o = call(body(post("/api/orders"), orderJson(product(), to, "cod")), 201).get("order");
         String id = o.get("_id").asText();
-        String code = id.substring(16).toUpperCase();
+        String code = o.get("orderNumber").asText(); // email dùng mã DH… như website
+        assertThat(code).startsWith("DH");
 
         assertThat(event(id, "OrderConfirmationEmail").get("status")).as("đã ghi sự kiện cùng giao dịch").isIn("PENDING", "PROCESSING", "DONE");
         publisher.publishBatch();
-        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Xác nhận đơn hàng #" + code), contains("Áo Email"));
+        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Xác nhận đơn hàng " + code), contains("Áo Email"));
         verify(email, never()).sendEmail(anyString(), anyString(), anyString()); // không còn gửi trực tiếp
         assertThat(event(id, "OrderConfirmationEmail").get("status")).isEqualTo("DONE");
 
         // Admin xác nhận → email cập nhật trạng thái cũng qua outbox
         call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"confirmed\"}"), 200);
         publisher.publishBatch();
-        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Cập nhật đơn hàng #" + code), contains("Đã xác nhận"));
+        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Cập nhật đơn hàng " + code), contains("Đã xác nhận"));
     }
 
     @Test

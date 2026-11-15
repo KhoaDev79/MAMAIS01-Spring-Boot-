@@ -8,15 +8,12 @@ import java.math.RoundingMode;
  *
  * <ul>
  *   <li>Tiền hàng = Σ giá hiện tại × số lượng (giá lấy từ CSDL, E1).</li>
- *   <li>Phí ship: miễn phí khi tiền hàng SAU giảm giá ≥ 500.000đ, còn lại 30.000đ (khớp giỏ hàng trên website;
- *       trước đây backend tính trước giảm giá → khách thấy 1 số, đơn lưu số khác — lỗi #10).</li>
- *   <li>Tổng = tiền hàng − giảm giá + phí ship, không âm.</li>
+ *   <li>Phí ship: KHÔNG tính trên website (chủ shop chốt 15/11) — phí do đơn vị vận chuyển báo theo từng đơn,
+ *       shop liên hệ riêng với khách. Đơn lưu {@code shippingPrice = 0}, giao diện hiện "Liên hệ".</li>
+ *   <li>Tổng = tiền hàng − giảm giá (chưa gồm phí ship), không âm.</li>
  * </ul>
  */
 public final class OrderPricing {
-
-    public static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("500000");
-    public static final BigDecimal SHIPPING_FEE = new BigDecimal("30000");
 
     private OrderPricing() {
     }
@@ -29,10 +26,9 @@ public final class OrderPricing {
         return price.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
     }
 
-    /** Phí ship theo tiền hàng sau giảm giá. */
+    /** Phí ship không tính trên website — shop báo phí riêng cho khách sau khi đặt (luôn 0). */
     public static BigDecimal shipping(BigDecimal itemsPrice, BigDecimal discount) {
-        BigDecimal afterDiscount = itemsPrice.subtract(discount);
-        return afterDiscount.compareTo(FREE_SHIPPING_THRESHOLD) >= 0 ? BigDecimal.ZERO.setScale(2) : SHIPPING_FEE.setScale(2);
+        return BigDecimal.ZERO.setScale(2);
     }
 
     public static BigDecimal total(BigDecimal itemsPrice, BigDecimal discount, BigDecimal shipping) {
