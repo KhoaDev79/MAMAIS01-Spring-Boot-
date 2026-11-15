@@ -18,6 +18,9 @@ public class Order {
     @JsonProperty("_id")
     private String id;
 
+    /** Mã đơn dễ đọc cho khách / CSKH, vd DH2611140001 (9.3); đơn rất cũ có thể null → hiển thị #8 ký tự cuối của id. */
+    private String orderNumber;
+
     /** Id tài khoản đặt đơn; null = khách vãng lai. Thông tin tài khoản (tên, email) trả kèm ở userObj khi cần. */
     private String user;
 

@@ -1,6 +1,10 @@
 {
   "status" : 200,
   "shape" : {
+    "history" : [ {
+      "at" : "string",
+      "status" : "string"
+    } ],
     "order" : {
       "_id" : "string",
       "cancelledAt" : "null",
@@ -23,6 +27,7 @@
       "itemsPrice" : "number",
       "memberDiscount" : "number",
       "memberTier" : "null",
+      "orderNumber" : "string",
       "orderStatus" : "string",
       "paymentMethod" : "string",
       "paymentStatus" : "string",

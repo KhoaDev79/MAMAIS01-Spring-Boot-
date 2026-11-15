@@ -244,6 +244,22 @@ public class OrderService {
         }
     }
 
+    /** "Đơn của tôi" có tìm kiếm (9.3). */
+    public Page<Order> getMyOrders(User currentUser, String status, String query, int page, int limit) {
+        return orderStore.findByUser(currentUser.getId(), status, query, page, limit);
+    }
+
+    /** Số đơn của khách theo từng trạng thái (9.3). */
+    public Map<String, Long> getMyOrderCounts(User currentUser) {
+        return orderStore.countByStatusForUser(currentUser.getId());
+    }
+
+    /** Dòng thời gian trạng thái của 1 đơn — chỉ chủ đơn hoặc admin (9.3). */
+    public List<Map<String, Object>> getOrderTimeline(String id, User currentUser) {
+        getOrderById(id, currentUser); // kiểm quyền như xem chi tiết (404 / 403)
+        return orderStore.statusTimeline(id);
+    }
+
     public Page<Order> getMyOrders(User currentUser, String status, int page, int limit) {
         return orderStore.findByUser(currentUser.getId(), status, page, limit);
     }

@@ -42,13 +42,15 @@ public class OrderController {
     public ResponseEntity<Map<String, Object>> getMyOrders(
             @AuthenticationPrincipal User currentUser,
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int limit) {
-        
+
         page = Pagination.page(page);   // A10: page < 1 → 1
         limit = Pagination.limit(limit); // A10: limit trong khoảng 1..100
+        if (q != null && q.length() > 100) q = q.substring(0, 100);
 
-        Page<Order> orderPage = orderService.getMyOrders(currentUser, status, page, limit);
+        Page<Order> orderPage = orderService.getMyOrders(currentUser, status, q, page, limit);
 
         return ResponseEntity.ok(Map.of(
                 "success", true,
@@ -60,6 +62,12 @@ public class OrderController {
                         "pages", orderPage.getTotalPages()
                 )
         ));
+    }
+
+    // GET /api/orders/my/counts — số đơn theo từng trạng thái (số trên các tab, 9.3)
+    @GetMapping("/my/counts")
+    public ResponseEntity<Map<String, Object>> getMyOrderCounts(@AuthenticationPrincipal User currentUser) {
+        return ResponseEntity.ok(Map.of("success", true, "counts", orderService.getMyOrderCounts(currentUser)));
     }
 
     // POST /api/orders/track (Public) — body: { "code": "ABCD1234", "phone": "09xxxxxxxx" }
@@ -75,7 +83,9 @@ public class OrderController {
             @PathVariable String id,
             @AuthenticationPrincipal User currentUser) {
         Order order = orderService.getOrderById(id, currentUser);
-        return ResponseEntity.ok(Map.of("success", true, "order", order));
+        // 9.3: kèm dòng thời gian trạng thái (trạng thái + thời điểm) — thêm khóa mới, "order" giữ nguyên
+        return ResponseEntity.ok(Map.of("success", true, "order", order,
+                "history", orderService.getOrderTimeline(id, currentUser)));
     }
 
     // PUT /api/orders/{id}/cancel

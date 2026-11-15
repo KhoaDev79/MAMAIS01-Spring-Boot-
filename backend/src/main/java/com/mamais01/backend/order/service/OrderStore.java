@@ -202,11 +202,62 @@ public class OrderStore {
 
     @Transactional(readOnly = true)
     public Page<Order> findByUser(String userId, String status, int page, int limit) {
-        PageRequest pageable = PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.DESC, "createdAt"));
-        if (status == null || status.isEmpty()) return orders.findByUserId(userId, pageable).map(OrderStore::toModel);
-        Optional<OrderStatus> s = OrderStatus.fromCode(status);
-        if (s.isEmpty()) return Page.empty(pageable); // trạng thái lạ → không có đơn nào (như trước)
-        return orders.findByUserIdAndOrderStatus(userId, s.get(), pageable).map(OrderStore::toModel);
+        return findByUser(userId, status, null, page, limit);
+    }
+
+    /**
+     * "Đơn của tôi" (9.3): lọc trạng thái + TÌM theo mã 8 ký tự ("#2D4DFFB3"), mã DH…, hoặc tên sản phẩm có trong đơn.
+     * Chỉ đơn của chính khách. Mới nhất trước.
+     */
+    @Transactional(readOnly = true)
+    public Page<Order> findByUser(String userId, String status, String query, int page, int limit) {
+        PageRequest pageable = PageRequest.of(page - 1, limit,
+                Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
+        Specification<OrderEntity> spec = (root, q, cb) -> cb.equal(root.get("userId"), userId);
+        if (status != null && !status.isEmpty()) {
+            Optional<OrderStatus> s = OrderStatus.fromCode(status);
+            if (s.isEmpty()) return Page.empty(pageable); // trạng thái lạ → không có đơn nào (như trước)
+            spec = spec.and((root, q, cb) -> cb.equal(root.get("orderStatus"), s.get()));
+        }
+        String text = query == null ? "" : query.trim().replace("#", "").toLowerCase();
+        if (!text.isEmpty()) {
+            String like = "%" + escapeLike(text) + "%";
+            spec = spec.and((root, q, cb) -> {
+                var sub = q.subquery(Long.class);
+                var item = sub.from(OrderItemEntity.class);
+                sub.select(cb.literal(1L)).where(cb.equal(item.get("order"), root), cb.like(cb.lower(item.get("name")), like, '\\'));
+                return cb.or(cb.like(cb.lower(root.get("id")), like, '\\'),
+                        cb.like(cb.lower(root.get("orderNumber")), like, '\\'),
+                        cb.exists(sub));
+            });
+        }
+        return orders.findAll(spec, pageable).map(OrderStore::toModel);
+    }
+
+    /** Số đơn của khách theo từng trạng thái (9.3), đủ 5 trạng thái (0 nếu không có). */
+    @Transactional(readOnly = true)
+    public Map<String, Long> countByStatusForUser(String userId) {
+        Map<String, Long> out = new LinkedHashMap<>();
+        for (OrderStatus s : OrderStatus.values()) out.put(s.code(), 0L);
+        for (Object[] row : orders.countByStatusForUser(userId)) out.put(((OrderStatus) row[0]).code(), (Long) row[1]);
+        return out;
+    }
+
+    /**
+     * Dòng thời gian trạng thái cho khách xem (9.3): mỗi lần ĐỔI TRẠNG THÁI ĐƠN — trạng thái + thời điểm. KHÔNG trả người
+     * đổi / ghi chú nội bộ (chỉ dành cho shop).
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> statusTimeline(String orderId) {
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (OrderStatusHistoryEntity h : history.findByOrderIdOrderByChangedAtAscIdAsc(orderId)) {
+            if (h.getFromStatus() == h.getToStatus()) continue; // chỉ đổi trạng thái thanh toán
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("status", h.getToStatus().code());
+            m.put("at", h.getChangedAt());
+            out.add(m);
+        }
+        return out;
     }
 
     /**
@@ -272,6 +323,7 @@ public class OrderStore {
     private static Order toSummaryModel(OrderEntity e) {
         Order o = new Order();
         o.setId(e.getId());
+        o.setOrderNumber(e.getOrderNumber());
         o.setUser(e.getUserId());
         o.setGuest(e.isGuest());
         ShippingInfo s = new ShippingInfo();

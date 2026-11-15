@@ -23,6 +23,7 @@
       "itemsPrice" : "number",
       "memberDiscount" : "number",
       "memberTier" : "null",
+      "orderNumber" : "string",
       "orderStatus" : "string",
       "paymentMethod" : "string",
       "paymentStatus" : "string",
