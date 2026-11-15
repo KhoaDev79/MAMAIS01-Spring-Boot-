@@ -53,7 +53,6 @@ export default function ChatProductCard({ product, onNavigate }) {
           )}
         </div>
 
-        {product.condition && <p className="text-[10px] text-gray-500 line-clamp-1">{product.condition}</p>}
 
         {inStockSizes.length > 0 ? (
           <>

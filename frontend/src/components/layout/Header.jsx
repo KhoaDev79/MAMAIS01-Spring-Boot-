@@ -9,7 +9,8 @@ import useCart from '@/hooks/useCart';
 import UserMenu from '@/components/layout/UserMenu';
 import Logo from '../ui/Logo.jsx';
 import Modal from '@/components/ui/Modal';
-import { getProductsAPI } from '@/api/productApi';
+import { getProductsAPI, getPopularSearchesAPI } from '@/api/productApi';
+import { track } from '@/lib/tracking/tracker';
 import { formatVND } from '@/utils/formatCurrency';
 import { useHasMounted } from '@/hooks/useHasMounted';
 
@@ -22,7 +23,9 @@ const Header = () => {
   const [isShopHovered, setIsShopHovered] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   // Kết quả tìm nhanh, kèm từ khóa mà kết quả đó thuộc về
-  const [searchState, setSearchState] = useState({ query: '', products: [] });
+  const [searchState, setSearchState] = useState({ query: '', products: [], aiIds: [] });
+  // "Most searched": từ khóa khách tìm nhiều nhất (tải 1 lần khi mở ô tìm kiếm)
+  const [popularSearches, setPopularSearches] = useState(null);
   const trimmedQuery = searchQuery.trim();
   const searchResults = trimmedQuery.length >= 2 ? searchState.products : [];
   const isSearching = trimmedQuery.length >= 2 && searchState.query !== trimmedQuery;
@@ -77,6 +80,35 @@ const Header = () => {
     }
   };
 
+  useEffect(() => {
+    if (!isSearchOpen || popularSearches) return;
+    let ignore = false;
+    getPopularSearchesAPI()
+      .then(({ data }) => { if (!ignore) setPopularSearches(data.searches || []); })
+      .catch(() => { if (!ignore) setPopularSearches([]); });
+    return () => { ignore = true; };
+  }, [isSearchOpen, popularSearches]);
+
+  // Rê chuột: mở ô tìm kiếm ngay; chuột rời vùng tìm kiếm mà CHƯA gõ gì thì đóng (đang gõ thì giữ nguyên)
+  const closeTimer = useRef(null);
+  const cancelCloseSearch = () => clearTimeout(closeTimer.current);
+  // Chỉ chuột mới mở bằng rê (pointerType 'mouse'); màn hình cảm ứng vẫn bấm để mở như cũ
+  const openSearchOnHover = () => {
+    cancelCloseSearch();
+    setIsSearchOpen(true);
+  };
+  const closeSearchOnLeave = () => {
+    if (!isSearchOpen || searchQuery.trim()) return;
+    closeTimer.current = setTimeout(() => setIsSearchOpen(false), 250);
+  };
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  const goSearch = (term) => {
+    setIsSearchOpen(false);
+    setSearchQuery('');
+    router.push(`/shop?search=${encodeURIComponent(term)}`);
+  };
+
   // Live search debounced; bỏ qua kết quả của từ khóa cũ nếu người dùng đã gõ tiếp
   useEffect(() => {
     const q = searchQuery.trim();
@@ -85,7 +117,7 @@ const Header = () => {
     const timer = setTimeout(async () => {
       try {
         const { data } = await getProductsAPI({ search: q, limit: 5 });
-        if (!ignore) setSearchState({ query: q, products: data.products || [] });
+        if (!ignore) setSearchState({ query: q, products: data.products || [], aiIds: data.aiMatchIds || [] });
       } catch (err) {
         console.warn(err?.message || err);
         if (!ignore) setSearchState((prev) => ({ query: q, products: prev.products }));
@@ -138,7 +170,9 @@ const Header = () => {
   ];
 
   // Determine styles based on scroll position and route
-  const isTransparent = isHomePage && !isScrolled && !isShopHovered && !isSearchOpen;
+  // Trang chủ và trang Shop có ảnh banner lớn phía trên: thanh menu trong suốt khi đang ở đầu trang
+  const hasHeroBanner = isHomePage || location === '/shop';
+  const isTransparent = hasHeroBanner && !isScrolled && !isShopHovered && !isSearchOpen;
   const navBg = isTransparent ? 'bg-transparent border-transparent' : 'bg-white border-gray-200';
   const textColor = isTransparent ? 'text-white' : 'text-black';
   const iconColor = isTransparent ? 'text-white' : 'text-black';
@@ -175,7 +209,10 @@ const Header = () => {
         </div>
       </Modal>
 
-      <header ref={searchRef} className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
+      <header ref={searchRef}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeSearchOnLeave(); }}
+        onPointerEnter={cancelCloseSearch}
+        className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
         {isTransparent && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
 
@@ -251,6 +288,7 @@ const Header = () => {
               {/* Search Trigger */}
               <button
                 onClick={() => setIsSearchOpen(!isSearchOpen)}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') openSearchOnHover(); }}
                 className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
               >
                 <span className="hidden lg:inline">SEARCH</span>
@@ -356,18 +394,36 @@ const Header = () => {
               exit={{ height: 0, opacity: 0 }}
               className="absolute top-full left-0 right-0 bg-white border-y border-black overflow-visible shadow-lg z-40"
             >
-              <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-2 md:py-2.5 relative">
+              <div className="w-full px-4 sm:px-5 py-2.5 relative">
                 <form onSubmit={handleSearch} className="flex items-center w-full">
-                  <Search className="w-4 h-4 md:w-5 md:h-5 text-black mr-4 shrink-0" strokeWidth={1.5} />
+                  <Search className="w-4 h-4 text-black mr-3 shrink-0" strokeWidth={1.5} />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="WHAT ARE YOU LOOKING FOR?"
-                    className="w-full bg-transparent border-none outline-none text-black text-[9px] md:text-[10px] tracking-[0.1em] placeholder:text-gray-400 font-medium uppercase"
+                    placeholder="What are you looking for?"
+                    aria-label="Tìm sản phẩm (gõ tên hoặc mô tả, ví dụ: áo khoác đen đi chơi tối)"
+                    className="w-full bg-transparent border-none outline-none text-black text-[13px] placeholder:uppercase placeholder:text-[11px] placeholder:text-[#8A8A8A] placeholder:tracking-[0.02em]"
                     autoFocus
                   />
                 </form>
+
+                {/* Most searched: hiện khi ô tìm kiếm còn trống (như các web thời trang lớn) */}
+                {searchQuery.trim().length < 2 && popularSearches?.length > 0 && (
+                  <div className="mt-2.5 -mx-4 sm:-mx-5 border-t border-black pt-6 pb-5 md:pt-7 md:pb-6 text-center">
+                    <p className="text-xs font-bold uppercase tracking-[0.04em] text-black">Most searched</p>
+                    <ul className="mt-3.5 space-y-2">
+                      {popularSearches.map((term) => (
+                        <li key={term}>
+                          <button type="button" onClick={() => goSearch(term)}
+                            className="text-[13px] text-black capitalize hover:underline underline-offset-4">
+                            {term}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {/* Dropdown Results */}
                 <AnimatePresence>
@@ -386,12 +442,18 @@ const Header = () => {
                             <Link
                               key={product._id}
                               href={`/products/${product.slug}`}
-                              onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
+                              onClick={() => {
+                                track('search', { query: trimmedQuery, results: searchResults.length, via: 'live' });
+                                setIsSearchOpen(false); setSearchQuery('');
+                              }}
                               className="flex items-center gap-4 p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
                             >
                               <img src={product.images[0]} alt={product.name} className="w-12 h-14 object-cover rounded-sm" />
                               <div className="flex flex-col">
                                 <span className="text-sm font-medium text-black line-clamp-1">{product.name}</span>
+                                {searchState.aiIds.includes(product._id) && (
+                                  <span className="mt-0.5 text-[10px] font-semibold uppercase text-[#6B6B6B]" title="Tìm theo ý nghĩa mô tả bằng AI">✦ Gợi ý AI</span>
+                                )}
                                 <span className="text-xs text-gray-600 mt-1">{formatVND(product.price)}</span>
                               </div>
                             </Link>
@@ -405,7 +467,7 @@ const Header = () => {
                           </Link>
                         </div>
                       ) : (
-                        <div className="p-4 text-center text-xs text-gray-500">Không tìm thấy sản phẩm.</div>
+                        <div className="p-4 text-center text-xs text-gray-500">Không tìm thấy sản phẩm phù hợp. Thử mô tả khác, ví dụ “đồ đi biển”.</div>
                       )}
                     </motion.div>
                   )}

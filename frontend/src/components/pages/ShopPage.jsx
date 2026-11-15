@@ -1,17 +1,30 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import useProducts from '@/hooks/useProducts';
 import FilterSidebar from '@/components/FilterSidebar';
 import SortSidebar from '@/components/SortSidebar';
 import ProductCard from '@/components/ProductCard';
+import { Sparkles } from 'lucide-react';
+import { track } from '@/lib/tracking/tracker';
 import Spinner from '@/components/ui/Spinner';
 import { SORT_OPTIONS } from '@/utils/constants';
 
 const ShopPage = () => {
   const [showFilter, setShowFilter] = useState(false);
   const [showSort, setShowSort] = useState(false);
-  const { products, pagination, isLoading, error, filters, setFilter, setPage, clearFilters } = useProducts();
+  const { products, pagination, aiMatchIds, isLoading, error, filters, setFilter, setPage, clearFilters } = useProducts();
+  const aiSet = new Set(aiMatchIds);
+  const searchTerm = filters.search?.trim();
+
+  // Ghi nhận từ khóa đã tìm (1 lần mỗi từ khóa, sau khi có kết quả) → thống kê + mục "Most searched".
+  // Chỉ gửi khi khách đã đồng ý cookie phân tích (tracker tự kiểm tra).
+  const trackedSearch = useRef('');
+  useEffect(() => {
+    if (!searchTerm || isLoading || trackedSearch.current === searchTerm) return;
+    trackedSearch.current = searchTerm;
+    track('search', { query: searchTerm, results: pagination.total, aiMatches: aiMatchIds.length });
+  }, [searchTerm, isLoading, pagination.total, aiMatchIds.length]);
 
   useEffect(() => {
     document.title = 'MAMAIS01';
@@ -37,7 +50,7 @@ const ShopPage = () => {
   }, [showFilter, showSort]);
 
   return (
-    <div className="min-h-screen bg-white text-black pt-8">
+    <div className="min-h-screen bg-white text-black">
       {/* Top Banner Image */}
       <div className="w-full relative mb-4">
         <div className="w-full">
@@ -53,8 +66,17 @@ const ShopPage = () => {
       <div className="w-full">
         {/* Top Bar (Filter & Sort) */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200">
-          <div className="text-[10px] font-bold text-black uppercase tracking-normal">
-            {pagination.total > 0 ? `${pagination.total} Products` : '0 Products'}
+          <div className="text-[10px] font-bold text-black uppercase tracking-normal min-w-0">
+            {searchTerm ? (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="truncate">Kết quả cho “{searchTerm}” · {pagination.total} sản phẩm</span>
+                {aiMatchIds.length > 0 && (
+                  <span className="inline-flex items-center gap-1 font-medium normal-case text-[#6B6B6B]" title="Tìm theo ý nghĩa mô tả bằng AI, không chỉ khớp tên">
+                    <Sparkles size={12} strokeWidth={1.75} /> có gợi ý theo ý nghĩa bằng AI
+                  </span>
+                )}
+              </span>
+            ) : (pagination.total > 0 ? `${pagination.total} Products` : '0 Products')}
           </div>
 
           <div className="flex items-center gap-6">
@@ -134,7 +156,11 @@ const ShopPage = () => {
             <div className="text-center py-32 text-red-500 text-xs font-bold uppercase tracking-normal">{error}</div>
           ) : products.length === 0 ? (
             <div className="text-center py-32 border-b border-gray-200">
-              <p className="text-black text-sm uppercase tracking-normal font-bold mb-6">NO RESULTS FOUND</p>
+              <p className="text-black text-sm uppercase tracking-normal font-bold mb-2">NO RESULTS FOUND</p>
+              {searchTerm && (
+                <p className="text-[13px] text-[#6B6B6B] mb-6">Không tìm thấy sản phẩm phù hợp với “{searchTerm}”. Thử mô tả khác, ví dụ “áo khoác đen”, “đồ đi biển”.</p>
+              )}
+              {!searchTerm && <div className="mb-4" />}
               <button onClick={clearFilters} className="btn-outline text-xs">
                 CLEAR FILTERS
               </button>
@@ -143,7 +169,7 @@ const ShopPage = () => {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-0">
               {products.map((product) => (
                 <div key={product._id} className="bg-white border-r border-b border-gray-100 last:border-r-0">
-                  <ProductCard product={product} />
+                  <ProductCard product={product} aiMatch={aiSet.has(product._id)} />
                 </div>
               ))}
             </div>

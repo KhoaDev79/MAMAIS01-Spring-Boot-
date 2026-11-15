@@ -42,6 +42,8 @@ const useProducts = () => {
   const { data, isLoading, error: loadError } = useAsyncData(loadProducts);
   const products = data?.products ?? [];
   const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
+  // Tìm kiếm thông minh: id sản phẩm tìm được nhờ AI (tên / mô tả không chứa từ khóa)
+  const aiMatchIds = data?.aiMatchIds ?? [];
   const error = loadError && !isLoading
     ? (loadError.response?.data?.message || 'Không thể tải sản phẩm')
     : null;
@@ -72,7 +74,7 @@ const useProducts = () => {
     router.push(pathname);
   };
 
-  return { products, pagination, isLoading, error, filters, setFilter, setPage, clearFilters };
+  return { products, pagination, aiMatchIds, isLoading, error, filters, setFilter, setPage, clearFilters };
 };
 
 export default useProducts;

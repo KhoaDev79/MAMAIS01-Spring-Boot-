@@ -9,3 +9,4 @@ export const addReviewAPI = (id, data) => axiosClient.post(`/products/${id}/revi
 export const createProductAPI = (data) => axiosClient.post('/products', data);
 export const updateProductAPI = (id, data) => axiosClient.put(`/products/${id}`, data);
 export const deleteProductAPI = (id) => axiosClient.delete(`/products/${id}`);
+export const getPopularSearchesAPI = () => axiosClient.get('/products/popular-searches');

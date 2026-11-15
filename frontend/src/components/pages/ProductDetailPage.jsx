@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';;
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { getProductBySlugAPI, getRelatedProductsAPI } from '@/api/productApi';
+import { getProductBySlugAPI } from '@/api/productApi';
+import ProductRail from '@/components/ProductRail';
 import { track } from '@/lib/tracking/tracker';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import SizeSelector from '@/components/SizeSelector';
-import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/ui/Spinner';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
@@ -107,7 +107,7 @@ const readGuestCookie = () => document.cookie.includes('guestMode=true');
 
 /**
  * Lưu sản phẩm vừa xem vào đầu danh sách "đã xem gần đây" (localStorage, tối đa 8)
- * và trả về tối đa 4 sản phẩm đã xem TRƯỚC đó để hiển thị.
+ * và trả về tối đa 8 sản phẩm đã xem TRƯỚC đó để hiển thị.
  */
 const rememberRecentlyViewed = (product) => {
   try {
@@ -127,7 +127,7 @@ const rememberRecentlyViewed = (product) => {
     }, ...filtered].slice(0, 8); // Keep up to 8
 
     localStorage.setItem('recentlyViewed', JSON.stringify(updated));
-    return filtered.slice(0, 4);
+    return filtered.slice(0, 8);
   } catch (e) {
     console.error("Error managing recently viewed", e);
     return [];
@@ -138,7 +138,6 @@ const ProductDetailPage = () => {
   const { slug } = useParams();
   const router = useRouter();
   const [product, setProduct] = useState(null);
-  const [relatedProducts, setRelatedProducts] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSize, setSelectedSize] = useState('');
@@ -174,9 +173,6 @@ const ProductDetailPage = () => {
           price: data.product.price,
         });
 
-        // Fetch related
-        const relatedData = await getRelatedProductsAPI(data.product._id);
-        setRelatedProducts(relatedData.data.products);
       } catch {
         toast.error('Product not found');
       } finally {
@@ -230,7 +226,7 @@ const ProductDetailPage = () => {
   };
 
   const handleAddToCart = () => {
-    if (!selectedSize) { toast.error('Please select a size'); return; }
+    if (!selectedSize) { toast.error('Vui lòng chọn size'); return; }
     if (!isVariantInStock) { toast.error('Out of stock for this size'); return; }
     
     const addedItem = {
@@ -250,7 +246,7 @@ const ProductDetailPage = () => {
   };
 
   const handleBuyNow = () => {
-    if (!selectedSize) { toast.error('Please select a size'); return; }
+    if (!selectedSize) { toast.error('Vui lòng chọn size'); return; }
     if (!isVariantInStock) { toast.error('Out of stock for this size'); return; }
     
     addToCart({
@@ -305,8 +301,17 @@ const ProductDetailPage = () => {
                 </div>
               </div>
 
-              {/* Quantity and Size */}
+              {/* Size (trái) và Quantity (phải) */}
               <div className="flex gap-4 mb-2 h-14">
+                {/* Size Selector */}
+                <div className="w-1/2 relative h-full">
+                  <CustomSizeSelector 
+                    variants={product.variants} 
+                    selectedSize={selectedSize} 
+                    onChange={setSelectedSize} 
+                  />
+                </div>
+
                 {/* Quantity */}
                 <div className="w-1/2 border border-gray-200 p-4 flex justify-between items-center bg-white h-full">
                   <span className="text-[10px] text-gray-500 uppercase tracking-normal">QUANTITY</span>
@@ -316,19 +321,10 @@ const ProductDetailPage = () => {
                     <button onClick={handleIncrease} className="hover:text-gray-400 transition-colors">+</button>
                   </div>
                 </div>
-
-                {/* Size Selector */}
-                <div className="w-1/2 relative h-full">
-                  <CustomSizeSelector 
-                    variants={product.variants} 
-                    selectedSize={selectedSize} 
-                    onChange={setSelectedSize} 
-                  />
-                </div>
               </div>
 
-              {/* Size Chart Link */}
-              <div className="flex justify-end mb-8">
+              {/* Size Chart Link (dưới ô chọn size) */}
+              <div className="flex justify-start mb-8">
                 {product.sizeGuide?.length > 0 && (
                   <button onClick={() => setShowSizeGuide(true)} className="text-[10px] tracking-normal uppercase text-gray-600 hover:text-black transition-colors">
                     SIZE CHART
@@ -342,8 +338,13 @@ const ProductDetailPage = () => {
                   <>
                     {!isGuestMode && (
                       <button 
-                        onClick={handleAddToCart} 
-                        className="w-full bg-[#757575] hover:bg-gray-800 text-white py-5 text-xs font-normal tracking-normal uppercase transition-colors"
+                        onClick={handleAddToCart}
+                        aria-disabled={!selectedSize}
+                        title={selectedSize ? undefined : 'Vui lòng chọn size trước'}
+                        // Chưa chọn size: xám mờ (bấm vẫn nhắc chọn size); đã chọn size: đen rõ
+                        className={`w-full py-5 text-xs tracking-normal uppercase text-white transition-colors ${
+                          selectedSize ? 'bg-[#111] hover:bg-[#333] font-semibold' : 'bg-[#757575] font-normal cursor-not-allowed'
+                        }`}
                       >
                         ADD TO CART
                       </button>
@@ -387,19 +388,8 @@ const ProductDetailPage = () => {
           </div>
         </div>
 
-        {/* ─── Recently Viewed / Related ─── */}
-        {(recentlyViewed.length > 0 || relatedProducts.length > 0) && (
-          <div className="mt-16 pt-16">
-            <h2 className="text-center text-xs font-normal uppercase tracking-normal mb-12">
-              {recentlyViewed.length > 0 ? "RECENTLY VIEWED" : "YOU MAY ALSO LIKE"}
-            </h2>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-8">
-              {(recentlyViewed.length > 0 ? recentlyViewed : relatedProducts).slice(0, 4).map((p) => (
-                <ProductCard key={p._id} product={p} />
-              ))}
-            </div>
-          </div>
-        )}
+        {/* ─── Đã xem gần đây (lưu trên trình duyệt) ─── */}
+        <ProductRail title="Recently viewed" products={recentlyViewed} />
 
       </div>
 

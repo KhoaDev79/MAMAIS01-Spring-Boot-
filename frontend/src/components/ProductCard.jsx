@@ -5,7 +5,7 @@ import { formatVND } from '@/utils/formatCurrency';
 import useAuthStore from '@/store/useAuthStore';
 import { useState } from 'react';
 
-const ProductCard = ({ product }) => {
+const ProductCard = ({ product, aiMatch = false }) => {
   const { isInWishlist, toggleWishlist, token } = useAuthStore();
   const inWishlist = isInWishlist(product._id);
   const [isHovered, setIsHovered] = useState(false);
@@ -54,6 +54,13 @@ const ProductCard = ({ product }) => {
             className="w-full h-full object-cover hover:scale-105 transition-transform duration-700 cursor-pointer"
             loading="lazy"
           />
+
+          {/* Tìm kiếm thông minh: sản phẩm tìm được nhờ AI (theo ý nghĩa mô tả, không khớp tên) */}
+          {aiMatch && (
+            <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 bg-white/90 backdrop-blur-sm px-2 py-1 text-[10px] font-semibold uppercase text-[#111]">
+              <span aria-hidden="true">✦</span> Gợi ý AI
+            </span>
+          )}
 
           {/* Sold Out Overlay */}
           {product.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) === 0 && isHovered && (
