@@ -54,13 +54,7 @@ public class ProductService {
         Boolean isFeatured = "true".equals(featured) ? true : null;
         Boolean isAdmin = "true".equals(admin);
 
-        Sort.Direction direction = "desc".equalsIgnoreCase(order) ? Sort.Direction.DESC : Sort.Direction.ASC;
-        Sort sortObj;
-        if ("position".equals(sort) || sort == null) {
-            sortObj = Sort.by(direction, "position").and(Sort.by(Sort.Direction.DESC, "createdAt"));
-        } else {
-            sortObj = Sort.by(direction, sort);
-        }
+        Sort sortObj = sortOf(sort, order);
 
         Pageable pageable = PageRequest.of(page - 1, limit, sortObj);
 
@@ -71,6 +65,51 @@ public class ProductService {
             inventoryService.hydrateVariantsBatch(pageResult.getContent());
         }
         return pageResult;
+    }
+
+    private static Sort sortOf(String sort, String order) {
+        Sort.Direction direction = "desc".equalsIgnoreCase(order) ? Sort.Direction.DESC : Sort.Direction.ASC;
+        if ("position".equals(sort) || sort == null) {
+            return Sort.by(direction, "position").and(Sort.by(Sort.Direction.DESC, "createdAt"));
+        }
+        return Sort.by(direction, sort);
+    }
+
+    private SmartProductSearch smartSearch;
+
+    @Autowired(required = false)
+    void setSmartSearch(SmartProductSearch smartSearch) {
+        this.smartSearch = smartSearch;
+    }
+
+    /**
+     * Ô tìm kiếm của cửa hàng: tìm kiếm lai (khớp chữ + khớp ý nghĩa bằng Vector DB), xem {@link SmartProductSearch}.
+     * Không có từ khóa / không có bộ tìm kiếm thông minh → như {@link #getProducts} (aiMatchIds rỗng).
+     */
+    public SmartProductSearch.Result searchProducts(
+            String search, String category, String gender, String condition,
+            String availability, String minPrice, String maxPrice, String sizes,
+            String sort, String order, int page, int limit) {
+        if (smartSearch == null || search == null || search.isBlank()) {
+            return new SmartProductSearch.Result(getProducts(search, category, gender, condition, availability, minPrice,
+                    maxPrice, sizes, sort, order, page, limit, null, null), List.of(), false);
+        }
+        return smartSearch.search(search,
+                category != null ? List.of(category.split(",")) : null,
+                gender != null ? List.of(gender.split(",")) : null,
+                condition != null ? List.of(condition.split(",")) : null,
+                availability,
+                minPrice != null ? Double.parseDouble(minPrice) : null,
+                maxPrice != null ? Double.parseDouble(maxPrice) : null,
+                sizes != null ? List.of(sizes.split(",")) : null,
+                sort, sortOf(sort, order), page, limit);
+    }
+
+    /** Mục "Sản phẩm tương tự": giống nhất theo AI nếu có, không thì cùng danh mục (cách cũ). */
+    public List<Product> similarProducts(Product product, int limit) {
+        if (smartSearch != null) return smartSearch.similar(product, limit);
+        return getProducts(null, product.getCategory(), null, null, null, null, null, null, "position", "asc", 1, limit + 1,
+                null, null).getContent().stream().filter(p -> !p.getId().equals(product.getId())).limit(limit).toList();
     }
 
     public Product createProduct(Product product) {

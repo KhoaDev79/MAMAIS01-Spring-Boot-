@@ -260,6 +260,39 @@ public class KnowledgeBaseService {
                 .toList();
     }
 
+    /**
+     * Sản phẩm GIỐNG NHẤT với 1 sản phẩm (mục "Sản phẩm tương tự"): dùng luôn vector đã lưu của sản phẩm đó làm truy vấn
+     * {@code $vectorSearch} trên Atlas → không gọi Gemini, không tốn quota. Bỏ chính sản phẩm đó; xếp điểm giảm dần.
+     * Sản phẩm chưa có vector (vừa tạo, chưa đồng bộ) → danh sách rỗng.
+     */
+    public List<ProductMatch> similarProducts(String productId, int topK) {
+        if (!isReady()) throw new IllegalStateException("Vector Database chưa sẵn sàng");
+        MongoCollection<Document> col = mongoTemplate.getCollection(props.collection());
+        Document self = col.find(new Document("_id", KnowledgeDocuments.productDocId(productId)))
+                .projection(new Document("embedding", 1)).first();
+        if (self == null || !(self.get("embedding") instanceof List<?> vector) || vector.isEmpty()) return List.of();
+
+        List<Document> pipeline = List.of(
+                new Document("$vectorSearch", new Document("index", props.indexName())
+                        .append("path", "embedding")
+                        .append("queryVector", vector)
+                        .append("numCandidates", Math.max(100, topK * 10))
+                        .append("limit", topK + 1)
+                        .append("filter", new Document("metadata." + KnowledgeDocuments.TYPE, KnowledgeDocuments.TYPE_PRODUCT))),
+                new Document("$project", new Document("metadata." + KnowledgeDocuments.SOURCE_ID, 1)
+                        .append("score", new Document("$meta", "vectorSearchScore"))));
+        List<ProductMatch> out = new ArrayList<>();
+        for (Document d : col.aggregate(pipeline)) {
+            Document metadata = d.get("metadata", Document.class);
+            String id = metadata == null ? null : metadata.getString(KnowledgeDocuments.SOURCE_ID);
+            if (id == null || id.equals(productId)) continue;
+            Number score = d.get("score", Number.class);
+            out.add(new ProductMatch(id, score == null ? 0 : score.doubleValue()));
+            if (out.size() == topK) break;
+        }
+        return out;
+    }
+
     public Map<String, Object> statusInfo() {
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("status", status.name());

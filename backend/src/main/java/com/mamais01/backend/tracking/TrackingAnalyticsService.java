@@ -146,6 +146,37 @@ public class TrackingAnalyticsService {
         return values.size();
     }
 
+    /**
+     * "Most searched" công khai ở ô tìm kiếm: từ khóa được NHIỀU KHÁCH KHÁC NHAU tìm nhất {@code days} ngày gần đây (chỉ từ
+     * khách đã đồng ý cookie; cần ≥ {@code minCount} khách). Bỏ từ khóa quá ngắn / quá dài và mọi từ khóa có dáng số điện thoại / email (không lộ dữ liệu cá nhân lên trang).
+     */
+    public List<String> popularSearches(int days, int limit, int minCount) {
+        Date since = Date.from(Instant.now().minus(Duration.ofDays(Math.max(1, Math.min(days, 90)))));
+        List<Document> rows = aggregate(mongoTemplate.getCollection(COLLECTION), List.of(
+                new Document("$match", new Document("source", "client").append("event", "search")
+                        .append("createdAt", new Document("$gte", since))),
+                new Document("$group", new Document("_id", new Document("$toLower",
+                        new Document("$trim", new Document("input", "$properties.query"))))
+                        .append("visitors", new Document("$addToSet", "$anonymousId"))),
+                // Đếm SỐ KHÁCH khác nhau đã tìm (1 người tìm đi tìm lại không đẩy được từ khóa lên)
+                new Document("$project", new Document("count", new Document("$size", "$visitors"))),
+                new Document("$match", new Document("count", new Document("$gte", minCount))),
+                new Document("$sort", new Document("count", -1)),
+                new Document("$limit", limit * 3)));
+        List<String> out = new ArrayList<>();
+        for (Document d : rows) {
+            String q = d.getString("_id");
+            if (isPublicSearchTerm(q)) out.add(q);
+            if (out.size() == limit) break;
+        }
+        return out;
+    }
+
+    /** Từ khóa được phép hiện công khai: 2–40 ký tự, không có chuỗi ≥ 5 chữ số, không có @ (số điện thoại, email, mã đơn…). */
+    static boolean isPublicSearchTerm(String q) {
+        return q != null && q.length() >= 2 && q.length() <= 40 && !q.contains("@") && !q.matches(".*\\d{5,}.*");
+    }
+
     private static List<Document> aggregate(MongoCollection<Document> events, List<Document> pipeline) {
         return events.aggregate(pipeline).into(new ArrayList<>());
     }

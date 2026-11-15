@@ -20,4 +20,23 @@ public interface ProductRepositoryCustom {
             Boolean isAdmin,
             Pageable pageable
     );
+
+    /**
+     * Như trên, thêm {@code semanticIds}: id sản phẩm khớp THEO Ý NGHĨA (Vector DB). Khi có từ khóa, sản phẩm được lấy nếu
+     * khớp chữ (tên / mô tả / tags) HOẶC nằm trong danh sách này; các bộ lọc khác vẫn áp như thường.
+     */
+    Page<Product> findProductsWithFilters(
+            String search,
+            List<String> semanticIds,
+            List<String> categories,
+            List<String> genders,
+            List<String> conditions,
+            String availability,
+            Double minPrice,
+            Double maxPrice,
+            List<String> sizes,
+            Boolean isFeatured,
+            Boolean isAdmin,
+            Pageable pageable
+    );
 }

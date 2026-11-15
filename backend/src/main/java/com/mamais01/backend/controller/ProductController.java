@@ -5,6 +5,7 @@ import com.mamais01.backend.model.Product;
 import com.mamais01.backend.model.Review;
 import com.mamais01.backend.model.User;
 import com.mamais01.backend.service.ProductService;
+import com.mamais01.backend.service.SmartProductSearch;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -68,21 +70,34 @@ public class ProductController {
     private Map<String, Object> listBody(String search, String category, String gender, String condition, String availability,
                                          String minPrice, String maxPrice, String sizes, String sort, String order,
                                          int page, int limit, String featured, String admin) {
-        Page<Product> productPage = productService.getProducts(
-                search, category, gender, condition, availability,
-                minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin
-        );
+        // Ô tìm kiếm của cửa hàng (có từ khóa, không phải trang quản trị / mục nổi bật): tìm kiếm thông minh (khớp chữ + ý nghĩa)
+        boolean smart = search != null && !search.isBlank() && admin == null && featured == null;
+        List<String> aiMatchIds = List.of();
+        Page<Product> productPage;
+        if (smart) {
+            SmartProductSearch.Result r = productService.searchProducts(search, category, gender, condition, availability,
+                    minPrice, maxPrice, sizes, sort, order, page, limit);
+            productPage = r.page();
+            aiMatchIds = r.aiMatchIds();
+        } else {
+            productPage = productService.getProducts(
+                    search, category, gender, condition, availability,
+                    minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin
+            );
+        }
 
-        return Map.of(
-                "success", true,
-                "products", productPage.getContent(),
-                "pagination", Map.of(
-                        "page", page,
-                        "limit", limit,
-                        "total", productPage.getTotalElements(),
-                        "pages", productPage.getTotalPages()
-                )
-        );
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("success", true);
+        body.put("products", productPage.getContent());
+        body.put("pagination", Map.of(
+                "page", page,
+                "limit", limit,
+                "total", productPage.getTotalElements(),
+                "pages", productPage.getTotalPages()
+        ));
+        // Chỉ thêm khi có tìm kiếm: id sản phẩm tìm được NHỜ AI (tên / mô tả không chứa từ khóa) để giao diện gắn nhãn
+        if (smart) body.put("aiMatchIds", aiMatchIds);
+        return body;
     }
 
     // POST /api/products (Admin only)
@@ -94,6 +109,43 @@ public class ProductController {
                 "success", true,
                 "product", created
         ));
+    }
+
+    /**
+     * GET /api/products/popular-searches — mục "Most searched" ở ô tìm kiếm: từ khóa khách tìm nhiều nhất 30 ngày qua
+     * (tracking, chỉ khách đã đồng ý cookie). Chưa đủ dữ liệu → bù bằng danh sách mặc định trong cấu hình. Có cache.
+     */
+    @GetMapping("/popular-searches")
+    public ResponseEntity<Object> popularSearches() {
+        return cached(cache.get("popular-searches", Map.of(), () -> {
+            java.util.LinkedHashSet<String> terms = new java.util.LinkedHashSet<>();
+            if (trackingAnalytics != null) {
+                try {
+                    terms.addAll(trackingAnalytics.popularSearches(30, POPULAR_LIMIT, 2));
+                } catch (Exception e) {
+                    org.slf4j.LoggerFactory.getLogger(ProductController.class).warn("[popular-searches] {}", e.getMessage());
+                }
+            }
+            for (String f : popularFallback) {
+                if (terms.size() >= POPULAR_LIMIT) break;
+                if (terms.stream().noneMatch(t -> t.equalsIgnoreCase(f))) terms.add(f);
+            }
+            return Map.of("success", true, "searches", List.copyOf(terms));
+        }));
+    }
+
+    private static final int POPULAR_LIMIT = 5;
+    private com.mamais01.backend.tracking.TrackingAnalyticsService trackingAnalytics;
+    private List<String> popularFallback = List.of();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setTrackingAnalytics(com.mamais01.backend.tracking.TrackingAnalyticsService trackingAnalytics) {
+        this.trackingAnalytics = trackingAnalytics;
+    }
+
+    @org.springframework.beans.factory.annotation.Value("${search.popular-fallback:}")
+    void setPopularFallback(List<String> fallback) {
+        this.popularFallback = fallback == null ? List.of() : fallback.stream().filter(f -> !f.isBlank()).toList();
     }
 
     // GET /api/products/featured
@@ -143,21 +195,13 @@ public class ProductController {
         return cached(cache.get("related", Map.of("id", id), () -> relatedBody(id)));
     }
 
+    /** Số sản phẩm trong mục "Sản phẩm tương tự". */
+    private static final int RELATED_LIMIT = 8;
+
     private Map<String, Object> relatedBody(String id) {
         Product product = productService.getProductById(id);
-        
-        // Find by same category, exclude self
-        Page<Product> related = productService.getProducts(
-                null, product.getCategory(), null, null, null, null, null, null,
-                "position", "asc", 1, 4, null, null
-        );
-
-        var content = related.getContent().stream()
-                .filter(p -> !p.getId().equals(id))
-                .limit(4)
-                .toList();
-
-        return Map.of("success", true, "products", content);
+        // Giống nhất theo AI (Vector DB, không gọi Gemini); thiếu thì bù cùng danh mục. Cache Redis như cũ.
+        return Map.of("success", true, "products", productService.similarProducts(product, RELATED_LIMIT));
     }
 
     // PUT /api/products/{id} (Admin only)

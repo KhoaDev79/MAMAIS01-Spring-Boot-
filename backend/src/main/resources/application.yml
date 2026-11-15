@@ -154,6 +154,14 @@ chatbot:
     policy-top-k: 4          # số mục chính sách đưa vào prompt mỗi câu hỏi
     product-top-k: 5         # số sản phẩm trả về khi tìm theo nhu cầu
     resync-interval-hours: 6 # đồng bộ định kỳ (chỉ tạo lại embedding cho nội dung đã thay đổi)
+    # Tìm kiếm thông minh ở ô tìm kiếm của shop (đo trên dữ liệu thật 15/11 — điểm Atlas dồn trong ~0,75–0,85)
+    search-min-score: 0.79       # dưới mức này coi như không liên quan (câu vô nghĩa ~0,76–0,78)
+    search-score-window: 0.03    # chỉ nhận sản phẩm cách điểm cao nhất không quá mức này
+    search-max-ai-results: 8     # tối đa số sản phẩm gợi ý bằng AI mỗi lần tìm
+
+# Ô tìm kiếm: "Most searched" lấy từ khóa khách tìm nhiều nhất (tracking); chưa đủ dữ liệu thì bù bằng danh sách này
+search:
+  popular-fallback: Hoodie, T-shirt, Jeans, Bomber jacket, Leather
 
 # CORS
 app:
