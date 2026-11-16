@@ -272,6 +272,7 @@ const AuthPage = () => {
                 onDone={(data) => {
                   // Đặt lại mật khẩu xong → đăng nhập luôn
                   useAuthStore.setState({ token: data.token, user: data.user });
+                  useAuthStore.getState().loadProfile(); // hồ sơ đầy đủ (địa chỉ đã lưu…)
                   toast.success('Đã đặt lại mật khẩu');
                   router.replace(afterLogin());
                 }}

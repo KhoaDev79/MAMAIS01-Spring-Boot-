@@ -115,6 +115,22 @@ class UserFlowRegressionTest extends FullAppTestBase {
     }
 
     @Test
+    void diaChiDaLuu_conSauKhiDangNhapLai() throws Exception {
+        String email = uniqueEmail();
+        String token = register(email, "MatKhau#123").get("token").asText();
+        call(body(put("/api/auth/me"), "{\"addresses\":[{\"fullName\":\"Khách A\",\"phone\":\"0901234567\",\"street\":\"1 Lê Lợi\","
+                + "\"ward\":\"Phường Bến Thành\",\"district\":\"\",\"province\":\"Thành phố Hồ Chí Minh\",\"isDefault\":true}]}")
+                .header("Authorization", "Bearer " + token), 200);
+        assertThat(call(auth(get("/api/auth/me"), token), 200).get("user").get("addresses").size()).isEqualTo(1);
+
+        // Đăng nhập chỉ trả hồ sơ rút gọn → frontend tải /me ngay sau đó; địa chỉ vẫn còn đủ
+        String newToken = login(email, "MatKhau#123", 200).get("token").asText();
+        JsonNode me = call(auth(get("/api/auth/me"), newToken), 200).get("user");
+        assertThat(me.get("addresses").size()).as("đăng nhập lại vẫn có địa chỉ").isEqualTo(1);
+        assertThat(me.get("addresses").get(0).get("street").asText()).isEqualTo("1 Lê Lợi");
+    }
+
+    @Test
     void tokenKhongHopLe_hoacTaiKhoanBiKhoa_khongTruyCapDuoc() throws Exception {
         call(get("/api/auth/me"), 403);
         call(auth(get("/api/auth/me"), "khong-phai-jwt"), 403);
@@ -160,7 +176,9 @@ class UserFlowRegressionTest extends FullAppTestBase {
         assertThat(keys(changed)).containsExactlyInAnyOrder("success", "token", "message");
         login(email, "MoiMoi#456", 200);
         login(email, "MatKhau#123", 401);
-        call(body(auth(put("/api/auth/change-password"), token), "{\"currentPassword\":\"sai\",\"newPassword\":\"KhacNua#789\"}"), 400);
+        // Đổi mật khẩu đăng xuất phiên cũ → dùng token mới server trả về
+        String newToken = changed.get("token").asText();
+        call(body(auth(put("/api/auth/change-password"), newToken), "{\"currentPassword\":\"sai\",\"newPassword\":\"KhacNua#789\"}"), 400);
     }
 
     @Test

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, LogOut } from 'lucide-react';
@@ -95,6 +95,11 @@ function AccountNav() {
 export default function AccountShell({ children }) {
   const pathname = usePathname();
   const isRoot = pathname === '/account';
+
+  // Mở trang tài khoản → tải hồ sơ đầy đủ mới nhất (địa chỉ, SĐT… có thể đã đổi ở thiết bị khác)
+  useEffect(() => {
+    if (useAuthStore.getState().token) useAuthStore.getState().loadProfile();
+  }, []);
 
   return (
     <AccountProvider>

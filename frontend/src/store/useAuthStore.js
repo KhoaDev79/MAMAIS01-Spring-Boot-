@@ -14,7 +14,9 @@ const useAuthStore = create(
         set({ isLoading: true });
         try {
           const { data } = await loginAPI(credentials);
-          set({ user: data.user, token: data.token, isLoading: false });
+          set({ user: data.user, token: data.token });
+          await get().loadProfile();
+          set({ isLoading: false });
           return { success: true };
         } catch (error) {
           set({ isLoading: false });
@@ -27,7 +29,9 @@ const useAuthStore = create(
         set({ isLoading: true });
         try {
           const { data } = await googleLoginAPI(credential);
-          set({ user: data.user, token: data.token, isLoading: false });
+          set({ user: data.user, token: data.token });
+          await get().loadProfile();
+          set({ isLoading: false });
           return { success: true };
         } catch (error) {
           set({ isLoading: false });
@@ -51,6 +55,17 @@ const useAuthStore = create(
       // Logout action
       logout: () => {
         set({ user: null, token: null });
+      },
+
+      /**
+       * Đăng nhập chỉ trả hồ sơ RÚT GỌN (id, tên, email, quyền, avatar, wishlist) → tải hồ sơ đầy đủ
+       * (địa chỉ đã lưu, số điện thoại, ngày sinh…). Lỗi mạng: giữ hồ sơ rút gọn, không đăng xuất.
+       */
+      loadProfile: async () => {
+        try {
+          const { data } = await getMeAPI();
+          if (data?.user) set({ user: data.user });
+        } catch { /* giữ hồ sơ rút gọn */ }
       },
 
       // Fetch fresh user data
