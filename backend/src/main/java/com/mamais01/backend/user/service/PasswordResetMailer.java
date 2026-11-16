@@ -46,6 +46,25 @@ public class PasswordResetMailer {
         }
     }
 
+    /** Mã đăng nhập không mật khẩu (EmailCodeLoginService). */
+    @Async
+    public void sendLoginCode(String to, String name, String code, boolean newAccount) {
+        String greeting = newAccount ? "Chào mừng bạn đến với MAMAIS01," : "Xin chào " + htmlEscape(name == null ? "bạn" : name) + ",";
+        String html = layout("Mã đăng nhập",
+                "<p style=\"margin:0 0 16px\">" + greeting + "</p>"
+                + "<p style=\"margin:0 0 20px\">Mã đăng nhập MAMAIS01 của bạn là:</p>"
+                + "<p style=\"margin:0 0 20px;font-size:32px;font-weight:700;letter-spacing:8px;color:#111\">" + code + "</p>"
+                + "<p style=\"margin:0;font-size:13px;color:#6b7280\">Mã có hiệu lực trong <b>10 phút</b> và chỉ dùng được 1 lần. "
+                + "Không chia sẻ mã này cho bất kỳ ai, kể cả người xưng là nhân viên MAMAIS01.</p>"
+                + (newAccount ? "<p style=\"margin:16px 0 0;font-size:13px;color:#6b7280\">Nhập mã là tài khoản của bạn được tạo ngay, không cần mật khẩu.</p>" : "")
+                + "<p style=\"margin:16px 0 0;font-size:13px;color:#6b7280\">Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.</p>");
+        try {
+            email.send(to, "[MAMAIS01] Mã đăng nhập: " + code, html);
+        } catch (Exception e) {
+            log.warn("[login-code] Gửi mã thất bại: {}", e.getMessage()); // không ghi email / mã ra log
+        }
+    }
+
     /** Email "mật khẩu vừa được đổi" (gửi qua outbox, có thử lại). */
     void sendChanged(String to, String name) throws Exception {
         String html = layout("Mật khẩu đã được thay đổi",

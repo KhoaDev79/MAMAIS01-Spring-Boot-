@@ -27,7 +27,7 @@ export async function middleware(request) {
   // Không áp dụng luật chặn này cho các tài nguyên tĩnh, _next, và API
   if (isGuest && !pathname.startsWith('/api') && !pathname.startsWith('/_next') && !pathname.startsWith('/images')) {
     // Các trang Guest được phép vào
-    const allowedGuestPaths = ['/shop', '/product', '/cart', '/checkout', '/collections'];
+    const allowedGuestPaths = ['/shop', '/product', '/cart', '/checkout', '/collections', '/privacy'];
     
     // Nếu pathname === '/' thì isAllowed sẽ false vì nó không startsWith bất kỳ cái nào ngoại trừ '/' 
     // Wait, startsWith('/shop') sẽ khớp '/shop/abc'. pathname === '/' không startsWith('/shop')

@@ -21,7 +21,8 @@ export default function SiteChrome({ children }) {
     <>
       <Header />
       <main className="flex-grow">{children}</main>
-      <Footer />
+      {/* Trang chủ tự có khối chân trang kiểu tạp chí (THE NEW, bản tin, pháp lý) */}
+      {pathname !== '/' && <Footer />}
       <CartDrawer />
 
       {/* Messenger Button */}

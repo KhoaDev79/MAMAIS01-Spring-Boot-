@@ -20,10 +20,29 @@ public class AuthController {
 
     private final AuthService authService;
     private final com.mamais01.backend.user.service.PasswordResetService passwordReset;
+    private final com.mamais01.backend.user.service.EmailCodeLoginService emailCodeLogin;
 
-    public AuthController(AuthService authService, com.mamais01.backend.user.service.PasswordResetService passwordReset) {
+    public AuthController(AuthService authService, com.mamais01.backend.user.service.PasswordResetService passwordReset,
+                          com.mamais01.backend.user.service.EmailCodeLoginService emailCodeLogin) {
         this.authService = authService;
         this.passwordReset = passwordReset;
+        this.emailCodeLogin = emailCodeLogin;
+    }
+
+    // POST /api/auth/email-code  { email } → gửi mã đăng nhập 6 số (email chưa có tài khoản cũng gửi)
+    @PostMapping("/email-code")
+    public ResponseEntity<Map<String, Object>> emailCode(@RequestBody Map<String, Object> body, HttpServletRequest http) {
+        emailCodeLogin.requestCode(String.valueOf(body.getOrDefault("email", "")), http.getRemoteAddr());
+        return ResponseEntity.ok(Map.of("success", true,
+                "message", com.mamais01.backend.user.service.EmailCodeLoginService.SENT));
+    }
+
+    // POST /api/auth/email-code/verify  { email, code, marketingOptIn } → đăng nhập (tạo tài khoản nếu chưa có)
+    @PostMapping("/email-code/verify")
+    public ResponseEntity<AuthResponse> verifyEmailCode(@RequestBody Map<String, Object> body, HttpServletRequest http) {
+        return ResponseEntity.ok(emailCodeLogin.verify(String.valueOf(body.getOrDefault("email", "")),
+                String.valueOf(body.getOrDefault("code", "")), Boolean.TRUE.equals(body.get("marketingOptIn")),
+                http.getRemoteAddr()));
     }
 
     // POST /api/auth/forgot-password  { email } → luôn cùng 1 câu trả lời (không lộ email nào đã đăng ký)

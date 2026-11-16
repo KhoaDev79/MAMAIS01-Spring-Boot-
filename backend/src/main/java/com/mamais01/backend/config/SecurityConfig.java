@@ -40,7 +40,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // === Public endpoints ===
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/google",
-                                "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                                "/api/auth/forgot-password", "/api/auth/reset-password",
+                                "/api/auth/email-code", "/api/auth/email-code/verify").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/collections/**", "/api/site-images").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/coupons/validate", "/api/chat", "/api/events").permitAll()

@@ -84,6 +84,25 @@ export default function SecuritySection() {
     }
   };
 
+  // Tài khoản tạo bằng mã email: chưa có mật khẩu → không có "mật khẩu hiện tại" để đổi
+  if (user?.authProvider === 'email') {
+    return (
+      <div>
+        <SectionHeader title="Đổi mật khẩu" />
+        <Card className="p-6 flex gap-4">
+          <span className="h-11 w-11 shrink-0 rounded-full bg-[#F5F5F5] flex items-center justify-center">
+            <ShieldCheck size={22} strokeWidth={1.5} className="text-[#111]" />
+          </span>
+          <div className="text-[13px] leading-relaxed text-[#6B6B6B]">
+            <p className="text-sm font-medium text-[#111]">Bạn đang đăng nhập bằng mã gửi qua email</p>
+            <p className="mt-1">Tài khoản của bạn không cần mật khẩu: mỗi lần đăng nhập, MAMAIS01 gửi một mã 6 số tới {user.email}.</p>
+            <p className="mt-2">Muốn có thêm mật khẩu? Đăng xuất, chọn <b className="text-[#111] font-medium">Đăng nhập bằng mật khẩu → Quên mật khẩu?</b> và làm theo hướng dẫn.</p>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   if (user?.authProvider === 'google') {
     return (
       <div>

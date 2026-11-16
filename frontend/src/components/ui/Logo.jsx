@@ -15,6 +15,8 @@ const Logo = ({
     md: 'text-xl md:text-2xl',
     lg: 'text-2xl md:text-3xl',
     xl: 'text-3xl lg:text-4xl',
+    // Logo cỡ lớn ở trang đăng nhập (bố cục chia đôi)
+    hero: 'text-[56px] sm:text-[84px] lg:text-[clamp(72px,7.2vw,124px)] leading-[0.9]',
   };
 
   const light = variant === 'light' || (isTransparent && variant === 'auto');

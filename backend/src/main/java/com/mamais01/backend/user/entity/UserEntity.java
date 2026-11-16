@@ -32,6 +32,8 @@ public class UserEntity {
     public static final String ROLE_ADMIN = "admin";
     public static final String PROVIDER_LOCAL = "local";
     public static final String PROVIDER_GOOGLE = "google";
+    /** Tạo bằng đăng nhập mã email: chưa đặt mật khẩu (đặt sau bằng "Quên mật khẩu" thì thành local). */
+    public static final String PROVIDER_EMAIL = "email";
 
     @Id
     @Column(length = 24)
@@ -85,6 +87,13 @@ public class UserEntity {
     /** Lần đổi mật khẩu gần nhất (V10): JWT cấp trước thời điểm này bị từ chối → đăng xuất các thiết bị khác. */
     @Column(name = "password_changed_at")
     private Instant passwordChangedAt;
+
+    /** Đồng ý nhận email ưu đãi (V11), mặc định không; marketingOptInAt = lúc đồng ý. */
+    @Column(name = "marketing_opt_in", nullable = false)
+    private boolean marketingOptIn;
+
+    @Column(name = "marketing_opt_in_at")
+    private Instant marketingOptInAt;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")

@@ -128,7 +128,7 @@ public class AuthService {
             // Liên kết tài khoản Google nếu chưa liên kết
             if (user.getGoogleId() == null || user.getGoogleId().isEmpty()) {
                 user.setGoogleId(googleId);
-                if (UserEntity.PROVIDER_LOCAL.equals(user.getAuthProvider())) {
+                if (!UserEntity.PROVIDER_GOOGLE.equals(user.getAuthProvider())) { // local / email → gắn Google
                     user.setAuthProvider(UserEntity.PROVIDER_GOOGLE);
                 }
             }

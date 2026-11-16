@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Mail } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { forgotPasswordAPI, resetPasswordAPI } from '@/api/authApi';
+import { authUi } from '@/components/auth/EmailCodeLogin';
 
-const FONT = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 const RESEND_SECONDS = 60;
 
-const inputCls = 'w-full bg-transparent border-0 border-b border-[#E5E5E5] focus:border-[#111] outline-none py-3 text-sm text-[#111] placeholder:text-[#BBBBBB] transition-colors';
-const btnCls = 'group w-full h-[52px] bg-[#111] text-white text-[11px] uppercase font-medium flex items-center justify-center gap-2 hover:bg-[#222] disabled:opacity-50 transition-colors';
+const inputCls = authUi.input;
+const btnCls = `group ${authUi.primary}`;
 
 /**
  * Quên mật khẩu (2 bước, ngay trong khung đăng nhập):
@@ -73,32 +73,29 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
   return (
     <div>
       <button type="button" onClick={step === 'code' ? () => { setStep('email'); setError(''); setInfo(''); } : onBack}
-        className="mb-6 inline-flex items-center gap-1.5 text-xs text-[#6B6B6B] hover:text-[#111] transition-colors">
+        className={authUi.back}>
         <ArrowLeft size={14} strokeWidth={1.5} /> {step === 'code' ? 'Đổi email khác' : 'Quay lại đăng nhập'}
       </button>
 
-      <h2 className="text-xl lg:text-2xl font-bold text-[#111] tracking-tight mb-1 lg:mb-2" style={{ fontFamily: FONT }}>
+      <h2 className={authUi.title}>
         {step === 'email' ? 'Quên mật khẩu' : 'Nhập mã xác nhận'}
       </h2>
-      <p className="text-[#888888] text-[13px] mb-8 leading-relaxed">
+      <p className={authUi.sub}>
         {step === 'email'
           ? 'Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác nhận gồm 6 số để bạn đặt mật khẩu mới.'
           : <>{info} <span className="block mt-1">Gửi tới: <b className="text-[#111] font-medium">{email.trim()}</b></span></>}
       </p>
 
       {error && (
-        <div role="alert" className="mb-6 p-3 bg-red-50 text-red-500 text-xs text-center border border-red-100 rounded">{error}</div>
+        <div role="alert" className={authUi.error}>{error}</div>
       )}
 
       {step === 'email' ? (
         <form onSubmit={sendCode} className="space-y-8" noValidate>
           <label className="block">
             <span className="sr-only">Email</span>
-            <div className="flex items-center gap-3">
-              <Mail size={16} strokeWidth={1.5} className="text-[#BBBBBB] shrink-0" />
-              <input type="email" autoFocus autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }}
-                placeholder="ĐỊA CHỈ EMAIL" className={`${inputCls} placeholder:uppercase placeholder:text-xs`} />
-            </div>
+            <input type="email" autoFocus autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }}
+              placeholder="EMAIL" className={inputCls} />
           </label>
           <button type="submit" disabled={busy} className={btnCls}>
             {busy ? 'Đang gửi…' : <>Gửi mã xác nhận <ArrowRight size={14} strokeWidth={1.5} className="transition-transform group-hover:translate-x-1" /></>}

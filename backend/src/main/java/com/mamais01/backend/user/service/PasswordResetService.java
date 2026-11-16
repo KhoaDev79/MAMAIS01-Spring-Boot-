@@ -144,6 +144,8 @@ public class PasswordResetService {
         }
 
         user.setPasswordHash(encoder.encode(newPassword));
+        // Tài khoản tạo bằng mã email vừa đặt mật khẩu lần đầu → thành tài khoản email + mật khẩu
+        if (UserEntity.PROVIDER_EMAIL.equals(user.getAuthProvider())) user.setAuthProvider(UserEntity.PROVIDER_LOCAL);
         user.setPasswordChangedAt(Instant.now(clock)); // mọi phiên đăng nhập cũ hết tác dụng
         clearCode(user);
         outbox.enqueue("user", user.getId(), CHANGED_EVENT, Map.of());

@@ -97,6 +97,9 @@ const Footer = () => {
               className="flex items-center gap-1.5 py-2 text-xs md:text-[13px] tracking-normal uppercase text-[#111] hover:text-[#6B6B6B] transition-colors font-bold">
               COOKIE
             </button>
+            <Link href="/privacy" className="flex items-center gap-1.5 py-2 text-xs md:text-[13px] tracking-normal uppercase text-[#111] hover:text-[#6B6B6B] transition-colors font-bold">
+              PRIVACY
+            </Link>
           </div>
 
         </div>
