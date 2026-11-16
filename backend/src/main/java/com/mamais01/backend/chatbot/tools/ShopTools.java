@@ -138,7 +138,7 @@ public class ShopTools {
         }
     }
 
-    @Tool(description = "Lấy chi tiết 1 sản phẩm: mô tả, tình trạng, tồn kho theo size và BẢNG SIZE (số đo cm). "
+    @Tool(description = "Lấy chi tiết 1 sản phẩm: mô tả, tồn kho theo size và BẢNG SIZE (số đo cm). "
             + "Dùng khi khách hỏi kỹ về 1 sản phẩm hoặc cần tư vấn size.")
     public Map<String, Object> getProductDetails(
             @ToolParam(description = "Slug của sản phẩm (phần sau '/products/' trong url của kết quả searchProducts).") String slug,

@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 /**
  * Chuyển dữ liệu thật của shop thành Document (văn bản + metadata) để tạo embedding:
  *  - Chính sách: mỗi mục "## ..." trong chatbot/policies.md là 1 document.
- *  - Sản phẩm: mỗi sản phẩm đang bán là 1 document (tên, danh mục, giới tính, tình trạng, mô tả).
+ *  - Sản phẩm: mỗi sản phẩm đang bán là 1 document (tên, danh mục, giới tính, tags, mô tả).
  *    Giá và tồn kho KHÔNG đưa vào embedding vì thay đổi liên tục: luôn đọc trực tiếp từ database.
  *
  * Metadata "hash" dùng để chỉ tạo lại embedding khi nội dung thay đổi (tiết kiệm quota).

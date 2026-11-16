@@ -38,7 +38,7 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'getProductDetails',
-    description: 'Lấy chi tiết 1 sản phẩm: mô tả, tình trạng, tồn kho theo size và BẢNG SIZE (số đo cm). Dùng khi khách hỏi kỹ về 1 sản phẩm hoặc cần tư vấn size.',
+    description: 'Lấy chi tiết 1 sản phẩm: mô tả, tồn kho theo size và BẢNG SIZE (số đo cm). Dùng khi khách hỏi kỹ về 1 sản phẩm hoặc cần tư vấn size.',
     parameters: {
       type: 'OBJECT',
       properties: {

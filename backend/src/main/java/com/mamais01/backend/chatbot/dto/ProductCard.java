@@ -12,7 +12,6 @@ public record ProductCard(
         Double price,
         Double originalPrice,
         String image,
-        String condition,
         List<SizeStock> sizes) {
 
     public record SizeStock(String size, int stock) {}
@@ -23,6 +22,6 @@ public record ProductCard(
                 .toList();
         String image = p.getImages() == null || p.getImages().isEmpty() ? "" : p.getImages().get(0);
         return new ProductCard(p.getId(), p.getSlug(), p.getName(), p.getPrice(), p.getOriginalPrice(),
-                image, "", sizes); // không còn hiển thị tình trạng (condition)
+                image, sizes);
     }
 }

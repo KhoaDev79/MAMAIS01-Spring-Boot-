@@ -35,9 +35,6 @@
 ## Mã giảm giá
 - Nhập mã ở bước thanh toán (/checkout). Mỗi mã có thể có giá trị đơn tối thiểu, hạn dùng và giới hạn lượt dùng.
 
-## Tình trạng sản phẩm
-- Một số sản phẩm có ghi tình trạng (condition), ví dụ "New 100% (còn nguyên tag)" hoặc "Like new 99%". Chỉ nói tình trạng khi khách hỏi.
-
 ## Đổi trả
 - CHƯA CÓ THÔNG TIN.
 
