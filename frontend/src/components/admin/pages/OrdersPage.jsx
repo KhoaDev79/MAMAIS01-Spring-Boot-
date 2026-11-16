@@ -271,7 +271,7 @@ const AdminOrdersPage = () => {
                       <input type="text" value={editShippingForm.ward} onChange={(e) => setEditShippingForm({...editShippingForm, ward: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
                     </div>
                     <div>
-                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Quận / Huyện</label>
+                      <label className="block text-[10px] text-[#6B6B6B] uppercase mb-1">Quận / Huyện (đơn cũ — có thể để trống)</label>
                       <input type="text" value={editShippingForm.district} onChange={(e) => setEditShippingForm({...editShippingForm, district: e.target.value})} className="w-full border border-[#E5E5E5] px-2 py-1.5 focus:outline-none focus:border-[#111] text-xs" />
                     </div>
                     <div>

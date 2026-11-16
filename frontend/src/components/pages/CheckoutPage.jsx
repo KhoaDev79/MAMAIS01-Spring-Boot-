@@ -2,7 +2,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';;
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Trash2, ArrowLeft, Banknote, Building2, AlertTriangle, Info } from 'lucide-react';
@@ -19,6 +18,7 @@ import { formatVND } from '@/utils/formatCurrency';
 import { PAYMENT_METHODS } from '@/utils/constants';
 import { track } from '@/lib/tracking/tracker';
 import { useHasMounted } from '@/hooks/useHasMounted';
+import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
 
 const PAYMENT_ICONS = {
   cod: '/money.svg',
@@ -62,19 +62,20 @@ const CheckoutContent = () => {
     phone: defaultAddress.phone || user?.phone || '',
     street: defaultAddress.street || '',
     ward: defaultAddress.ward || '',
-    district: defaultAddress.district || '',
+    district: '', // không còn cấp quận / huyện (sáp nhập 01/07/2025)
     province: defaultAddress.province || '',
     note: '',
     paymentMethod: 'cod',
   });
 
-  const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
-  const [wards, setWards] = useState([]);
-
-  const [provinceCode, setProvinceCode] = useState('');
-  const [districtCode, setDistrictCode] = useState('');
-  const [wardCode, setWardCode] = useState('');
+  // Đơn vị hành chính mới (34 tỉnh, bỏ cấp huyện) — địa chỉ cũ theo 63 tỉnh thì phải chọn lại
+  const provinces = useVnProvinces();
+  const selectedProvince = findProvince(provinces, form.province);
+  const wardOptions = wardsOf(selectedProvince);
+  const provinceValue = selectedProvince ? form.province : '';
+  const wardValue = wardOptions.includes(form.ward) ? form.ward : '';
+  const savedAddressOutdated = provinces.length > 0 && !!defaultAddress.province
+    && !isCurrentAddress(provinces, defaultAddress.province, defaultAddress.ward);
 
   useEffect(() => {
     document.title = 'Thanh toán — MAMAIS01';
@@ -97,72 +98,12 @@ const CheckoutContent = () => {
     });
   }, [items, itemsPrice]);
 
-  useEffect(() => {
-    // Fetch provinces
-    axios.get('https://provinces.open-api.vn/api/p/').then((res) => {
-      setProvinces(res.data);
-      if (defaultAddress.province) {
-        const p = res.data.find(x => x.name === defaultAddress.province);
-        if (p) {
-          setProvinceCode(p.code);
-          axios.get(`https://provinces.open-api.vn/api/p/${p.code}?depth=2`).then((res2) => {
-            setDistricts(res2.data.districts || []);
-            if (defaultAddress.district) {
-              const d = res2.data.districts.find(x => x.name === defaultAddress.district);
-              if (d) {
-                setDistrictCode(d.code);
-                axios.get(`https://provinces.open-api.vn/api/d/${d.code}?depth=2`).then((res3) => {
-                  setWards(res3.data.wards || []);
-                  if (defaultAddress.ward) {
-                    const w = res3.data.wards.find(x => x.name === defaultAddress.ward);
-                    if (w) setWardCode(w.code);
-                  }
-                });
-              }
-            }
-          });
-        }
-      }
-    }).catch(err => console.warn(err?.message || err));
-  }, [defaultAddress.province, defaultAddress.district, defaultAddress.ward]);
-
   const handleProvinceChange = (e) => {
-    const code = e.target.value;
-    const name = e.target.options[e.target.selectedIndex].text;
-    setProvinceCode(code);
-    setDistrictCode('');
-    setWardCode('');
-    setForm((f) => ({ ...f, province: name, district: '', ward: '' }));
-
-    setDistricts([]);
-    setWards([]);
-    if (code) {
-      axios.get(`https://provinces.open-api.vn/api/p/${code}?depth=2`).then((res) => {
-        setDistricts(res.data.districts || []);
-      });
-    }
-  };
-
-  const handleDistrictChange = (e) => {
-    const code = e.target.value;
-    const name = e.target.options[e.target.selectedIndex].text;
-    setDistrictCode(code);
-    setWardCode('');
-    setForm((f) => ({ ...f, district: name, ward: '' }));
-
-    setWards([]);
-    if (code) {
-      axios.get(`https://provinces.open-api.vn/api/d/${code}?depth=2`).then((res) => {
-        setWards(res.data.wards || []);
-      });
-    }
+    setForm((f) => ({ ...f, province: e.target.value, district: '', ward: '' }));
   };
 
   const handleWardChange = (e) => {
-    const code = e.target.value;
-    const name = e.target.options[e.target.selectedIndex].text;
-    setWardCode(code);
-    setForm((f) => ({ ...f, ward: name }));
+    setForm((f) => ({ ...f, ward: e.target.value, district: '' }));
   };
 
   const handleChange = (e) => {
@@ -181,12 +122,13 @@ const CheckoutContent = () => {
       { key: 'phone', label: 'Số điện thoại', name: 'phone' },
       { key: 'street', label: 'Địa chỉ', name: 'street' },
       { key: 'province', label: 'Tỉnh/Thành phố', name: 'province' },
-      { key: 'district', label: 'Quận/Huyện', name: 'district' },
       { key: 'ward', label: 'Phường/Xã', name: 'ward' },
     ];
 
+    // Tỉnh / phường phải đúng danh sách MỚI (địa chỉ cũ theo 63 tỉnh coi như chưa chọn)
+    const fieldValue = { province: provinceValue, ward: wardValue };
     for (const field of requiredFields) {
-      if (!form[field.key]) {
+      if (!(field.key in fieldValue ? fieldValue[field.key] : form[field.key])) {
         toast.error(`Vui lòng chọn/nhập ${field.label}`);
         const el = document.querySelector(`[name="${field.name}"]`);
         if (el) el.focus();
@@ -214,7 +156,7 @@ const CheckoutContent = () => {
           phone: form.phone,
           street: form.street,
           ward: form.ward,
-          district: form.district,
+          district: '',
           province: form.province,
           note: form.note,
         },
@@ -250,7 +192,7 @@ const CheckoutContent = () => {
             fullName: form.fullName,
             email: form.email,
             phone: form.phone,
-            address: `${form.street}, ${form.ward}, ${form.district}, ${form.province}`,
+            address: [form.street, form.ward, form.province].filter(Boolean).join(', '),
             note: form.note
           }
         });
@@ -298,33 +240,28 @@ const CheckoutContent = () => {
                     <input name="street" value={form.street} onChange={handleChange} className={inputClass} placeholder="Số nhà, tên đường" />
                   </div>
 
-                  <div className="col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-5">
+                  <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
+                    {savedAddressOutdated && !wardValue && (
+                      <p className="sm:col-span-2 text-xs text-[#92400E] bg-[#FEF6E7] px-3 py-2">
+                        Địa chỉ đã lưu theo đơn vị hành chính cũ. Từ 01/07/2025 cả nước còn 34 tỉnh / thành và bỏ cấp quận / huyện — vui lòng chọn lại Tỉnh / Thành phố và Phường / Xã.
+                      </p>
+                    )}
                     <div className="relative">
                       <label className={labelClass}>Tỉnh/Thành phố <span className="text-[#DC2626]">*</span></label>
-                      <select name="province" value={provinceCode} onChange={handleProvinceChange} className={selectClass}>
-                        <option value="">Chọn Tỉnh/TP</option>
-                        {provinces.map(p => (
-                          <option key={p.code} value={p.code}>{p.name}</option>
+                      <select name="province" value={provinceValue} onChange={handleProvinceChange} className={selectClass}>
+                        <option value="">{provinces.length ? 'Chọn Tỉnh/TP' : 'Đang tải…'}</option>
+                        {provinces.map((p) => (
+                          <option key={p.c} value={p.n}>{p.n}</option>
                         ))}
                       </select>
                       <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />
                     </div>
                     <div className="relative">
-                      <label className={labelClass}>Quận/Huyện <span className="text-[#DC2626]">*</span></label>
-                      <select name="district" value={districtCode} onChange={handleDistrictChange} disabled={!provinceCode} className={selectClass}>
-                        <option value="">Chọn Quận/Huyện</option>
-                        {districts.map(d => (
-                          <option key={d.code} value={d.code}>{d.name}</option>
-                        ))}
-                      </select>
-                      <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />
-                    </div>
-                    <div className="relative col-span-2 sm:col-span-1">
                       <label className={labelClass}>Phường/Xã <span className="text-[#DC2626]">*</span></label>
-                      <select name="ward" value={wardCode} onChange={handleWardChange} disabled={!districtCode} className={selectClass}>
+                      <select name="ward" value={wardValue} onChange={handleWardChange} disabled={!selectedProvince} className={selectClass}>
                         <option value="">Chọn Phường/Xã</option>
-                        {wards.map(w => (
-                          <option key={w.code} value={w.code}>{w.name}</option>
+                        {wardOptions.map((w) => (
+                          <option key={w} value={w}>{w}</option>
                         ))}
                       </select>
                       <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />

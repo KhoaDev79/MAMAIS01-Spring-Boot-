@@ -1,14 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from 'react';
-import axios from 'axios';
 import toast from 'react-hot-toast';
 import { MapPin, Plus, Pencil, Trash2 } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
 import { Card, SectionHeader } from './AccountShell';
 import Sheet, { SheetButton } from './Sheet';
+import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
 
 const MAX_ADDRESSES = 20;
-const GEO = 'https://provinces.open-api.vn/api';
 const EMPTY = { fullName: '', phone: '', street: '', province: '', district: '', ward: '', isDefault: false };
 
 const inputCls = 'w-full h-12 rounded-xl border border-[#E5E5E5] px-4 text-sm text-[#111] outline-none focus:border-[#111] transition-colors bg-white disabled:bg-[#FAFAFA] disabled:text-[#9E9E9E]';
@@ -18,67 +17,25 @@ const fullAddress = (a) => [a.street, a.ward, a.district, a.province].filter(Boo
 const PHONE_RE = /^0[35789]\d{8}$/;
 const normPhone = (v) => v.replace(/[\s.-]/g, '').replace(/^\+84/, '0');
 
-/** Chọn Tỉnh → Quận → Phường (dùng cùng nguồn dữ liệu hành chính với trang thanh toán). Lưu theo TÊN như trước đây. */
-function useGeo(initial) {
-  const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
-  const [wards, setWards] = useState([]);
-  const [geoError, setGeoError] = useState(false);
-
-  useEffect(() => {
-    let ignore = false;
-    (async () => {
-      try {
-        const { data: ps } = await axios.get(`${GEO}/p/`);
-        if (ignore) return;
-        setProvinces(ps);
-        // Sửa địa chỉ cũ: nạp sẵn danh sách quận / phường theo tên đã lưu
-        const p = ps.find((x) => x.name === initial.province);
-        if (!p) return;
-        const { data: pd } = await axios.get(`${GEO}/p/${p.code}?depth=2`);
-        if (ignore) return;
-        setDistricts(pd.districts || []);
-        const d = pd.districts?.find((x) => x.name === initial.district);
-        if (!d) return;
-        const { data: dd } = await axios.get(`${GEO}/d/${d.code}?depth=2`);
-        if (!ignore) setWards(dd.wards || []);
-      } catch {
-        if (!ignore) setGeoError(true);
-      }
-    })();
-    return () => { ignore = true; };
-  }, [initial.province, initial.district]);
-
-  const pickProvince = async (name) => {
-    setDistricts([]); setWards([]);
-    const p = provinces.find((x) => x.name === name);
-    if (!p) return;
-    try { setDistricts((await axios.get(`${GEO}/p/${p.code}?depth=2`)).data.districts || []); } catch { setGeoError(true); }
-  };
-  const pickDistrict = async (name) => {
-    setWards([]);
-    const d = districts.find((x) => x.name === name);
-    if (!d) return;
-    try { setWards((await axios.get(`${GEO}/d/${d.code}?depth=2`)).data.wards || []); } catch { setGeoError(true); }
-  };
-
-  return { provinces, districts, wards, geoError, pickProvince, pickDistrict };
-}
-
 function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
-  const geo = useGeo(initial);
+  // Đơn vị hành chính mới (34 tỉnh, bỏ cấp huyện). Địa chỉ cũ theo 63 tỉnh → phải chọn lại tỉnh / phường.
+  const provinces = useVnProvinces();
+  const selectedProvince = findProvince(provinces, form.province);
+  const wardOptions = wardsOf(selectedProvince);
+  const provinceValue = selectedProvince ? form.province : '';
+  const wardValue = wardOptions.includes(form.ward) ? form.ward : '';
+  const outdated = !isNew && provinces.length > 0 && !!initial.province && !isCurrentAddress(provinces, initial.province, initial.ward);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const errors = {
     fullName: form.fullName.trim().length < 2 ? 'Nhập họ tên người nhận' : '',
     phone: PHONE_RE.test(normPhone(form.phone)) ? '' : 'Số điện thoại không hợp lệ',
     street: form.street.trim() ? '' : 'Nhập số nhà, tên đường',
-    province: form.province ? '' : 'Chọn tỉnh / thành phố',
-    district: form.district ? '' : 'Chọn quận / huyện',
-    ward: form.ward ? '' : 'Chọn phường / xã',
+    province: provinceValue ? '' : 'Chọn tỉnh / thành phố',
+    ward: wardValue ? '' : 'Chọn phường / xã',
   };
   const valid = Object.values(errors).every((e) => !e);
   const err = (k) => touched && errors[k] && <p className="mt-1 text-xs text-[#DC2626]">{errors[k]}</p>;
@@ -93,6 +50,7 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
       fullName: form.fullName.replace(/\s+/g, ' ').trim(),
       phone: normPhone(form.phone),
       street: form.street.trim(),
+      district: '', // không còn cấp quận / huyện (sáp nhập 01/07/2025)
       isDefault: forceDefault || form.isDefault,
     });
     setSaving(false);
@@ -122,30 +80,27 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
             {err('phone')}
           </div>
         </div>
-        <div>
-          <label className={labelCls} htmlFor="ad-province">Tỉnh / Thành phố</label>
-          <select id="ad-province" className={inputCls} value={form.province}
-            onChange={(e) => { setForm((f) => ({ ...f, province: e.target.value, district: '', ward: '' })); geo.pickProvince(e.target.value); }}>
-            <option value="">Chọn tỉnh / thành phố</option>
-            {geo.provinces.map((p) => <option key={p.code} value={p.name}>{p.name}</option>)}
-          </select>
-          {err('province')}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
+        {outdated && !wardValue && (
+          <p className="rounded-xl bg-[#FEF6E7] px-3.5 py-3 text-[13px] text-[#92400E]">
+            Địa chỉ này theo đơn vị hành chính cũ. Từ 01/07/2025 cả nước còn 34 tỉnh / thành và bỏ cấp quận / huyện — vui lòng chọn lại Tỉnh / Thành phố và Phường / Xã.
+          </p>
+        )}
+        <div className="grid sm:grid-cols-2 gap-3">
           <div>
-            <label className={labelCls} htmlFor="ad-district">Quận / Huyện</label>
-            <select id="ad-district" className={inputCls} value={form.district} disabled={!geo.districts.length}
-              onChange={(e) => { setForm((f) => ({ ...f, district: e.target.value, ward: '' })); geo.pickDistrict(e.target.value); }}>
-              <option value="">{form.district && !geo.districts.length ? form.district : 'Chọn quận / huyện'}</option>
-              {geo.districts.map((d) => <option key={d.code} value={d.name}>{d.name}</option>)}
+            <label className={labelCls} htmlFor="ad-province">Tỉnh / Thành phố</label>
+            <select id="ad-province" className={inputCls} value={provinceValue}
+              onChange={(e) => setForm((f) => ({ ...f, province: e.target.value, district: '', ward: '' }))}>
+              <option value="">{provinces.length ? 'Chọn tỉnh / thành phố' : 'Đang tải…'}</option>
+              {provinces.map((p) => <option key={p.c} value={p.n}>{p.n}</option>)}
             </select>
-            {err('district')}
+            {err('province')}
           </div>
           <div>
             <label className={labelCls} htmlFor="ad-ward">Phường / Xã</label>
-            <select id="ad-ward" className={inputCls} value={form.ward} disabled={!geo.wards.length} onChange={set('ward')}>
-              <option value="">{form.ward && !geo.wards.length ? form.ward : 'Chọn phường / xã'}</option>
-              {geo.wards.map((w) => <option key={w.code} value={w.name}>{w.name}</option>)}
+            <select id="ad-ward" className={inputCls} value={wardValue} disabled={!selectedProvince}
+              onChange={(e) => setForm((f) => ({ ...f, ward: e.target.value, district: '' }))}>
+              <option value="">Chọn phường / xã</option>
+              {wardOptions.map((w) => <option key={w} value={w}>{w}</option>)}
             </select>
             {err('ward')}
           </div>
@@ -155,7 +110,6 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
           <input id="ad-street" className={inputCls} value={form.street} onChange={set('street')} maxLength={255} autoComplete="street-address" placeholder="VD: 12 Nguyễn Văn Bảo" />
           {err('street')}
         </div>
-        {geo.geoError && <p className="text-xs text-[#DC2626]">Không tải được danh sách tỉnh / quận. Vui lòng kiểm tra mạng rồi mở lại.</p>}
         {!forceDefault && (
           <label className="flex items-center gap-3 min-h-[44px] cursor-pointer text-sm text-[#111]">
             <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm((f) => ({ ...f, isDefault: e.target.checked }))} className="h-4 w-4 accent-[#111]" />
