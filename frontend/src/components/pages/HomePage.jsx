@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { getFeaturedProductsAPI } from '@/api/productApi';
 import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/ui/Spinner';
-import WelcomeModal from '@/components/ui/WelcomeModal';
 import { CATEGORIES } from '@/utils/constants';
 import { useSiteImages, isVideoUrl, videoPoster } from '@/lib/siteImages';
 
@@ -74,7 +73,6 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      <WelcomeModal isLoading={isLoading} />
       {/* ─── Hero ─── */}
       <section className="relative h-screen flex flex-col justify-end pb-16 overflow-hidden">
         {/* Background Image */}
