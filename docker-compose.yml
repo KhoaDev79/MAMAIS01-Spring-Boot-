@@ -68,7 +68,8 @@ services:
     restart: unless-stopped
 
   # Adminer: xem / tra cứu dữ liệu PostgreSQL ngay trên trình duyệt (không cần cài app)
-  # Mở http://localhost:8081 — chỉ máy này truy cập được. Đăng nhập: xem docs/huong-dan-xem-du-lieu.md
+  # Mở http://localhost:8081 — chỉ máy này truy cập được. Đăng nhập: hệ thống PostgreSQL, máy chủ "postgres",
+  # tài khoản + mật khẩu ứng dụng (APP_DB_USER / APP_DB_PASSWORD trong backend/.env), CSDL "mamais01"
   # Sao lưu PostgreSQL tự động (task 7.1): mỗi ngày 03:00 giờ VN, giữ 7 bản ở ./backups/postgres (không commit).
   # Sao lưu ngay / thử khôi phục / khôi phục: scripts/db-backup.sh, scripts/db-verify-backup.sh, scripts/db-restore.sh
   db-backup:
