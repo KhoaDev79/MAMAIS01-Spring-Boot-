@@ -1,14 +1,6 @@
-import AboutPage from '@/components/pages/AboutPage';
-import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'MAMAIS01 - Về Chúng Tôi',
-};
-
+/** Trang About đã bỏ — link cũ chuyển sang trang Bộ sưu tập. */
 export default function Page() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-white"></div>}>
-      <AboutPage />
-    </Suspense>
-  );
+  redirect('/collections');
 }

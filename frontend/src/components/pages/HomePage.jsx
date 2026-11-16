@@ -6,8 +6,6 @@ import { getFeaturedProductsAPI } from '@/api/productApi';
 import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/ui/Spinner';
 import WelcomeModal from '@/components/ui/WelcomeModal';
-import CollectionCarousel from '@/components/ui/CollectionCarousel';
-import { getCollectionsAPI } from '@/api/collectionApi';
 import { CATEGORIES } from '@/utils/constants';
 import { useSiteImages, isVideoUrl, videoPoster } from '@/lib/siteImages';
 
@@ -34,7 +32,6 @@ const JumpLink = ({ href, children, className, style }) => {
 const HomePage = () => {
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [featuredProducts, setFeaturedProducts] = useState([]);
-  const [collections, setCollections] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [heroIdx, setHeroIdx] = useState(0);
   const [startIndex, setStartIndex] = useState(0);
@@ -60,12 +57,8 @@ const HomePage = () => {
 
     const fetchFeatured = async () => {
       try {
-        const [productsRes, collectionsRes] = await Promise.all([
-          getFeaturedProductsAPI(),
-          getCollectionsAPI({})
-        ]);
+        const productsRes = await getFeaturedProductsAPI();
         setFeaturedProducts(productsRes.data.products || []);
-        setCollections(collectionsRes.data.collections || []);
       } catch (err) {
         console.warn('Failed to fetch featured data:', err?.message || err);
       } finally {
@@ -191,57 +184,6 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* ─── Collections Carousel ─── */}
-      {!isLoading && collections.length > 0 && (
-        <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
-          <div className="flex justify-center mb-2">
-            <h2 className="text-sm md:text-base font-normal text-[#111] uppercase tracking-normal text-center">
-              COLLECTIONS
-            </h2>
-          </div>
-          <CollectionCarousel collections={collections} />
-        </section>
-      )}
-
-
-      {/* ─── Text & Banner Section ─── */}
-      <section className="w-full bg-white">
-        <div className="grid grid-cols-1 lg:grid-cols-10 w-full">
-          {/* Left: Text Content (4 parts) */}
-          <div className="lg:col-span-4 flex flex-col justify-center py-6 px-6 md:py-8 md:px-10 lg:py-8 lg:px-12 xl:py-8 xl:px-16">
-            <h4 className="text-[9px] md:text-[10px] font-bold tracking-widest text-gray-500 mb-2 uppercase">
-              ESSENTIAL FOUNDATIONS & TRANSPARENCY
-            </h4>
-            <h2 className="text-3xl md:text-4xl lg:text-[42px] font-black leading-[1.05] tracking-tighter mb-4 text-[#111]" style={{ fontFamily: 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif' }}>
-              &quot;Because<br />ordinary<br />isn&apos;t<br />enough.&quot;
-            </h2>
-            <div className="space-y-2 text-[13px] md:text-sm text-gray-700 leading-relaxed font-medium">
-              <p>
-                Our essentials are developed with longevity in mind — pieces that feel as relevant years from now as they do today. Defined by deliberate proportions, refined fabrics, and a quiet sense of luxury.
-              </p>
-              <p>
-                Each garment is the result of extensive development, where weight, structure, and movement are carefully balanced to create silhouettes that feel effortless on the body.
-              </p>
-              <p>
-                Timeless design, built for everyday life.
-              </p>
-            </div>
-            <Link href="/shop" className="mt-6 inline-block text-sm font-semibold border-b border-black pb-0.5 hover:text-gray-600 hover:border-gray-600 transition-colors self-start">
-              Discover the collection
-            </Link>
-          </div>
-
-          {/* Right: Banner Image (6 parts) */}
-          <div className="lg:col-span-6 relative h-[40vh] sm:h-[50vh] lg:h-auto lg:min-h-full">
-            <img
-              src={img('home.essential')}
-              alt="Essential Collection"
-              className="absolute inset-0 w-full h-full object-cover block"
-            />
-          </div>
-        </div>
-      </section>
-
       {/* ─── New Arrivals ─── */}
       <section className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-12">
         <div className="flex justify-center mb-8">
@@ -301,18 +243,12 @@ const HomePage = () => {
       </section>
 
       {/* ─── Footer Banner ─── */}
-      <section className="relative w-full flex flex-col md:flex-row">
-        {/* Banner 1 */}
+      {/* 1 ảnh lớn: full chiều ngang, tự cao theo tỉ lệ ảnh (không giới hạn kích thước, không cắt) */}
+      <section className="relative w-full">
         <img
-          src={img('home.footer1')}
-          alt="Footer Banner 1"
-          className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
-        />
-        {/* Banner 2 */}
-        <img
-          src={img('home.footer2')}
-          alt="Footer Banner 2"
-          className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
+          src={img('home.footer')}
+          alt="MAMAIS01 banner"
+          className="w-full h-auto block"
         />
 
         {/* Centered Button */}

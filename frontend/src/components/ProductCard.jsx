@@ -2,39 +2,38 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { formatVND } from '@/utils/formatCurrency';
-import useAuthStore from '@/store/useAuthStore';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+const SLIDE_MS = 1200; // rê chuột: mỗi ảnh hiện ~1,2 giây rồi mờ dần sang ảnh kế
 
 const ProductCard = ({ product, aiMatch = false }) => {
-  const { isInWishlist, toggleWishlist, token } = useAuthStore();
-  const inWishlist = isInWishlist(product._id);
   const [isHovered, setIsHovered] = useState(false);
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  // slide: ảnh đang hiện (mờ dần lên ở lớp trên cùng); prev: ảnh vừa rồi, giữ nguyên bên dưới cho tới khi ảnh mới hiện hẳn
+  const [{ slide, prev }, setView] = useState({ slide: 0, prev: 0 });
+  const go = (next) => setView((v) => (typeof next === 'function' ? next(v) : { slide: next, prev: v.slide }));
+  const [warm, setWarm] = useState(false); // đã rê chuột lần nào chưa → mới tải các ảnh sau (trang Shop tải nhanh)
 
   const SIZE_ORDER = { 'S': 1, 'M': 2, 'L': 3, 'XL': 4, 'XXL': 5 };
-  
-  const handleNextImage = (e) => {
-    e.preventDefault();
-    if (product.images?.length > 1) {
-      setCurrentImageIndex((prev) => (prev + 1) % product.images.length);
-    }
+
+  const images = product.images?.length ? product.images : ['https://via.placeholder.com/400x533?text=NO+IMAGE'];
+  const multi = images.length > 1;
+
+  // Đang rê chuột: chuyển ngay sang ảnh 2 rồi lần lượt qua tất cả ảnh (lặp lại); rời chuột → về ảnh đầu
+  useEffect(() => {
+    if (!isHovered || !multi) return undefined;
+    const t = setInterval(() => go((v) => ({ slide: (v.slide + 1) % images.length, prev: v.slide })), SLIDE_MS);
+    return () => clearInterval(t);
+  }, [isHovered, multi, images.length]);
+
+  const onEnter = () => {
+    setIsHovered(true);
+    setWarm(true);
+    if (multi) go(1);
   };
-
-  const handlePrevImage = (e) => {
-    e.preventDefault();
-    if (product.images?.length > 1) {
-      setCurrentImageIndex((prev) => (prev - 1 + product.images.length) % product.images.length);
-    }
+  const onLeave = () => {
+    setIsHovered(false);
+    go(0);
   };
-
-
-  const handleWishlist = (e) => {
-    e.preventDefault();
-    if (!token) return;
-    toggleWishlist(product._id);
-  };
-
-  const hasSecondImage = product.images?.length > 1;
 
   return (
     <motion.div
@@ -42,18 +41,25 @@ const ProductCard = ({ product, aiMatch = false }) => {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
       className="group h-full bg-white flex flex-col"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
     >
       <Link href={`/products/${product.slug || product._id}`} className="block relative h-full flex flex-col">
-        {/* Product image container */}
-        <div className="aspect-[4/5] w-full bg-white relative overflow-hidden flex-shrink-0">
-          <img
-            src={product.images?.[currentImageIndex] || 'https://via.placeholder.com/400x533?text=NO+IMAGE'}
-            alt={product.name}
-            className="w-full h-full object-cover hover:scale-105 transition-transform duration-700 cursor-pointer"
-            loading="lazy"
-          />
+        {/* Khung ảnh nền xám nhạt; mix-blend-multiply: nền trắng của ảnh sản phẩm hòa vào màu khung */}
+        <div className="aspect-[4/5] w-full bg-[#F8F8F8] relative overflow-hidden flex-shrink-0">
+          {/* Mỗi ảnh 1 lớp riêng có nền xám (isolate) → mix-blend chỉ hòa với nền khung, không trộn với ảnh khác */}
+          {images.map((src, i) => (i === 0 || warm) && (
+            <div
+              key={`${i}-${src}`}
+              className={`absolute inset-0 isolate bg-[#F8F8F8] ${
+                i === slide ? 'z-[2] opacity-100 transition-opacity duration-700 ease-in-out' : i === prev ? 'z-[1] opacity-100' : 'z-0 opacity-0'
+              }`}
+              aria-hidden={i !== 0}
+            >
+              <img src={src} alt={i === 0 ? product.name : ''} loading="lazy"
+                className="w-full h-full object-cover mix-blend-multiply scale-[1.12]" />
+            </div>
+          ))}
 
           {/* Tìm kiếm thông minh: sản phẩm tìm được nhờ AI (theo ý nghĩa mô tả, không khớp tên) */}
           {aiMatch && (
@@ -71,65 +77,21 @@ const ProductCard = ({ product, aiMatch = false }) => {
             </div>
           )}
 
-          {/* Top Right Bookmark Icon */}
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={handleWishlist}
-            className="absolute top-3 right-3 md:top-4 md:right-4 text-black opacity-40 hover:opacity-100 transition-opacity z-10 p-1 cursor-pointer"
-          >
-            {inWishlist ? (
-              <svg className="w-2.5 h-2.5 md:w-3 md:h-3" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
-            ) : (
-              <svg className="w-2.5 h-2.5 md:w-3 md:h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
-            )}
-          </div>
-          {hasSecondImage && isHovered && (
-            <>
-              <div role="button" tabIndex={0} className="absolute left-2 top-1/2 -translate-y-1/2 text-black opacity-50 hover:opacity-100 z-10 p-2 cursor-pointer" onClick={(e) => { e.preventDefault(); handlePrevImage(e); }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-              </div>
-              <div role="button" tabIndex={0} className="absolute right-2 top-1/2 -translate-y-1/2 text-black opacity-50 hover:opacity-100 z-10 p-2 cursor-pointer" onClick={(e) => { e.preventDefault(); handleNextImage(e); }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </div>
-            </>
-          )}
         </div>
 
-        {/* Info */}
-        <div className="pt-4 pb-6 px-4 text-center flex-1 flex flex-col justify-start">
-          <h3 className="text-[11px] font-bold text-black uppercase tracking-normal line-clamp-1" style={{ fontFamily: 'Helvetica Neue, Helvetica, Arial, sans-serif' }}>
+        {/* Thông tin: căn trái dưới khung ảnh — tên, giá (xám); rê chuột hiện các size */}
+        <div className="pt-3 pb-2 text-left flex-1">
+          <h3 className="text-[12px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-1">
             {product.name}
           </h3>
-
-          <div className="relative h-8 mt-2 w-full">
-            {/* Default State */}
-            <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${isHovered ? 'opacity-0' : 'opacity-100'}`}>
-              <span className="text-[10px] font-bold text-black tracking-normal">
-                {formatVND(product.price)}
-              </span>
-            </div>
-            
-            {/* Hover State */}
-            <div className={`absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
-              {product.variants?.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-1.5 text-[9px] text-black uppercase tracking-normal mb-1.5">
-                  {[...new Set(product.variants.map(v => v.size))]
-                    .sort((a, b) => (SIZE_ORDER[a] || 99) - (SIZE_ORDER[b] || 99))
-                    .map(size => (
-                      <span key={size}>{size}</span>
-                  ))}
-                </div>
-              )}
-              <span className="text-[10px] font-bold text-black tracking-normal">
-                {formatVND(product.price)}
-              </span>
-            </div>
-          </div>
+          <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
+          {product.hasSizes !== false && product.variants?.length > 0 && (
+            <p className={`mt-1 h-4 flex gap-2 text-[11px] text-[#6B6B6B] uppercase transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
+              {[...new Set(product.variants.map(v => v.size))]
+                .sort((a, b) => (SIZE_ORDER[a] || 99) - (SIZE_ORDER[b] || 99))
+                .map(size => <span key={size}>{size}</span>)}
+            </p>
+          )}
         </div>
       </Link>
     </motion.div>

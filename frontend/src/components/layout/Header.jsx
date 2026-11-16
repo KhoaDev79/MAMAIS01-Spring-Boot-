@@ -9,11 +9,13 @@ import useCart from '@/hooks/useCart';
 import UserMenu from '@/components/layout/UserMenu';
 import Logo from '../ui/Logo.jsx';
 import Modal from '@/components/ui/Modal';
-import { getProductsAPI, getPopularSearchesAPI } from '@/api/productApi';
+import { getProductsAPI } from '@/api/productApi';
 import { track } from '@/lib/tracking/tracker';
 import { formatVND } from '@/utils/formatCurrency';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { useSiteImages } from '@/lib/siteImages';
+import CollectionsMenu from '@/components/layout/CollectionsMenu';
+import ShopMenu from '@/components/layout/ShopMenu';
 
 const subscribeNothing = () => () => {};
 const readGuestCookie = () => document.cookie.includes('guestMode=true');
@@ -26,8 +28,6 @@ const Header = () => {
   const [searchQuery, setSearchQuery] = useState('');
   // Kết quả tìm nhanh, kèm từ khóa mà kết quả đó thuộc về
   const [searchState, setSearchState] = useState({ query: '', products: [], aiIds: [] });
-  // "Most searched": từ khóa khách tìm nhiều nhất (tải 1 lần khi mở ô tìm kiếm)
-  const [popularSearches, setPopularSearches] = useState(null);
   const trimmedQuery = searchQuery.trim();
   const searchResults = trimmedQuery.length >= 2 ? searchState.products : [];
   const isSearching = trimmedQuery.length >= 2 && searchState.query !== trimmedQuery;
@@ -82,15 +82,6 @@ const Header = () => {
     }
   };
 
-  useEffect(() => {
-    if (!isSearchOpen || popularSearches) return;
-    let ignore = false;
-    getPopularSearchesAPI()
-      .then(({ data }) => { if (!ignore) setPopularSearches(data.searches || []); })
-      .catch(() => { if (!ignore) setPopularSearches([]); });
-    return () => { ignore = true; };
-  }, [isSearchOpen, popularSearches]);
-
   // Rê chuột: mở ô tìm kiếm ngay; chuột rời vùng tìm kiếm mà CHƯA gõ gì thì đóng (đang gõ thì giữ nguyên)
   const closeTimer = useRef(null);
   const cancelCloseSearch = () => clearTimeout(closeTimer.current);
@@ -105,11 +96,6 @@ const Header = () => {
   };
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-  const goSearch = (term) => {
-    setIsSearchOpen(false);
-    setSearchQuery('');
-    router.push(`/shop?search=${encodeURIComponent(term)}`);
-  };
 
   // Live search debounced; bỏ qua kết quả của từ khóa cũ nếu người dùng đã gõ tiếp
   useEffect(() => {
@@ -168,13 +154,35 @@ const Header = () => {
 
   const navLinks = [
     { to: '/shop', label: 'SHOP' },
-    { to: '/about', label: 'ABOUT' },
+    { to: '/collections', label: 'COLLECTIONS' },
   ];
+
+  // Menu lớn SHOP / COLLECTIONS: mở khi rê chuột vào chữ, đóng khi chuột rời thanh menu,
+  // rê sang mục khác / SEARCH, bấm Esc hoặc chọn 1 link
+  const [isCollectionsOpen, setIsCollectionsOpen] = useState(false);
+  const megaOpen = isShopHovered || isCollectionsOpen;
+  const closeMega = () => { setIsShopHovered(false); setIsCollectionsOpen(false); };
+  useEffect(() => {
+    if (!megaOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') { setIsShopHovered(false); setIsCollectionsOpen(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [megaOpen]);
+  // Mỗi lúc chỉ mở 1 phần: rê vào SHOP / COLLECTIONS thì đóng ô tìm kiếm (và ngược lại, xem nút SEARCH)
+  const onNavEnter = (label) => {
+    setIsShopHovered(label === 'SHOP');
+    setIsCollectionsOpen(label === 'COLLECTIONS');
+    cancelCloseSearch();
+    setIsSearchOpen(false);
+  };
 
   // Determine styles based on scroll position and route
   // Trang chủ và trang Shop có ảnh banner lớn phía trên: thanh menu trong suốt khi đang ở đầu trang
   const hasHeroBanner = isHomePage || location === '/shop';
-  const isTransparent = hasHeroBanner && !isScrolled && !isShopHovered && !isSearchOpen;
+  // Thanh menu đang nằm trên ảnh / video đầu trang (chưa cuộn xuống phần nền trắng)
+  const overMedia = hasHeroBanner && !isScrolled;
+  // Menu SHOP / COLLECTIONS: trên ảnh / video → nền mờ trong suốt, chữ trắng; trên nền trắng → nền trắng như SEARCH
+  const isTransparent = megaOpen ? overMedia : (overMedia && !isSearchOpen);
   const navBg = isTransparent ? 'bg-transparent border-transparent' : 'bg-white border-gray-200';
   const textColor = isTransparent ? 'text-white' : 'text-black';
   const iconColor = isTransparent ? 'text-white' : 'text-black';
@@ -212,11 +220,14 @@ const Header = () => {
       </Modal>
 
       <header ref={searchRef}
-        onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeSearchOnLeave(); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') { closeSearchOnLeave(); closeMega(); } }}
         onPointerEnter={cancelCloseSearch}
-        className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible ? 'translate-y-0' : '-translate-y-full'}`}>
+        className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible || megaOpen ? 'translate-y-0' : '-translate-y-full'}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
-        {isTransparent && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
+        {isTransparent && !megaOpen && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
+
+        <ShopMenu open={isShopHovered} glass={overMedia} onClose={() => setIsShopHovered(false)} />
+        <CollectionsMenu open={isCollectionsOpen} glass={overMedia} onClose={() => setIsCollectionsOpen(false)} />
 
         <div className="relative z-10 w-full mx-auto px-4 sm:px-6 lg:px-12 h-8 flex flex-col justify-center">
           <div className="flex items-center justify-between lg:grid lg:grid-cols-3">
@@ -243,10 +254,10 @@ const Header = () => {
                     key={link.to + link.label}
                     href={link.to}
                     className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}
-                    onMouseEnter={() => link.label === 'SHOP' && setIsShopHovered(true)}
-                    onMouseLeave={() => link.label === 'SHOP' && setIsShopHovered(false)}
+                    onMouseEnter={() => onNavEnter(link.label)}
+                    onClick={closeMega}
                   >
-                    {link.label}
+                    <span className={(link.label === 'COLLECTIONS' && isCollectionsOpen) || (link.label === 'SHOP' && isShopHovered) ? 'underline underline-offset-4' : ''}>{link.label}</span>
                   </Link>
                 ))}
               </nav>
@@ -257,8 +268,8 @@ const Header = () => {
               <motion.div
                 initial={false}
                 animate={{
-                  y: isHomePage && !introDone ? windowHeight * 0.35 : 0,
-                  scale: isHomePage && !introDone ? 3.5 : 1
+                  y: isHomePage && !introDone && !megaOpen ? windowHeight * 0.35 : 0,
+                  scale: isHomePage && !introDone && !megaOpen ? 3.5 : 1
                 }}
                 transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto"
@@ -289,8 +300,8 @@ const Header = () => {
 
               {/* Search Trigger */}
               <button
-                onClick={() => setIsSearchOpen(!isSearchOpen)}
-                onPointerEnter={(e) => { if (e.pointerType === 'mouse') openSearchOnHover(); }}
+                onClick={() => { closeMega(); setIsSearchOpen(!isSearchOpen); }}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') { closeMega(); openSearchOnHover(); } }}
                 className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
               >
                 <span className="hidden lg:inline">SEARCH</span>
@@ -340,52 +351,6 @@ const Header = () => {
           </div>
         </div>
 
-        {/* SHOP Mega Menu */}
-        <div
-          className={`absolute top-full left-0 right-0 bg-white border-t transition-all duration-300 overflow-hidden shadow-2xl origin-top ${isShopHovered ? 'max-h-[600px] opacity-100 border-[#E5E5E5] pointer-events-auto' : 'max-h-0 opacity-0 border-transparent pointer-events-none'}`}
-          onMouseEnter={() => setIsShopHovered(true)}
-          onMouseLeave={() => setIsShopHovered(false)}
-        >
-          <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 py-10 flex justify-between">
-            {/* Left: Link List */}
-            <div className="w-1/4 flex flex-col gap-5">
-              <Link onClick={() => setIsShopHovered(false)} href="/shop" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">ALL CLOTHING</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">NEW ARRIVALS</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=TEE" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">TEE</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=SHIRT" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">SHIRT</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=HOODIE" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">HOODIE</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=JACKET" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">JACKET</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=PANT" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">PANT</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=SHORT" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">SHORT</Link>
-              <Link onClick={() => setIsShopHovered(false)} href="/shop?category=ACCESSORIES" className="text-[11px] font-normal text-[#111] hover:text-[#6B6B6B] uppercase tracking-normal transition-colors w-fit">ACCESSORIES</Link>
-            </div>
-
-            {/* Right: Featured Images */}
-            <div className="w-3/4 flex justify-end gap-4">
-              <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
-                <Link onClick={() => setIsShopHovered(false)} href="/shop?gender=nam" className="block w-full h-full">
-                  <img src={img('menu.men')} alt="Menswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
-                  <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
-                  <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">MENSWEAR</p>
-                </Link>
-              </div>
-              <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
-                <Link onClick={() => setIsShopHovered(false)} href="/shop?gender=nu" className="block w-full h-full">
-                  <img src={img('menu.women')} alt="Womenswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
-                  <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
-                  <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">WOMENSWEAR</p>
-                </Link>
-              </div>
-              <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
-                <Link onClick={() => setIsShopHovered(false)} href="/shop?category=ACCESSORIES" className="block w-full h-full">
-                  <img src={img('menu.accessories')} alt="Accessories" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
-                  <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
-                  <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">ACCESSORIES</p>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Full-width Search Dropdown */}
         <AnimatePresence>
@@ -409,23 +374,6 @@ const Header = () => {
                     autoFocus
                   />
                 </form>
-
-                {/* Most searched: hiện khi ô tìm kiếm còn trống (như các web thời trang lớn) */}
-                {searchQuery.trim().length < 2 && popularSearches?.length > 0 && (
-                  <div className="mt-2.5 -mx-4 sm:-mx-5 border-t border-black pt-6 pb-5 md:pt-7 md:pb-6 text-center">
-                    <p className="text-xs font-bold uppercase tracking-[0.04em] text-black">Most searched</p>
-                    <ul className="mt-3.5 space-y-2">
-                      {popularSearches.map((term) => (
-                        <li key={term}>
-                          <button type="button" onClick={() => goSearch(term)}
-                            className="text-[13px] text-black capitalize hover:underline underline-offset-4">
-                            {term}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
 
                 {/* Dropdown Results */}
                 <AnimatePresence>

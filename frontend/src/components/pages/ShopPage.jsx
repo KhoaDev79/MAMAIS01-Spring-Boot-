@@ -10,6 +10,7 @@ import { track } from '@/lib/tracking/tracker';
 import Spinner from '@/components/ui/Spinner';
 import { SORT_OPTIONS } from '@/utils/constants';
 import { useSiteImages } from '@/lib/siteImages';
+import { useCollections } from '@/lib/collections';
 
 const ShopPage = () => {
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
@@ -18,6 +19,9 @@ const ShopPage = () => {
   const { products, pagination, aiMatchIds, isLoading, error, filters, setFilter, setPage, clearFilters } = useProducts();
   const aiSet = new Set(aiMatchIds);
   const searchTerm = filters.search?.trim();
+  // Đang xem 1 bộ sưu tập (bấm từ menu COLLECTIONS / trang /collections)
+  const collections = useCollections();
+  const currentCollection = filters.collection ? collections.find((c) => c._id === filters.collection) : null;
 
   // Ghi nhận từ khóa đã tìm (1 lần mỗi từ khóa, sau khi có kết quả) → thống kê + mục "Most searched".
   // Chỉ gửi khi khách đã đồng ý cookie phân tích (tracker tự kiểm tra).
@@ -78,6 +82,13 @@ const ShopPage = () => {
                     <Sparkles size={12} strokeWidth={1.75} /> có gợi ý theo ý nghĩa bằng AI
                   </span>
                 )}
+              </span>
+            ) : filters.collection ? (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="truncate">{currentCollection?.title || 'Collection'} · {pagination.total} Products</span>
+                <button type="button" onClick={() => setFilter('collection', '')} className="font-medium normal-case text-[#6B6B6B] underline underline-offset-2 hover:text-black">
+                  Xem tất cả sản phẩm
+                </button>
               </span>
             ) : (pagination.total > 0 ? `${pagination.total} Products` : '0 Products')}
           </div>
@@ -169,9 +180,10 @@ const ShopPage = () => {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-0">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-2 sm:gap-x-4 lg:gap-x-5 gap-y-6 lg:gap-y-10 px-2 sm:px-4 lg:px-5 pt-5">
+              {/* 3 cột trên máy tính (ảnh lớn hơn); 12 sản phẩm / trang = đúng 4 hàng, không dư; các ô cách nhau, không kẻ viền */}
               {products.map((product) => (
-                <div key={product._id} className="bg-white border-r border-b border-gray-100 last:border-r-0">
+                <div key={product._id} className="bg-white">
                   <ProductCard product={product} aiMatch={aiSet.has(product._id)} />
                 </div>
               ))}
