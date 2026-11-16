@@ -9,6 +9,7 @@ import { useGoogleLogin } from '@react-oauth/google';
 import useAuthStore from '@/store/useAuthStore';
 import Logo from '@/components/ui/Logo';
 import { useSiteImages } from '@/lib/siteImages';
+import ForgotPasswordPanel from '@/components/auth/ForgotPasswordPanel';
 
 const GoogleIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -144,6 +145,7 @@ const BannerHalf = ({ side, offset, transition }) => {
 
 const AuthPage = () => {
   const [tab, setTab] = useState('login');
+  const [forgotOpen, setForgotOpen] = useState(false); // màn "Quên mật khẩu" (2 bước) thay cho form đăng nhập
   const t = DICT.vi;
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -263,6 +265,19 @@ const AuthPage = () => {
             </button>
 
 
+            {forgotOpen ? (
+              <ForgotPasswordPanel
+                initialEmail={form.email}
+                onBack={() => setForgotOpen(false)}
+                onDone={(data) => {
+                  // Đặt lại mật khẩu xong → đăng nhập luôn
+                  useAuthStore.setState({ token: data.token, user: data.user });
+                  toast.success('Đã đặt lại mật khẩu');
+                  router.replace(afterLogin());
+                }}
+              />
+            ) : (
+            <>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -350,7 +365,7 @@ const AuthPage = () => {
 
                   {/* Forgot password */}
                   <div className="flex justify-end pt-1">
-                    <button type="button" className="text-xs text-[#6B6B6B] underline underline-offset-2 hover:text-[#111] transition-colors duration-200">
+                    <button type="button" onClick={() => { setErrorMsg(''); setForgotOpen(true); }} className="text-xs text-[#6B6B6B] underline underline-offset-2 hover:text-[#111] transition-colors duration-200">
                       {t.forgotPassword}
                     </button>
                   </div>
@@ -523,6 +538,8 @@ const AuthPage = () => {
                 </motion.form>
               )}
             </AnimatePresence>
+            </>
+            )}
           </div>
         </div>
       </motion.div>

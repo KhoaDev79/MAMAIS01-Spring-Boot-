@@ -19,9 +19,26 @@ import java.util.Map;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.mamais01.backend.user.service.PasswordResetService passwordReset;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, com.mamais01.backend.user.service.PasswordResetService passwordReset) {
         this.authService = authService;
+        this.passwordReset = passwordReset;
+    }
+
+    // POST /api/auth/forgot-password  { email } → luôn cùng 1 câu trả lời (không lộ email nào đã đăng ký)
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Map<String, Object>> forgotPassword(@RequestBody Map<String, String> body, HttpServletRequest http) {
+        passwordReset.requestCode(body.get("email"), http.getRemoteAddr());
+        return ResponseEntity.ok(Map.of("success", true,
+                "message", com.mamais01.backend.user.service.PasswordResetService.GENERIC_SENT));
+    }
+
+    // POST /api/auth/reset-password  { email, code, newPassword } → đăng nhập luôn
+    @PostMapping("/reset-password")
+    public ResponseEntity<AuthResponse> resetPassword(@RequestBody Map<String, String> body, HttpServletRequest http) {
+        return ResponseEntity.ok(passwordReset.resetPassword(body.get("email"), body.get("code"), body.get("newPassword"),
+                http.getRemoteAddr()));
     }
 
     // POST /api/auth/login

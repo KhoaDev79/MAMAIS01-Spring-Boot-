@@ -26,6 +26,10 @@ public class User {
     @JsonIgnore
     private String password;
 
+    /** Lần đổi mật khẩu gần nhất — chỉ dùng nội bộ để từ chối JWT cũ, không trả ra API. */
+    @JsonIgnore
+    private java.time.Instant passwordChangedAt;
+
     private String role = "user"; // "user" | "admin"
 
     private String avatar = "";

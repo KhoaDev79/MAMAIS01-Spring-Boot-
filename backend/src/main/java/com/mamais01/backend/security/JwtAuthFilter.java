@@ -42,6 +42,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String userId = jwtTokenProvider.getUserIdFromToken(token);
             User user = accounts.findById(userId).orElse(null); // PostgreSQL: tài khoản bị khóa / xóa thì token hết tác dụng ngay
 
+            // Đã đổi mật khẩu sau khi token này được cấp → token cũ hết tác dụng (đăng xuất mọi thiết bị khác)
+            if (user != null && user.getPasswordChangedAt() != null
+                    && jwtTokenProvider.getIssuedAt(token).isBefore(user.getPasswordChangedAt().truncatedTo(java.time.temporal.ChronoUnit.SECONDS))) {
+                user = null;
+            }
+
             if (user != null && user.isActive()) {
                 // Build authorities from user role
                 String role = "ROLE_" + user.getRole().toUpperCase(); // ROLE_USER or ROLE_ADMIN

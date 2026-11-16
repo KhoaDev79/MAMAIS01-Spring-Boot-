@@ -70,7 +70,9 @@ export default function SecuritySection() {
     if (!valid || saving) return;
     setSaving(true);
     try {
-      await changePasswordAPI({ currentPassword: form.current, newPassword: form.next });
+      const { data } = await changePasswordAPI({ currentPassword: form.current, newPassword: form.next });
+      // Đổi mật khẩu đăng xuất mọi phiên cũ → dùng ngay token mới server trả về để không bị văng ra
+      if (data?.token) useAuthStore.setState({ token: data.token });
       toast.success('Đổi mật khẩu thành công');
       setForm({ current: '', next: '', confirm: '' });
       setSubmitted(false);

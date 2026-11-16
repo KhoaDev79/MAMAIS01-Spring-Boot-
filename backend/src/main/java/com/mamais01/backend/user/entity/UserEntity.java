@@ -78,6 +78,14 @@ public class UserEntity {
     @Column(name = "reset_password_expire")
     private Instant resetPasswordExpire;
 
+    /** Số lần nhập sai mã đặt lại mật khẩu (V10). Đủ 5 lần thì mã bị hủy. */
+    @Column(name = "reset_password_attempts", nullable = false)
+    private int resetPasswordAttempts;
+
+    /** Lần đổi mật khẩu gần nhất (V10): JWT cấp trước thời điểm này bị từ chối → đăng xuất các thiết bị khác. */
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     @org.hibernate.annotations.BatchSize(size = 50) // trang quản trị: nạp địa chỉ cả trang trong 1 truy vấn

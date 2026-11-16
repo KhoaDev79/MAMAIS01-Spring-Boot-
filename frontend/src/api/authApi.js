@@ -11,3 +11,7 @@ export const getAllUsersAPI = (params) => axiosClient.get('/auth/users', { param
 export const toggleUserActiveAPI = (id) => axiosClient.put(`/auth/users/${id}/toggle-active`);
 export const updateUserRoleAPI = (id, role) => axiosClient.put(`/auth/users/${id}/role`, { role });
 export const updateUserInfoAPI = (id, data) => axiosClient.put(`/auth/users/${id}`, data);
+
+// Quên mật khẩu bằng mã 6 số qua email
+export const forgotPasswordAPI = (email) => axiosClient.post('/auth/forgot-password', { email });
+export const resetPasswordAPI = (data) => axiosClient.post('/auth/reset-password', data);

@@ -180,6 +180,8 @@ public class AuthService {
             throw ApiException.badRequest("Current password is incorrect");
         }
         user.setPasswordHash(passwordEncoder.encode(requireBcryptLength(request.getNewPassword())));
+        // Đăng xuất mọi thiết bị khác; thiết bị hiện tại nhận token mới ngay bên dưới
+        user.setPasswordChangedAt(java.time.Instant.now());
         return new AuthResponse(true, jwtTokenProvider.generateToken(user.getId()), null);
     }
 

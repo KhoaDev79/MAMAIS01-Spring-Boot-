@@ -55,6 +55,12 @@ public class JwtTokenProvider {
         return claims.get("id", String.class);
     }
 
+    /** Thời điểm cấp token (claim "iat", độ chính xác tới giây). */
+    public java.time.Instant getIssuedAt(String token) {
+        Date iat = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().getIssuedAt();
+        return iat == null ? java.time.Instant.EPOCH : iat.toInstant();
+    }
+
     /**
      * Validate JWT token.
      */
