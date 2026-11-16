@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { loginAPI, registerAPI, googleLoginAPI, getMeAPI, updateMeAPI, toggleWishlistAPI } from '@/api/authApi';
+import useCartStore from '@/store/useCartStore';
 
 const useAuthStore = create(
   persist(
@@ -55,6 +56,9 @@ const useAuthStore = create(
       // Logout action
       logout: () => {
         set({ user: null, token: null });
+        // Giỏ hàng lưu trên trình duyệt: đăng xuất thì xóa luôn (máy dùng chung không lộ giỏ của người trước)
+        useCartStore.getState().clearCart();
+        useCartStore.getState().closeCart();
       },
 
       /**
