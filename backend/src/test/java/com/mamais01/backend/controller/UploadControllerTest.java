@@ -31,6 +31,25 @@ class UploadControllerTest {
     }
 
     @Test
+    void video_chuKyFile_urlToiUu_chiChoAnhWebsite() {
+        byte[] mp4 = {0, 0, 0, 0x20, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'};
+        byte[] avif = {0, 0, 0, 0x20, 'f', 't', 'y', 'p', 'a', 'v', 'i', 'f'};
+        byte[] webm = {0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 0, 0, 0, 0, 0, 0, 0, 0};
+        assertThat(UploadController.looksLikeVideo(mp4)).isTrue();
+        assertThat(UploadController.looksLikeVideo(webm)).isTrue();
+        assertThat(UploadController.looksLikeVideo(avif)).as("ảnh AVIF không phải video").isFalse();
+        assertThat(UploadController.looksLikeVideo("<html>".getBytes())).isFalse();
+
+        assertThat(UploadController.optimized("https://res.cloudinary.com/x/video/upload/v1/mamais01/site/a.mp4"))
+                .isEqualTo("https://res.cloudinary.com/x/video/upload/q_auto/v1/mamais01/site/a.mp4");
+
+        MockMultipartFile video = new MockMultipartFile("file", "a.mp4", "video/mp4", mp4);
+        assertThatThrownBy(() -> configured.uploadImage(video, "products")).hasMessageContaining("Video chỉ dùng");
+        MockMultipartFile fakeVideo = new MockMultipartFile("file", "a.mp4", "video/mp4", "<html>hack</html>".getBytes());
+        assertThatThrownBy(() -> configured.uploadImage(fakeVideo, "site")).hasMessageContaining("video MP4");
+    }
+
+    @Test
     void tuChoiFileKhongPhaiAnh_thuMucLa_vaThieuCauHinh() {
         MockMultipartFile html = new MockMultipartFile("file", "a.png", "image/png", "<html>hack</html>".getBytes());
         assertThatThrownBy(() -> configured.uploadImage(html, "products")).isInstanceOf(ApiException.class).hasMessageContaining("Chỉ nhận ảnh");

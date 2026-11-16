@@ -2,8 +2,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronDown, Search } from 'lucide-react';
-import { motion, useAnimation } from 'framer-motion';
 import { getFeaturedProductsAPI } from '@/api/productApi';
 import ProductCard from '@/components/ProductCard';
 import Spinner from '@/components/ui/Spinner';
@@ -11,7 +9,7 @@ import WelcomeModal from '@/components/ui/WelcomeModal';
 import CollectionCarousel from '@/components/ui/CollectionCarousel';
 import { getCollectionsAPI } from '@/api/collectionApi';
 import { CATEGORIES } from '@/utils/constants';
-import { useSiteImages } from '@/lib/siteImages';
+import { useSiteImages, isVideoUrl, videoPoster } from '@/lib/siteImages';
 
 const HERO_SLIDES = [
   { tag: 'NEW COLLECTION 2025', title: 'DEFINE YOUR\nSTYLE', sub: 'Explore the latest high fashion collection', cta: 'SHOP NOW', link: '/shop' },
@@ -88,39 +86,28 @@ const HomePage = () => {
       <section className="relative h-screen flex flex-col justify-end pb-16 overflow-hidden">
         {/* Background Image */}
         <div className="absolute inset-0 z-0 bg-[#111]">
-          <img
-            src={img('home.hero')}
-            alt="Fashion Background"
-            className="w-full h-full object-cover object-center"
-          />
+          {isVideoUrl(img('home.hero')) ? (
+            <video
+              key={img('home.hero')}
+              src={img('home.hero')}
+              poster={videoPoster(img('home.hero'))}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              className="w-full h-full object-cover object-center"
+            />
+          ) : (
+            <img
+              src={img('home.hero')}
+              alt="Fashion Background"
+              className="w-full h-full object-cover object-center"
+            />
+          )}
         </div>
 
-        {/* Dark Gradient Overlay for better readability */}
-        <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-0 pointer-events-none" />
-
-        <div className="relative z-10 w-full text-center mt-auto px-4 mb-8">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: 'easeInOut' }}
-            className="flex flex-col items-center max-w-5xl mx-auto px-4"
-          >
-            <div className="mb-10 flex flex-col items-center text-center w-full">
-              <h2 className="text-white text-3xl sm:text-4xl md:text-5xl lg:text-[64px] font-black tracking-[0.1em] uppercase drop-shadow-lg flex items-center justify-center flex-wrap gap-x-3 md:gap-x-6 transform scale-x-110 lg:scale-x-125 origin-center transition-opacity hover:opacity-80" style={{ fontFamily: '"Times New Roman", Times, serif' }}>
-                <span>STRESSMAMA</span>
-                <span>X</span>
-                <span>LATUI</span>
-              </h2>
-            </div>
-
-            <div className="flex flex-row w-full justify-center mt-2">
-              {/* Primary CTA */}
-              <JumpLink href="/shop" className="w-[280px] md:w-[320px] bg-black text-white text-xs font-normal uppercase tracking-normal py-4 hover:bg-white hover:text-black transition-colors duration-300">
-                SHOP
-              </JumpLink>
-            </div>
-          </motion.div>
-        </div>
       </section>
 
       {/* ─── Running Text Marquee ─── */}

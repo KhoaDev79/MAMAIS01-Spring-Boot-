@@ -6,10 +6,11 @@ import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { getSiteImagesAPI, updateSiteImageAPI, resetSiteImageAPI, uploadImageAPI } from '@/api/uploadApi';
-import { SITE_IMAGE_SLOTS, refreshSiteImages } from '@/lib/siteImages';
+import { SITE_IMAGE_SLOTS, refreshSiteImages, isVideoUrl, videoPoster, IMAGE_TYPES, VIDEO_TYPES } from '@/lib/siteImages';
 
 const PAGE_OF = { 'Trang chủ': '/', 'Trang Shop': '/shop', 'Menu SHOP': '/', 'Trang đăng nhập': '/auth' };
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+const VIDEO_MAX_MB = 100;
+const acceptOf = (slot) => [...IMAGE_TYPES, ...(slot.video ? VIDEO_TYPES : [])].join(',');
 
 /**
  * Hình ảnh website: thay ảnh từng vị trí (trang chủ, banner Shop, menu, trang đăng nhập) bằng cách tải ảnh lên
@@ -22,8 +23,12 @@ export default function SiteImagesPage() {
 
   const upload = async (slot, file) => {
     if (!file) return;
-    if (!ACCEPT.split(',').includes(file.type)) return toast.error('Chỉ nhận ảnh JPG, PNG, WebP, GIF, AVIF');
-    if (file.size > 10 * 1024 * 1024) return toast.error('Ảnh quá lớn (tối đa 10 MB)');
+    const video = VIDEO_TYPES.includes(file.type);
+    if (!acceptOf(slot).split(',').includes(file.type)) {
+      return toast.error(slot.video ? 'Chỉ nhận ảnh JPG, PNG, WebP, GIF, AVIF hoặc video MP4, WebM, MOV' : 'Chỉ nhận ảnh JPG, PNG, WebP, GIF, AVIF');
+    }
+    if (video && file.size > VIDEO_MAX_MB * 1024 * 1024) return toast.error(`Video quá lớn (tối đa ${VIDEO_MAX_MB} MB)`);
+    if (!video && file.size > 10 * 1024 * 1024) return toast.error('Ảnh quá lớn (tối đa 10 MB)');
     setBusy((b) => ({ ...b, [slot.key]: 0 }));
     try {
       const res = await uploadImageAPI(file, 'site', (p) => setBusy((b) => ({ ...b, [slot.key]: p })));
@@ -83,7 +88,12 @@ export default function SiteImagesPage() {
                 return (
                   <div key={slot.key} className="border border-[#E5E5E5] bg-white">
                     <div className="relative aspect-[4/3] bg-[#F5F5F5] overflow-hidden">
-                      <img src={custom || slot.default} alt={slot.label} className="w-full h-full object-cover" />
+                      {isVideoUrl(custom || slot.default) ? (
+                        <video src={custom || slot.default} poster={videoPoster(custom || slot.default)} muted loop playsInline autoPlay
+                          aria-label={slot.label} className="w-full h-full object-cover" />
+                      ) : (
+                        <img src={custom || slot.default} alt={slot.label} className="w-full h-full object-cover" />
+                      )}
                       <span className={`absolute top-2 left-2 text-[10px] font-semibold uppercase px-2 py-1 ${custom ? 'bg-[#111] text-white' : 'bg-white/90 text-[#6B6B6B]'}`}>
                         {custom ? 'Đã thay' : 'Ảnh gốc'}
                       </span>
@@ -99,8 +109,8 @@ export default function SiteImagesPage() {
                       <p className="mt-0.5 text-xs text-[#6B6B6B]">Nên dùng: {slot.hint}</p>
                       <div className="mt-3 flex items-center gap-2">
                         <label className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-semibold uppercase bg-[#111] text-white hover:bg-[#333] cursor-pointer ${state !== undefined ? 'pointer-events-none opacity-50' : ''}`}>
-                          <Upload size={13} /> Đổi ảnh
-                          <input type="file" accept={ACCEPT} hidden onChange={(e) => { upload(slot, e.target.files?.[0]); e.target.value = ''; }} />
+                          <Upload size={13} /> {slot.video ? 'Đổi ảnh / video' : 'Đổi ảnh'}
+                          <input type="file" accept={acceptOf(slot)} hidden onChange={(e) => { upload(slot, e.target.files?.[0]); e.target.value = ''; }} />
                         </label>
                         {custom && (
                           <button type="button" onClick={() => reset(slot)} disabled={state !== undefined}

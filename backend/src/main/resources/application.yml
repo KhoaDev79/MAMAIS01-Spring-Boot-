@@ -4,11 +4,12 @@ server:
 spring:
   application:
     name: mamais01-backend
-  # Admin tải ảnh lên Cloudinary: tối đa 10 MB / ảnh (mặc định của Spring chỉ 1 MB — ảnh chụp sản phẩm thường 2–8 MB)
+  # Admin tải ảnh / video lên Cloudinary: ảnh tối đa 10 MB, video banner tối đa 100 MB (UploadController kiểm tra
+  # riêng từng loại; mặc định của Spring chỉ 1 MB)
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 12MB
+      max-file-size: 100MB
+      max-request-size: 101MB
   config:
     # Khi chạy local (từ thư mục backend/) sẽ đọc backend/.env.
     # Khi chạy bằng Docker, biến được truyền qua env_file trong docker-compose.yml.

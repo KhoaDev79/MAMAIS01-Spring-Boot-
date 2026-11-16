@@ -13,7 +13,7 @@ export const uploadImageAPI = async (file, folder = 'products', onProgress) => {
   const res = await axiosClient.post('/admin/upload', formData, {
     params: { folder },
     headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 120000, // ảnh lớn + mạng chậm
+    timeout: file?.type?.startsWith('video/') ? 600000 : 120000, // video tới 100 MB cần lâu hơn
     onUploadProgress: (e) => {
       if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100));
     },

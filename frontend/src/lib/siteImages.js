@@ -8,7 +8,8 @@ import { getSiteImagesAPI } from '@/api/uploadApi';
  * `default` là ảnh đang dùng khi chưa thay; `hint` là tỉ lệ / kích thước nên dùng.
  */
 export const SITE_IMAGE_SLOTS = [
-  { key: 'home.hero', group: 'Trang chủ', label: 'Ảnh bìa toàn màn hình (đầu trang)', hint: 'Ngang, tối thiểu 1920×1080',
+  { key: 'home.hero', group: 'Trang chủ', label: 'Ảnh / video bìa toàn màn hình (đầu trang)',
+    hint: 'Ngang, tối thiểu 1920×1080 · hoặc video MP4 ≤ 100 MB (tự phát, tắt tiếng, lặp lại)', video: true,
     default: 'https://res.cloudinary.com/bziesgty/image/upload/v1786025375/cover-2-scaled_ydf5gi.jpg' },
   { key: 'home.men', group: 'Trang chủ', label: 'Ô "Men"', hint: 'Dọc 4:5, ~1200×1500',
     default: 'https://res.cloudinary.com/bziesgty/image/upload/v1786025480/741275525_1746693079818859_1952142442045176855_n_lbyjfw.jpg' },
@@ -37,6 +38,17 @@ export const SITE_IMAGE_SLOTS = [
   { key: 'auth.banner', group: 'Trang đăng nhập', label: 'Ảnh nền trang đăng nhập', hint: 'Ngang, tối thiểu 1920×1080',
     default: 'https://latuiatelier.com/wp-content/uploads/2025/09/LATUI-3-copy-scaled.webp' },
 ];
+
+/** URL là video (Cloudinary /video/upload/ hoặc đuôi mp4 / webm / mov)? */
+export const isVideoUrl = (url) => !!url && (/\/video\/upload\//.test(url) || /\.(mp4|webm|mov)(\?|$)/i.test(url));
+
+/** Ảnh khung đầu của video Cloudinary — hiện trong lúc video đang tải. */
+export const videoPoster = (url) => (/\/video\/upload\//.test(url)
+  ? url.replace(/\/video\/upload\/(q_auto\/)?/, '/video/upload/so_0,f_auto,q_auto/').replace(/\.(mp4|webm|mov)(\?.*)?$/i, '.jpg')
+  : undefined);
+
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+export const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 
 const DEFAULTS = Object.fromEntries(SITE_IMAGE_SLOTS.map((s) => [s.key, s.default]));
 

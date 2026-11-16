@@ -34,8 +34,12 @@ public class UploadController {
     private static final Logger log = LoggerFactory.getLogger(UploadController.class);
     static final int MAX_BYTES_MB = 10;
     private static final long MAX_BYTES = MAX_BYTES_MB * 1024L * 1024L;
+    /** Video chỉ cho ảnh vị trí website (vd banner đầu trang chủ); 100 MB = giới hạn 1 file video của Cloudinary gói free. */
+    static final int MAX_VIDEO_MB = 100;
+    private static final long MAX_VIDEO_BYTES = MAX_VIDEO_MB * 1024L * 1024L;
     private static final Set<String> FOLDERS = Set.of("products", "collections", "site");
     private static final Set<String> TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/gif", "image/avif");
+    private static final Set<String> VIDEO_TYPES = Set.of("video/mp4", "video/webm", "video/quicktime");
 
     private final Cloudinary cloudinary;
     private final boolean configured;
@@ -64,16 +68,23 @@ public class UploadController {
         }
         if (!FOLDERS.contains(folder)) throw ApiException.badRequest("Thư mục ảnh không hợp lệ");
         if (file == null || file.isEmpty()) throw ApiException.badRequest("Chưa chọn ảnh");
-        if (file.getSize() > MAX_BYTES) throw ApiException.badRequest("Ảnh quá lớn (tối đa " + MAX_BYTES_MB + " MB)");
+        String type = String.valueOf(file.getContentType()).toLowerCase();
+        boolean video = VIDEO_TYPES.contains(type);
+        if (video && !"site".equals(folder)) throw ApiException.badRequest("Video chỉ dùng cho hình ảnh website (banner)");
+        if (video ? file.getSize() > MAX_VIDEO_BYTES : file.getSize() > MAX_BYTES) {
+            throw ApiException.badRequest(video ? "Video quá lớn (tối đa " + MAX_VIDEO_MB + " MB)"
+                    : "Ảnh quá lớn (tối đa " + MAX_BYTES_MB + " MB)");
+        }
 
         byte[] bytes;
         try {
             bytes = file.getBytes();
         } catch (IOException e) {
-            throw ApiException.badRequest("Không đọc được file ảnh");
+            throw ApiException.badRequest("Không đọc được file");
         }
-        if (!TYPES.contains(String.valueOf(file.getContentType()).toLowerCase()) || !looksLikeImage(bytes)) {
-            throw ApiException.badRequest("Chỉ nhận ảnh JPG, PNG, WebP, GIF hoặc AVIF");
+        if (video ? !looksLikeVideo(bytes) : !TYPES.contains(type) || !looksLikeImage(bytes)) {
+            throw ApiException.badRequest("site".equals(folder) ? "Chỉ nhận ảnh JPG, PNG, WebP, GIF, AVIF hoặc video MP4, WebM, MOV"
+                    : "Chỉ nhận ảnh JPG, PNG, WebP, GIF hoặc AVIF");
         }
 
         try {
@@ -82,12 +93,13 @@ public class UploadController {
                     "use_filename", false,
                     "unique_filename", true,
                     "overwrite", false,
-                    "resource_type", "image"));
+                    "resource_type", video ? "video" : "image"));
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("url", optimized((String) result.get("secure_url")));
             body.put("publicId", result.get("public_id"));
             body.put("width", result.get("width"));
             body.put("height", result.get("height"));
+            body.put("type", video ? "video" : "image");
             return ResponseEntity.ok(body);
         } catch (Exception e) {
             log.warn("[upload] Cloudinary lỗi: {}", e.getMessage());
@@ -97,8 +109,20 @@ public class UploadController {
 
     /** Thêm f_auto,q_auto vào URL Cloudinary: tự chọn định dạng (WebP / AVIF) + chất lượng phù hợp → ảnh nhẹ hơn nhiều. */
     static String optimized(String secureUrl) {
-        if (secureUrl == null || !secureUrl.contains("/image/upload/") || secureUrl.contains("/upload/f_auto")) return secureUrl;
-        return secureUrl.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
+        if (secureUrl == null || secureUrl.contains("/upload/f_auto") || secureUrl.contains("/upload/q_auto")) return secureUrl;
+        if (secureUrl.contains("/image/upload/")) return secureUrl.replace("/image/upload/", "/image/upload/f_auto,q_auto/");
+        // Video: chỉ nén chất lượng tự động, giữ nguyên định dạng (MP4 phát được trên mọi trình duyệt)
+        if (secureUrl.contains("/video/upload/")) return secureUrl.replace("/video/upload/", "/video/upload/q_auto/");
+        return secureUrl;
+    }
+
+    /** Chữ ký đầu file MP4 / MOV ("ftyp" ở byte 4, không phải ảnh AVIF) hoặc WebM (EBML 1A 45 DF A3). */
+    static boolean looksLikeVideo(byte[] b) {
+        if (b == null || b.length < 12) return false;
+        boolean ftyp = b[4] == 'f' && b[5] == 't' && b[6] == 'y' && b[7] == 'p';
+        boolean avif = ftyp && b[8] == 'a' && b[9] == 'v' && b[10] == 'i';
+        boolean webm = (b[0] & 0xFF) == 0x1A && (b[1] & 0xFF) == 0x45 && (b[2] & 0xFF) == 0xDF && (b[3] & 0xFF) == 0xA3;
+        return (ftyp && !avif) || webm;
     }
 
     /** Chữ ký đầu file (magic bytes) của JPG / PNG / GIF / WebP / AVIF — chặn file khác đổi đuôi thành ảnh. */
