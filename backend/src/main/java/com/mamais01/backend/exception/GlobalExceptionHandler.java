@@ -85,6 +85,12 @@ public class GlobalExceptionHandler {
         return clientError(HttpStatus.METHOD_NOT_ALLOWED, "Phương thức không được hỗ trợ", ex);
     }
 
+    /** Ảnh tải lên vượt giới hạn spring.servlet.multipart (10 MB) → báo rõ thay vì lỗi 500. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> handleUploadTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return clientError(HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh quá lớn (tối đa 10 MB)", ex);
+    }
+
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<Map<String, String>> handleMediaType(HttpMediaTypeNotSupportedException ex) {
         return clientError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Định dạng dữ liệu không được hỗ trợ", ex);
