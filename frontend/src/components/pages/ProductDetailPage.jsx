@@ -30,7 +30,8 @@ const Accordion = ({ title, children }) => {
       <AnimatePresence>
         {isOpen && (
            <motion.div initial={{height:0}} animate={{height:'auto'}} exit={{height:0}} className="overflow-hidden">
-             <div className="pb-4 text-[13px] text-gray-800 leading-relaxed">
+             {/* Mọi nội dung accordion: cùng cỡ / màu / viết hoa / khoảng cách đoạn */}
+             <div className="pb-4 text-[13px] text-[#333] leading-relaxed uppercase space-y-3">
                {children}
              </div>
            </motion.div>
@@ -323,17 +324,8 @@ const ProductDetailPage = () => {
                 </div>
               </div>
 
-              {/* Size Chart Link (dưới ô chọn size) */}
-              <div className="flex justify-start mb-8">
-                {product.sizeGuide?.length > 0 && (
-                  <button onClick={() => setShowSizeGuide(true)} className="text-[10px] tracking-normal uppercase text-gray-600 hover:text-black transition-colors">
-                    SIZE CHART
-                  </button>
-                )}
-              </div>
-
               {/* Action buttons */}
-              <div className="flex flex-col gap-3 mb-8">
+              <div className="flex flex-col gap-3 mt-8 mb-8">
                 {isProductInStock ? (
                   <>
                     {!isGuestMode && (
@@ -361,17 +353,24 @@ const ProductDetailPage = () => {
               {/* Accordions and See More */}
               <div className="mt-12 flex flex-col">
                 <Accordion title="DESCRIPTION">
-                  <div className="uppercase">
-                    <p className="whitespace-pre-line mb-4 text-[13px] text-gray-700 leading-relaxed">{product.description}</p>
-                    {product.condition && <p className="mb-2">Condition: {CONDITIONS.find(c => c.value === product.condition)?.label || product.condition}</p>}
-                    {product.tags && product.tags.length > 0 && <p>Tags: {product.tags.join(', ')}</p>}
-                    {!product.condition && (!product.tags || product.tags.length === 0) && (
-                      <p>MAMAIS01 Signature Product.</p>
-                    )}
-                  </div>
+                  <p className="whitespace-pre-line">{product.description}</p>
+                  {product.condition && <p>Condition: {CONDITIONS.find(c => c.value === product.condition)?.label || product.condition}</p>}
+                  {product.tags && product.tags.length > 0 && <p>Tags: {product.tags.join(', ')}</p>}
+                  {!product.condition && (!product.tags || product.tags.length === 0) && (
+                    <p>MAMAIS01 Signature Product.</p>
+                  )}
+                  {/* Bảng size: nằm trong phần mô tả, cùng kiểu chữ — chỉ thêm gạch chân để biết bấm được */}
+                  {product.sizeGuide?.length > 0 && (
+                    <p>
+                      <button type="button" onClick={() => setShowSizeGuide(true)}
+                        className="uppercase underline underline-offset-4 hover:text-black transition-colors">
+                        Size chart
+                      </button>
+                    </p>
+                  )}
                 </Accordion>
                 <Accordion title="SHIPPING POLICY">
-                  Standard shipping takes 3-5 business days. Please allow 1-2 business days for processing.
+                  <p>Standard shipping takes 3-5 business days. Please allow 1-2 business days for processing.</p>
                 </Accordion>
 
                 {/* See More Link */}
