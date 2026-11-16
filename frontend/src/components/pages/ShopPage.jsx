@@ -9,8 +9,10 @@ import { Sparkles } from 'lucide-react';
 import { track } from '@/lib/tracking/tracker';
 import Spinner from '@/components/ui/Spinner';
 import { SORT_OPTIONS } from '@/utils/constants';
+import { useSiteImages } from '@/lib/siteImages';
 
 const ShopPage = () => {
+  const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [showFilter, setShowFilter] = useState(false);
   const [showSort, setShowSort] = useState(false);
   const { products, pagination, aiMatchIds, isLoading, error, filters, setFilter, setPage, clearFilters } = useProducts();
@@ -54,10 +56,11 @@ const ShopPage = () => {
       {/* Top Banner Image */}
       <div className="w-full relative mb-4">
         <div className="w-full">
+          {/* Không cố định chiều cao: banner tự cao theo tỉ lệ ảnh admin tải lên, ảnh kích thước nào cũng hiện đủ, không bị cắt */}
           <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1784216323/660728981_18316083463273739_2767582169846288979_n_cqn70z.jpg"
+            src={img('shop.banner')}
             alt="Shop Banner"
-            className="w-full h-[40vh] md:h-[50vh] lg:h-[60vh] object-cover block object-center"
+            className="w-full h-auto block"
           />
         </div>
         <div className="absolute inset-0 bg-black/10 pointer-events-none" />

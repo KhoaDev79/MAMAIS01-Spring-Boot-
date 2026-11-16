@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { getCollectionsAPI, createCollectionAPI, updateCollectionAPI, deleteCollectionAPI } from '@/api/collectionApi';
 import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
+import ImageUploader from '@/components/admin/components/ImageUploader';
 
 export default function CollectionsAdminPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,7 +28,7 @@ export default function CollectionsAdminPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title || !imageUrl) return toast.error('Vui lòng nhập tiêu đề và URL ảnh');
+    if (!title || !imageUrl) return toast.error('Vui lòng nhập tiêu đề và tải ảnh lên');
 
     setIsSubmitting(true);
     try {
@@ -104,14 +105,9 @@ export default function CollectionsAdminPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-normal mb-1">URL Ảnh *</label>
-                <input
-                  type="text"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
-                  placeholder="https://..."
-                />
+                <label className="block text-xs font-bold uppercase tracking-normal mb-1">Ảnh album *</label>
+                {/* Tải thẳng lên Cloudinary, không cần dán URL */}
+                <ImageUploader folder="collections" aspect="aspect-[4/5]" value={imageUrl} onChange={setImageUrl} />
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-normal mb-1">Đường dẫn Link</label>
@@ -153,13 +149,6 @@ export default function CollectionsAdminPage() {
               </div>
             </form>
 
-            {/* Preview Image */}
-            {imageUrl && (
-              <div className="mt-4">
-                <p className="text-xs font-bold uppercase tracking-normal mb-2">Ảnh xem trước:</p>
-                <img src={imageUrl} alt="Preview" className="w-full h-auto object-cover max-h-48 border border-gray-200" onError={(e) => e.target.src = 'https://via.placeholder.com/400x300?text=Invalid+Image+URL'} />
-              </div>
-            )}
           </div>
         </div>
 

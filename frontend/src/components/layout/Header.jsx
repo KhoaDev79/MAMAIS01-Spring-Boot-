@@ -13,11 +13,13 @@ import { getProductsAPI, getPopularSearchesAPI } from '@/api/productApi';
 import { track } from '@/lib/tracking/tracker';
 import { formatVND } from '@/utils/formatCurrency';
 import { useHasMounted } from '@/hooks/useHasMounted';
+import { useSiteImages } from '@/lib/siteImages';
 
 const subscribeNothing = () => () => {};
 const readGuestCookie = () => document.cookie.includes('guestMode=true');
 
 const Header = () => {
+  const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isShopHovered, setIsShopHovered] = useState(false);
@@ -362,21 +364,21 @@ const Header = () => {
             <div className="w-3/4 flex justify-end gap-4">
               <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
                 <Link onClick={() => setIsShopHovered(false)} href="/shop?gender=nam" className="block w-full h-full">
-                  <img src="https://res.cloudinary.com/bziesgty/image/upload/v1785924652/758396234_1484308900378319_2600780570346748470_n_osq5rp.jpg" alt="Menswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
+                  <img src={img('menu.men')} alt="Menswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
                   <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
                   <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">MENSWEAR</p>
                 </Link>
               </div>
               <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
                 <Link onClick={() => setIsShopHovered(false)} href="/shop?gender=nu" className="block w-full h-full">
-                  <img src="https://res.cloudinary.com/bziesgty/image/upload/v1785945196/SSMA-BODY-LANGUAGE-TANKTOP-WHITE-5_isswyp.jpg" alt="Womenswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
+                  <img src={img('menu.women')} alt="Womenswear" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
                   <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
                   <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">WOMENSWEAR</p>
                 </Link>
               </div>
               <div className="w-1/3 aspect-[3/4] overflow-hidden group/img relative">
                 <Link onClick={() => setIsShopHovered(false)} href="/shop?category=ACCESSORIES" className="block w-full h-full">
-                  <img src="https://res.cloudinary.com/bziesgty/image/upload/v1784216322/20250821_4dSyWBcz_gjeiku.jpg" alt="Accessories" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
+                  <img src={img('menu.accessories')} alt="Accessories" className="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-700" />
                   <div className="absolute inset-0 bg-black/10 group-hover/img:bg-transparent transition-colors duration-500"></div>
                   <p className="absolute bottom-6 left-0 w-full text-[11px] text-white uppercase tracking-normal text-center">ACCESSORIES</p>
                 </Link>
@@ -491,7 +493,7 @@ const Header = () => {
             {/* Menu Background */}
             <div className="absolute inset-0 z-0">
               <img
-                src="https://pos.nvncdn.com/0406df-94299/ps/SSMA-FADED-LOGO-T-SHIRT-WHITE-7.jpg?v=1782300420"
+                src={img('menu.mobileBackground')}
                 alt="Menu Background"
                 className="w-full h-full object-cover object-center"
               />

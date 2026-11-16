@@ -5,6 +5,7 @@ import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import { createProductAPI, updateProductAPI } from '@/api/productApi';
 import { CATEGORIES, GENDERS, SIZES, CONDITIONS } from '@/utils/constants';
+import ImageUploader from '@/components/admin/components/ImageUploader';
 const defaultForm = {
   name: '', description: '', price: '', originalPrice: '',
   category: 'TEES', gender: 'all', condition: CONDITIONS[0].value, position: 9999,
@@ -58,7 +59,6 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   const [variants, setVariants] = useState(() => stateFromProduct(product).variants);
   const [sizeGuide, setSizeGuide] = useState(() => stateFromProduct(product).sizeGuide);
   const [isLoading, setIsLoading] = useState(false);
-  const [imageUrl, setImageUrl] = useState('');
   const [discount, setDiscount] = useState(() => stateFromProduct(product).discount);
 
   // Mở modal / đổi sản phẩm đang sửa → nạp lại form (điều chỉnh state ngay khi render, không cần effect)
@@ -104,12 +104,6 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
     const newPrice = Number(e.target.value.replace(/\D/g, ''));
     setForm((f) => ({ ...f, price: newPrice }));
     setDiscount('custom');
-  };
-
-  const handleAddImageUrl = () => {
-    if (!imageUrl.trim()) return;
-    setForm((f) => ({ ...f, images: [...f.images, imageUrl.trim()] }));
-    setImageUrl('');
   };
 
   const addVariant = () => {
@@ -165,12 +159,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
       return;
     }
     
-    // Auto add the current imageUrl if the user forgot to click "Thêm"
-    let finalImages = [...form.images];
-    if (imageUrl.trim()) {
-      finalImages.push(imageUrl.trim());
-      setImageUrl('');
-    }
+    const finalImages = [...form.images];
 
     setIsLoading(true);
     try {
@@ -292,32 +281,15 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
           </div>
         </div>
 
-        {/* Images */}
-        <div>
-          <label className="block text-sm text-gray-400 mb-2">Hình ảnh</label>
-          <div className="flex flex-wrap gap-3 mb-3">
-            {form.images.map((url, i) => (
-              <div key={i} className="relative group">
-                <img src={url} alt="" className="w-20 h-20 rounded-xl object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, images: f.images.filter((_, j) => j !== i) }))}
-                  className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 rounded-full text-white text-xs hidden group-hover:flex items-center justify-center"
-                >✕</button>
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <input 
-              type="text" 
-              value={imageUrl} 
-              onChange={(e) => setImageUrl(e.target.value)} 
-              className="input-field flex-1" 
-              placeholder="Nhập link ảnh (URL)..." 
-            />
-            <Button type="button" onClick={handleAddImageUrl} variant="secondary">Thêm</Button>
-          </div>
-        </div>
+        {/* Images: tải thẳng lên Cloudinary (kéo thả / chọn nhiều ảnh), ảnh đầu tiên là ảnh bìa */}
+        <ImageUploader
+          label="Hình ảnh"
+          multiple
+          folder="products"
+          aspect="aspect-[4/5]"
+          value={form.images}
+          onChange={(images) => setForm((f) => ({ ...f, images }))}
+        />
 
         {/* Variants */}
         <div>

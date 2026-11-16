@@ -11,6 +11,7 @@ import WelcomeModal from '@/components/ui/WelcomeModal';
 import CollectionCarousel from '@/components/ui/CollectionCarousel';
 import { getCollectionsAPI } from '@/api/collectionApi';
 import { CATEGORIES } from '@/utils/constants';
+import { useSiteImages } from '@/lib/siteImages';
 
 const HERO_SLIDES = [
   { tag: 'NEW COLLECTION 2025', title: 'DEFINE YOUR\nSTYLE', sub: 'Explore the latest high fashion collection', cta: 'SHOP NOW', link: '/shop' },
@@ -33,6 +34,7 @@ const JumpLink = ({ href, children, className, style }) => {
 };
 
 const HomePage = () => {
+  const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [collections, setCollections] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -87,7 +89,7 @@ const HomePage = () => {
         {/* Background Image */}
         <div className="absolute inset-0 z-0 bg-[#111]">
           <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1786025375/cover-2-scaled_ydf5gi.jpg"
+            src={img('home.hero')}
             alt="Fashion Background"
             className="w-full h-full object-cover object-center"
           />
@@ -157,7 +159,7 @@ const HomePage = () => {
             <div className="w-full aspect-[4/5] overflow-hidden bg-[#F5F5F5] mb-6 relative group cursor-pointer">
               <Link href="/shop?gender=nam,unisex" className="block w-full h-full">
                 <img
-                  src="https://res.cloudinary.com/bziesgty/image/upload/v1786025480/741275525_1746693079818859_1952142442045176855_n_lbyjfw.jpg"
+                  src={img('home.men')}
                   alt="Shop Mens"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
@@ -173,7 +175,7 @@ const HomePage = () => {
             <div className="w-full aspect-[4/5] overflow-hidden bg-[#F5F5F5] mb-6 relative group cursor-pointer">
               <Link href="/shop?gender=nu,unisex" className="block w-full h-full">
                 <img
-                  src="https://res.cloudinary.com/bziesgty/image/upload/v1786011365/493014979_1103606388448574_6099324646147413574_n_s31eze.jpg"
+                  src={img('home.women')}
                   alt="Shop Womens"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
@@ -190,12 +192,12 @@ const HomePage = () => {
       <section className="w-full overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 w-full">
           <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1786025376/PIC-1-scaled_ftiunb.webp"
+            src={img('home.bannerLeft')}
             alt="Banner Left"
             className="w-full h-[50vh] md:h-[70vh] lg:h-[85vh] object-cover block"
           />
           <img
-            src="https://res.cloudinary.com/bziesgty/image/upload/v1786025380/PIC-3-scaled_sbsbgq.webp"
+            src={img('home.bannerRight')}
             alt="Banner Right"
             className="w-full h-[50vh] md:h-[70vh] lg:h-[85vh] object-cover block"
           />
@@ -245,7 +247,7 @@ const HomePage = () => {
           {/* Right: Banner Image (6 parts) */}
           <div className="lg:col-span-6 relative h-[40vh] sm:h-[50vh] lg:h-auto lg:min-h-full">
             <img
-              src="https://res.cloudinary.com/bziesgty/image/upload/v1786025375/PIC-3-Copy_xjz77j.jpg"
+              src={img('home.essential')}
               alt="Essential Collection"
               className="absolute inset-0 w-full h-full object-cover block"
             />
@@ -315,13 +317,13 @@ const HomePage = () => {
       <section className="relative w-full flex flex-col md:flex-row">
         {/* Banner 1 */}
         <img
-          src="https://res.cloudinary.com/bziesgty/image/upload/v1786025376/PIC-2-scaled_r6y44i.webp"
+          src={img('home.footer1')}
           alt="Footer Banner 1"
           className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
         />
         {/* Banner 2 */}
         <img
-          src="https://res.cloudinary.com/bziesgty/image/upload/v1786025375/PIC-2-Copy_eqzfiq.jpg"
+          src={img('home.footer2')}
           alt="Footer Banner 2"
           className="w-full md:w-1/2 h-[40vh] md:h-[60vh] object-cover block"
         />

@@ -1,26 +1,27 @@
 import axiosClient from './axiosClient.js';
 
 /**
- * Upload a single image to Cloudinary via server
+ * Tải 1 ảnh lên Cloudinary qua backend (chỉ admin).
  * @param {File} file
- * @returns {Promise<{url: string, publicId: string}>}
+ * @param {'products'|'collections'|'site'} folder thư mục trên Cloudinary
+ * @param {(percent: number) => void} [onProgress] tiến độ 0–100
+ * @returns {Promise<{url: string, publicId: string, width: number, height: number}>}
  */
-export const uploadImageAPI = async (file) => {
+export const uploadImageAPI = async (file, folder = 'products', onProgress) => {
   const formData = new FormData();
   formData.append('file', file);
   const res = await axiosClient.post('/admin/upload', formData, {
+    params: { folder },
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000, // ảnh lớn + mạng chậm
+    onUploadProgress: (e) => {
+      if (onProgress && e.total) onProgress(Math.round((e.loaded / e.total) * 100));
+    },
   });
   return res.data;
 };
 
-/**
- * Upload multiple images
- * @param {File[]} files
- */
-export const uploadMultipleImagesAPI = async (files) => {
-  const uploadPromises = files.map(file => uploadImageAPI(file));
-  const results = await Promise.all(uploadPromises);
-  // Flatten array of results or adapt based on usage
-  return results;
-};
+// Ảnh các vị trí trên website (trang chủ, banner Shop, menu…)
+export const getSiteImagesAPI = () => axiosClient.get('/site-images');
+export const updateSiteImageAPI = (key, data) => axiosClient.put(`/admin/site-images/${key}`, data);
+export const resetSiteImageAPI = (key) => axiosClient.delete(`/admin/site-images/${key}`);

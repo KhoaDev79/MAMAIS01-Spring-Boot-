@@ -8,6 +8,7 @@ import { Eye, EyeOff, ArrowRight, User, Mail, Lock, X } from 'lucide-react';
 import { useGoogleLogin } from '@react-oauth/google';
 import useAuthStore from '@/store/useAuthStore';
 import Logo from '@/components/ui/Logo';
+import { useSiteImages } from '@/lib/siteImages';
 
 const GoogleIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -111,7 +112,6 @@ const DICT = {
   }
 };
 
-const BANNER_URL = 'https://latuiatelier.com/wp-content/uploads/2025/09/LATUI-3-copy-scaled.webp';
 
 const subscribeResize = (onChange) => {
   window.addEventListener('resize', onChange);
@@ -122,7 +122,9 @@ const subscribeResize = (onChange) => {
  * Một nửa ảnh banner. Hai nửa ghép lại thành ảnh trọn vẹn; khi mở form, mỗi nửa trượt ra 1 bên như cánh cửa.
  * Ảnh rộng gấp đôi nửa khung, neo vào mép ngoài → nửa trái hiện phần trái, nửa phải hiện phần phải của cùng 1 ảnh.
  */
-const BannerHalf = ({ side, offset, transition }) => (
+const BannerHalf = ({ side, offset, transition }) => {
+  const img = useSiteImages(); // ảnh nền do admin thay ở trang "Hình ảnh website"
+  return (
   <motion.div
     aria-hidden="true"
     className={`absolute top-0 bottom-0 w-1/2 overflow-hidden z-10 ${side === 'left' ? 'left-0' : 'right-0'}`}
@@ -131,13 +133,14 @@ const BannerHalf = ({ side, offset, transition }) => (
     transition={transition}
   >
     <img
-      src={BANNER_URL}
+      src={img('auth.banner')}
       alt=""
       className={`absolute top-0 h-full w-[200%] max-w-none object-cover ${side === 'left' ? 'left-0' : 'right-0'}`}
     />
     <div className="absolute inset-0 bg-black/55" />
   </motion.div>
-);
+  );
+};
 
 const AuthPage = () => {
   const [tab, setTab] = useState('login');
