@@ -47,6 +47,19 @@ public class Product {
 
     private List<Variant> variants = new ArrayList<>();
 
+    /**
+     * Sản phẩm có chia size không. false (vd phụ kiện): cửa hàng ẩn ô chọn size, khách chỉ chọn số lượng; tồn kho nằm ở
+     * 1 biến thể {@link #ONE_SIZE}. Sản phẩm cũ (chưa có trường này) = true.
+     */
+    @JsonProperty("hasSizes")
+    private boolean hasSizes = true;
+
+    /** Biến thể duy nhất của sản phẩm không chia size. */
+    public static final String ONE_SIZE = "ONE SIZE";
+
+    /** Bộ sưu tập chứa sản phẩm này (id trong collections) — khách bấm vào bộ sưu tập sẽ thấy các sản phẩm của nó. */
+    private List<String> collectionIds = new ArrayList<>();
+
     private List<String> tags = new ArrayList<>();
 
     @JsonProperty("isFeatured")

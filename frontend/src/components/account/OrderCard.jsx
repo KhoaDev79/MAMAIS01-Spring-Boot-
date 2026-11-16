@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { STATUS_META, PAYMENT_LABEL, orderCode } from './accountConfig';
+import { sizeText } from '@/utils/sizeLabel';
 
 export function StatusChip({ status }) {
   const meta = STATUS_META[status] || { label: status, dot: '#6B6B6B', bg: '#F5F5F5', text: '#333' };
@@ -70,7 +71,7 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-[#111] line-clamp-2 sm:truncate">{first?.name}</p>
           <p className="mt-0.5 text-[13px] text-[#6B6B6B]">
-            {items.length > 1 ? `và ${items.length - 1} sản phẩm khác` : `Size ${first?.size || '—'} · SL ${first?.qty || 1}`}
+            {items.length > 1 ? `và ${items.length - 1} sản phẩm khác` : [sizeText(first?.size), `SL ${first?.qty || 1}`].filter(Boolean).join(' · ')}
           </p>
         </div>
       </div>

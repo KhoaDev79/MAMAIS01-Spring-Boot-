@@ -6,16 +6,26 @@ import Button from '@/components/ui/Button';
 import { createProductAPI, updateProductAPI } from '@/api/productApi';
 import { CATEGORIES, GENDERS, SIZES, CONDITIONS } from '@/utils/constants';
 import ImageUploader from '@/components/admin/components/ImageUploader';
+import { useCollections } from '@/lib/collections';
+
+/** Biến thể duy nhất của sản phẩm không chia size (khớp Product.ONE_SIZE ở backend). */
+const ONE_SIZE = 'ONE SIZE';
+/** Danh mục mặc định không chia size (admin vẫn bật lại được, vd nón có size). */
+const NO_SIZE_CATEGORIES = ['ACCESSORIES'];
 const defaultForm = {
   name: '', description: '', price: '', originalPrice: '',
   category: 'TEES', gender: 'all', condition: CONDITIONS[0].value, position: 9999,
   isFeatured: false, isActive: true,
   tags: '', images: [],
+  hasSizes: true, collectionIds: [],
 };
 
 /** Giá trị form khi mở modal: sửa sản phẩm có sẵn hoặc thêm mới. */
 const stateFromProduct = (product) => {
-  if (!product) return { form: defaultForm, variants: [], sizeGuide: [], discount: 0 };
+  if (!product) return { form: defaultForm, variants: [], sizeGuide: [], discount: 0, oneStock: 0 };
+  const hasSizes = product.hasSizes ?? true;
+  const allStock = (product.variants || []).reduce((n, v) => n + (Number(v.stock) || 0), 0);
+  const one = (product.variants || []).find((v) => v.size === ONE_SIZE);
   const orig = product.originalPrice || product.price || 0;
   const curr = product.price || 0;
   let d = 0;
@@ -28,6 +38,7 @@ const stateFromProduct = (product) => {
   const validGenders = ['all', ...GENDERS.map(g => g.value)];
   return {
     discount: d,
+    oneStock: one ? Number(one.stock) || 0 : allStock,
     form: {
       name: product.name || '',
       description: product.description || '',
@@ -41,8 +52,10 @@ const stateFromProduct = (product) => {
       isActive: product.isActive ?? true,
       tags: product.tags?.join(', ') || '',
       images: product.images || [],
+      hasSizes,
+      collectionIds: product.collectionIds || [],
     },
-    variants: (product.variants || []).map(v => ({
+    variants: (product.variants || []).filter(v => v.size !== ONE_SIZE).map(v => ({
       ...v,
       size: SIZES.includes(v.size) ? v.size : SIZES[0]
     })),
@@ -60,6 +73,8 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   const [sizeGuide, setSizeGuide] = useState(() => stateFromProduct(product).sizeGuide);
   const [isLoading, setIsLoading] = useState(false);
   const [discount, setDiscount] = useState(() => stateFromProduct(product).discount);
+  const [oneStock, setOneStock] = useState(() => stateFromProduct(product).oneStock); // tồn kho khi không chia size
+  const collections = useCollections();
 
   // Mở modal / đổi sản phẩm đang sửa → nạp lại form (điều chỉnh state ngay khi render, không cần effect)
   const [prev, setPrev] = useState({ product, isOpen });
@@ -70,7 +85,19 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
     setVariants(next.variants);
     setSizeGuide(next.sizeGuide);
     setDiscount(next.discount);
+    setOneStock(next.oneStock);
   }
+
+  // Chọn danh mục phụ kiện → mặc định không chia size (vẫn bật lại được); danh mục khác → có size
+  const handleCategoryChange = (e) => {
+    const category = e.target.value;
+    setForm((f) => ({ ...f, category, hasSizes: !NO_SIZE_CATEGORIES.includes(category) }));
+  };
+
+  const toggleCollection = (id) => setForm((f) => ({
+    ...f,
+    collectionIds: f.collectionIds.includes(id) ? f.collectionIds.filter((x) => x !== id) : [...f.collectionIds, id],
+  }));
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -170,8 +197,9 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         originalPrice: Number(form.originalPrice) || undefined,
         position: Number(form.position) || 0,
         tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
-        variants,
-        sizeGuide,
+        // Không chia size: 1 biến thể ONE SIZE, khách chỉ chọn số lượng
+        variants: form.hasSizes ? variants : [{ size: ONE_SIZE, stock: Math.max(0, Number(oneStock) || 0) }],
+        sizeGuide: form.hasSizes ? sizeGuide : [],
       };
       if (isEdit) {
         await updateProductAPI(product._id, payload);
@@ -226,7 +254,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Danh mục (Category)</label>
-            <select name="category" value={form.category} onChange={handleChange} className="input-field">
+            <select name="category" value={form.category} onChange={handleCategoryChange} className="input-field">
               {CATEGORIES.map(c => (
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
@@ -291,64 +319,112 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
           onChange={(images) => setForm((f) => ({ ...f, images }))}
         />
 
-        {/* Variants */}
+        {/* Bộ sưu tập: khách bấm vào bộ sưu tập sẽ thấy các sản phẩm được gắn ở đây */}
         <div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-sm text-gray-400">Biến thể (Size/Kho)</label>
-            <div className="flex gap-2">
-              <Button type="button" onClick={addAllSizes} variant="secondary" size="xs">Thêm Full Size</Button>
-              <Button type="button" onClick={addVariant} variant="ghost" size="xs">+ Thêm lẻ</Button>
+          <label className="block text-sm text-gray-400 mb-2">Thuộc bộ sưu tập (Collection)</label>
+          {collections.length === 0 ? (
+            <p className="text-xs text-gray-400">Chưa có bộ sưu tập nào — tạo ở trang Collections.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {collections.map((c) => {
+                const on = form.collectionIds.includes(c._id);
+                return (
+                  <button key={c._id} type="button" onClick={() => toggleCollection(c._id)} aria-pressed={on}
+                    className={`h-8 px-3 rounded-full border text-xs transition-colors ${on ? 'bg-[#111] border-[#111] text-white' : 'border-[#D4D4D4] text-[#111] hover:border-[#111]'}`}>
+                    {on ? '✓ ' : ''}{c.title}
+                  </button>
+                );
+              })}
             </div>
-          </div>
-          <div className="space-y-2 max-h-48 overflow-y-auto">
-            {variants.map((v, i) => (
-              <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl items-center">
-                <select value={v.size} onChange={(e) => updateVariant(i, 'size', e.target.value)} className="input-field text-xs py-1.5">
-                  {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-                <div className="flex items-center border border-[#E5E5E5] rounded-md bg-white overflow-hidden">
-                  <button type="button" onClick={() => updateVariant(i, 'stock', Math.max(0, v.stock - 1))} className="px-3 py-1.5 text-[#111] bg-gray-50 hover:bg-gray-100 border-r border-[#E5E5E5] transition-colors">-</button>
-                  <input type="number" value={v.stock} onChange={(e) => updateVariant(i, 'stock', Math.max(0, Number(e.target.value)))} className="w-full text-center text-xs py-1.5 focus:outline-none min-w-[40px]" placeholder="Kho" min="0" />
-                  <button type="button" onClick={() => updateVariant(i, 'stock', v.stock + 1)} className="px-3 py-1.5 text-[#111] bg-gray-50 hover:bg-gray-100 border-l border-[#E5E5E5] transition-colors">+</button>
-                </div>
-                <button type="button" onClick={() => removeVariant(i)} className="text-red-400 hover:text-red-300 text-sm px-2">✕</button>
-              </div>
-            ))}
-          </div>
+          )}
         </div>
 
-        {/* Size Guide */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <label className="text-sm text-gray-400">Bảng số đo (Size Guide)</label>
-            <div className="flex gap-2">
-              <Button type="button" onClick={addAllSizeGuide} variant="secondary" size="xs">Thêm Full Size</Button>
-              <Button type="button" onClick={addSizeGuide} variant="ghost" size="xs">+ Thêm lẻ</Button>
+        {/* Có chia size không (phụ kiện mặc định không; nón có size thì bật lên) */}
+        <label className="flex items-start gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50 cursor-pointer">
+          <input type="checkbox" checked={form.hasSizes} onChange={(e) => setForm((f) => ({ ...f, hasSizes: e.target.checked }))}
+            className="mt-0.5 w-4 h-4 accent-primary-500" />
+          <span>
+            <span className="block text-sm text-[#111]">Sản phẩm có chia size</span>
+            <span className="block text-xs text-gray-500 mt-0.5">
+              {form.hasSizes
+                ? 'Khách phải chọn size khi mua. Nhập tồn kho theo từng size bên dưới.'
+                : 'Ẩn ô chọn size ở cửa hàng — khách chỉ chọn số lượng. Chỉ cần nhập 1 số tồn kho.'}
+            </span>
+          </span>
+        </label>
+
+        {form.hasSizes ? (
+          <>
+        {/* Variants */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-sm text-gray-400">Biến thể (Size/Kho)</label>
+              <div className="flex gap-2">
+                <Button type="button" onClick={addAllSizes} variant="secondary" size="xs">Thêm Full Size</Button>
+                <Button type="button" onClick={addVariant} variant="ghost" size="xs">+ Thêm lẻ</Button>
+              </div>
+            </div>
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {variants.map((v, i) => (
+                <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl items-center">
+                  <select value={v.size} onChange={(e) => updateVariant(i, 'size', e.target.value)} className="input-field text-xs py-1.5">
+                    {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <div className="flex items-center border border-[#E5E5E5] rounded-md bg-white overflow-hidden">
+                    <button type="button" onClick={() => updateVariant(i, 'stock', Math.max(0, v.stock - 1))} className="px-3 py-1.5 text-[#111] bg-gray-50 hover:bg-gray-100 border-r border-[#E5E5E5] transition-colors">-</button>
+                    <input type="number" value={v.stock} onChange={(e) => updateVariant(i, 'stock', Math.max(0, Number(e.target.value)))} className="w-full text-center text-xs py-1.5 focus:outline-none min-w-[40px]" placeholder="Kho" min="0" />
+                    <button type="button" onClick={() => updateVariant(i, 'stock', v.stock + 1)} className="px-3 py-1.5 text-[#111] bg-gray-50 hover:bg-gray-100 border-l border-[#E5E5E5] transition-colors">+</button>
+                  </div>
+                  <button type="button" onClick={() => removeVariant(i)} className="text-red-400 hover:text-red-300 text-sm px-2">✕</button>
+                </div>
+              ))}
             </div>
           </div>
-          <div className="space-y-2 max-h-48 overflow-y-auto">
-            {sizeGuide.map((sg, i) => (
-              <div key={i} className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl items-center">
-                <select value={sg.size} onChange={(e) => updateSizeGuide(i, 'size', e.target.value)} className="input-field text-xs py-1.5 w-16">
-                  {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-                <div className="relative">
-                  <input type="text" value={sg.width} onChange={(e) => updateSizeGuide(i, 'width', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Width" />
-                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
-                </div>
-                <div className="relative">
-                  <input type="text" value={sg.sleeveLength} onChange={(e) => updateSizeGuide(i, 'sleeveLength', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Sleeve" />
-                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
-                </div>
-                <div className="relative">
-                  <input type="text" value={sg.length} onChange={(e) => updateSizeGuide(i, 'length', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Length" />
-                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
-                </div>
-                <button type="button" onClick={() => removeSizeGuide(i)} className="text-red-400 hover:text-red-300 text-sm px-2">✕</button>
+
+        {/* Size Guide */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-sm text-gray-400">Bảng số đo (Size Guide)</label>
+              <div className="flex gap-2">
+                <Button type="button" onClick={addAllSizeGuide} variant="secondary" size="xs">Thêm Full Size</Button>
+                <Button type="button" onClick={addSizeGuide} variant="ghost" size="xs">+ Thêm lẻ</Button>
               </div>
-            ))}
+            </div>
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {sizeGuide.map((sg, i) => (
+                <div key={i} className="grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl items-center">
+                  <select value={sg.size} onChange={(e) => updateSizeGuide(i, 'size', e.target.value)} className="input-field text-xs py-1.5 w-16">
+                    {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <div className="relative">
+                    <input type="text" value={sg.width} onChange={(e) => updateSizeGuide(i, 'width', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Width" />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
+                  </div>
+                  <div className="relative">
+                    <input type="text" value={sg.sleeveLength} onChange={(e) => updateSizeGuide(i, 'sleeveLength', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Sleeve" />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
+                  </div>
+                  <div className="relative">
+                    <input type="text" value={sg.length} onChange={(e) => updateSizeGuide(i, 'length', e.target.value)} className="input-field text-xs py-1.5 pr-7" placeholder="Length" />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 pointer-events-none">cm</span>
+                  </div>
+                  <button type="button" onClick={() => removeSizeGuide(i)} className="text-red-400 hover:text-red-300 text-sm px-2">✕</button>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+          </>
+        ) : (
+          <div>
+            <label className="block text-sm text-gray-400 mb-2">Tồn kho</label>
+            <div className="flex items-center w-48 border border-[#E5E5E5] rounded-md bg-white overflow-hidden">
+              <button type="button" onClick={() => setOneStock((n) => Math.max(0, Number(n) - 1))} className="px-3 py-2 text-[#111] bg-gray-50 hover:bg-gray-100 border-r border-[#E5E5E5]">-</button>
+              <input type="number" min="0" value={oneStock} onChange={(e) => setOneStock(Math.max(0, Number(e.target.value)))}
+                className="w-full text-center text-sm py-2 focus:outline-none" aria-label="Tồn kho" />
+              <button type="button" onClick={() => setOneStock((n) => Number(n) + 1)} className="px-3 py-2 text-[#111] bg-gray-50 hover:bg-gray-100 border-l border-[#E5E5E5]">+</button>
+            </div>
+          </div>
+        )}
 
         {/* Submit */}
         <div className="flex gap-3 pt-2">

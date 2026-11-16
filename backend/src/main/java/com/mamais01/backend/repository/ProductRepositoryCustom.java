@@ -39,4 +39,21 @@ public interface ProductRepositoryCustom {
             Boolean isAdmin,
             Pageable pageable
     );
+
+    /** Như trên, thêm {@code collectionId}: chỉ lấy sản phẩm thuộc bộ sưu tập này (null = không lọc). */
+    Page<Product> findProductsWithFilters(
+            String search,
+            List<String> semanticIds,
+            String collectionId,
+            List<String> categories,
+            List<String> genders,
+            List<String> conditions,
+            String availability,
+            Double minPrice,
+            Double maxPrice,
+            List<String> sizes,
+            Boolean isFeatured,
+            Boolean isAdmin,
+            Pageable pageable
+    );
 }

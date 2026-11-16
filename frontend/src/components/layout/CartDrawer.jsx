@@ -9,6 +9,7 @@ import CouponInput from '@/components/CouponInput';
 import useAuthStore from '@/store/useAuthStore';
 import useMemberPricing from '@/hooks/useMemberPricing';
 import DiscountRows from '@/components/DiscountRows';
+import { sizeText } from '@/utils/sizeLabel';
 
 const CartDrawer = () => {
   const {
@@ -145,7 +146,7 @@ const CartItem = ({ item, onRemove, onQtyChange }) => (
     <div className="flex-1 min-w-0">
       <p className="text-xs font-semibold uppercase tracking-normal text-[#111]">{item.name}</p>
       <p className="text-xs text-[#6B6B6B] mt-0.5">
-        {item.size && `Size ${item.size}`}
+        {sizeText(item.size)}
       </p>
       <p className="text-xs font-semibold text-[#111] mt-1">{formatVND(item.price)}</p>
 

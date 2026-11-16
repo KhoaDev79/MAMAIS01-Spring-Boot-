@@ -19,6 +19,7 @@ import { PAYMENT_METHODS } from '@/utils/constants';
 import { track } from '@/lib/tracking/tracker';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
+import { sizeText } from '@/utils/sizeLabel';
 
 const PAYMENT_ICONS = {
   cod: '/money.svg',
@@ -397,7 +398,7 @@ const CheckoutContent = () => {
                       <img src={item.image} alt={item.name} className="w-14 h-14 object-cover bg-[#F5F5F5] flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold uppercase text-[#111] truncate">{item.name}</p>
-                        <p className="text-xs text-[#6B6B6B] mt-0.5">Size: {item.size}</p>
+                        {sizeText(item.size) && <p className="text-xs text-[#6B6B6B] mt-0.5">{sizeText(item.size, 'Size: ')}</p>}
                         <div className="flex items-center justify-between mt-2">
                           <p className="text-xs font-semibold text-[#111]">{formatVND(item.price)}</p>
                           <div className="flex items-center gap-2">
@@ -563,7 +564,7 @@ const CheckoutContent = () => {
                           <h4 className="font-semibold text-gray-900 text-[12px] sm:text-[13px] leading-snug pr-1">{item.name}</h4>
                           <div className="flex flex-wrap items-center justify-between gap-y-1 mt-1.5 sm:mt-2">
                             <div className="flex items-center gap-2.5 sm:gap-3">
-                              <p className="text-gray-500 text-[10px] sm:text-[11px]">Size: <span className="font-medium text-gray-900">{item.size}</span></p>
+                              {sizeText(item.size) && <p className="text-gray-500 text-[10px] sm:text-[11px]">Size: <span className="font-medium text-gray-900">{item.size}</span></p>}
                               <p className="text-gray-500 text-[10px] sm:text-[11px]">SL: <span className="font-medium text-gray-900">{item.qty}</span></p>
                             </div>
                             <div className="text-right">

@@ -15,6 +15,7 @@ import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
 import { CONDITIONS } from '@/utils/constants';
+import { sizeText } from '@/utils/sizeLabel';
 
 const Accordion = ({ title, children }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -200,8 +201,11 @@ const ProductDetailPage = () => {
   // Get unique sizes from variants
   const availableSizes = [...new Set(product.variants.map((v) => v.size))];
 
+  // Sản phẩm không chia size (vd phụ kiện): không có ô chọn size, tự dùng biến thể duy nhất — khách chỉ chọn số lượng
+  const noSize = product.hasSizes === false;
+  const size = noSize ? (product.variants.find((v) => v.size === 'ONE SIZE') || product.variants[0])?.size || '' : selectedSize;
   const selectedVariant = product.variants.find(
-    (v) => v.size === selectedSize
+    (v) => v.size === size
   );
   const isVariantInStock = selectedVariant ? selectedVariant.stock > 0 : false;
   const isProductInStock = product.variants.reduce((sum, v) => sum + (v.stock || 0), 0) > 0;
@@ -227,15 +231,15 @@ const ProductDetailPage = () => {
   };
 
   const handleAddToCart = () => {
-    if (!selectedSize) { toast.error('Vui lòng chọn size'); return; }
-    if (!isVariantInStock) { toast.error('Out of stock for this size'); return; }
+    if (!size) { toast.error('Vui lòng chọn size'); return; }
+    if (!isVariantInStock) { toast.error(noSize ? 'Sản phẩm đã hết hàng' : 'Out of stock for this size'); return; }
     
     const addedItem = {
       product: product._id,
       name: product.name,
       image: product.images?.[0] || '',
       price: product.price,
-      size: selectedSize,
+      size,
       qty,
       stock: selectedVariant?.stock || 0,
     };
@@ -247,15 +251,15 @@ const ProductDetailPage = () => {
   };
 
   const handleBuyNow = () => {
-    if (!selectedSize) { toast.error('Vui lòng chọn size'); return; }
-    if (!isVariantInStock) { toast.error('Out of stock for this size'); return; }
+    if (!size) { toast.error('Vui lòng chọn size'); return; }
+    if (!isVariantInStock) { toast.error(noSize ? 'Sản phẩm đã hết hàng' : 'Out of stock for this size'); return; }
     
     addToCart({
       product: product._id,
       name: product.name,
       image: product.images?.[0] || '',
       price: product.price,
-      size: selectedSize,
+      size,
       qty,
       stock: selectedVariant?.stock || 0,
     }, { showToast: false, source: 'buy_now' });
@@ -304,17 +308,19 @@ const ProductDetailPage = () => {
 
               {/* Size (trái) và Quantity (phải) */}
               <div className="flex gap-4 mb-2 h-14">
-                {/* Size Selector */}
-                <div className="w-1/2 relative h-full">
-                  <CustomSizeSelector 
-                    variants={product.variants} 
-                    selectedSize={selectedSize} 
-                    onChange={setSelectedSize} 
-                  />
-                </div>
+                {/* Size Selector (ẩn với sản phẩm không chia size) */}
+                {!noSize && (
+                  <div className="w-1/2 relative h-full">
+                    <CustomSizeSelector 
+                      variants={product.variants} 
+                      selectedSize={selectedSize} 
+                      onChange={setSelectedSize} 
+                    />
+                  </div>
+                )}
 
                 {/* Quantity */}
-                <div className="w-1/2 border border-gray-200 p-4 flex justify-between items-center bg-white h-full">
+                <div className={`${noSize ? 'w-full' : 'w-1/2'} border border-gray-200 p-4 flex justify-between items-center bg-white h-full`}>
                   <span className="text-[10px] text-gray-500 uppercase tracking-normal">QUANTITY</span>
                   <div className="flex items-center gap-4 text-sm">
                     <button onClick={handleDecrease} className="hover:text-gray-400 transition-colors">-</button>
@@ -331,11 +337,11 @@ const ProductDetailPage = () => {
                     {!isGuestMode && (
                       <button 
                         onClick={handleAddToCart}
-                        aria-disabled={!selectedSize}
-                        title={selectedSize ? undefined : 'Vui lòng chọn size trước'}
+                        aria-disabled={!size}
+                        title={size ? undefined : 'Vui lòng chọn size trước'}
                         // Chưa chọn size: xám mờ (bấm vẫn nhắc chọn size); đã chọn size: đen rõ
                         className={`w-full py-5 text-xs tracking-normal uppercase text-white transition-colors ${
-                          selectedSize ? 'bg-[#111] hover:bg-[#333] font-semibold' : 'bg-[#757575] font-normal cursor-not-allowed'
+                          size ? 'bg-[#111] hover:bg-[#333] font-semibold' : 'bg-[#757575] font-normal cursor-not-allowed'
                         }`}
                       >
                         ADD TO CART
@@ -360,7 +366,7 @@ const ProductDetailPage = () => {
                     <p>MAMAIS01 Signature Product.</p>
                   )}
                   {/* Bảng size: nằm trong phần mô tả, cùng kiểu chữ — chỉ thêm gạch chân để biết bấm được */}
-                  {product.sizeGuide?.length > 0 && (
+                  {!noSize && product.sizeGuide?.length > 0 && (
                     <p>
                       <button type="button" onClick={() => setShowSizeGuide(true)}
                         className="uppercase underline underline-offset-4 hover:text-black transition-colors">
@@ -461,7 +467,7 @@ const ProductDetailPage = () => {
               <img src={addedItemInfo.image} alt={addedItemInfo.name} className="w-20 h-24 object-cover" />
               <div className="flex flex-col gap-1 flex-1">
                 <h4 className="text-[11px] font-bold uppercase tracking-normal text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
-                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal mt-1">SIZE: {addedItemInfo.size}</p>
+                {sizeText(addedItemInfo.size) && <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal mt-1">{sizeText(addedItemInfo.size, 'SIZE: ')}</p>}
                 <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal">SỐ LƯỢNG: {addedItemInfo.qty}</p>
                 <p className="text-[11px] font-bold mt-auto text-[#111]">{formatVND(addedItemInfo.price * addedItemInfo.qty)}</p>
               </div>

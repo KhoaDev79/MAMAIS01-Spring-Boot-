@@ -44,6 +44,16 @@ public class ProductService {
             String availability, String minPrice, String maxPrice, String sizes,
             String sort, String order, int page, int limit,
             String featured, String admin) {
+        return getProducts(search, category, gender, condition, availability, minPrice, maxPrice, sizes, sort, order,
+                page, limit, featured, admin, null);
+    }
+
+    /** Như trên, thêm {@code collection}: id bộ sưu tập (chỉ lấy sản phẩm thuộc bộ sưu tập đó). */
+    public Page<Product> getProducts(
+            String search, String category, String gender, String condition,
+            String availability, String minPrice, String maxPrice, String sizes,
+            String sort, String order, int page, int limit,
+            String featured, String admin, String collection) {
 
         List<String> categoryList = category != null ? List.of(category.split(",")) : null;
         List<String> genderList = gender != null ? List.of(gender.split(",")) : null;
@@ -59,7 +69,8 @@ public class ProductService {
         Pageable pageable = PageRequest.of(page - 1, limit, sortObj);
 
         Page<Product> pageResult = productRepository.findProductsWithFilters(
-                search, categoryList, genderList, conditionList, availability, minP, maxP, sizeList, isFeatured, isAdmin, pageable
+                search, null, collection, categoryList, genderList, conditionList, availability, minP, maxP, sizeList,
+                isFeatured, isAdmin, pageable
         );
         if (inventoryService != null) {
             inventoryService.hydrateVariantsBatch(pageResult.getContent());
@@ -112,6 +123,34 @@ public class ProductService {
                 null, null).getContent().stream().filter(p -> !p.getId().equals(product.getId())).limit(limit).toList();
     }
 
+    /**
+     * Sản phẩm không chia size → đúng 1 biến thể {@link Product#ONE_SIZE}: giữ tồn kho của biến thể ONE SIZE nếu có,
+     * không thì cộng tồn kho các size cũ. Trả về true nếu danh sách biến thể bị đổi.
+     */
+    static boolean normalizeSizes(Product p) {
+        if (p.isHasSizes()) return false;
+        List<com.mamais01.backend.model.Variant> vs = p.getVariants() == null ? List.of() : p.getVariants();
+        if (vs.size() == 1 && Product.ONE_SIZE.equalsIgnoreCase(String.valueOf(vs.get(0).getSize()))) {
+            vs.get(0).setSize(Product.ONE_SIZE);
+            return false;
+        }
+        int stock = vs.stream().filter(v -> Product.ONE_SIZE.equalsIgnoreCase(String.valueOf(v.getSize())))
+                .mapToInt(v -> v.getStock() == null ? 0 : Math.max(0, v.getStock())).findFirst()
+                .orElseGet(() -> vs.stream().mapToInt(v -> v.getStock() == null ? 0 : Math.max(0, v.getStock())).sum());
+        com.mamais01.backend.model.Variant one = new com.mamais01.backend.model.Variant();
+        one.setSize(Product.ONE_SIZE);
+        one.setStock(stock);
+        p.setVariants(new java.util.ArrayList<>(List.of(one)));
+        return true;
+    }
+
+    /** Id bộ sưu tập: bỏ trống / trùng, tối đa 20. */
+    static List<String> cleanIds(List<String> ids) {
+        if (ids == null) return new java.util.ArrayList<>();
+        return new java.util.ArrayList<>(ids.stream().filter(s -> s != null && !s.isBlank()).map(String::trim)
+                .distinct().limit(20).toList());
+    }
+
     public Product createProduct(Product product) {
         if (product.getName() == null || product.getPrice() == null || product.getDescription() == null) {
             throw ApiException.badRequest("Vui lòng cung cấp tên, giá và mô tả sản phẩm");
@@ -122,6 +161,8 @@ public class ProductService {
 
         if (product.getPosition() == null) product.setPosition(9999);
         if (product.getGender() == null) product.setGender("all");
+        product.setCollectionIds(cleanIds(product.getCollectionIds()));
+        normalizeSizes(product);
 
         Product saved = productRepository.save(product);
         if (inventoryService != null) {
@@ -160,11 +201,16 @@ public class ProductService {
         if (has.test("gender") && updateData.getGender() != null) existing.setGender(updateData.getGender());
         if (has.test("condition") && updateData.getCondition() != null) existing.setCondition(updateData.getCondition());
         if (has.test("position") && updateData.getPosition() != null) existing.setPosition(updateData.getPosition());
-        if (has.test("variants") && updateData.getVariants() != null) {
-            existing.setVariants(updateData.getVariants());
-            if (inventoryService != null) {
-                inventoryService.syncVariantsFromAdmin(existing.getId(), updateData.getVariants(), "admin");
-            }
+        if (has.test("hasSizes")) existing.setHasSizes(updateData.isHasSizes());
+        boolean variantsSent = has.test("variants") && updateData.getVariants() != null;
+        if (variantsSent) existing.setVariants(updateData.getVariants());
+        // Không chia size: chỉ 1 biến thể ONE SIZE (cả khi admin vừa tắt size mà không gửi lại danh sách size)
+        boolean normalized = normalizeSizes(existing);
+        if ((variantsSent || normalized) && inventoryService != null) {
+            inventoryService.syncVariantsFromAdmin(existing.getId(), existing.getVariants(), "admin");
+        }
+        if (has.test("collectionIds") && updateData.getCollectionIds() != null) {
+            existing.setCollectionIds(cleanIds(updateData.getCollectionIds()));
         }
         if (has.test("tags") && updateData.getTags() != null) existing.setTags(updateData.getTags());
         if (has.test("sizeGuide") && updateData.getSizeGuide() != null) existing.setSizeGuide(updateData.getSizeGuide());

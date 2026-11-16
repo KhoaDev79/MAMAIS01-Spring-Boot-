@@ -10,6 +10,7 @@ import { Card } from './AccountShell';
 import { StatusChip, OrderButton } from './OrderCard';
 import { useRebuy } from './orderActions';
 import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, orderCode } from './accountConfig';
+import { sizeText } from '@/utils/sizeLabel';
 
 const FLOW = ['pending', 'confirmed', 'shipping', 'completed'];
 const STEP_LABEL = { pending: 'Đặt hàng', confirmed: 'Đã xác nhận', shipping: 'Đang giao', completed: 'Hoàn tất', cancelled: 'Đã hủy' };
@@ -162,7 +163,7 @@ export default function OrderDetailSection() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-[#111] line-clamp-2">{item.name}</p>
                     <p className="mt-1 text-[13px] text-[#6B6B6B]">
-                      Size {item.size || '—'}{item.colorName ? ` · ${item.colorName}` : ''} · SL {item.qty}
+                      {[sizeText(item.size), item.colorName, `SL ${item.qty}`].filter(Boolean).join(' · ')}
                     </p>
                     <p className="mt-1 text-[13px] text-[#6B6B6B] sm:hidden">{formatVND(item.price)} / sp</p>
                   </div>

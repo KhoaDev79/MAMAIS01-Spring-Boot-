@@ -52,26 +52,28 @@ public class ProductController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int limit,
             @RequestParam(required = false) String featured,
-            @RequestParam(required = false) String admin) {
+            @RequestParam(required = false) String admin,
+            @RequestParam(required = false) String collection) {
 
         int p = Pagination.page(page);   // A10: page < 1 → 1
         int l = Pagination.limit(limit); // A10: limit trong khoảng 1..100
         java.util.function.Supplier<Object> load = () -> listBody(search, category, gender, condition, availability,
-                minPrice, maxPrice, sizes, sort, order, p, l, featured, admin);
+                minPrice, maxPrice, sizes, sort, order, p, l, featured, admin, collection);
         if (admin != null) return ResponseEntity.ok(load.get()); // trang quản trị: luôn đọc dữ liệu mới nhất
         Map<String, Object> params = new java.util.HashMap<>();
         params.put("search", search); params.put("category", category); params.put("gender", gender);
         params.put("condition", condition); params.put("availability", availability); params.put("minPrice", minPrice);
         params.put("maxPrice", maxPrice); params.put("sizes", sizes); params.put("sort", sort); params.put("order", order);
         params.put("page", p); params.put("limit", l); params.put("featured", featured);
+        params.put("collection", collection);
         return cached(cache.get("products", params, load));
     }
 
     private Map<String, Object> listBody(String search, String category, String gender, String condition, String availability,
                                          String minPrice, String maxPrice, String sizes, String sort, String order,
-                                         int page, int limit, String featured, String admin) {
+                                         int page, int limit, String featured, String admin, String collection) {
         // Ô tìm kiếm của cửa hàng (có từ khóa, không phải trang quản trị / mục nổi bật): tìm kiếm thông minh (khớp chữ + ý nghĩa)
-        boolean smart = search != null && !search.isBlank() && admin == null && featured == null;
+        boolean smart = search != null && !search.isBlank() && admin == null && featured == null && collection == null;
         List<String> aiMatchIds = List.of();
         Page<Product> productPage;
         if (smart) {
@@ -82,7 +84,7 @@ public class ProductController {
         } else {
             productPage = productService.getProducts(
                     search, category, gender, condition, availability,
-                    minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin
+                    minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin, collection
             );
         }
 

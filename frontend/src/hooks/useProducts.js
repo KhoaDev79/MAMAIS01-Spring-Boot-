@@ -17,6 +17,7 @@ const useProducts = () => {
   // Read filters from URL params (makes filters shareable/bookmarkable)
   const filters = {
     search: searchParams.get('search') || '',
+    collection: searchParams.get('collection') || '', // id bộ sưu tập (chỉ hiện sản phẩm của bộ sưu tập đó)
     category: searchParams.get('category') || '',
     gender: searchParams.get('gender') || '',
     condition: searchParams.get('condition') || '',
