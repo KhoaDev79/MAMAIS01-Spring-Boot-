@@ -120,7 +120,6 @@ function toProductCard(p) {
     price: p.price,
     originalPrice: p.originalPrice,
     image: p.images?.[0] || '',
-    condition: p.condition || '',
     sizes: stockOf(p),
   };
 }
@@ -133,7 +132,6 @@ function productForModel(p) {
     originalPrice: p.originalPrice || undefined,
     category: p.category,
     gender: p.gender,
-    condition: p.condition || undefined,
     inStock: sizes.some((s) => s.stock > 0),
     stockBySize: Object.fromEntries(sizes.map((s) => [s.size, s.stock])),
     url: `/products/${p.slug}`,

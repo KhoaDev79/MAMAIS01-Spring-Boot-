@@ -103,7 +103,6 @@ public class KnowledgeDocuments {
             text.append('\n');
         }
         if (p.getGender() != null) text.append("Dành cho: ").append(GENDER_VI.getOrDefault(p.getGender(), p.getGender())).append('\n');
-        if (p.getCondition() != null && !p.getCondition().isBlank()) text.append("Tình trạng: ").append(p.getCondition()).append('\n');
         if (p.getTags() != null && !p.getTags().isEmpty()) text.append("Tags: ").append(String.join(", ", p.getTags())).append('\n');
         if (p.getDescription() != null && !p.getDescription().isBlank()) {
             String desc = p.getDescription().trim();

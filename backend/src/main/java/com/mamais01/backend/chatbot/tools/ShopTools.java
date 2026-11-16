@@ -350,7 +350,6 @@ public class ShopTools {
         if (p.getOriginalPrice() != null) m.put("originalPrice", p.getOriginalPrice());
         m.put("category", p.getCategory());
         m.put("gender", p.getGender());
-        if (p.getCondition() != null && !p.getCondition().isBlank()) m.put("condition", p.getCondition());
         m.put("inStock", stockBySize.values().stream().anyMatch(s -> s > 0));
         m.put("stockBySize", stockBySize);
         m.put("url", "/products/" + p.getSlug());

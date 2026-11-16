@@ -23,8 +23,6 @@ export const SHOP_POLICIES = {
   orderTracking:
     'Khách đã đăng nhập xem đơn tại trang "Đơn hàng của tôi" (/orders). Khách chưa đăng nhập có thể tra cứu bằng mã đơn (8 ký tự, ví dụ #ABCD1234) + số điện thoại đặt hàng.',
   coupon: 'Mã giảm giá nhập ở bước thanh toán (/checkout). Mỗi mã có thể có giá trị đơn tối thiểu, hạn dùng và giới hạn lượt dùng.',
-  productCondition:
-    'Một số sản phẩm có ghi tình trạng (condition), ví dụ "New 100% (còn nguyên tag)" hoặc "Like new 99%". Luôn báo tình trạng cho khách nếu sản phẩm có ghi.',
 
   // ===== Chưa có thông tin — chủ shop điền vào khi có =====
   returnPolicy: null,   // ví dụ: 'Đổi size trong 7 ngày, sản phẩm còn tag...'

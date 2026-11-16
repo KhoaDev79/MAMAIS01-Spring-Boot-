@@ -14,7 +14,6 @@ import Spinner from '@/components/ui/Spinner';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
-import { CONDITIONS } from '@/utils/constants';
 import { sizeText } from '@/utils/sizeLabel';
 
 const Accordion = ({ title, children }) => {
@@ -360,9 +359,8 @@ const ProductDetailPage = () => {
               <div className="mt-12 flex flex-col">
                 <Accordion title="DESCRIPTION">
                   <p className="whitespace-pre-line">{product.description}</p>
-                  {product.condition && <p>Condition: {CONDITIONS.find(c => c.value === product.condition)?.label || product.condition}</p>}
                   {product.tags && product.tags.length > 0 && <p>Tags: {product.tags.join(', ')}</p>}
-                  {!product.condition && (!product.tags || product.tags.length === 0) && (
+                  {(!product.tags || product.tags.length === 0) && (
                     <p>MAMAIS01 Signature Product.</p>
                   )}
                   {/* Bảng size: nằm trong phần mô tả, cùng kiểu chữ — chỉ thêm gạch chân để biết bấm được */}

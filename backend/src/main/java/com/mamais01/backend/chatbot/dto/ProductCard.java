@@ -23,6 +23,6 @@ public record ProductCard(
                 .toList();
         String image = p.getImages() == null || p.getImages().isEmpty() ? "" : p.getImages().get(0);
         return new ProductCard(p.getId(), p.getSlug(), p.getName(), p.getPrice(), p.getOriginalPrice(),
-                image, p.getCondition() == null ? "" : p.getCondition(), sizes);
+                image, "", sizes); // không còn hiển thị tình trạng (condition)
     }
 }

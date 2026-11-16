@@ -20,7 +20,6 @@ const useProducts = () => {
     collection: searchParams.get('collection') || '', // id bộ sưu tập (chỉ hiện sản phẩm của bộ sưu tập đó)
     category: searchParams.get('category') || '',
     gender: searchParams.get('gender') || '',
-    condition: searchParams.get('condition') || '',
     availability: searchParams.get('availability') || '',
     minPrice: searchParams.get('minPrice') || '',
     maxPrice: searchParams.get('maxPrice') || '',

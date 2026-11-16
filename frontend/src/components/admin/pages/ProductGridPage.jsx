@@ -12,7 +12,6 @@ const ProductGridPage = () => {
   const [sizeDisplayMode, setSizeDisplayMode] = useState('max'); // 'all', 'instock', 'max', 'hidden'
   const [selectedSizeFilter, setSelectedSizeFilter] = useState([]); // array of sizes
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState([]); // array of categories
-  const [selectedConditionFilter, setSelectedConditionFilter] = useState(''); // '', 'pick', 'ready'
 
   const loadProducts = useCallback(async () => {
     try {
@@ -25,19 +24,13 @@ const ProductGridPage = () => {
       if (selectedCategoryFilter.length > 0) {
         params.category = selectedCategoryFilter.join(',');
       }
-      if (selectedConditionFilter === 'pick') {
-        params.condition = 'Hàng pick store (new)';
-      } else if (selectedConditionFilter === 'ready') {
-        // Hàng có sẵn = tất cả trừ hàng pick store
-        params.condition = 'New 100% (còn nguyên tag),like new 99% (mặc lướt, như mới),độ mới>90% (đồ dùng ít, còn rất tốt)';
-      }
       const { data } = await getProductsAPI(params);
       return data;
     } catch (error) {
       // errors silently handled in overview
       throw error;
     }
-  }, [page, selectedSizeFilter, selectedCategoryFilter, selectedConditionFilter]);
+  }, [page, selectedSizeFilter, selectedCategoryFilter]);
   const { data, isLoading } = useAsyncData(loadProducts);
   const products = data?.products ?? [];
   const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
@@ -53,35 +46,6 @@ const ProductGridPage = () => {
           </p>
 
           <div className="flex flex-col gap-3">
-            {/* Filter by Condition */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] text-[#6B6B6B] uppercase font-bold mr-2 w-16">Loại hàng:</span>
-              <button 
-                onClick={() => { setSelectedConditionFilter(prev => prev === 'ready' ? '' : 'ready'); setPage(1); }}
-                className={`px-3 py-1.5 text-[10px] uppercase font-bold transition-colors ${selectedConditionFilter === 'ready' ? 'bg-black text-white' : 'bg-[#F5F5F5] text-[#6B6B6B] hover:bg-[#E5E5E5]'}`}
-              >
-                Hàng có sẵn
-              </button>
-              <button 
-                onClick={() => { setSelectedConditionFilter(prev => prev === 'pick' ? '' : 'pick'); setPage(1); }}
-                className={`px-3 py-1.5 text-[10px] uppercase font-bold transition-colors ${selectedConditionFilter === 'pick' ? 'bg-black text-white' : 'bg-[#F5F5F5] text-[#6B6B6B] hover:bg-[#E5E5E5]'}`}
-              >
-                Hàng Pick Store
-              </button>
-              {selectedConditionFilter && (
-                <button 
-                  onClick={() => { setSelectedConditionFilter(''); setPage(1); }}
-                  className="px-2 py-1.5 text-[10px] uppercase font-bold text-red-500 hover:text-red-700 transition-colors ml-2 flex items-center gap-1"
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                  </svg>
-                  Bỏ lọc
-                </button>
-              )}
-            </div>
-
             {/* Filter by Category */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] text-[#6B6B6B] uppercase font-bold mr-2 w-16">Lọc DM:</span>
