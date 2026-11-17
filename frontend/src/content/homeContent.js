@@ -25,3 +25,29 @@ export const HOME_BANNERS = [
  *  - imageFrom → imageTo: ảnh trong khung lùi nhẹ suốt quãng banner đi qua màn hình.
  */
 export const BANNER_MOTION = { frameFrom: 1, frameTo: 0.82, imageFrom: 1.1, imageTo: 1 };
+
+const img = (slot, alt = 'MAMAIS01 lookbook') => ({ slot, alt });
+const SEE_COLLECTIONS = { href: '/collections', label: 'Xem bộ sưu tập' };
+
+/**
+ * Fashion Storytelling (dưới THE NEW). Mỗi mục là 1 section; thứ tự mảng = thứ tự hiển thị.
+ *  - type: 'editorial' | 'fullscreen' | 'split' | 'asymmetric' | 'fullwidth' | 'collage' | 'overlap'
+ *  - enabled: false để tắt · surface: 'white' | 'stone' | 'ink' (nền) · images: ô ảnh (lib/siteImages.js, nhóm Trang chủ)
+ *  - title / tagline / kicker / link { href, label } · split: ratio 'equal' | 'wide-left' | 'wide-right'
+ *  - asymmetric: side 'left' | 'right' (phía ảnh lớn)
+ */
+export const HOME_STORY = [
+  { id: 'ch1', type: 'editorial', surface: 'white', kicker: 'Chương 01', title: 'Mamafia',
+    tagline: 'Quiet power, worn loud.', link: SEE_COLLECTIONS, images: [img('story.mamafia')] },
+  { id: 'ch2', type: 'fullscreen', surface: 'white', title: 'Summer 26', tagline: 'Light that stays after dark.',
+    images: [img('story.summer')] },
+  { id: 'ch3', type: 'split', surface: 'stone', ratio: 'wide-left', title: 'Mama is 01', link: SEE_COLLECTIONS,
+    images: [img('story.split1'), img('story.split2')] },
+  { id: 'ch4', type: 'asymmetric', surface: 'white', side: 'left', title: 'Hôtel Mama', tagline: 'Check in. Never check out.',
+    link: SEE_COLLECTIONS, images: [img('story.hotel1'), img('story.hotel2')] },
+  { id: 'ch5', type: 'fullwidth', title: 'SS26', tagline: 'The new silhouette.', images: [img('story.wide')] },
+  { id: 'ch6', type: 'collage', surface: 'stone', title: 'Archive', tagline: 'Pieces that outlive the season.', link: SEE_COLLECTIONS,
+    images: [img('story.collage1'), img('story.collage2'), img('story.collage3'), img('story.collage4')] },
+  { id: 'ch7', type: 'overlap', surface: 'ink', title: 'SS26 Collection', tagline: 'Made for the ones who stay late.', link: SEE_COLLECTIONS,
+    images: [img('story.overlap1'), img('story.overlap2')] },
+];

@@ -1,9 +1,6 @@
 "use client";
-import { Playfair_Display } from 'next/font/google';
 import { motion, useReducedMotion } from 'framer-motion';
-
-// Chữ serif cao, thanh mảnh kiểu tạp chí thời trang
-const display = Playfair_Display({ subsets: ['latin', 'vietnamese'], weight: ['400'], display: 'swap' });
+import { display } from '@/components/home/fonts';
 
 /**
  * THE NEW — section cuối của phần trang chủ, màn chuyển tiếp sang Fashion Storytelling (cùng 1 trang, không route mới).
