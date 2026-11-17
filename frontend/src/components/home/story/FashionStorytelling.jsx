@@ -2,9 +2,15 @@
 import {
   FullWidthBanner, FullScreenImage, SplitBanner, AsymmetricGallery, EditorialSection, ImageCollage, OverlappingImageSection,
 } from './StoryLayouts';
+import { IntroReveal, Marquee, HorizontalGallery, FeaturedCarousel, StatementCTA } from './StoryFeatures';
 
-/** type trong cấu hình → component bố cục. Thêm kiểu mới: viết component ở StoryLayouts rồi đăng ký ở đây. */
+/** type trong cấu hình → component bố cục. Thêm kiểu mới: viết component (StoryLayouts / StoryFeatures) rồi đăng ký ở đây. */
 const LAYOUTS = {
+  intro: IntroReveal,
+  marquee: Marquee,
+  horizontal: HorizontalGallery,
+  products: FeaturedCarousel,
+  statement: StatementCTA,
   fullwidth: FullWidthBanner,
   fullscreen: FullScreenImage,
   split: SplitBanner,
@@ -20,7 +26,7 @@ const LAYOUTS = {
  */
 export default function FashionStorytelling({ id, sections }) {
   return (
-    <div id={id} aria-label="Fashion Storytelling" className="scroll-mt-0">
+    <div id={id} aria-label="Fashion Storytelling" className="bg-white">
       {sections.filter((s) => s.enabled !== false && LAYOUTS[s.type]).map((s) => {
         const Layout = LAYOUTS[s.type];
         return <Layout key={s.id} s={s} />;

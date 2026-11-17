@@ -216,3 +216,20 @@ body.hide-chatbot #chatbot-wrapper {
     display: none;
   }
 }
+
+/* ---- Trang /the-new (Storytelling) ---- */
+/* Link kiểu tạp chí: rê chuột → gạch chân chạy hết sang phải rồi vẽ lại từ trái */
+.group\/link:hover .link-line { animation: link-redraw 0.9s cubic-bezier(0.65, 0, 0.35, 1); }
+@keyframes link-redraw {
+  0% { transform: scaleX(1); transform-origin: right; }
+  50% { transform: scaleX(0); transform-origin: right; }
+  50.1% { transform: scaleX(0); transform-origin: left; }
+  100% { transform: scaleX(1); transform-origin: left; }
+}
+/* Dải kéo ngang: đang kéo bằng chuột → tắt hút (snap) và chặn bôi đen chữ */
+.drag-scroll { cursor: grab; }
+.drag-scroll.is-dragging { scroll-snap-type: none !important; cursor: grabbing; user-select: none; }
+.drag-scroll.is-dragging a { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .group\/link:hover .link-line { animation: none; }
+}

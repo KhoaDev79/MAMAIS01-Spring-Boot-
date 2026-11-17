@@ -3,14 +3,15 @@ import ScrollReveal from '@/components/motion/ScrollReveal';
 import { StoryImage, StoryTitle, StoryTagline, StoryLink, SURFACE, toneOf, PAGE } from './StoryParts';
 
 /**
- * 7 kiểu bố cục Fashion Storytelling. Mỗi section là 1 TRANG đúng bằng màn hình (PAGE): cuộn 1 lần = sang trang kế
- * (usePagedScroll ở StoryPage). Mỗi component chỉ nhận dữ liệu (1 mục trong HOME_STORY) và lo phần hiển thị.
+ * 7 kiểu bố cục ảnh tĩnh của Fashion Storytelling (trang cuộn liên tục; mỗi section cao bằng 1 màn hình — PAGE).
+ * Mỗi component chỉ nhận dữ liệu (1 mục trong HOME_STORY) và lo phần hiển thị. Bố cục "động" ở StoryFeatures.
  * Chung: `surface` (nền), `title`, `tagline`, `link` { href, label }, `images` [{ slot, alt }].
  */
 
 const PAD = 'px-4 sm:px-8 lg:px-14';
 const FILL = 'h-full w-full';          // khung ảnh lấp đầy ô
 const CELL = 'min-h-0 min-w-0';        // ô lưới / flex được co, ảnh không đẩy trang dài ra
+const DIM = 'cimg transition-opacity duration-500 ease-out'; // ảnh collage (mờ khi rê ảnh khác)
 
 /** A · Ảnh tràn cả trang, tiêu đề lớn đè góc dưới. */
 export function FullWidthBanner({ s }) {
@@ -111,11 +112,12 @@ export function ImageCollage({ s }) {
         </div>
         <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} />
       </ScrollReveal>
-      <div className={`flex-1 ${CELL} grid grid-cols-2 grid-rows-2 md:grid-cols-12 md:grid-rows-6 gap-3 sm:gap-5`}>
-        <StoryImage image={a} wrapClassName={`${CELL} md:col-span-5 md:row-span-6`} className={FILL} />
-        <StoryImage image={b} wrapClassName={`${CELL} md:col-span-4 md:row-start-2 md:row-span-5`} className={FILL} delay={0.1} />
-        <StoryImage image={c} wrapClassName={`${CELL} md:col-span-3 md:row-span-3`} className={FILL} delay={0.2} />
-        <StoryImage image={d} wrapClassName={`${CELL} md:col-span-3 md:col-start-10 md:row-start-4 md:row-span-3`} className={FILL} delay={0.3} />
+      {/* rê vào 1 ảnh → các ảnh còn lại mờ đi, ảnh đó hiện chú thích */}
+      <div className={`flex-1 ${CELL} grid grid-cols-2 grid-rows-2 md:grid-cols-12 md:grid-rows-6 gap-3 sm:gap-5 md:[&:has(.cimg:hover)_.cimg:not(:hover)]:opacity-35`}>
+        <StoryImage image={a} wrapClassName={`${CELL} md:col-span-5 md:row-span-6`} innerClassName={DIM} className={FILL} />
+        <StoryImage image={b} wrapClassName={`${CELL} md:col-span-4 md:row-start-2 md:row-span-5`} innerClassName={DIM} className={FILL} delay={0.1} />
+        <StoryImage image={c} wrapClassName={`${CELL} md:col-span-3 md:row-span-3`} innerClassName={DIM} className={FILL} delay={0.2} />
+        <StoryImage image={d} wrapClassName={`${CELL} md:col-span-3 md:col-start-10 md:row-start-4 md:row-span-3`} innerClassName={DIM} className={FILL} delay={0.3} />
       </div>
     </section>
   );

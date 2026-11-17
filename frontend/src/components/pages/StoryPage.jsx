@@ -1,21 +1,30 @@
 "use client";
 import { useEffect } from 'react';
+import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import FashionStorytelling from '@/components/home/story/FashionStorytelling';
 import { HOME_STORY } from '@/content/homeContent';
-import usePagedScroll from '@/components/motion/usePagedScroll';
 
 /**
  * Trang Fashion Storytelling (/the-new) — trang chủ dẫn sang khi khách kéo qua màn THE NEW.
- * Mỗi chương là 1 trang đúng bằng màn hình; cuộn 1 lần = sang chương kế (usePagedScroll). Sau chương cuối là footer.
+ * Cuộn liên tục, mượt (không chia trang); các hiệu ứng chạy theo tiến độ cuộn. Thanh mảnh trên cùng = đã đọc bao nhiêu.
+ * Sau section cuối là footer chung.
  */
 export default function StoryPage() {
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: 0.3 });
+
   useEffect(() => {
     document.title = 'The New — MAMAIS01';
     window.scrollTo(0, 0);
   }, []);
 
-  // graceMs: nuốt quán tính của cú lăn chuột vừa đưa khách từ trang chủ sang
-  usePagedScroll('.snap-page', { graceMs: 1200 });
-
-  return <FashionStorytelling id="fashion-story" sections={HOME_STORY} />;
+  return (
+    <>
+      {!reduce && (
+        <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[#111]" style={{ scaleX: progress }} />
+      )}
+      <FashionStorytelling id="fashion-story" sections={HOME_STORY} />
+    </>
+  );
 }
