@@ -1,8 +1,7 @@
+import { pageTitle } from '@/i18n/server';
 import AddressesSection from '@/components/account/AddressesSection';
 
-export const metadata = {
-  title: 'Địa chỉ đã lưu — MAMAIS01',
-};
+export const generateMetadata = pageTitle('meta.addresses');
 
 export default function Page() {
   return <AddressesSection />;

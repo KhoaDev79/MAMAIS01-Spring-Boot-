@@ -2,12 +2,12 @@ import { UserRound, Package, MapPin, Gift, LockKeyhole, Mail } from 'lucide-reac
 
 /** Các mục menu trang tài khoản (thứ tự hiển thị). Không có "Đánh giá đơn hàng" (shop không làm đánh giá — P1). */
 export const ACCOUNT_MENU = [
-  { href: '/account/profile', label: 'Thông tin tài khoản', icon: UserRound },
-  { href: '/account/orders', label: 'Lịch sử đơn hàng', icon: Package },
-  { href: '/account/addresses', label: 'Địa chỉ đã lưu', icon: MapPin },
-  { href: '/account/membership', label: 'Khách hàng thân thiết', icon: Gift },
-  { href: '/account/security', label: 'Đổi mật khẩu', icon: LockKeyhole },
-  { href: '/account/contact', label: 'Liên hệ shop', icon: Mail },
+  { key: 'profile', href: '/account/profile', label: 'Thông tin tài khoản', icon: UserRound },
+  { key: 'orders', href: '/account/orders', label: 'Lịch sử đơn hàng', icon: Package },
+  { key: 'addresses', href: '/account/addresses', label: 'Địa chỉ đã lưu', icon: MapPin },
+  { key: 'membership', href: '/account/membership', label: 'Khách hàng thân thiết', icon: Gift },
+  { key: 'security', href: '/account/security', label: 'Đổi mật khẩu', icon: LockKeyhole },
+  { key: 'contact', href: '/account/contact', label: 'Liên hệ shop', icon: Mail },
 ];
 
 /** Tab trạng thái đơn. `count: false` → không hiện số (tab "Đã hủy" tránh gây cảm giác tiêu cực). */

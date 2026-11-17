@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
@@ -40,6 +41,7 @@ const GoogleIcon = () => (
  */
 /** `onBackChange(fn | null)`: báo cho trang cha hành động "quay lại" của bước hiện tại (trang vẽ mũi tên trên logo). */
 export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword, onDone, googleError, onBackChange }) {
+  const { t } = useT();
   const [step, setStep] = useState('email');          // 'email' | 'register' | 'code'
   const [email, setEmail] = useState(initialEmail);
   const [firstName, setFirstName] = useState('');
@@ -61,15 +63,15 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
 
   useEffect(() => {
     if (wait <= 0) return undefined;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
   }, [wait]);
 
   // Bước 1: kiểm tra email đã tồn tại chưa
   const checkEmail = async (e) => {
     e?.preventDefault();
     const value = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) { setError('Vui lòng nhập email hợp lệ'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) { setError(t('auth.invalidEmail')); return; }
     setBusy(true); setError('');
     try {
       const { data } = await checkEmailAPI(value);
@@ -86,7 +88,7 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
         setTimeout(() => firstNameRef.current?.focus(), 50);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Không thể kiểm tra email, vui lòng thử lại');
+      setError(err.response?.data?.message || t('auth.checkFail'));
     } finally {
       setBusy(false);
     }
@@ -97,8 +99,8 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
     e?.preventDefault();
     const fn = firstName.trim();
     const ln = lastName.trim();
-    if (!fn) { setError('Vui lòng nhập tên'); return; }
-    if (!ln) { setError('Vui lòng nhập họ'); return; }
+    if (!fn) { setError(t('auth.needFirst')); return; }
+    if (!ln) { setError(t('auth.needLast')); return; }
     setBusy(true); setError('');
     try {
       await emailCodeAPI(email.trim(), fn, ln);
@@ -107,7 +109,7 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không gửi được mã, vui lòng thử lại');
+      setError(err.response?.data?.message || t('auth.sendFail'));
     } finally {
       setBusy(false);
     }
@@ -123,20 +125,20 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không gửi được mã, vui lòng thử lại');
+      setError(err.response?.data?.message || t('auth.sendFail'));
     } finally {
       setBusy(false);
     }
   };
 
   const verify = async (value) => {
-    if (!/^\d{6}$/.test(value)) { setError('Nhập đủ mã 6 số trong email'); return; }
+    if (!/^\d{6}$/.test(value)) { setError(t('auth.needCode')); return; }
     setBusy(true); setError('');
     try {
       const { data } = await verifyEmailCodeAPI({ email: email.trim(), code: value });
       onDone(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không đăng nhập được, vui lòng thử lại');
+      setError(err.response?.data?.message || t('auth.loginFail'));
       setCode('');
       setTimeout(() => codeRef.current?.focus(), 50);
     } finally {
@@ -156,31 +158,31 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
     return (
       <div>
         <button type="button" onClick={() => { setStep('email'); setError(''); }} className={authUi.back}>
-          <ArrowLeft size={14} strokeWidth={1.5} /> Đổi email khác
+          <ArrowLeft size={14} strokeWidth={1.5} /> {t('auth.changeEmail')}
         </button>
-        <h1 className={authUi.title}>Nhập mã xác nhận</h1>
+        <h1 className={authUi.title}>{t('auth.codeTitle')}</h1>
         <p className={authUi.sub}>
-          Mã gồm 6 số đã được gửi tới <span className="text-[#111] break-all">{email.trim()}</span>. Mã có hiệu lực trong 10 phút.
+          {t('auth.codeSentPre')} <span className="text-[#111] break-all">{email.trim()}</span>{t('auth.codeSentPost')}
         </p>
 
         {shown && <div role="alert" className={authUi.error}>{shown}</div>}
 
         <form onSubmit={(e) => { e.preventDefault(); verify(code); }} noValidate>
-          <label htmlFor="login-code" className="sr-only">Mã xác nhận 6 số</label>
+          <label htmlFor="login-code" className="sr-only">{t('auth.codeLabel')}</label>
           <input ref={codeRef} id="login-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-            onChange={onCodeChange} disabled={busy} placeholder="MÃ 6 SỐ"
+            onChange={onCodeChange} disabled={busy} placeholder={t('auth.codePh')}
             className={`${authUi.input} text-2xl tracking-[0.5em] placeholder:tracking-normal disabled:opacity-60`} />
           <button type="submit" disabled={busy || code.length !== 6} className={`${authUi.primary} mt-10`}>
-            {busy ? <><Loader2 size={14} className="animate-spin" /> Đang đăng nhập…</> : 'Đăng nhập'}
+            {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.signingIn')}</> : t('auth.signIn')}
           </button>
         </form>
 
         <p className="mt-6 text-[13px] text-[#5A5A5A]">
-          Chưa nhận được mã?{' '}
+          {t('auth.noCode')}{' '}
           {wait > 0
-            ? <span>Gửi lại sau {wait} giây.</span>
-            : <button type="button" onClick={resendCode} disabled={busy} className={authUi.link}>Gửi lại mã</button>}
-          <span className="block mt-1 text-xs text-[#8A8A8A]">Kiểm tra cả thư mục Spam / Quảng cáo.</span>
+            ? <span>{t('auth.resendIn', { n: wait })}</span>
+            : <button type="button" onClick={resendCode} disabled={busy} className={authUi.link}>{t('auth.resend')}</button>}
+          <span className="block mt-1 text-xs text-[#8A8A8A]">{t('auth.checkSpam')}</span>
         </p>
       </div>
     );
@@ -192,12 +194,12 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
       <div>
         {!onBackChange && (
           <button type="button" onClick={() => { setStep('email'); setError(''); }} className={authUi.back}>
-            <ArrowLeft size={14} strokeWidth={1.5} /> Quay lại
+            <ArrowLeft size={14} strokeWidth={1.5} /> {t('auth.back')}
           </button>
         )}
-        <h1 className={authUi.title}>Hoàn tất đăng ký của bạn</h1>
+        <h1 className={authUi.title}>{t('auth.registerTitle')}</h1>
         <p className={authUi.sub}>
-          Chúng tôi cần thêm thông tin về bạn để tạo tài khoản cho bạn trên MAMAIS01.
+          {t('auth.registerSub')}
         </p>
 
         {shown && <div role="alert" className={authUi.error}>{shown}</div>}
@@ -211,22 +213,22 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
 
           {/* Tên */}
           <div className="mb-8">
-            <label htmlFor="reg-firstname" className="sr-only">Tên</label>
+            <label htmlFor="reg-firstname" className="sr-only">{t('auth.firstName')}</label>
             <input ref={firstNameRef} id="reg-firstname" type="text" autoComplete="given-name" value={firstName}
-              onChange={(e) => { setFirstName(e.target.value); setError(''); }} placeholder="TÊN"
+              onChange={(e) => { setFirstName(e.target.value); setError(''); }} placeholder={t('auth.firstNamePh')}
               maxLength={50} className={authUi.input} />
           </div>
 
           {/* Họ */}
           <div className="mb-8">
-            <label htmlFor="reg-lastname" className="sr-only">Họ</label>
+            <label htmlFor="reg-lastname" className="sr-only">{t('auth.lastName')}</label>
             <input id="reg-lastname" type="text" autoComplete="family-name" value={lastName}
-              onChange={(e) => { setLastName(e.target.value); setError(''); }} placeholder="HỌ"
+              onChange={(e) => { setLastName(e.target.value); setError(''); }} placeholder={t('auth.lastNamePh')}
               maxLength={50} className={authUi.input} />
           </div>
 
           <button type="submit" disabled={busy} className={`${authUi.primary} mt-2`}>
-            {busy ? <><Loader2 size={14} className="animate-spin" /> Đang gửi mã…</> : 'Tiếp tục'}
+            {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.sendingCode')}</> : t('auth.continue')}
           </button>
         </form>
       </div>
@@ -236,7 +238,7 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
   /* ── Bước 1: Nhập email ── */
   return (
     <div>
-      <h1 className={authUi.title}>Đăng nhập hoặc đăng ký</h1>
+      <h1 className={authUi.title}>{t('auth.title')}</h1>
 
       {shown && <div role="alert" className={authUi.error}>{shown}</div>}
 
@@ -246,25 +248,25 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
           onChange={(e) => { setEmail(e.target.value); setError(''); }} className={authUi.input} />
 
         <button type="submit" disabled={busy} className={`${authUi.primary} mt-10`}>
-          {busy ? <><Loader2 size={14} className="animate-spin" /> Đang kiểm tra…</> : 'Tiếp tục'}
+          {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.checking')}</> : t('auth.continue')}
         </button>
       </form>
 
-      <h2 className={`${authUi.title} mt-16 !mb-5`}>Truy cập bằng</h2>
+      <h2 className={`${authUi.title} mt-16 !mb-5`}>{t('auth.accessWith')}</h2>
       <p className="text-[13px] leading-relaxed text-[#5A5A5A] mb-6">
-        Bằng cách đăng nhập bằng tài khoản Google, tôi đồng ý liên kết tài khoản của mình, tuân thủ theo{' '}
-        <Link href="/privacy" className="underline underline-offset-4 text-[#111] hover:text-[#5A5A5A]">Chính sách bảo mật và quyền riêng tư</Link>.
+        {t('auth.googleConsent')}{' '}
+        <Link href="/privacy" className="underline underline-offset-4 text-[#111] hover:text-[#5A5A5A]">{t('auth.privacy')}</Link>.
       </p>
       <div className="grid gap-3">
         <button type="button" onClick={onGoogle} className={authUi.outline}>
-          <GoogleIcon /> Tiếp tục với Google
+          <GoogleIcon /> {t('auth.google')}
         </button>
         <button type="button" onClick={() => onPassword(email.trim())} className={authUi.outline}>
-          Đăng nhập bằng mật khẩu
+          {t('auth.pwTitle')}
         </button>
       </div>
       <p className="mt-6">
-        <Link href="/help" className={authUi.link}>Trợ giúp</Link>
+        <Link href="/help" className={authUi.link}>{t('auth.help')}</Link>
       </p>
     </div>
   );

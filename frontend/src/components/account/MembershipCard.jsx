@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { Star } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
 import Logo from '@/components/ui/Logo';
@@ -30,8 +31,9 @@ export function TierBadge({ tier, size = 40 }) {
 }
 
 function CardSkeleton() {
+  const { t } = useT();
   return (
-    <div className="rounded-2xl bg-[#1A1A1A] p-5 h-[232px] animate-pulse" aria-busy="true" aria-label="Đang tải thẻ thành viên">
+    <div className="rounded-2xl bg-[#1A1A1A] p-5 h-[232px] animate-pulse" aria-busy="true" aria-label={t('account.member.loading')}>
       <div className="flex justify-between">
         <div className="h-3 w-32 rounded bg-white/10" />
         <div className="h-10 w-10 rounded-full bg-white/10" />
@@ -53,6 +55,7 @@ function CardSkeleton() {
 export default function MembershipCard() {
   const user = useAuthStore((s) => s.user);
   const { membership: m, membershipLoading, membershipError, reloadMembership } = useAccount();
+  const { t } = useT();
 
   if (membershipLoading) return <CardSkeleton />;
 
@@ -96,24 +99,24 @@ export default function MembershipCard() {
               <Logo variant="light" size="sm" />
               <span className="text-xs font-semibold uppercase tracking-[0.04em] text-white/70">Member</span>
             </p>
-            <p className="mt-1.5 text-lg font-semibold truncate" title={user?.name}>{user?.name || 'Khách hàng'}</p>
+            <p className="mt-1.5 text-lg font-semibold truncate" title={user?.name}>{user?.name || t('account.member.guest')}</p>
           </div>
           <TierBadge tier={tier} />
         </div>
 
         <div className="mt-4 rounded-xl p-4 backdrop-blur-[2px]" style={{ background: tier && !top ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}>
-          <p className="text-xs text-white/60">Tổng chi tiêu</p>
+          <p className="text-xs text-white/60">{t('account.member.spend')}</p>
           <p className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight">
             {membershipError && !m ? '—' : formatVND(m?.spend ?? 0)}
           </p>
 
           {membershipError && !m ? (
             <button type="button" onClick={reloadMembership} className="mt-2 text-xs underline underline-offset-2 text-white/80 hover:text-white">
-              Không tải được thẻ · Thử lại
+              {t('account.member.loadFail')}
             </button>
           ) : top ? (
             <p className="mt-3 text-[13px] leading-relaxed text-white/80">
-              Hạng cao nhất
+              {t('account.member.top')}
             </p>
           ) : (
             <>
@@ -124,14 +127,14 @@ export default function MembershipCard() {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={progress}
-                  aria-label={next ? `Tiến độ lên hạng ${next.name}` : 'Tiến độ hạng'}
+                  aria-label={next ? t('account.member.progressTo', { name: next.name }) : t('account.member.progress')}
                 >
                   <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out" style={{ width: `${progress}%`, background: tierStyle(next).bar }} />
                 </div>
                 {next && <TierBadge tier={next} size={22} />}
               </div>
               <p className="mt-3 text-[13px] leading-relaxed text-white/75">
-                {next && <>Còn <b className="text-white tabular-nums">{formatVND(m.remaining)}</b> nữa lên hạng <b className="text-white">{next.name}</b></>}
+                {next && <>{t('account.member.remainPre')} <b className="text-white tabular-nums">{formatVND(m.remaining)}</b> {t('account.member.remainMid')} <b className="text-white">{next.name}</b></>}
               </p>
             </>
           )}

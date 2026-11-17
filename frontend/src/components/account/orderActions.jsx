@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 import { getProductByIdAPI } from '@/api/productApi';
@@ -11,6 +12,7 @@ import { track } from '@/lib/tracking/tracker';
  */
 export function useRebuy() {
   const [busyId, setBusyId] = useState(null);
+  const { t } = useT();
 
   const rebuy = useCallback(async (order) => {
     setBusyId(order._id);
@@ -43,23 +45,23 @@ export function useRebuy() {
           stock: variant.stock,
         });
         track('add_to_cart', { productId: p._id, name: p.name, size: item.size, qty: canAdd, price: p.price, source: 'rebuy' });
-        added.push(canAdd < item.qty ? `${p.name} (còn ${canAdd})` : p.name);
+        added.push(canAdd < item.qty ? t('account.orders.rebuyLeft', { name: p.name, n: canAdd }) : p.name);
       }
 
       if (added.length === 0) {
-        toast.error('Các sản phẩm trong đơn này đã hết hàng hoặc ngừng bán');
+        toast.error(t('account.orders.rebuyNone'));
         return;
       }
       if (skipped.length) {
-        toast(`Đã thêm ${added.length} sản phẩm vào giỏ. Hết hàng: ${skipped.join(', ')}`, { icon: 'ℹ️', duration: 5000 });
+        toast(t('account.orders.rebuyPartial', { n: added.length, names: skipped.join(', ') }), { icon: 'ℹ️', duration: 5000 });
       } else {
-        toast.success(`Đã thêm ${added.length} sản phẩm vào giỏ theo giá hiện tại`);
+        toast.success(t('account.orders.rebuyOk', { n: added.length }));
       }
       useCartStore.getState().openCart?.();
     } finally {
       setBusyId(null);
     }
-  }, []);
+  }, [t]);
 
   return { rebuy, rebuyingId: busyId };
 }

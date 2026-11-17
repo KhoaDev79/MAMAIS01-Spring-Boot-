@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
@@ -6,11 +7,12 @@ import { STATUS_META, PAYMENT_LABEL, orderCode } from './accountConfig';
 import { sizeText } from '@/utils/sizeLabel';
 
 export function StatusChip({ status }) {
+  const { t } = useT();
   const meta = STATUS_META[status] || { label: status, dot: '#6B6B6B', bg: '#F5F5F5', text: '#333' };
   return (
     <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium whitespace-nowrap" style={{ background: meta.bg, color: meta.text }}>
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.dot }} />
-      {meta.label}
+      {STATUS_META[status] ? t(`account.status.${status}`) : meta.label}
     </span>
   );
 }
@@ -32,6 +34,7 @@ export function OrderButton({ variant = 'outline', className = '', ...props }) {
 /** Thẻ 1 đơn (spec mục 5.3). Cả thẻ bấm được để mở chi tiết; các nút bên trong không kích hoạt việc mở thẻ. */
 export default function OrderCard({ order, onRebuy, rebuying }) {
   const router = useRouter();
+  const { t } = useT();
   const href = `/account/orders/${order._id}`;
   const items = order.items || [];
   const thumbs = items.slice(0, 3);
@@ -71,7 +74,7 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-[#111] line-clamp-2 sm:truncate">{first?.name}</p>
           <p className="mt-0.5 text-[13px] text-[#6B6B6B]">
-            {items.length > 1 ? `và ${items.length - 1} sản phẩm khác` : [sizeText(first?.size), `SL ${first?.qty || 1}`].filter(Boolean).join(' · ')}
+            {items.length > 1 ? t('account.orders.andMore', { n: items.length - 1 }) : [sizeText(first?.size), t('account.orders.qty', { n: first?.qty || 1 })].filter(Boolean).join(' · ')}
           </p>
         </div>
       </div>
@@ -79,11 +82,11 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
       <footer className="px-4 sm:px-5 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <p className="text-[13px] text-[#6B6B6B]">
-            Tổng tiền <span className="ml-1 text-base font-semibold text-[#111] tabular-nums">{formatVND(order.totalPrice)}</span>
-            <span className="ml-1">({PAYMENT_LABEL[order.paymentMethod] || order.paymentMethod})</span>
+            {t('account.orders.total')} <span className="ml-1 text-base font-semibold text-[#111] tabular-nums">{formatVND(order.totalPrice)}</span>
+            <span className="ml-1">({PAYMENT_LABEL[order.paymentMethod] ? t(`account.payment.${order.paymentMethod}`) : order.paymentMethod})</span>
           </p>
           {order.discountAmount > 0 && (
-            <p className="text-xs text-[#16A34A] mt-0.5">Đã giảm {formatVND(order.discountAmount)}</p>
+            <p className="text-xs text-[#16A34A] mt-0.5">{t('account.orders.saved', { amount: formatVND(order.discountAmount) })}</p>
           )}
         </div>
         <div className="flex flex-wrap gap-2 sm:justify-end">
@@ -92,11 +95,11 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
             onClick={(e) => e.stopPropagation()}
             className="inline-flex items-center justify-center h-10 px-4 rounded-full text-[13px] font-medium border border-[#D4D4D4] text-[#111] hover:border-[#111] bg-white transition-colors"
           >
-            Xem chi tiết
+            {t('account.orders.view')}
           </Link>
           {canRebuy && (
             <OrderButton variant="solid" onClick={stop(() => onRebuy(order))} disabled={rebuying}>
-              {rebuying ? 'Đang thêm…' : 'Mua lại'}
+              {rebuying ? t('account.orders.adding') : t('account.orders.rebuy')}
             </OrderButton>
           )}
         </div>

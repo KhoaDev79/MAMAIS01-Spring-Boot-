@@ -1,8 +1,7 @@
+import { pageTitle } from '@/i18n/server';
 import MembershipSection from '@/components/account/MembershipSection';
 
-export const metadata = {
-  title: 'Khách hàng thân thiết — MAMAIS01',
-};
+export const generateMetadata = pageTitle('meta.membership');
 
 export default function Page() {
   return <MembershipSection />;

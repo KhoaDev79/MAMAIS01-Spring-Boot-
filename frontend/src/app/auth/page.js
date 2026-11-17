@@ -1,9 +1,8 @@
+import { pageTitle } from '@/i18n/server';
 import AuthPage from '@/components/pages/AuthPage';
 import { Suspense } from 'react';
 
-export const metadata = {
-  title: 'MAMAIS01 - Sign In / Sign Up',
-};
+export const generateMetadata = pageTitle('meta.signIn');
 
 export default function Page() {
   return (

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useEffect } from 'react';
 import { MessageCircle, Phone, Mail, ChevronRight } from 'lucide-react';
 import { SHOP_CONTACT } from '@/lib/chatbot/knowledge';
@@ -6,17 +7,18 @@ import { Card, SectionHeader } from './AccountShell';
 
 /** Liên hệ shop — thông tin lấy từ cấu hình chung của shop (cùng nguồn với chatbot), không ghi cứng ở đây. */
 export default function ContactSection() {
-  useEffect(() => { document.title = 'Liên hệ shop — MAMAIS01'; }, []);
+  const { t } = useT();
+  useEffect(() => { document.title = `${t('meta.contact')} — MAMAIS01`; }, [t]);
 
   const channels = [
-    { href: SHOP_CONTACT.messenger, icon: MessageCircle, title: 'Nhắn tin Messenger', sub: 'Phản hồi nhanh nhất', external: true },
-    { href: SHOP_CONTACT.hotlineHref, icon: Phone, title: 'Gọi hotline', sub: SHOP_CONTACT.hotline },
-    { href: `mailto:${SHOP_CONTACT.email}`, icon: Mail, title: 'Gửi email', sub: SHOP_CONTACT.email.toLowerCase() },
+    { href: SHOP_CONTACT.messenger, icon: MessageCircle, title: t('account.contact.messenger'), sub: t('account.contact.fastest'), external: true },
+    { href: SHOP_CONTACT.hotlineHref, icon: Phone, title: t('account.contact.hotline'), sub: SHOP_CONTACT.hotline },
+    { href: `mailto:${SHOP_CONTACT.email}`, icon: Mail, title: t('account.contact.email'), sub: SHOP_CONTACT.email.toLowerCase() },
   ];
 
   return (
     <div>
-      <SectionHeader title="Liên hệ shop" />
+      <SectionHeader title={t('account.contact.title')} />
       <Card className="overflow-hidden">
         {channels.map(({ href, icon: Icon, title, sub, external }, i) => (
           <a

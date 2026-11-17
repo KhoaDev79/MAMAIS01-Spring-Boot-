@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -19,6 +20,7 @@ import EmailCodeLogin, { authUi } from '@/components/auth/EmailCodeLogin';
  * · 'forgot' = quên mật khẩu. Không có form đăng ký riêng: email mới tự tạo tài khoản khi nhập đúng mã.
  */
 const AuthPage = () => {
+  const { t } = useT();
   const img = useSiteImages();
   const [view, setView] = useState('code');
   // hành động quay lại của bước hiện tại trong EmailCodeLogin (null = không có) → mũi tên ở góc trên logo
@@ -35,9 +37,9 @@ const AuthPage = () => {
   const afterLogin = () => (useAuthStore.getState().user?.role === 'admin' ? '/admin' : from);
 
   useEffect(() => {
-    document.title = 'Đăng nhập — MAMAIS01';
+    document.title = `${t('meta.signIn')} — MAMAIS01`;
     if (token) router.replace(useAuthStore.getState().user?.role === 'admin' ? '/admin' : from);
-  }, [token, router, from]);
+  }, [token, router, from, t]);
 
   /** Đăng nhập xong bằng mã email / đặt lại mật khẩu: lưu phiên, tải hồ sơ đầy đủ, chuyển trang. */
   const finishLogin = (data, message) => {
@@ -51,25 +53,25 @@ const AuthPage = () => {
     onSuccess: async (tokenResponse) => {
       const result = await googleLogin(tokenResponse.access_token);
       if (result.success) {
-        toast.success('Đăng nhập thành công');
+        toast.success(t('auth.loginOk'));
         router.replace(afterLogin());
       } else {
-        setErrorMsg(result.message || 'Đăng nhập Google thất bại, vui lòng thử lại');
+        setErrorMsg(result.message || t('auth.googleFail'));
       }
     },
-    onError: () => setErrorMsg('Đăng nhập Google thất bại, vui lòng thử lại'),
+    onError: () => setErrorMsg(t('auth.googleFail')),
   });
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!form.email || !form.password) { setErrorMsg('Vui lòng nhập email và mật khẩu'); return; }
+    if (!form.email || !form.password) { setErrorMsg(t('auth.needEmailPw')); return; }
     const result = await login({ email: form.email, password: form.password });
     if (result.success) {
-      toast.success('Đăng nhập thành công');
+      toast.success(t('auth.loginOk'));
       router.replace(afterLogin());
     } else {
-      setErrorMsg(result.message === 'Invalid email or password' || !result.message ? 'Email hoặc mật khẩu không đúng' : result.message);
+      setErrorMsg(result.message === 'Invalid email or password' || !result.message ? t('auth.wrongPw') : result.message);
     }
   };
 
@@ -80,12 +82,12 @@ const AuthPage = () => {
       {/* ─── Cột trái: logo lớn + form ─── */}
       <div className="flex flex-col px-6 sm:px-12 lg:px-[9.5%] pt-8 lg:pt-10 pb-12">
         {view === 'code' && back && (
-          <button type="button" onClick={back} aria-label="Quay lại"
+          <button type="button" onClick={back} aria-label={t('auth.back')}
             className="-ml-2 mb-3 w-fit p-2 text-[#111] transition-opacity hover:opacity-60">
             <ArrowLeft size={22} strokeWidth={1.5} />
           </button>
         )}
-        <Link href="/" aria-label="Về trang chủ MAMAIS01" className="w-fit">
+        <Link href="/" aria-label={t('auth.homeAria')} className="w-fit">
           <Logo variant="dark" size="hero" />
         </Link>
 
@@ -94,14 +96,14 @@ const AuthPage = () => {
             <ForgotPasswordPanel
               initialEmail={form.email}
               onBack={() => setView('password')}
-              onDone={(data) => finishLogin(data, 'Đã đặt lại mật khẩu')}
+              onDone={(data) => finishLogin(data, t('auth.resetOk'))}
             />
           ) : view === 'password' ? (
             <form onSubmit={handleLogin} noValidate>
               <button type="button" onClick={() => { setErrorMsg(''); setView('code'); }} className={authUi.back}>
-                <ArrowLeft size={14} strokeWidth={1.5} /> Đăng nhập không cần mật khẩu
+                <ArrowLeft size={14} strokeWidth={1.5} /> {t('auth.passwordless')}
               </button>
-              <h1 className={authUi.title}>Đăng nhập bằng mật khẩu</h1>
+              <h1 className={authUi.title}>{t('auth.pwTitle')}</h1>
 
               {errorMsg && <div role="alert" className={authUi.error}>{errorMsg}</div>}
 
@@ -109,21 +111,21 @@ const AuthPage = () => {
               <input id="pw-email" type="email" autoComplete="email" placeholder="EMAIL" value={form.email}
                 onChange={setField('email')} className={authUi.input} />
               <div className="relative mt-6">
-                <label htmlFor="pw-password" className="sr-only">Mật khẩu</label>
-                <input id="pw-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="MẬT KHẨU"
+                <label htmlFor="pw-password" className="sr-only">{t('auth.password')}</label>
+                <input id="pw-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder={t('auth.passwordPh')}
                   value={form.password} onChange={setField('password')} className={`${authUi.input} pr-10`} />
-                <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? t('auth.hidePw') : t('auth.showPw')}
                   className="absolute right-0 bottom-2 p-1.5 text-[#8A8A8A] hover:text-[#111]">
                   {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                 </button>
               </div>
 
               <button type="submit" disabled={isLoading} className={`${authUi.primary} mt-10`}>
-                {isLoading ? 'Đang đăng nhập…' : 'Đăng nhập'}
+                {isLoading ? t('auth.signingIn') : t('auth.signIn')}
               </button>
               <p className="mt-5">
                 <button type="button" onClick={() => { setErrorMsg(''); setView('forgot'); }} className={authUi.link}>
-                  Quên mật khẩu?
+                  {t('auth.forgotQ')}
                 </button>
               </p>
             </form>
@@ -133,7 +135,7 @@ const AuthPage = () => {
               googleError={errorMsg}
               onGoogle={() => { setErrorMsg(''); handleGoogleLogin(); }}
               onPassword={(email) => { setForm((f) => ({ ...f, email })); setErrorMsg(''); setView('password'); }}
-              onDone={(data) => finishLogin(data, 'Đăng nhập thành công')}
+              onDone={(data) => finishLogin(data, t('auth.loginOk'))}
               onBackChange={onBackChange}
             />
           )}

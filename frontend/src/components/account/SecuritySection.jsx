@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, Check, ShieldCheck } from 'lucide-react';
@@ -6,10 +7,11 @@ import { changePasswordAPI } from '@/api/authApi';
 import useAuthStore from '@/store/useAuthStore';
 import { Card, SectionHeader } from './AccountShell';
 
-const MESSAGES = { 'Current password is incorrect': 'Mật khẩu hiện tại không đúng' };
+const MESSAGES = { 'Current password is incorrect': 'account.security.wrongCurrent' };
 
 function PasswordInput({ id, label, value, onChange, autoComplete, error }) {
   const [show, setShow] = useState(false);
+  const { t } = useT();
   return (
     <div>
       <label htmlFor={id} className="block text-[13px] font-medium text-[#111] mb-1.5">{label}</label>
@@ -27,7 +29,7 @@ function PasswordInput({ id, label, value, onChange, autoComplete, error }) {
         <button
           type="button"
           onClick={() => setShow((s) => !s)}
-          aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+          aria-label={show ? t('account.security.hide') : t('account.security.show')}
           className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full flex items-center justify-center text-[#9E9E9E] hover:text-[#111]"
         >
           {show ? <EyeOff size={17} strokeWidth={1.5} /> : <Eye size={17} strokeWidth={1.5} />}
@@ -51,11 +53,12 @@ function Rule({ ok, children }) {
 
 export default function SecuritySection() {
   const user = useAuthStore((s) => s.user);
+  const { t } = useT();
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => { document.title = 'Đổi mật khẩu — MAMAIS01'; }, []);
+  useEffect(() => { document.title = `${t('meta.security')} — MAMAIS01`; }, [t]);
 
   const rules = {
     length: form.next.length >= 6,
@@ -73,12 +76,12 @@ export default function SecuritySection() {
       const { data } = await changePasswordAPI({ currentPassword: form.current, newPassword: form.next });
       // Đổi mật khẩu đăng xuất mọi phiên cũ → dùng ngay token mới server trả về để không bị văng ra
       if (data?.token) useAuthStore.setState({ token: data.token });
-      toast.success('Đổi mật khẩu thành công');
+      toast.success(t('account.security.ok'));
       setForm({ current: '', next: '', confirm: '' });
       setSubmitted(false);
     } catch (err) {
       const msg = err.response?.data?.message;
-      toast.error(MESSAGES[msg] || msg || 'Đổi mật khẩu thất bại');
+      toast.error(MESSAGES[msg] ? t(MESSAGES[msg]) : msg || t('account.security.fail'));
     } finally {
       setSaving(false);
     }
@@ -88,15 +91,15 @@ export default function SecuritySection() {
   if (user?.authProvider === 'email') {
     return (
       <div>
-        <SectionHeader title="Đổi mật khẩu" />
+        <SectionHeader title={t('account.security.title')} />
         <Card className="p-6 flex gap-4">
           <span className="h-11 w-11 shrink-0 rounded-full bg-[#F5F5F5] flex items-center justify-center">
             <ShieldCheck size={22} strokeWidth={1.5} className="text-[#111]" />
           </span>
           <div className="text-[13px] leading-relaxed text-[#6B6B6B]">
-            <p className="text-sm font-medium text-[#111]">Bạn đang đăng nhập bằng mã gửi qua email</p>
-            <p className="mt-1">Tài khoản của bạn không cần mật khẩu: mỗi lần đăng nhập, MAMAIS01 gửi một mã 6 số tới {user.email}.</p>
-            <p className="mt-2">Muốn có thêm mật khẩu? Đăng xuất, chọn <b className="text-[#111] font-medium">Đăng nhập bằng mật khẩu → Quên mật khẩu?</b> và làm theo hướng dẫn.</p>
+            <p className="text-sm font-medium text-[#111]">{t('account.security.emailTitle')}</p>
+            <p className="mt-1">{t('account.security.emailText', { email: user.email })}</p>
+            <p className="mt-2">{t('account.security.emailMorePre')} <b className="text-[#111] font-medium">{t('account.security.emailMoreSteps')}</b> {t('account.security.emailMorePost')}</p>
           </div>
         </Card>
       </div>
@@ -106,16 +109,16 @@ export default function SecuritySection() {
   if (user?.authProvider === 'google') {
     return (
       <div>
-        <SectionHeader title="Đổi mật khẩu" />
+        <SectionHeader title={t('account.security.title')} />
         <Card className="p-6 flex gap-4">
           <span className="h-11 w-11 shrink-0 rounded-full bg-[#F5F5F5] flex items-center justify-center">
             <ShieldCheck size={22} strokeWidth={1.5} className="text-[#111]" />
           </span>
           <div className="text-[13px] leading-relaxed text-[#6B6B6B]">
-            <p className="text-sm font-medium text-[#111]">Tài khoản đăng nhập bằng Google</p>
-            <p className="mt-1">Bạn đăng nhập bằng tài khoản Google nên không có mật khẩu riêng tại MAMAIS01. Để bảo mật, hãy quản lý mật khẩu và xác minh 2 bước trong tài khoản Google của bạn.</p>
+            <p className="text-sm font-medium text-[#111]">{t('account.security.googleTitle')}</p>
+            <p className="mt-1">{t('account.security.googleText')}</p>
             <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center h-10 px-4 rounded-full border border-[#D4D4D4] text-[13px] font-medium text-[#111] hover:border-[#111]">
-              Mở bảo mật tài khoản Google
+              {t('account.security.googleLink')}
             </a>
           </div>
         </Card>
@@ -125,29 +128,29 @@ export default function SecuritySection() {
 
   return (
     <div>
-      <SectionHeader title="Đổi mật khẩu" />
+      <SectionHeader title={t('account.security.title')} />
       <Card className="p-5 sm:p-6 max-w-[520px]">
         <form onSubmit={submit} noValidate className="space-y-4">
           <input type="text" name="username" autoComplete="username" value={user?.email || ''} readOnly hidden />
-          <PasswordInput id="pw-current" label="Mật khẩu hiện tại" value={form.current} autoComplete="current-password"
+          <PasswordInput id="pw-current" label={t('account.security.current')} value={form.current} autoComplete="current-password"
             onChange={(v) => setForm((f) => ({ ...f, current: v }))}
-            error={submitted && !form.current ? 'Nhập mật khẩu hiện tại' : ''} />
-          <PasswordInput id="pw-new" label="Mật khẩu mới" value={form.next} autoComplete="new-password"
+            error={submitted && !form.current ? t('account.security.needCurrent') : ''} />
+          <PasswordInput id="pw-new" label={t('account.security.next')} value={form.next} autoComplete="new-password"
             onChange={(v) => setForm((f) => ({ ...f, next: v }))} />
-          <PasswordInput id="pw-confirm" label="Nhập lại mật khẩu mới" value={form.confirm} autoComplete="new-password"
+          <PasswordInput id="pw-confirm" label={t('account.security.confirm')} value={form.confirm} autoComplete="new-password"
             onChange={(v) => setForm((f) => ({ ...f, confirm: v }))}
-            error={submitted && form.confirm && !rules.match ? 'Mật khẩu nhập lại không khớp' : ''} />
+            error={submitted && form.confirm && !rules.match ? t('account.security.mismatch') : ''} />
           <ul className="space-y-1.5 py-1">
-            <Rule ok={rules.length}>Ít nhất 6 ký tự</Rule>
-            <Rule ok={rules.differs}>Khác mật khẩu hiện tại</Rule>
-            <Rule ok={rules.match}>Nhập lại khớp mật khẩu mới</Rule>
+            <Rule ok={rules.length}>{t('account.security.ruleLen')}</Rule>
+            <Rule ok={rules.differs}>{t('account.security.ruleDiff')}</Rule>
+            <Rule ok={rules.match}>{t('account.security.ruleMatch')}</Rule>
           </ul>
           <button
             type="submit"
             disabled={saving}
             className="w-full h-12 rounded-xl bg-[#111] text-white text-sm font-semibold hover:bg-[#333] disabled:bg-[#9E9E9E] transition-colors"
           >
-            {saving ? 'Đang lưu…' : 'Cập nhật mật khẩu'}
+            {saving ? t('account.saving') : t('account.security.submit')}
           </button>
         </form>
       </Card>

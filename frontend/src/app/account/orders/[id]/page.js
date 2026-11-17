@@ -1,8 +1,7 @@
+import { pageTitle } from '@/i18n/server';
 import OrderDetailSection from '@/components/account/OrderDetailSection';
 
-export const metadata = {
-  title: 'Chi tiết đơn hàng — MAMAIS01',
-};
+export const generateMetadata = pageTitle('meta.orderDetail');
 
 export default function Page() {
   return <OrderDetailSection />;

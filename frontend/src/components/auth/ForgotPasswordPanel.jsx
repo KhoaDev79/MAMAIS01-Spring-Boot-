@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { forgotPasswordAPI, resetPasswordAPI } from '@/api/authApi';
@@ -16,6 +17,7 @@ const btnCls = `group ${authUi.primary}`;
  * Gửi lại mã sau 60 giây; sai 5 lần thì mã bị hủy (server báo số lần còn lại).
  */
 export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone }) {
+  const { t } = useT();
   const [step, setStep] = useState('email');
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState('');
@@ -30,14 +32,14 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
 
   useEffect(() => {
     if (wait <= 0) return undefined;
-    const t = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(id);
   }, [wait]);
 
   const sendCode = async (e) => {
     e?.preventDefault();
     const value = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(value)) { setError('Vui lòng nhập email hợp lệ'); return; }
+    if (!/^\S+@\S+\.\S+$/.test(value)) { setError(t('auth.invalidEmail')); return; }
     setBusy(true); setError('');
     try {
       const { data } = await forgotPasswordAPI(value);
@@ -46,7 +48,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không gửi được mã, vui lòng thử lại');
+      setError(err.response?.data?.message || t('auth.sendFail'));
     } finally {
       setBusy(false);
     }
@@ -54,15 +56,15 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
 
   const submitReset = async (e) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code)) { setError('Nhập đủ mã 6 số trong email'); return; }
-    if (password.length < 6) { setError('Mật khẩu mới cần ít nhất 6 ký tự'); return; }
-    if (password !== confirm) { setError('Mật khẩu nhập lại không khớp'); return; }
+    if (!/^\d{6}$/.test(code)) { setError(t('auth.needCode')); return; }
+    if (password.length < 6) { setError(t('auth.pwShort')); return; }
+    if (password !== confirm) { setError(t('auth.pwMismatch')); return; }
     setBusy(true); setError('');
     try {
       const { data } = await resetPasswordAPI({ email: email.trim(), code, newPassword: password });
       onDone(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Không đặt lại được mật khẩu, vui lòng thử lại');
+      setError(err.response?.data?.message || t('auth.resetFail'));
       // Mã bị hủy / hết hạn → xóa ô mã để khách xin mã mới
       if (/hủy|hết hạn/.test(err.response?.data?.message || '')) setCode('');
     } finally {
@@ -74,16 +76,16 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
     <div>
       <button type="button" onClick={step === 'code' ? () => { setStep('email'); setError(''); setInfo(''); } : onBack}
         className={authUi.back}>
-        <ArrowLeft size={14} strokeWidth={1.5} /> {step === 'code' ? 'Đổi email khác' : 'Quay lại đăng nhập'}
+        <ArrowLeft size={14} strokeWidth={1.5} /> {step === 'code' ? t('auth.changeEmail') : t('auth.backToLogin')}
       </button>
 
       <h2 className={authUi.title}>
-        {step === 'email' ? 'Quên mật khẩu' : 'Nhập mã xác nhận'}
+        {step === 'email' ? t('auth.forgotTitle') : t('auth.codeTitle')}
       </h2>
       <p className={authUi.sub}>
         {step === 'email'
-          ? 'Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác nhận gồm 6 số để bạn đặt mật khẩu mới.'
-          : <>{info} <span className="block mt-1">Gửi tới: <b className="text-[#111] font-medium">{email.trim()}</b></span></>}
+          ? t('auth.forgotSub')
+          : <>{info} <span className="block mt-1">{t('auth.sentTo')} <b className="text-[#111] font-medium">{email.trim()}</b></span></>}
       </p>
 
       {error && (
@@ -98,42 +100,42 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
               placeholder="EMAIL" className={inputCls} />
           </label>
           <button type="submit" disabled={busy} className={btnCls}>
-            {busy ? 'Đang gửi…' : <>Gửi mã xác nhận <ArrowRight size={14} strokeWidth={1.5} className="transition-transform group-hover:translate-x-1" /></>}
+            {busy ? t('auth.sending') : <>{t('auth.sendCode')} <ArrowRight size={14} strokeWidth={1.5} className="transition-transform group-hover:translate-x-1" /></>}
           </button>
         </form>
       ) : (
         <form onSubmit={submitReset} className="space-y-6" noValidate>
           <label className="block">
-            <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">Mã xác nhận (6 số)</span>
+            <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.codeField')}</span>
             <input ref={codeRef} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
               onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }}
               placeholder="••••••" className={`${inputCls} text-2xl tracking-[0.5em] font-semibold`} />
           </label>
           <label className="block">
-            <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">Mật khẩu mới</span>
+            <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.newPw')}</span>
             <div className="relative">
               <input type={showPw ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={password}
-                onChange={(e) => { setPassword(e.target.value); setError(''); }} placeholder="Ít nhất 6 ký tự" className={`${inputCls} pr-10`} />
-              <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                onChange={(e) => { setPassword(e.target.value); setError(''); }} placeholder={t('auth.newPwPh')} className={`${inputCls} pr-10`} />
+              <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t('auth.hidePw') : t('auth.showPw')}
                 className="absolute right-0 top-1/2 -translate-y-1/2 p-2 text-[#BBBBBB] hover:text-[#111]">
                 {showPw ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
           </label>
           <label className="block">
-            <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">Nhập lại mật khẩu mới</span>
+            <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.confirmPw')}</span>
             <input type={showPw ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={confirm}
               onChange={(e) => { setConfirm(e.target.value); setError(''); }} className={inputCls} />
           </label>
           <button type="submit" disabled={busy} className={`${btnCls} mt-2`}>
-            {busy ? 'Đang xử lý…' : <>Đặt lại mật khẩu <ArrowRight size={14} strokeWidth={1.5} className="transition-transform group-hover:translate-x-1" /></>}
+            {busy ? t('auth.processing') : <>{t('auth.resetPw')} <ArrowRight size={14} strokeWidth={1.5} className="transition-transform group-hover:translate-x-1" /></>}
           </button>
           <p className="text-center text-xs text-[#6B6B6B]">
-            Chưa nhận được mã?{' '}
+            {t('auth.noCode')}{' '}
             {wait > 0
-              ? <span>Gửi lại sau {wait} giây</span>
-              : <button type="button" onClick={sendCode} disabled={busy} className="text-[#111] underline underline-offset-2">Gửi lại mã</button>}
-            <span className="block mt-1 text-[11px] text-[#BBBBBB]">Kiểm tra cả thư mục Spam / Quảng cáo</span>
+              ? <span>{t('auth.resendInShort', { n: wait })}</span>
+              : <button type="button" onClick={sendCode} disabled={busy} className="text-[#111] underline underline-offset-2">{t('auth.resend')}</button>}
+            <span className="block mt-1 text-[11px] text-[#BBBBBB]">{t('auth.checkSpamShort')}</span>
           </p>
         </form>
       )}

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -11,6 +12,7 @@ import { ACCOUNT_MENU } from './accountConfig';
 
 /** Nút + hộp xác nhận đăng xuất (dùng ở menu và trang Thông tin tài khoản). */
 export function LogoutButton({ variant = 'menu' }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const logout = useAuthStore((s) => s.logout);
   const router = useRouter();
@@ -31,7 +33,7 @@ export function LogoutButton({ variant = 'menu' }) {
           className="w-full flex items-center gap-3 px-4 min-h-[48px] rounded-xl text-sm text-[#6B6B6B] hover:bg-[#F5F5F5] hover:text-[#111] transition-colors"
         >
           <LogOut size={18} strokeWidth={1.5} />
-          Đăng xuất
+          {t('account.logout')}
         </button>
       ) : (
         <button
@@ -39,17 +41,17 @@ export function LogoutButton({ variant = 'menu' }) {
           onClick={() => setOpen(true)}
           className="w-full h-12 rounded-xl bg-[#F0F0F0] text-sm font-semibold text-[#111] hover:bg-[#E5E5E5] transition-colors"
         >
-          Đăng xuất
+          {t('account.logout')}
         </button>
       )}
       <Sheet
         open={open}
         onClose={close}
-        title="Đăng xuất"
-        description="Bạn chắc chắn muốn đăng xuất khỏi tài khoản?"
+        title={t('account.logout')}
+        description={t('account.logoutConfirm')}
         footer={<>
-          <SheetButton variant="secondary" onClick={close}>Hủy</SheetButton>
-          <SheetButton onClick={confirm}>Đăng xuất</SheetButton>
+          <SheetButton variant="secondary" onClick={close}>{t('account.cancel')}</SheetButton>
+          <SheetButton onClick={confirm}>{t('account.logout')}</SheetButton>
         </>}
       />
     </>
@@ -58,10 +60,11 @@ export function LogoutButton({ variant = 'menu' }) {
 
 function AccountNav() {
   const pathname = usePathname();
+  const { t } = useT();
   return (
-    <nav aria-label="Tài khoản" className="rounded-2xl bg-white border border-[#EDEDED] p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <nav aria-label={t('account.nav')} className="rounded-2xl bg-white border border-[#EDEDED] p-2 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <ul className="space-y-0.5">
-        {ACCOUNT_MENU.map(({ href, label, icon: Icon }) => {
+        {ACCOUNT_MENU.map(({ key, href, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <li key={href}>
@@ -73,7 +76,7 @@ function AccountNav() {
                 }`}
               >
                 <Icon size={18} strokeWidth={1.5} className={active ? 'text-[#111]' : 'text-[#6B6B6B] group-hover:text-[#111]'} />
-                <span className="flex-1">{label}</span>
+                <span className="flex-1">{t(`account.menu.${key}`)}</span>
                 <ChevronRight size={16} strokeWidth={1.5} className="text-[#BDBDBD]" />
               </Link>
             </li>
@@ -95,6 +98,7 @@ function AccountNav() {
 export default function AccountShell({ children }) {
   const pathname = usePathname();
   const isRoot = pathname === '/account';
+  const { t } = useT();
 
   // Mở trang tài khoản → tải hồ sơ đầy đủ mới nhất (địa chỉ, SĐT… có thể đã đổi ở thiết bị khác)
   useEffect(() => {
@@ -118,7 +122,7 @@ export default function AccountShell({ children }) {
                   className="lg:hidden -ml-2 mb-3 inline-flex items-center gap-1 h-11 px-2 text-sm text-[#6B6B6B] hover:text-[#111]"
                 >
                   <ChevronLeft size={18} strokeWidth={1.5} />
-                  Tài khoản
+                  {t('account.back')}
                 </Link>
               )}
               {children}

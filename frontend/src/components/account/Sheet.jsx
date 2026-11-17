@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useEffect, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,6 +17,7 @@ export default function Sheet({ open, onClose, title, description, children, foo
   const isDesktop = useMediaQuery('(min-width: 640px)', true);
   const mounted = useHasMounted();
   const titleId = useId();
+  const { t } = useT();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -65,7 +67,7 @@ export default function Sheet({ open, onClose, title, description, children, foo
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Đóng"
+                aria-label={t('account.close')}
                 className="-mr-2 -mt-1 h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-[#6B6B6B] hover:bg-[#F5F5F5] hover:text-[#111] transition-colors"
               >
                 <X size={18} strokeWidth={1.5} />

@@ -1,8 +1,7 @@
+import { pageTitle } from '@/i18n/server';
 import ContactSection from '@/components/account/ContactSection';
 
-export const metadata = {
-  title: 'Liên hệ shop — MAMAIS01',
-};
+export const generateMetadata = pageTitle('meta.contact');
 
 export default function Page() {
   return <ContactSection />;

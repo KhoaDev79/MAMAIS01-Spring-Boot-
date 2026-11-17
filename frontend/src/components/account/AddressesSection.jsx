@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { MapPin, Plus, Pencil, Trash2 } from 'lucide-react';
@@ -18,6 +19,7 @@ const PHONE_RE = /^0[35789]\d{8}$/;
 const normPhone = (v) => v.replace(/[\s.-]/g, '').replace(/^\+84/, '0');
 
 function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
+  const { t } = useT();
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -31,11 +33,11 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const errors = {
-    fullName: form.fullName.trim().length < 2 ? 'Nhập họ tên người nhận' : '',
-    phone: PHONE_RE.test(normPhone(form.phone)) ? '' : 'Số điện thoại không hợp lệ',
-    street: form.street.trim() ? '' : 'Nhập số nhà, tên đường',
-    province: provinceValue ? '' : 'Chọn tỉnh / thành phố',
-    ward: wardValue ? '' : 'Chọn phường / xã',
+    fullName: form.fullName.trim().length < 2 ? t('account.addr.errName') : '',
+    phone: PHONE_RE.test(normPhone(form.phone)) ? '' : t('account.addr.errPhone'),
+    street: form.street.trim() ? '' : t('account.addr.errStreet'),
+    province: provinceValue ? '' : t('account.addr.chooseProvince'),
+    ward: wardValue ? '' : t('account.addr.chooseWard'),
   };
   const valid = Object.values(errors).every((e) => !e);
   const err = (k) => touched && errors[k] && <p className="mt-1 text-xs text-[#DC2626]">{errors[k]}</p>;
@@ -61,59 +63,59 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
     <Sheet
       open
       onClose={onClose}
-      title={isNew ? 'Thêm địa chỉ mới' : 'Sửa địa chỉ'}
+      title={isNew ? t('account.addr.addNew') : t('account.addr.edit')}
       footer={<>
-        <SheetButton variant="secondary" onClick={onClose}>Hủy</SheetButton>
-        <SheetButton onClick={submit} disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu địa chỉ'}</SheetButton>
+        <SheetButton variant="secondary" onClick={onClose}>{t('account.cancel')}</SheetButton>
+        <SheetButton onClick={submit} disabled={saving}>{saving ? t('account.saving') : t('account.addr.save')}</SheetButton>
       </>}
     >
       <form onSubmit={submit} noValidate className="space-y-4">
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className={labelCls} htmlFor="ad-name">Họ tên người nhận</label>
+            <label className={labelCls} htmlFor="ad-name">{t('account.addr.name')}</label>
             <input id="ad-name" className={inputCls} value={form.fullName} onChange={set('fullName')} maxLength={100} autoComplete="name" />
             {err('fullName')}
           </div>
           <div>
-            <label className={labelCls} htmlFor="ad-phone">Số điện thoại</label>
+            <label className={labelCls} htmlFor="ad-phone">{t('account.addr.phone')}</label>
             <input id="ad-phone" className={inputCls} value={form.phone} onChange={set('phone')} inputMode="tel" maxLength={16} autoComplete="tel" />
             {err('phone')}
           </div>
         </div>
         {outdated && !wardValue && (
           <p className="rounded-xl bg-[#FEF6E7] px-3.5 py-3 text-[13px] text-[#92400E]">
-            Địa chỉ này theo đơn vị hành chính cũ. Từ 01/07/2025 cả nước còn 34 tỉnh / thành và bỏ cấp quận / huyện — vui lòng chọn lại Tỉnh / Thành phố và Phường / Xã.
+            {t('account.addr.outdated')}
           </p>
         )}
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
-            <label className={labelCls} htmlFor="ad-province">Tỉnh / Thành phố</label>
+            <label className={labelCls} htmlFor="ad-province">{t('account.addr.province')}</label>
             <select id="ad-province" className={inputCls} value={provinceValue}
               onChange={(e) => setForm((f) => ({ ...f, province: e.target.value, district: '', ward: '' }))}>
-              <option value="">{provinces.length ? 'Chọn tỉnh / thành phố' : 'Đang tải…'}</option>
+              <option value="">{provinces.length ? t('account.addr.chooseProvince') : t('account.addr.loading')}</option>
               {provinces.map((p) => <option key={p.c} value={p.n}>{p.n}</option>)}
             </select>
             {err('province')}
           </div>
           <div>
-            <label className={labelCls} htmlFor="ad-ward">Phường / Xã</label>
+            <label className={labelCls} htmlFor="ad-ward">{t('account.addr.ward')}</label>
             <select id="ad-ward" className={inputCls} value={wardValue} disabled={!selectedProvince}
               onChange={(e) => setForm((f) => ({ ...f, ward: e.target.value, district: '' }))}>
-              <option value="">Chọn phường / xã</option>
+              <option value="">{t('account.addr.chooseWard')}</option>
               {wardOptions.map((w) => <option key={w} value={w}>{w}</option>)}
             </select>
             {err('ward')}
           </div>
         </div>
         <div>
-          <label className={labelCls} htmlFor="ad-street">Số nhà, tên đường</label>
-          <input id="ad-street" className={inputCls} value={form.street} onChange={set('street')} maxLength={255} autoComplete="street-address" placeholder="VD: 12 Nguyễn Văn Bảo" />
+          <label className={labelCls} htmlFor="ad-street">{t('account.addr.street')}</label>
+          <input id="ad-street" className={inputCls} value={form.street} onChange={set('street')} maxLength={255} autoComplete="street-address" placeholder={t('account.addr.streetPh')} />
           {err('street')}
         </div>
         {!forceDefault && (
           <label className="flex items-center gap-3 min-h-[44px] cursor-pointer text-sm text-[#111]">
             <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm((f) => ({ ...f, isDefault: e.target.checked }))} className="h-4 w-4 accent-[#111]" />
-            Đặt làm địa chỉ mặc định
+            {t('account.addr.makeDefault')}
           </label>
         )}
       </form>
@@ -127,9 +129,10 @@ export default function AddressesSection() {
   const addresses = user?.addresses || [];
   const [editing, setEditing] = useState(null); // { index | null, data }
   const [removing, setRemoving] = useState(null);
+  const { t } = useT();
   const close = useCallback(() => { setEditing(null); setRemoving(null); }, []);
 
-  useEffect(() => { document.title = 'Địa chỉ đã lưu — MAMAIS01'; }, []);
+  useEffect(() => { document.title = `${t('meta.addresses')} — MAMAIS01`; }, [t]);
 
   // Gửi CẢ danh sách (API thay toàn bộ). Luôn đúng 1 địa chỉ mặc định (nếu còn địa chỉ).
   const persist = async (list, message) => {
@@ -153,13 +156,13 @@ export default function AddressesSection() {
       const target = idx == null ? list.length - 1 : idx;
       list = list.map((a, i) => ({ ...a, isDefault: i === target }));
     }
-    return persist(list, idx == null ? 'Đã thêm địa chỉ' : 'Đã cập nhật địa chỉ');
+    return persist(list, idx == null ? t('account.addr.added') : t('account.addr.updated'));
   };
 
-  const setDefault = (idx) => persist(addresses.map((a, i) => ({ ...a, isDefault: i === idx })), 'Đã đặt làm địa chỉ mặc định');
+  const setDefault = (idx) => persist(addresses.map((a, i) => ({ ...a, isDefault: i === idx })), t('account.addr.defaulted'));
   const remove = async () => {
     const idx = removing;
-    const ok = await persist(addresses.filter((_, i) => i !== idx), 'Đã xóa địa chỉ');
+    const ok = await persist(addresses.filter((_, i) => i !== idx), t('account.addr.removed'));
     if (ok) setRemoving(null);
   };
 
@@ -170,12 +173,12 @@ export default function AddressesSection() {
   return (
     <div>
       <SectionHeader
-        title="Địa chỉ đã lưu"
+        title={t('account.addr.title')}
        
         action={addresses.length > 0 && canAdd && (
           <button type="button" onClick={openNew}
             className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#111] text-white text-[13px] font-semibold hover:bg-[#333] transition-colors">
-            <Plus size={16} strokeWidth={2} /> Thêm địa chỉ
+            <Plus size={16} strokeWidth={2} /> {t('account.addr.add')}
           </button>
         )}
       />
@@ -185,10 +188,10 @@ export default function AddressesSection() {
           <div className="mx-auto h-20 w-20 rounded-full bg-[#F5F5F5] flex items-center justify-center">
             <MapPin size={32} strokeWidth={1.25} className="text-[#9E9E9E]" />
           </div>
-          <p className="mt-5 text-[15px] font-medium text-[#111]">Bạn chưa lưu địa chỉ nào</p>
-          <p className="mt-1 text-[13px] text-[#6B6B6B]">Lưu địa chỉ để thanh toán nhanh hơn ở lần mua sau</p>
+          <p className="mt-5 text-[15px] font-medium text-[#111]">{t('account.addr.emptyTitle')}</p>
+          <p className="mt-1 text-[13px] text-[#6B6B6B]">{t('account.addr.emptyText')}</p>
           <button type="button" onClick={openNew} className="mt-6 inline-flex items-center gap-1.5 h-11 px-6 rounded-full bg-[#111] text-white text-[13px] font-semibold hover:bg-[#333]">
-            <Plus size={16} strokeWidth={2} /> Thêm địa chỉ
+            <Plus size={16} strokeWidth={2} /> {t('account.addr.add')}
           </button>
         </Card>
       ) : (
@@ -202,17 +205,17 @@ export default function AddressesSection() {
                     <span className="text-[#D4D4D4]">|</span>
                     <p className="text-sm text-[#6B6B6B]">{a.phone}</p>
                     {a.isDefault && (
-                      <span className="ml-1 h-6 px-2 rounded-full bg-[#111] text-white text-[11px] font-semibold leading-6">Mặc định</span>
+                      <span className="ml-1 h-6 px-2 rounded-full bg-[#111] text-white text-[11px] font-semibold leading-6">{t('account.addr.default')}</span>
                     )}
                   </div>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6B6B]">{fullAddress(a)}</p>
                 </div>
                 <div className="flex shrink-0 -mr-2 -mt-2">
-                  <button type="button" onClick={() => setEditing({ index: i, data: { ...EMPTY, ...a } })} aria-label="Sửa địa chỉ"
+                  <button type="button" onClick={() => setEditing({ index: i, data: { ...EMPTY, ...a } })} aria-label={t('account.addr.edit')}
                     className="h-10 w-10 rounded-full flex items-center justify-center text-[#6B6B6B] hover:bg-[#F5F5F5] hover:text-[#111]">
                     <Pencil size={16} strokeWidth={1.5} />
                   </button>
-                  <button type="button" onClick={() => setRemoving(i)} aria-label="Xóa địa chỉ"
+                  <button type="button" onClick={() => setRemoving(i)} aria-label={t('account.addr.remove')}
                     className="h-10 w-10 rounded-full flex items-center justify-center text-[#6B6B6B] hover:bg-[#FDEEEE] hover:text-[#DC2626]">
                     <Trash2 size={16} strokeWidth={1.5} />
                   </button>
@@ -220,7 +223,7 @@ export default function AddressesSection() {
               </div>
               {!a.isDefault && (
                 <button type="button" onClick={() => setDefault(i)} className="mt-3 h-9 px-3.5 rounded-full border border-[#D4D4D4] text-[13px] text-[#111] hover:border-[#111] transition-colors">
-                  Đặt làm mặc định
+                  {t('account.addr.setDefault')}
                 </button>
               )}
             </Card>
@@ -228,10 +231,10 @@ export default function AddressesSection() {
           {canAdd ? (
             <button type="button" onClick={openNew}
               className="sm:hidden w-full h-12 rounded-xl border border-dashed border-[#BDBDBD] text-sm font-medium text-[#111] inline-flex items-center justify-center gap-1.5">
-              <Plus size={16} strokeWidth={2} /> Thêm địa chỉ mới
+              <Plus size={16} strokeWidth={2} /> {t('account.addr.addNew')}
             </button>
           ) : (
-            <p className="text-xs text-[#6B6B6B] px-1">Đã đạt tối đa {MAX_ADDRESSES} địa chỉ. Xóa bớt để thêm mới.</p>
+            <p className="text-xs text-[#6B6B6B] px-1">{t('account.addr.max', { n: MAX_ADDRESSES })}</p>
           )}
         </div>
       )}
@@ -248,11 +251,11 @@ export default function AddressesSection() {
       <Sheet
         open={removing != null}
         onClose={close}
-        title="Xóa địa chỉ này?"
+        title={t('account.addr.removeQ')}
         description={removing != null && addresses[removing] ? fullAddress(addresses[removing]) : ''}
         footer={<>
-          <SheetButton variant="secondary" onClick={close}>Hủy</SheetButton>
-          <SheetButton variant="danger" onClick={remove}>Xóa</SheetButton>
+          <SheetButton variant="secondary" onClick={close}>{t('account.cancel')}</SheetButton>
+          <SheetButton variant="danger" onClick={remove}>{t('account.addr.remove')}</SheetButton>
         </>}
       />
     </div>

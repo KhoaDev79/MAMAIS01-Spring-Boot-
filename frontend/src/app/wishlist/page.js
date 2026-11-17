@@ -1,9 +1,8 @@
+import { pageTitle } from '@/i18n/server';
 import RequireAuth from '@/components/RequireAuth';
 import WishlistPage from '@/components/pages/WishlistPage';
 
-export const metadata = {
-  title: 'MAMAIS01 - Yêu thích',
-};
+export const generateMetadata = pageTitle('meta.wishlist');
 
 export default function Page() {
   return (

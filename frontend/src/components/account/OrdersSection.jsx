@@ -1,4 +1,5 @@
 "use client";
+import { useT } from '@/i18n/LanguageProvider';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -16,6 +17,7 @@ const VALID = new Set(ORDER_TABS.map((t) => t.value));
 /** Tab trạng thái: cuộn ngang trên điện thoại, tab đang chọn tự cuộn vào giữa, chuyển tab bằng phím mũi tên. */
 function StatusTabs({ value, counts, onChange }) {
   const listRef = useRef(null);
+  const { t: tr } = useT();
 
   useEffect(() => {
     const el = listRef.current?.querySelector('[aria-selected="true"]');
@@ -36,7 +38,7 @@ function StatusTabs({ value, counts, onChange }) {
       <div
         ref={listRef}
         role="tablist"
-        aria-label="Trạng thái đơn hàng"
+        aria-label={tr('account.orders.tabsAria')}
         onKeyDown={onKeyDown}
         className="flex gap-1 overflow-x-auto no-scrollbar border-b border-[#E5E5E5] -mx-4 px-4 sm:mx-0 sm:px-0 scroll-px-4"
       >
@@ -55,7 +57,7 @@ function StatusTabs({ value, counts, onChange }) {
                 active ? 'text-[#111] font-semibold' : 'text-[#6B6B6B] hover:text-[#111]'
               }`}
             >
-              {t.label}
+              {tr(`account.status.${t.value || 'all'}`)}
               {n > 0 && (
                 <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#111] text-white text-[11px] font-semibold leading-5 text-center tabular-nums">
                   {n > 99 ? '99+' : n}
@@ -73,6 +75,7 @@ function StatusTabs({ value, counts, onChange }) {
 }
 
 function EmptyState({ query, status, onClear }) {
+  const { t } = useT();
   return (
     <div className="rounded-2xl bg-white border border-[#EDEDED] px-6 py-14 text-center">
       <div className="mx-auto h-20 w-20 rounded-full bg-[#F5F5F5] flex items-center justify-center">
@@ -80,18 +83,18 @@ function EmptyState({ query, status, onClear }) {
       </div>
       {query ? (
         <>
-          <p className="mt-5 text-[15px] font-medium text-[#111] break-words">Không tìm thấy đơn hàng phù hợp với “{query}”</p>
-          <p className="mt-1 text-[13px] text-[#6B6B6B]">Thử tìm bằng mã đơn (DH… hoặc #8 ký tự) hay tên sản phẩm khác</p>
+          <p className="mt-5 text-[15px] font-medium text-[#111] break-words">{t('account.orders.noMatch', { q: query })}</p>
+          <p className="mt-1 text-[13px] text-[#6B6B6B]">{t('account.orders.noMatchHint')}</p>
           <button type="button" onClick={onClear} className="mt-6 h-11 px-6 rounded-full border border-[#111] text-[13px] font-semibold text-[#111] hover:bg-[#111] hover:text-white transition-colors">
-            Xóa tìm kiếm
+            {t('account.orders.clearSearch')}
           </button>
         </>
       ) : (
         <>
-          <p className="mt-5 text-[15px] font-medium text-[#111]">{status ? 'Chưa có đơn ở mục này' : 'Bạn chưa có đơn hàng nào'}</p>
-          <p className="mt-1 text-[13px] text-[#6B6B6B]">Khám phá các sản phẩm mới nhất của MAMAIS01</p>
+          <p className="mt-5 text-[15px] font-medium text-[#111]">{status ? t('account.orders.emptyTab') : t('account.orders.empty')}</p>
+          <p className="mt-1 text-[13px] text-[#6B6B6B]">{t('account.orders.emptyHint')}</p>
           <Link href="/shop" className="mt-6 inline-flex items-center h-11 px-7 rounded-full border border-[#111] text-[13px] font-semibold text-[#111] hover:bg-[#111] hover:text-white transition-colors">
-            Mua sắm ngay
+            {t('account.orders.shopNow')}
           </Link>
         </>
       )}
@@ -101,6 +104,7 @@ function EmptyState({ query, status, onClear }) {
 
 function OrdersContent() {
   const router = useRouter();
+  const { t: tr } = useT();
   const pathname = usePathname();
   const params = useSearchParams();
   const rawStatus = params.get('status') || '';
@@ -129,7 +133,7 @@ function OrdersContent() {
     return () => clearTimeout(id);
   }, [text, query, setUrl]);
 
-  useEffect(() => { document.title = 'Lịch sử đơn hàng — MAMAIS01'; }, []);
+  useEffect(() => { document.title = `${tr('meta.orders')} — MAMAIS01`; }, [tr]);
 
   // Số đếm theo trạng thái
   const loadCounts = useCallback(() => getMyOrderCountsAPI().then(({ data }) => data.counts), []);
@@ -168,7 +172,7 @@ function OrdersContent() {
 
   return (
     <div>
-      <SectionHeader title="Lịch sử đơn hàng" />
+      <SectionHeader title={tr('account.orders.title')} />
 
       <div className="relative mb-2">
         <Search size={18} strokeWidth={1.5} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#9E9E9E]" />
@@ -176,15 +180,15 @@ function OrdersContent() {
           type="search"
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, 100))}
-          placeholder="Tìm theo mã đơn hoặc tên sản phẩm"
-          aria-label="Tìm đơn hàng"
+          placeholder={tr('account.orders.searchPh')}
+          aria-label={tr('account.orders.searchAria')}
           className="w-full h-12 rounded-xl bg-white border border-[#E5E5E5] pl-11 pr-11 text-sm text-[#111] placeholder:text-[#9E9E9E] outline-none focus:border-[#111] transition-colors [&::-webkit-search-cancel-button]:hidden"
         />
         {text && (
           <button
             type="button"
             onClick={() => { setText(''); setUrl({ q: '' }); }}
-            aria-label="Xóa tìm kiếm"
+            aria-label={tr('account.orders.clearSearch')}
             className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full flex items-center justify-center text-[#6B6B6B] hover:bg-[#F5F5F5] hover:text-[#111]"
           >
             <X size={16} strokeWidth={1.5} />
@@ -197,8 +201,8 @@ function OrdersContent() {
       <div className="mt-5" aria-live="polite" aria-busy={isLoading}>
         {error && data && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#F3D0D0] bg-[#FDF4F4] px-4 py-3 text-[13px] text-[#991B1B]">
-            Không tải được đơn hàng
-            <button type="button" onClick={reload} className="font-semibold underline underline-offset-2">Thử lại</button>
+            {tr('account.orders.loadFail')}
+            <button type="button" onClick={reload} className="font-semibold underline underline-offset-2">{tr('account.orders.retry')}</button>
           </div>
         )}
 
@@ -206,10 +210,10 @@ function OrdersContent() {
           <div className="space-y-3">{[0, 1, 2].map((i) => <OrderCardSkeleton key={i} />)}</div>
         ) : error && !data ? (
           <div className="rounded-2xl bg-white border border-[#EDEDED] px-6 py-14 text-center">
-            <p className="text-[15px] font-medium text-[#111]">Không tải được đơn hàng</p>
-            <p className="mt-1 text-[13px] text-[#6B6B6B]">Vui lòng kiểm tra kết nối mạng rồi thử lại</p>
+            <p className="text-[15px] font-medium text-[#111]">{tr('account.orders.loadFail')}</p>
+            <p className="mt-1 text-[13px] text-[#6B6B6B]">{tr('account.orders.checkNet')}</p>
             <button type="button" onClick={reload} className="mt-6 inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#111] text-white text-[13px] font-semibold hover:bg-[#333]">
-              <RotateCw size={15} strokeWidth={1.75} /> Thử lại
+              <RotateCw size={15} strokeWidth={1.75} /> {tr('account.orders.retry')}
             </button>
           </div>
         ) : orders.length === 0 ? (
@@ -218,7 +222,7 @@ function OrdersContent() {
           <>
             {query && (
               <p className="mb-3 text-[13px] text-[#6B6B6B]">
-                {total} đơn khớp với “<span className="text-[#111]">{query}</span>”
+                {tr('account.orders.matches', { n: total })} “<span className="text-[#111]">{query}</span>”
               </p>
             )}
             <div className={`space-y-3 transition-opacity ${switching ? 'opacity-50' : ''}`}>
@@ -234,7 +238,7 @@ function OrdersContent() {
                   disabled={extra.loading}
                   className="h-11 px-7 rounded-full border border-[#D4D4D4] bg-white text-[13px] font-semibold text-[#111] hover:border-[#111] disabled:opacity-60 transition-colors"
                 >
-                  {extra.loading ? 'Đang tải…' : extra.error ? 'Tải lỗi · Thử lại' : `Xem thêm đơn (${total - orders.length})`}
+                  {extra.loading ? tr('account.orders.loading') : extra.error ? tr('account.orders.loadMoreFail') : tr('account.orders.more', { n: total - orders.length })}
                 </button>
               </div>
             )}
