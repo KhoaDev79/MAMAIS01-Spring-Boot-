@@ -3,27 +3,39 @@ import { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 
 /**
- * Ảnh thu phóng theo vị trí cuộn. Khung (`className`, quyết định kích thước / tỷ lệ) đứng yên và cắt phần thừa,
- * chỉ ảnh bên trong đổi `scale` → không đổi bố cục, không xô lệch các phần xung quanh.
- * Thang đo = quãng từ lúc khung vừa chạm đáy màn hình tới lúc rời đỉnh màn hình. Bật "giảm chuyển động" → ảnh đứng yên.
+ * Ảnh thu lại theo vị trí cuộn.
+ * - Ô bao ngoài (`className`, quyết định kích thước / tỷ lệ) giữ nguyên chỗ trong bố cục → không xô lệch phần khác.
+ * - Khung ảnh bên trong thu nhỏ từ `frameFrom` về `frameTo` khi ô đi từ giữa màn hình lên khỏi đỉnh màn hình
+ *   (lộ nền trắng xung quanh); ảnh trong khung lùi nhẹ từ `imageFrom` về `imageTo` suốt quãng ô đi qua màn hình.
+ * Gắn trực tiếp với vị trí cuộn → cuộn ngược lên là phóng lại ngay. Bật "giảm chuyển động" → đứng yên.
  */
-export default function ScrollScaleImage({ src, alt = '', from = 1.14, to = 1, className = '', imgClassName = '', priority = false }) {
-  const frame = useRef(null);
+export default function ScrollScaleImage({
+  src, alt = '', className = '', priority = false,
+  frameFrom = 1, frameTo = 0.82, imageFrom = 1.1, imageTo = 1,
+}) {
+  const box = useRef(null);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: frame, offset: ['start end', 'end start'] });
-  const scale = useTransform(scrollYProgress, [0, 1], [from, to]);
+  const { scrollYProgress } = useScroll({ target: box, offset: ['start end', 'end start'] });
+  // 0 = ô vừa chạm đáy màn hình · 0.5 ≈ ô nằm giữa màn hình · 1 = ô vừa rời đỉnh màn hình
+  const frameScale = useTransform(scrollYProgress, [0.5, 1], [frameFrom, frameTo]);
+  const imageScale = useTransform(scrollYProgress, [0, 1], [imageFrom, imageTo]);
 
   return (
-    <div ref={frame} className={`relative overflow-hidden bg-[#EDEDED] ${className}`}>
-      <motion.img
-        src={src}
-        alt={alt}
-        loading={priority ? 'eager' : 'lazy'}
-        decoding="async"
-        draggable={false}
-        style={reduce ? undefined : { scale, willChange: 'transform' }}
-        className={`absolute inset-0 h-full w-full object-cover ${imgClassName}`}
-      />
+    <div ref={box} className={`relative bg-white ${className}`}>
+      <motion.div
+        className="absolute inset-0 overflow-hidden bg-[#EDEDED]"
+        style={reduce ? undefined : { scale: frameScale, willChange: 'transform' }}
+      >
+        <motion.img
+          src={src}
+          alt={alt}
+          loading={priority ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable={false}
+          style={reduce ? undefined : { scale: imageScale, willChange: 'transform' }}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </motion.div>
     </div>
   );
 }

@@ -12,7 +12,7 @@ const FRAME = {
 function Frame({ image, layout, motion, href }) {
   const img = useSiteImages();
   const content = (
-    <ScrollScaleImage src={img(image.slot)} alt={image.alt} from={motion.from} to={motion.to} className={FRAME[layout]} />
+    <ScrollScaleImage src={img(image.slot)} alt={image.alt} {...motion} className={FRAME[layout]} />
   );
   return href ? <Link href={href} className="block">{content}</Link> : content;
 }

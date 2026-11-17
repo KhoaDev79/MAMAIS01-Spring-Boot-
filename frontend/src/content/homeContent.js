@@ -20,7 +20,8 @@ export const HOME_BANNERS = [
 ];
 
 /**
- * Hiệu ứng thu phóng banner theo vị trí cuộn: khung ảnh đứng yên, ảnh bên trong đi từ `from` (lúc banner vừa vào
- * màn hình) về `to` (lúc banner rời màn hình). Gắn trực tiếp với vị trí cuộn → cuộn ngược lên là phóng lại ngay.
+ * Hiệu ứng banner theo vị trí cuộn (gắn trực tiếp với vị trí cuộn → cuộn ngược lên là phóng lại ngay):
+ *  - frameFrom → frameTo: cả khung ảnh thu lại khi banner đi từ giữa màn hình lên khỏi đỉnh (lộ nền trắng);
+ *  - imageFrom → imageTo: ảnh trong khung lùi nhẹ suốt quãng banner đi qua màn hình.
  */
-export const BANNER_MOTION = { from: 1.14, to: 1 };
+export const BANNER_MOTION = { frameFrom: 1, frameTo: 0.82, imageFrom: 1.1, imageTo: 1 };
