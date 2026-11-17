@@ -1,22 +1,25 @@
 "use client";
 import ScrollReveal from '@/components/motion/ScrollReveal';
-import { StoryImage, StoryTitle, StoryTagline, StoryLink, SURFACE, toneOf } from './StoryParts';
+import { StoryImage, StoryTitle, StoryTagline, StoryLink, SURFACE, toneOf, PAGE } from './StoryParts';
 
 /**
- * 7 kiểu bố cục Fashion Storytelling. Mỗi component chỉ nhận dữ liệu (1 mục trong HOME_STORY) và lo phần hiển thị.
+ * 7 kiểu bố cục Fashion Storytelling. Mỗi section là 1 TRANG đúng bằng màn hình (PAGE): cuộn 1 lần = sang trang kế
+ * (usePagedScroll ở StoryPage). Mỗi component chỉ nhận dữ liệu (1 mục trong HOME_STORY) và lo phần hiển thị.
  * Chung: `surface` (nền), `title`, `tagline`, `link` { href, label }, `images` [{ slot, alt }].
  */
 
 const PAD = 'px-4 sm:px-8 lg:px-14';
+const FILL = 'h-full w-full';          // khung ảnh lấp đầy ô
+const CELL = 'min-h-0 min-w-0';        // ô lưới / flex được co, ảnh không đẩy trang dài ra
 
-/** A · Ảnh tràn ngang, tiêu đề đè lên mép dưới. */
+/** A · Ảnh tràn cả trang, tiêu đề lớn đè góc dưới. */
 export function FullWidthBanner({ s }) {
   return (
-    <section className={`relative ${SURFACE[s.surface || 'white']}`}>
-      <StoryImage image={s.images[0]} className="aspect-[4/5] sm:aspect-[16/9]" />
-      <div className={`absolute inset-x-0 bottom-0 ${PAD} pb-8 sm:pb-12 bg-gradient-to-t from-black/45 to-transparent pt-24`}>
+    <section className={`${PAGE} ${SURFACE[s.surface || 'ink']}`}>
+      <StoryImage image={s.images[0]} wrapClassName="absolute inset-0" className={FILL} />
+      <div className={`absolute inset-x-0 bottom-0 ${PAD} pb-10 sm:pb-14 pt-32 bg-gradient-to-t from-black/50 to-transparent`}>
         <ScrollReveal>
-          <StoryTitle tone="light" className="text-[44px] sm:text-[80px] lg:text-[112px]">{s.title}</StoryTitle>
+          <StoryTitle tone="light" className="text-[56px] sm:text-[96px] lg:text-[128px]">{s.title}</StoryTitle>
           <StoryTagline tone="light" className="mt-2">{s.tagline}</StoryTagline>
         </ScrollReveal>
       </div>
@@ -24,123 +27,115 @@ export function FullWidthBanner({ s }) {
   );
 }
 
-/** B · Ảnh gần toàn màn hình, chú thích nhỏ ở góc. */
+/** B · Ảnh gần toàn trang (chừa viền), chú thích ở dải dưới. */
 export function FullScreenImage({ s }) {
+  const tone = toneOf(s.surface);
   return (
-    <section className={SURFACE[s.surface || 'white']}>
-      <StoryImage image={s.images[0]} className="h-[92vh] min-h-[520px]" strength={10} />
-      {(s.title || s.tagline) && (
-        <div className={`${PAD} py-6 flex flex-wrap items-baseline justify-between gap-3`}>
-          <ScrollReveal><p className="text-[12px] uppercase tracking-[0.06em] text-[#111]">{s.title}</p></ScrollReveal>
-          <ScrollReveal delay={0.1}><StoryTagline className="!text-[15px]">{s.tagline}</StoryTagline></ScrollReveal>
-        </div>
-      )}
+    <section className={`${PAGE} ${SURFACE[s.surface || 'white']} flex flex-col ${PAD} pt-14 pb-5`}>
+      <StoryImage image={s.images[0]} wrapClassName={`flex-1 ${CELL}`} className={FILL} strength={10} />
+      <div className="pt-4 flex flex-wrap items-baseline justify-between gap-2">
+        <ScrollReveal><p className={`text-[12px] uppercase tracking-[0.06em] ${tone === 'light' ? 'text-white' : 'text-[#111]'}`}>{s.title}</p></ScrollReveal>
+        <ScrollReveal delay={0.1}><StoryTagline tone={tone} className="!text-[15px]">{s.tagline}</StoryTagline></ScrollReveal>
+      </div>
     </section>
   );
 }
 
-/** C · Hai ảnh cạnh nhau; `ratio` 'equal' (1:1) hoặc 'wide-left' / 'wide-right' (7:5). */
+/** C · Hai ảnh cạnh nhau (điện thoại: trên / dưới); `ratio` 'equal' | 'wide-left' | 'wide-right'. */
 export function SplitBanner({ s }) {
   const cols = s.ratio === 'wide-left' ? 'md:grid-cols-[7fr_5fr]' : s.ratio === 'wide-right' ? 'md:grid-cols-[5fr_7fr]' : 'md:grid-cols-2';
   const tone = toneOf(s.surface);
   return (
-    <section className={`${SURFACE[s.surface || 'white']} ${PAD} py-16 sm:py-24`}>
-      <div className={`grid grid-cols-1 ${cols} gap-4 sm:gap-6 items-end`}>
-        <StoryImage image={s.images[0]} className="aspect-[4/5]" />
-        <StoryImage image={s.images[1]} className="aspect-[4/5] md:aspect-[3/4]" delay={0.15} />
+    <section className={`${PAGE} ${SURFACE[s.surface || 'white']} flex flex-col ${PAD} pt-14 pb-6`}>
+      <div className={`flex-1 ${CELL} grid grid-rows-2 md:grid-rows-1 grid-cols-1 ${cols} gap-3 sm:gap-6`}>
+        <StoryImage image={s.images[0]} wrapClassName={CELL} className={FILL} />
+        <StoryImage image={s.images[1]} wrapClassName={`${CELL} md:pt-[12vh]`} className={FILL} delay={0.15} />
       </div>
-      <ScrollReveal className="mt-8 flex flex-wrap items-end justify-between gap-4">
-        <StoryTitle tone={tone} className="text-[36px] sm:text-[56px]">{s.title}</StoryTitle>
+      <ScrollReveal className="pt-4 flex flex-wrap items-end justify-between gap-3">
+        <StoryTitle tone={tone} className="text-[32px] sm:text-[52px]">{s.title}</StoryTitle>
         <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} />
       </ScrollReveal>
     </section>
   );
 }
 
-/** D · Bất đối xứng: 1 ảnh lớn + 1 ảnh nhỏ lệch tầng, chữ ở khoảng trống; `side` 'left' | 'right' = phía ảnh lớn. */
+/** D · Bất đối xứng: ảnh lớn cao trọn trang + cột chữ và ảnh nhỏ lệch tầng; `side` = phía ảnh lớn. */
 export function AsymmetricGallery({ s }) {
   const right = s.side === 'right';
   const tone = toneOf(s.surface);
   return (
-    <section className={`${SURFACE[s.surface || 'white']} ${PAD} py-16 sm:py-28`}>
-      <div className="grid grid-cols-12 gap-4 sm:gap-6">
-        <div className={`col-span-12 md:col-span-7 ${right ? 'md:order-2' : ''}`}>
-          <StoryImage image={s.images[0]} className="aspect-[4/5]" />
-        </div>
-        <div className={`col-span-12 md:col-span-5 flex flex-col justify-between gap-10 ${right ? 'md:order-1' : ''}`}>
-          <ScrollReveal className={right ? 'md:pr-8' : 'md:pl-8'}>
-            <StoryTitle tone={tone} className="text-[40px] sm:text-[64px]">{s.title}</StoryTitle>
-            <StoryTagline tone={tone} className="mt-4 max-w-[34ch]">{s.tagline}</StoryTagline>
-            <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-8" />
+    <section className={`${PAGE} ${SURFACE[s.surface || 'white']} ${PAD} pt-14 pb-6`}>
+      <div className="h-full grid grid-rows-[3fr_2fr] md:grid-rows-1 md:grid-cols-12 gap-4 sm:gap-6">
+        <StoryImage image={s.images[0]} wrapClassName={`${CELL} md:col-span-7 ${right ? 'md:order-2' : ''}`} className={FILL} />
+        <div className={`${CELL} md:col-span-5 grid grid-cols-2 md:grid-cols-1 md:grid-rows-[auto_1fr] gap-4 sm:gap-8 ${right ? 'md:order-1' : ''}`}>
+          <ScrollReveal className={`self-end md:self-start ${right ? 'md:pr-6' : 'md:pl-6'}`}>
+            <StoryTitle tone={tone} className="text-[26px] sm:text-[56px]">{s.title}</StoryTitle>
+            <StoryTagline tone={tone} className="mt-3 max-w-[30ch] !text-[15px] sm:!text-[20px]">{s.tagline}</StoryTagline>
+            <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-5" />
           </ScrollReveal>
-          <div className={`w-[70%] ${right ? 'self-start' : 'self-end'}`}>
-            <StoryImage image={s.images[1]} className="aspect-[3/4]" delay={0.2} strength={12} />
-          </div>
+          <StoryImage image={s.images[1]} wrapClassName={`${CELL} md:w-[68%] ${right ? '' : 'md:justify-self-end'}`} className={FILL} delay={0.2} strength={12} />
         </div>
       </div>
     </section>
   );
 }
 
-/** F · Editorial: tiêu đề cực lớn chạy ngang, ảnh dọc đặt lệch dưới chữ. */
+/** F · Editorial: tiêu đề cực lớn + tagline bên trái, ảnh dọc cao trọn trang bên phải. */
 export function EditorialSection({ s }) {
   const tone = toneOf(s.surface);
   return (
-    <section className={`${SURFACE[s.surface || 'white']} ${PAD} py-20 sm:py-32 overflow-hidden`}>
-      <ScrollReveal>
-        <p className="text-[12px] uppercase tracking-[0.08em] text-[#6B6B6B] mb-6">{s.kicker}</p>
-        <StoryTitle tone={tone} className="text-[52px] sm:text-[110px] lg:text-[160px]">{s.title}</StoryTitle>
-      </ScrollReveal>
-      <div className="mt-10 grid grid-cols-12 gap-4 sm:gap-6 items-start">
-        <ScrollReveal className="col-span-12 md:col-span-4 md:pt-24" delay={0.1}>
-          <StoryTagline tone={tone} className="max-w-[30ch]">{s.tagline}</StoryTagline>
-          <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-8" />
+    <section className={`${PAGE} ${SURFACE[s.surface || 'white']} ${PAD} pt-14 pb-6`}>
+      <div className="h-full grid grid-rows-[auto_1fr] md:grid-rows-1 md:grid-cols-12 gap-6">
+        <ScrollReveal className="md:col-span-6 md:self-center">
+          <p className="text-[12px] uppercase tracking-[0.08em] text-[#6B6B6B] mb-4">{s.kicker}</p>
+          <StoryTitle tone={tone} className="text-[56px] sm:text-[104px] lg:text-[140px]">{s.title}</StoryTitle>
+          <StoryTagline tone={tone} className="mt-5 max-w-[30ch]">{s.tagline}</StoryTagline>
+          <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-6 md:mt-10" />
         </ScrollReveal>
-        <div className="col-span-12 md:col-span-6 md:col-start-6">
-          <StoryImage image={s.images[0]} className="aspect-[4/5]" delay={0.15} />
-        </div>
+        <StoryImage image={s.images[0]} wrapClassName={`${CELL} md:col-span-5 md:col-start-8`} className={FILL} delay={0.15} />
       </div>
     </section>
   );
 }
 
-/** E · Collage: 4 ảnh khác kích thước, xuất hiện lần lượt. */
+/** E · Collage: 4 ảnh khác kích thước trong 1 trang. */
 export function ImageCollage({ s }) {
   const tone = toneOf(s.surface);
   const [a, b, c, d] = s.images;
   return (
-    <section className={`${SURFACE[s.surface || 'white']} ${PAD} py-16 sm:py-28`}>
-      <ScrollReveal className="mb-10 sm:mb-16 text-center">
-        <StoryTitle tone={tone} className="text-[40px] sm:text-[72px]">{s.title}</StoryTitle>
-        <StoryTagline tone={tone} className="mt-3">{s.tagline}</StoryTagline>
+    <section className={`${PAGE} ${SURFACE[s.surface || 'white']} flex flex-col ${PAD} pt-14 pb-6`}>
+      <ScrollReveal className="pb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <StoryTitle tone={tone} className="text-[36px] sm:text-[64px]">{s.title}</StoryTitle>
+          <StoryTagline tone={tone} className="mt-1 !text-[15px] sm:!text-[18px]">{s.tagline}</StoryTagline>
+        </div>
+        <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} />
       </ScrollReveal>
-      <div className="grid grid-cols-6 gap-3 sm:gap-6">
-        <div className="col-span-6 md:col-span-3 md:row-span-2"><StoryImage image={a} className="aspect-[4/5]" /></div>
-        <div className="col-span-3 md:col-span-2 md:mt-24"><StoryImage image={b} className="aspect-[3/4]" delay={0.1} /></div>
-        <div className="col-span-3 md:col-span-1 md:mt-56"><StoryImage image={c} className="aspect-[3/4]" delay={0.2} /></div>
-        <div className="col-span-6 md:col-span-2 md:col-start-5"><StoryImage image={d} className="aspect-[4/5]" delay={0.3} /></div>
+      <div className={`flex-1 ${CELL} grid grid-cols-2 grid-rows-2 md:grid-cols-12 md:grid-rows-6 gap-3 sm:gap-5`}>
+        <StoryImage image={a} wrapClassName={`${CELL} md:col-span-5 md:row-span-6`} className={FILL} />
+        <StoryImage image={b} wrapClassName={`${CELL} md:col-span-4 md:row-start-2 md:row-span-5`} className={FILL} delay={0.1} />
+        <StoryImage image={c} wrapClassName={`${CELL} md:col-span-3 md:row-span-3`} className={FILL} delay={0.2} />
+        <StoryImage image={d} wrapClassName={`${CELL} md:col-span-3 md:col-start-10 md:row-start-4 md:row-span-3`} className={FILL} delay={0.3} />
       </div>
-      <ScrollReveal className="mt-10 text-center"><StoryLink href={s.link?.href} label={s.link?.label} tone={tone} /></ScrollReveal>
     </section>
   );
 }
 
-/** G · Chồng lấn: ảnh nền lớn + ảnh nhỏ đè lệch góc, trượt khác tốc độ. */
+/** G · Chồng lấn: ảnh nền lớn + ảnh nhỏ đè lệch góc (trượt khác tốc độ), chữ ở góc đối diện. */
 export function OverlappingImageSection({ s }) {
   const tone = toneOf(s.surface);
   return (
-    <section className={`${SURFACE[s.surface || 'white']} ${PAD} py-20 sm:py-32`}>
-      <div className="relative md:w-[78%] md:ml-auto">
-        <StoryImage image={s.images[0]} className="aspect-[4/5] md:aspect-[5/4]" strength={6} />
-        <div className="relative md:absolute w-[62%] md:w-[38%] -mt-24 md:mt-0 md:-left-[22%] md:-bottom-16 ml-auto md:ml-0 z-10 shadow-2xl">
-          <StoryImage image={s.images[1]} className="aspect-[3/4]" delay={0.2} strength={14} />
-        </div>
+    <section className={`${PAGE} ${SURFACE[s.surface || 'white']} ${PAD} pt-14 pb-6`}>
+      <div className="relative h-full">
+        <StoryImage image={s.images[0]} wrapClassName="absolute top-0 right-0 h-[70%] md:h-full w-full md:w-[66%]" className={FILL} strength={6} />
+        <StoryImage image={s.images[1]} wrapClassName="absolute right-[4%] md:right-auto md:left-[22%] bottom-[16%] md:bottom-[8%] z-10 h-[38%] md:h-[60%] aspect-[3/4] shadow-2xl"
+          className={FILL} delay={0.2} strength={14} />
+        <ScrollReveal className="absolute left-0 bottom-0 max-w-[52%] md:bottom-auto md:top-[8%] md:max-w-[30%] z-20">
+          <StoryTitle tone={tone} className="text-[34px] sm:text-[60px]">{s.title}</StoryTitle>
+          <StoryTagline tone={tone} className="mt-2 !text-[15px] sm:!text-[20px]">{s.tagline}</StoryTagline>
+          <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-5" />
+        </ScrollReveal>
       </div>
-      <ScrollReveal className="mt-16 md:mt-28 md:w-[78%] md:ml-auto">
-        <StoryTitle tone={tone} className="text-[40px] sm:text-[72px]">{s.title}</StoryTitle>
-        <StoryTagline tone={tone} className="mt-3">{s.tagline}</StoryTagline>
-        <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-8" />
-      </ScrollReveal>
     </section>
   );
 }

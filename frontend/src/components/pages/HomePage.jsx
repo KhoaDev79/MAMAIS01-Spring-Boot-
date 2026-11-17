@@ -1,31 +1,33 @@
 "use client";
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import HeroVideo from '@/components/home/HeroVideo';
 import BannerSequence from '@/components/home/BannerSequence';
 import TheNewSection from '@/components/home/TheNewSection';
-import FashionStorytelling from '@/components/home/story/FashionStorytelling';
-import { HOME_BANNERS, BANNER_MOTION, HOME_STORY } from '@/content/homeContent';
-
-/** Id điểm bắt đầu Fashion Storytelling (THE NEW cuộn mượt tới đây). */
-const STORY_ID = 'fashion-story';
+import { HOME_BANNERS, BANNER_MOTION, STORY_PATH } from '@/content/homeContent';
+import useScrollPastEnd from '@/components/motion/useScrollPastEnd';
 
 /**
- * Trang chủ — 1 luồng cuộn duy nhất, không chuyển route:
- * video bìa → chuỗi banner (content/homeContent.js) → THE NEW → Fashion Storytelling (content/homeContent.js) → chân trang.
+ * Trang chủ: video bìa → chuỗi banner (content/homeContent.js) → THE NEW (kèm bản tin, mạng xã hội, link pháp lý)
+ * là KẾT THÚC. Khách đã ở cuối trang mà kéo tiếp xuống (hoặc bấm THE NEW) → sang trang Storytelling (STORY_PATH).
  */
 const HomePage = () => {
+  const router = useRouter();
+
   useEffect(() => {
     document.title = 'MAMAIS01';
     window.history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
-  }, []);
+    router.prefetch(STORY_PATH);
+  }, [router]);
+
+  useScrollPastEnd(() => router.push(STORY_PATH));
 
   return (
     <div className="bg-white">
       <HeroVideo />
       <BannerSequence banners={HOME_BANNERS} motion={BANNER_MOTION} />
-      <TheNewSection targetId={STORY_ID} />
-      <FashionStorytelling id={STORY_ID} sections={HOME_STORY} />
+      <TheNewSection href={STORY_PATH} />
     </div>
   );
 };

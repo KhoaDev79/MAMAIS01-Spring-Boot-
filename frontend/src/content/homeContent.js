@@ -26,11 +26,14 @@ export const HOME_BANNERS = [
  */
 export const BANNER_MOTION = { frameFrom: 1, frameTo: 0.82, imageFrom: 1.1, imageTo: 1 };
 
+/** Trang Fashion Storytelling (THE NEW ở cuối trang chủ dẫn sang). */
+export const STORY_PATH = '/the-new';
+
 const img = (slot, alt = 'MAMAIS01 lookbook') => ({ slot, alt });
 const SEE_COLLECTIONS = { href: '/collections', label: 'Xem bộ sưu tập' };
 
 /**
- * Fashion Storytelling (dưới THE NEW). Mỗi mục là 1 section; thứ tự mảng = thứ tự hiển thị.
+ * Fashion Storytelling (trang STORY_PATH). Mỗi mục là 1 trang toàn màn hình; thứ tự mảng = thứ tự hiển thị.
  *  - type: 'editorial' | 'fullscreen' | 'split' | 'asymmetric' | 'fullwidth' | 'collage' | 'overlap'
  *  - enabled: false để tắt · surface: 'white' | 'stone' | 'ink' (nền) · images: ô ảnh (lib/siteImages.js, nhóm Trang chủ)
  *  - title / tagline / kicker / link { href, label } · split: ratio 'equal' | 'wide-left' | 'wide-right'

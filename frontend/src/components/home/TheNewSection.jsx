@@ -1,28 +1,26 @@
 "use client";
+import Link from 'next/link';
 import { motion, useReducedMotion } from 'framer-motion';
 import { display } from '@/components/home/fonts';
 import HomeEndLinks from '@/components/home/HomeEndLinks';
 
 /**
- * THE NEW — section cuối của phần trang chủ, màn chuyển tiếp sang Fashion Storytelling (cùng 1 trang, không route mới).
- * Một màn hình trắng: tiêu đề lớn, "Cuộn xuống" + thanh kẻ có đoạn đen chạy xuống (bấm → cuộn mượt tới `targetId`),
- * phía dưới là bản tin, mạng xã hội và link pháp lý. Cuộn tiếp là vào Fashion Storytelling.
- * Hiện dần khi vào màn hình (chạy ngược khi cuộn lên); không khóa cuộn. Giảm chuyển động → hiện sẵn, đứng yên.
+ * THE NEW — màn KẾT THÚC của trang chủ: tiêu đề lớn, "Cuộn xuống" + thanh kẻ có đoạn đen chạy xuống, phía dưới là
+ * bản tin, mạng xã hội và link pháp lý. Bấm tiêu đề (hoặc kéo tiếp khi đã ở cuối trang, xem HomePage) → sang `href`
+ * (trang Fashion Storytelling). Hiện dần khi vào màn hình; giảm chuyển động → hiện sẵn, đứng yên.
  */
-export default function TheNewSection({ title = 'THE NEW', cue = 'Cuộn xuống', targetId }) {
+const MotionLink = motion.create(Link);
+
+export default function TheNewSection({ title = 'THE NEW', cue = 'Cuộn xuống', href }) {
   const reduce = useReducedMotion();
-  const goNext = () => {
-    const el = targetId && document.getElementById(targetId);
-    if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  };
   const reveal = reduce
     ? {}
     : { initial: { opacity: 0, y: 28, scale: 0.97 }, whileInView: { opacity: 1, y: 0, scale: 1 }, viewport: { amount: 0.5 },
         transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } };
 
   return (
-    <section aria-label={title} className="min-h-screen flex flex-col items-center justify-between px-6 pt-[16vh] pb-10 bg-white text-center">
-      <motion.button type="button" onClick={goNext} {...reveal}
+    <section id="the-new" aria-label={title} className="min-h-[100svh] flex flex-col items-center justify-between px-6 pt-[16vh] pb-10 bg-white text-center">
+      <MotionLink href={href} {...reveal}
         className="group flex flex-col items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#111]">
         <span className={`${display.className} text-[44px] sm:text-[56px] lg:text-[64px] leading-none tracking-[-0.01em] text-[#111] transition-opacity group-hover:opacity-70`}>
           {title}
@@ -32,7 +30,7 @@ export default function TheNewSection({ title = 'THE NEW', cue = 'Cuộn xuống
         <span aria-hidden="true" className="scroll-cue relative mt-8 block h-[24vh] min-h-[110px] w-px overflow-hidden bg-[#E5E5E5]">
           <span className="absolute inset-x-0 top-0 block h-[60%] bg-[#111]" />
         </span>
-      </motion.button>
+      </MotionLink>
       <HomeEndLinks className="mt-14" />
       <style>{`
         .scroll-cue > span { animation: scroll-cue 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite; }

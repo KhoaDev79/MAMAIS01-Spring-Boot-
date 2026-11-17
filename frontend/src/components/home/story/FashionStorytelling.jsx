@@ -15,7 +15,7 @@ const LAYOUTS = {
 };
 
 /**
- * Fashion Storytelling — phần "tạp chí" nằm ngay dưới THE NEW, cùng trang chủ (không route mới).
+ * Fashion Storytelling — phần "tạp chí" ở trang /the-new (trang chủ dẫn sang từ THE NEW).
  * Dữ liệu: HOME_STORY trong content/homeContent.js (thứ tự, bật / tắt, kiểu bố cục, chữ, ô ảnh).
  */
 export default function FashionStorytelling({ id, sections }) {

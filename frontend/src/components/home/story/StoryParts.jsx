@@ -7,15 +7,19 @@ import { display } from '@/components/home/fonts';
 
 /** Phần dùng chung của các section Storytelling: ảnh (theo ô ảnh), tiêu đề, tagline, link. */
 
-export function StoryImage({ image, className = '', strength, scaleFrom, delay = 0 }) {
+/** `wrapClassName`: kích thước ô bao (vd 'h-full' để ảnh lấp đầy ô cha); `className`: khung ảnh (tỷ lệ / chiều cao). */
+export function StoryImage({ image, className = '', wrapClassName = '', strength, scaleFrom, delay = 0 }) {
   const img = useSiteImages();
   if (!image) return null;
   return (
-    <ScrollReveal delay={delay} y={60}>
+    <ScrollReveal delay={delay} y={60} className={wrapClassName}>
       <ParallaxImage src={img(image.slot)} alt={image.alt || ''} className={className} strength={strength} scaleFrom={scaleFrom} />
     </ScrollReveal>
   );
 }
+
+/** Khung 1 "trang" Storytelling: đúng 1 màn hình; `.snap-page` = 1 trang của usePagedScroll (StoryPage). */
+export const PAGE = 'snap-page relative h-[100svh] min-h-[560px] overflow-hidden';
 
 export function StoryTitle({ children, className = '', tone = 'dark' }) {
   if (!children) return null;
