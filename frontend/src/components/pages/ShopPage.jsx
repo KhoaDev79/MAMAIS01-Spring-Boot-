@@ -11,6 +11,8 @@ import Spinner from '@/components/ui/Spinner';
 import { SORT_OPTIONS } from '@/utils/constants';
 import { useSiteImages } from '@/lib/siteImages';
 import { useCollections } from '@/lib/collections';
+import CollectionHeader from '@/components/collection/CollectionHeader';
+import CollectionEmpty from '@/components/collection/CollectionEmpty';
 
 const ShopPage = () => {
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
@@ -57,7 +59,10 @@ const ShopPage = () => {
 
   return (
     <div className="min-h-screen bg-white text-black">
-      {/* Top Banner Image */}
+      {/* Đang xem 1 bộ sưu tập → đầu trang của bộ sưu tập; còn lại → banner Shop */}
+      {filters.collection ? (
+        <CollectionHeader collection={currentCollection} collections={collections} total={pagination.total} loading={isLoading} />
+      ) : (
       <div className="w-full relative mb-4">
         <div className="w-full">
           {/* Không cố định chiều cao: banner tự cao theo tỉ lệ ảnh admin tải lên, ảnh kích thước nào cũng hiện đủ, không bị cắt */}
@@ -69,6 +74,7 @@ const ShopPage = () => {
         </div>
         <div className="absolute inset-0 bg-black/10 pointer-events-none" />
       </div>
+      )}
 
       <div className="w-full">
         {/* Top Bar (Filter & Sort) */}
@@ -169,16 +175,13 @@ const ShopPage = () => {
           ) : error ? (
             <div className="text-center py-32 text-red-500 text-xs font-bold uppercase tracking-normal">{error}</div>
           ) : products.length === 0 ? (
-            <div className="text-center py-32 border-b border-gray-200">
-              <p className="text-black text-sm uppercase tracking-normal font-bold mb-2">NO RESULTS FOUND</p>
-              {searchTerm && (
-                <p className="text-[13px] text-[#6B6B6B] mb-6">Không tìm thấy sản phẩm phù hợp với “{searchTerm}”. Thử mô tả khác, ví dụ “áo khoác đen”, “đồ đi biển”.</p>
-              )}
-              {!searchTerm && <div className="mb-4" />}
-              <button onClick={clearFilters} className="btn-outline text-xs">
-                CLEAR FILTERS
-              </button>
-            </div>
+            <CollectionEmpty
+              // chỉ đang lọc theo bộ sưu tập (không tìm kiếm / lọc thêm) → "đang cập nhật"
+              inCollection={Boolean(filters.collection) && !searchTerm && !filters.category && !filters.gender && !filters.sizes && !filters.availability}
+              searchTerm={searchTerm}
+              others={collections.filter((c) => c._id !== filters.collection)}
+              onClear={clearFilters}
+            />
           ) : (
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-2 sm:gap-x-4 lg:gap-x-5 gap-y-6 lg:gap-y-10 px-2 sm:px-4 lg:px-5 pt-5">
               {/* 3 cột trên máy tính (ảnh lớn hơn); 12 sản phẩm / trang = đúng 4 hàng, không dư; các ô cách nhau, không kẻ viền */}
