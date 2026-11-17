@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useSiteImages } from '@/lib/siteImages';
 import ParallaxImage from '@/components/motion/ParallaxImage';
 import ScrollReveal from '@/components/motion/ScrollReveal';
-import { display } from '@/components/home/fonts';
+import { storySerif } from '@/components/home/fonts';
 
 /** Phần dùng chung của các section Storytelling: ảnh (theo ô ảnh), tiêu đề, tagline, link. */
 
@@ -38,7 +38,7 @@ export const PAGE = 'relative h-[100svh] min-h-[560px] overflow-hidden';
 export function StoryTitle({ children, className = '', tone = 'dark' }) {
   if (!children) return null;
   return (
-    <h2 className={`${display.className} uppercase leading-[0.92] tracking-[-0.01em] text-balance ${tone === 'light' ? 'text-white' : 'text-[#111]'} ${className}`}>
+    <h2 className={`${storySerif.className} uppercase leading-[0.92] tracking-[-0.01em] text-balance ${tone === 'light' ? 'text-white' : 'text-[#111]'} ${className}`}>
       {children}
     </h2>
   );
@@ -47,7 +47,7 @@ export function StoryTitle({ children, className = '', tone = 'dark' }) {
 export function StoryTagline({ children, className = '', tone = 'dark' }) {
   if (!children) return null;
   return (
-    <p className={`${display.className} italic text-[18px] sm:text-[20px] ${tone === 'light' ? 'text-white/85' : 'text-[#3A3A3A]'} ${className}`}>
+    <p className={`${storySerif.className} italic text-[18px] sm:text-[20px] ${tone === 'light' ? 'text-white/85' : 'text-[#3A3A3A]'} ${className}`}>
       {children}
     </p>
   );

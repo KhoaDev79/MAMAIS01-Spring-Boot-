@@ -11,7 +11,7 @@ import { formatVND } from '@/utils/formatCurrency';
 import MaskText from '@/components/motion/MaskText';
 import ScrollReveal from '@/components/motion/ScrollReveal';
 import ParallaxImage from '@/components/motion/ParallaxImage';
-import { display } from '@/components/home/fonts';
+import { storySerif } from '@/components/home/fonts';
 import { StoryTitle, StoryTagline, StoryLink, SURFACE, toneOf } from './StoryParts';
 
 /**
@@ -56,7 +56,7 @@ export function IntroReveal({ s }) {
   const src = img(s.images[0].slot);
   const alt = s.images[0].alt || '';
   const title = (
-    <h1 className={`${display.className} uppercase leading-[0.8] tracking-[-0.03em] text-[16vw] md:text-[10vw] text-[#111]`}>
+    <h1 className={`${storySerif.className} uppercase leading-[0.8] tracking-[-0.03em] text-[12vw] md:text-[7vw] text-[#111]`}>
       <MaskText text={s.title} animateOnMount delay={0.15} stagger={0.12} />
     </h1>
   );
@@ -145,7 +145,7 @@ export function Marquee({ s }) {
 
   return (
     <section ref={ref} aria-label={s.items.join(', ')} className={`${SURFACE[s.surface || 'white']} py-10 sm:py-14 border-y border-[#E5E5E5] overflow-hidden whitespace-nowrap`}>
-      <motion.div className={`${display.className} flex w-max uppercase text-[11vw] sm:text-[7vw] leading-[1.05]`} style={{ x: reduce ? 0 : x }}>
+      <motion.div className={`${storySerif.className} flex w-max uppercase text-[8vw] sm:text-[4.5vw] leading-[1.1]`} style={{ x: reduce ? 0 : x }}>
         {row}{row}{row}{row}
       </motion.div>
     </section>
@@ -169,8 +169,8 @@ export function HorizontalGallery({ s }) {
     <section className={`${SURFACE[s.surface || 'stone']} py-16 sm:py-24 overflow-hidden`}>
       <div className={`${PAD} flex flex-wrap items-end justify-between gap-4 pb-8 sm:pb-10`}>
         <ScrollReveal>
-          <p className={`text-[11px] uppercase tracking-[0.14em] mb-5 ${tone === 'light' ? 'text-white/60' : 'text-[#6B6B6B]'}`}>{s.kicker}</p>
-          <StoryTitle tone={tone} className="text-[40px] sm:text-[72px]">{s.title}</StoryTitle>
+          <p className={`text-[11px] uppercase tracking-[0.14em] mb-7 ${tone === 'light' ? 'text-white/60' : 'text-[#6B6B6B]'}`}>{s.kicker}</p>
+          <StoryTitle tone={tone} className="text-[30px] sm:text-[44px]">{s.title}</StoryTitle>
         </ScrollReveal>
         <ScrollReveal delay={0.1} className="flex flex-col items-start sm:items-end gap-3">
           <StoryTagline tone={tone} className="!text-[15px] sm:!text-[18px]">{s.tagline}</StoryTagline>
@@ -291,10 +291,10 @@ function ProductSlide({ product }) {
               className="h-full w-full object-contain mix-blend-multiply p-[7%]" />
           </div>
         )}
-        {/* thanh "Xem chi tiết" trượt lên khi rê chuột */}
+        {/* thanh "View details" trượt lên khi rê chuột */}
         <span className="absolute inset-x-3 bottom-3 z-10 hidden md:flex items-center justify-center bg-white/85 backdrop-blur px-4 py-3 text-[11px] uppercase tracking-[0.1em] text-[#111]
           translate-y-[140%] group-hover/card:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]">
-          Xem chi tiết
+          View details
         </span>
       </div>
       <div className="mt-4 text-[12px] uppercase tracking-[0.04em] text-[#111]">
@@ -339,8 +339,8 @@ export function FeaturedCarousel({ s }) {
   return (
     <section className={`${SURFACE[s.surface || 'white']} py-16 sm:py-24 overflow-hidden`}>
       <ScrollReveal className={`${PAD} pb-8 sm:pb-10`}>
-        <p className="text-[11px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-5">{s.kicker}</p>
-        <StoryTitle className="text-[40px] sm:text-[72px]">{s.title}</StoryTitle>
+        <p className="text-[11px] uppercase tracking-[0.14em] text-[#6B6B6B] mb-7">{s.kicker}</p>
+        <StoryTitle className="text-[30px] sm:text-[44px]">{s.title}</StoryTitle>
       </ScrollReveal>
 
       <ScrollReveal y={60}>
@@ -382,8 +382,8 @@ export function QuadGrid({ s }) {
       {/* tên chương: điện thoại nằm trên lưới; máy tính nằm giữa dải trắng ngang */}
       <div className={`${PAD} pb-6 md:p-0 md:absolute md:inset-x-0 md:top-1/2 md:-translate-y-1/2 md:z-10 md:flex md:justify-center md:text-center md:pointer-events-none`}>
         <ScrollReveal>
-          <p className={`text-[11px] uppercase tracking-[0.16em] mb-2 ${tone === 'light' ? 'text-white/60' : 'text-[#6B6B6B]'}`}>{s.kicker}</p>
-          <StoryTitle tone={tone} className="text-[36px] sm:text-[44px] lg:text-[56px]">{s.title}</StoryTitle>
+          <p className={`text-[11px] uppercase tracking-[0.16em] mb-5 ${tone === 'light' ? 'text-white/60' : 'text-[#6B6B6B]'}`}>{s.kicker}</p>
+          <StoryTitle tone={tone} className="text-[28px] sm:text-[34px] lg:text-[40px]">{s.title}</StoryTitle>
         </ScrollReveal>
       </div>
       <div className="grid grid-cols-2 gap-x-[3vw] gap-y-[3vw] md:gap-x-[9vw] md:gap-y-[9vw] md:[&:has(.quad:hover)_.quad:not(:hover)]:opacity-50">
@@ -400,7 +400,7 @@ export function QuadGrid({ s }) {
                 <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-white/80">
                   {String(i + 1).padStart(2, '0')} — {it.caption}
                 </p>
-                <h3 className={`${display.className} uppercase leading-[0.9] text-[22px] sm:text-[44px] mt-1`}>{it.title}</h3>
+                <h3 className={`${storySerif.className} uppercase leading-[0.9] text-[22px] sm:text-[44px] mt-1`}>{it.title}</h3>
               </div>
             </Link>
           </ScrollReveal>
@@ -431,7 +431,7 @@ function StackCard({ it, i, n, progress, reduce }) {
         <div className={`absolute inset-0 flex flex-col ${PAD} pb-12 sm:pb-16 pt-24 text-white
           ${center ? 'items-center justify-center text-center' : 'justify-end'}`}>
           <p className="text-[11px] uppercase tracking-[0.16em] text-white/80 mb-4">{it.kicker}</p>
-          <StoryTitle tone="light" className="text-[52px] sm:text-[96px] lg:text-[128px]">{it.title}</StoryTitle>
+          <StoryTitle tone="light" className="text-[36px] sm:text-[56px] lg:text-[72px]">{it.title}</StoryTitle>
           <div className={`mt-4 flex flex-col gap-5 ${center ? 'items-center' : 'sm:flex-row sm:items-end sm:justify-between'}`}>
             <StoryTagline tone="light" className="max-w-[36ch]">{it.tagline}</StoryTagline>
             <StoryLink href={it.href} label={it.label} tone="light" />

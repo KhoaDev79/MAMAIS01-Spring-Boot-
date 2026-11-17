@@ -20,7 +20,7 @@ export function FullWidthBanner({ s }) {
       <StoryImage image={s.images[0]} wrapClassName="absolute inset-0" className={FILL} />
       <div className={`absolute inset-x-0 bottom-0 ${PAD} pb-10 sm:pb-14 pt-32 bg-gradient-to-t from-black/50 to-transparent`}>
         <ScrollReveal>
-          <StoryTitle tone="light" className="text-[56px] sm:text-[96px] lg:text-[128px]">{s.title}</StoryTitle>
+          <StoryTitle tone="light" className="text-[36px] sm:text-[56px] lg:text-[72px]">{s.title}</StoryTitle>
           <StoryTagline tone="light" className="mt-2">{s.tagline}</StoryTagline>
         </ScrollReveal>
       </div>
@@ -53,7 +53,7 @@ export function SplitBanner({ s }) {
         <StoryImage image={s.images[1]} wrapClassName={`${CELL} md:pt-[12vh]`} className={FILL} delay={0.15} />
       </div>
       <ScrollReveal className="pt-4 flex flex-wrap items-end justify-between gap-3">
-        <StoryTitle tone={tone} className="text-[32px] sm:text-[52px]">{s.title}</StoryTitle>
+        <StoryTitle tone={tone} className="text-[26px] sm:text-[36px]">{s.title}</StoryTitle>
         <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} />
       </ScrollReveal>
     </section>
@@ -70,7 +70,7 @@ export function AsymmetricGallery({ s }) {
         <StoryImage image={s.images[0]} wrapClassName={`${CELL} md:col-span-7 ${right ? 'md:order-2' : ''}`} className={FILL} />
         <div className={`${CELL} md:col-span-5 grid grid-cols-2 md:grid-cols-1 md:grid-rows-[auto_1fr] gap-4 sm:gap-8 ${right ? 'md:order-1' : ''}`}>
           <ScrollReveal className={`self-end md:self-start ${right ? 'md:pr-6' : 'md:pl-6'}`}>
-            <StoryTitle tone={tone} className="text-[26px] sm:text-[56px]">{s.title}</StoryTitle>
+            <StoryTitle tone={tone} className="text-[22px] sm:text-[36px]">{s.title}</StoryTitle>
             <StoryTagline tone={tone} className="mt-3 max-w-[30ch] !text-[15px] sm:!text-[20px]">{s.tagline}</StoryTagline>
             <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-5" />
           </ScrollReveal>
@@ -89,7 +89,7 @@ export function EditorialSection({ s }) {
       <div className="h-full grid grid-rows-[auto_1fr] md:grid-rows-1 md:grid-cols-12 gap-6">
         <ScrollReveal className="md:col-span-6 md:self-center">
           <p className="text-[12px] uppercase tracking-[0.08em] text-[#6B6B6B] mb-4">{s.kicker}</p>
-          <StoryTitle tone={tone} className="text-[56px] sm:text-[104px] lg:text-[140px]">{s.title}</StoryTitle>
+          <StoryTitle tone={tone} className="text-[40px] sm:text-[60px] lg:text-[80px]">{s.title}</StoryTitle>
           <StoryTagline tone={tone} className="mt-5 max-w-[30ch]">{s.tagline}</StoryTagline>
           <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-6 md:mt-10" />
         </ScrollReveal>
@@ -107,7 +107,7 @@ export function ImageCollage({ s }) {
     <section className={`${PAGE} ${SURFACE[s.surface || 'white']} flex flex-col ${PAD} pt-14 pb-6`}>
       <ScrollReveal className="pb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <StoryTitle tone={tone} className="text-[36px] sm:text-[64px]">{s.title}</StoryTitle>
+          <StoryTitle tone={tone} className="text-[28px] sm:text-[40px]">{s.title}</StoryTitle>
           <StoryTagline tone={tone} className="mt-1 !text-[15px] sm:!text-[18px]">{s.tagline}</StoryTagline>
         </div>
         <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} />
@@ -133,7 +133,7 @@ export function OverlappingImageSection({ s }) {
         <StoryImage image={s.images[1]} wrapClassName="absolute right-[4%] md:right-auto md:left-[22%] bottom-[16%] md:bottom-[8%] z-10 h-[38%] md:h-[60%] aspect-[3/4] shadow-2xl"
           className={FILL} delay={0.2} strength={14} />
         <ScrollReveal className="absolute left-0 bottom-0 max-w-[52%] md:bottom-auto md:top-[8%] md:max-w-[30%] z-20">
-          <StoryTitle tone={tone} className="text-[34px] sm:text-[60px]">{s.title}</StoryTitle>
+          <StoryTitle tone={tone} className="text-[28px] sm:text-[40px]">{s.title}</StoryTitle>
           <StoryTagline tone={tone} className="mt-2 !text-[15px] sm:!text-[20px]">{s.tagline}</StoryTagline>
           <StoryLink href={s.link?.href} label={s.link?.label} tone={tone} className="mt-5" />
         </ScrollReveal>

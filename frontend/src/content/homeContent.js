@@ -32,7 +32,6 @@ export const STORY_PATH = '/the-new';
 const img = (slot, alt = 'MAMAIS01 lookbook') => ({ slot, alt });
 /** Ảnh kèm chú thích (hiện khi rê chuột / dưới ảnh lookbook). */
 const cap = (slot, caption) => ({ slot, alt: `MAMAIS01 ${caption}`, caption });
-const SEE_COLLECTIONS = { href: '/collections', label: 'Xem bộ sưu tập' };
 
 /**
  * Fashion Storytelling (trang STORY_PATH, cuộn liên tục). Thứ tự mảng = thứ tự hiển thị.
@@ -46,34 +45,34 @@ const SEE_COLLECTIONS = { href: '/collections', label: 'Xem bộ sưu tập' };
  *  - asymmetric: side 'left' | 'right' (phía ảnh lớn)
  */
 export const HOME_STORY = [
-  // Mỗi tiêu đề chỉ xuất hiện 1 lần trên trang.
+  // Mỗi tiêu đề chỉ xuất hiện 1 lần trên trang. Chữ hiển thị trên /the-new đồng nhất tiếng Anh.
   // mở đầu: ảnh trong "cửa sổ" mở rộng tràn màn hình khi cuộn
   { id: 'intro', type: 'intro', kicker: 'Issue 01 — Spring / Summer 26', title: 'Nouvelle Vague',
     tagline: 'A new season starts here.', images: [img('story.summer')] },
   // 1 hàng chữ chạy theo tốc độ cuộn
   { id: 'words', type: 'marquee', items: ['New arrivals', 'Spring / Summer 26', 'Limited pieces', 'Lookbook'] },
-  { id: 'ch1', type: 'editorial', surface: 'white', kicker: 'Chương 01', title: 'Mamafia',
-    tagline: 'Quiet power, worn loud.', link: SEE_COLLECTIONS, images: [img('story.mamafia')] },
+  { id: 'ch1', type: 'editorial', surface: 'white', kicker: 'Chapter 01', title: 'Mamafia',
+    tagline: 'Quiet power, worn loud.', images: [img('story.mamafia')] },
   // lookbook ngang: kéo bằng chuột / vuốt
-  { id: 'lookbook', type: 'horizontal', surface: 'stone', kicker: 'Chương 02 — Lookbook', title: 'Mama is 01',
-    tagline: 'Six looks, one attitude.', link: SEE_COLLECTIONS,
+  { id: 'lookbook', type: 'horizontal', surface: 'stone', kicker: 'Chapter 02 — Lookbook', title: 'Mama is 01',
+    tagline: 'Six looks, one attitude.',
     images: [
       cap('story.split1', 'Look 01'), cap('story.look1', 'Look 02'), cap('story.split2', 'Look 03'),
       cap('story.look2', 'Look 04'), cap('story.look3', 'Look 05'), cap('story.look4', 'Look 06'),
     ] },
   // sản phẩm nổi bật kéo / vuốt ngang (API sản phẩm nổi bật; ít hơn `min` món thì thêm hàng mới về)
-  { id: 'featured', type: 'products', surface: 'white', kicker: 'Selected pieces', title: 'Nổi bật', min: 8, max: 12 },
-  { id: 'ch3', type: 'asymmetric', surface: 'white', side: 'left', kicker: 'Chương 03', title: 'Hôtel Mama',
-    tagline: 'Check in. Never check out.', link: SEE_COLLECTIONS, images: [img('story.hotel1'), img('story.hotel2')] },
-  { id: 'ch4', type: 'collage', surface: 'stone', title: 'Archive', tagline: 'Pieces that outlive the season.', link: SEE_COLLECTIONS,
+  { id: 'featured', type: 'products', surface: 'white', kicker: 'Selected pieces', title: 'Featured', min: 8, max: 12 },
+  { id: 'ch3', type: 'asymmetric', surface: 'white', side: 'left', kicker: 'Chapter 03', title: 'Hôtel Mama',
+    tagline: 'Check in. Never check out.', images: [img('story.hotel1'), img('story.hotel2')] },
+  { id: 'ch4', type: 'collage', surface: 'stone', title: 'Archive', tagline: 'Pieces that outlive the season.',
     images: [
       cap('story.collage1', 'Archive — 01'), cap('story.collage2', 'Archive — 02'),
       cap('story.collage3', 'Archive — 03'), cap('story.collage4', 'Archive — 04'),
     ] },
-  { id: 'ch5', type: 'overlap', surface: 'ink', title: 'Summer 26', tagline: 'Light that stays after dark.', link: SEE_COLLECTIONS,
+  { id: 'ch5', type: 'overlap', surface: 'ink', title: 'Summer 26', tagline: 'Light that stays after dark.',
     images: [img('story.overlap1'), img('story.overlap2')] },
   // 4 ảnh vuông chia 4 góc → 4 danh mục ở trang Shop
-  { id: 'categories', type: 'quad', surface: 'white', kicker: 'Mua theo danh mục', title: 'The Wardrobe',
+  { id: 'categories', type: 'quad', surface: 'white', kicker: 'Shop by category', title: 'The Wardrobe',
     items: [
       { slot: 'story.panel1', title: 'Tee', caption: 'Everyday', href: '/shop?category=TEE' },
       { slot: 'story.panel2', title: 'Hoodie', caption: 'Layer up', href: '/shop?category=HOODIE' },
@@ -84,10 +83,9 @@ export const HOME_STORY = [
   { id: 'finale', type: 'stack',
     items: [
       { slot: 'story.stack1', kicker: 'Spring / Summer 26', title: 'New Season', tagline: 'Every piece, a statement.',
-        href: '/shop', label: 'Mua sắm ngay' },
-      { slot: 'story.stack2', kicker: 'Everyday', title: 'Street Uniform', tagline: 'Made in the city, worn everywhere.', align: 'center',
-        href: '/collections', label: 'Xem bộ sưu tập' },
+        href: '/shop', label: 'Shop now' },
+      { slot: 'story.stack2', kicker: 'Everyday', title: 'Street Uniform', tagline: 'Made in the city, worn everywhere.', align: 'center' },
       { slot: 'story.stack3', kicker: 'Issue 01 — Fin', title: 'Until next drop', tagline: 'Thank you for reading.',
-        href: '/shop', label: 'Khám phá cửa hàng' },
+        href: '/shop', label: 'Explore the store' },
     ] },
 ];
