@@ -7,7 +7,7 @@ const SOCIAL = [
   { label: 'Instagram', href: 'https://www.instagram.com/_oow.kah?igsh=MzlwYXp3YjRhejZo&utm_source=qr' },
   { label: 'Facebook', href: 'https://www.facebook.com/minh.khoa.908020/' },
 ];
-const linkCls = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:text-[#6B6B6B] transition-colors';
+export const linkCls = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:text-[#6B6B6B] transition-colors';
 
 /** Bản tin + mạng xã hội + link pháp lý — phần dưới của màn THE NEW (giống màn kết của các web thời trang lớn). */
 export default function HomeEndLinks({ className = '' }) {
@@ -29,6 +29,7 @@ export default function HomeEndLinks({ className = '' }) {
         </button>
         <Link href="/privacy#chatbot" className={linkCls}>Sử dụng AI</Link>
         <Link href="/privacy" className={linkCls}>Chính sách về quyền riêng tư và cookie</Link>
+        <Link href="/help" className={linkCls}>Trợ giúp</Link>
         <Link href="/contact" className={linkCls}>Liên hệ</Link>
       </nav>
     </div>

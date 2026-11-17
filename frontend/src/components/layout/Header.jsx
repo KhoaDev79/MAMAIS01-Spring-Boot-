@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';;
-import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Hand, Settings, ShoppingCart } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
@@ -16,6 +16,7 @@ import { useHasMounted } from '@/hooks/useHasMounted';
 import { useSiteImages } from '@/lib/siteImages';
 import CollectionsMenu from '@/components/layout/CollectionsMenu';
 import ShopMenu from '@/components/layout/ShopMenu';
+import FullMenu from '@/components/layout/FullMenu';
 
 const subscribeNothing = () => () => {};
 const readGuestCookie = () => document.cookie.includes('guestMode=true');
@@ -23,6 +24,8 @@ const readGuestCookie = () => document.cookie.includes('guestMode=true');
 const Header = () => {
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isFullMenuOpen, setIsFullMenuOpen] = useState(false); // menu trắng toàn màn hình (trang Trợ giúp)
+  const closeFullMenu = useCallback(() => setIsFullMenuOpen(false), []);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isShopHovered, setIsShopHovered] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -183,7 +186,10 @@ const Header = () => {
   const overMedia = hasHeroBanner && !isScrolled;
   // Menu SHOP / COLLECTIONS: trên ảnh / video → nền mờ trong suốt, chữ trắng; trên nền trắng → nền trắng như SEARCH
   const isTransparent = megaOpen ? overMedia : (overMedia && !isSearchOpen);
-  const navBg = isTransparent ? 'bg-transparent border-transparent' : 'bg-white border-gray-200';
+  // Trang Trợ giúp: ảnh đầu trang phủ trắng mờ → thanh menu trong suốt nhưng giữ chữ đen (khi chưa cuộn, không mở menu / tìm kiếm)
+  const isHelpPage = location === '/help';
+  const clearOnLight = isHelpPage && !isScrolled && !megaOpen && !isSearchOpen;
+  const navBg = isTransparent || clearOnLight ? 'bg-transparent border-transparent' : 'bg-white border-gray-200';
   const textColor = isTransparent ? 'text-white' : 'text-black';
   const iconColor = isTransparent ? 'text-white' : 'text-black';
   const hoverColor = isTransparent ? 'hover:text-gray-300' : 'hover:text-black';
@@ -229,6 +235,21 @@ const Header = () => {
         <ShopMenu open={isShopHovered} glass={overMedia} onClose={() => setIsShopHovered(false)} />
         <CollectionsMenu open={isCollectionsOpen} glass={overMedia} onClose={() => setIsCollectionsOpen(false)} />
 
+        {isHelpPage ? (
+          /* Trang Trợ giúp: thanh tối giản — nút menu 2 gạch bên trái, TÌM KIẾM có gạch chân bên phải
+             (GIỎ / ĐĂNG NHẬP / TRỢ GIÚP nằm trong ảnh đầu trang, xem HelpPage) */
+          <div className="relative z-10 px-4 sm:px-6 lg:px-12 pt-4 pb-3 flex items-start justify-between">
+            <button type="button" aria-label="Mở menu" onClick={() => { closeMega(); setIsSearchOpen(false); setIsFullMenuOpen(true); }}
+              className="group flex w-16 sm:w-24 flex-col gap-[9px] py-2 text-[#111]">
+              <span className="h-px w-full bg-current transition-transform duration-300 group-hover:scale-x-75 origin-left" />
+              <span className="h-px w-full bg-current" />
+            </button>
+            <button type="button" onClick={() => { closeMega(); setIsSearchOpen((v) => !v); }}
+              className="w-40 sm:w-52 border-b border-[#111] pb-2 text-right text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
+              Tìm kiếm
+            </button>
+          </div>
+        ) : (
         <div className="relative z-10 w-full mx-auto px-4 sm:px-6 lg:px-12 h-8 flex flex-col justify-center">
           <div className="flex items-center justify-between lg:grid lg:grid-cols-3">
 
@@ -350,7 +371,7 @@ const Header = () => {
             </div>
           </div>
         </div>
-
+        )}
 
         {/* Full-width Search Dropdown */}
         <AnimatePresence>
@@ -427,6 +448,9 @@ const Header = () => {
           )}
         </AnimatePresence>
       </header>
+
+      <FullMenu open={isFullMenuOpen} onClose={closeFullMenu}
+        onSearch={() => { setIsFullMenuOpen(false); setIsSearchOpen(true); }} />
 
       {/* Mobile nav (Full screen overlay) */}
       <AnimatePresence>

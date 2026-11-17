@@ -263,6 +263,9 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
           Đăng nhập bằng mật khẩu
         </button>
       </div>
+      <p className="mt-6">
+        <Link href="/help" className={authUi.link}>Trợ giúp</Link>
+      </p>
     </div>
   );
 }

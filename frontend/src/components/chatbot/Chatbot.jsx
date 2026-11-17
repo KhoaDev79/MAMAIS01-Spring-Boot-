@@ -2,12 +2,13 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Headset, RotateCcw, Square } from 'lucide-react';
+import { X, Headset, RotateCcw, Square } from 'lucide-react';
 import useCartStore from '@/store/useCartStore';
 import Logo from '@/components/ui/Logo';
 import useChatSession from './useChatSession';
 import ChatMessage from './ChatMessage';
 import { track } from '@/lib/tracking/tracker';
+import { OPEN_HELP, MESSENGER_URL } from './helpEvents';
 
 const QUICK_REPLIES = [
   'Tìm áo thun còn hàng',
@@ -19,24 +20,19 @@ const QUICK_REPLIES = [
   'Kiểm tra mã giảm giá',
 ];
 
+/**
+ * Hộp Trợ giúp: trợ lý AI dạng hộp giữa màn hình (điện thoại: toàn màn hình), nền mờ phía sau.
+ * Không có nút nổi — mở từ trang Trợ giúp (/help) qua openHelp() trong helpEvents.js. Đóng: nút X, bấm ra ngoài, phím Esc.
+ * Logic trò chuyện ở useChatSession.
+ */
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [showPrompt, setShowPrompt] = useState(false);
-  const [hasDismissedPrompt, setHasDismissedPrompt] = useState(false);
   const isCartOpen = useCartStore((state) => state.isOpen);
   const { messages, isLoading, error, setError, send, stop, reset, showContact, loadHistory } = useChatSession();
   const messagesEndRef = useRef(null);
   const listRef = useRef(null);
   const inputRef = useRef(null);
-
-  // Lời chào nhỏ hiện sau 5 giây nếu khách chưa mở chat
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!isOpen && !hasDismissedPrompt) setShowPrompt(true);
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [isOpen, hasDismissedPrompt]);
 
   // Tự cuộn tới tin mới nhất. Nếu tin cuối dài hơn khung chat (có thẻ sản phẩm),
   // cuộn tới đầu tin để khách đọc câu trả lời trước rồi mới xem thẻ.
@@ -52,16 +48,31 @@ export default function Chatbot() {
     }
   }, [messages, isLoading, error]);
 
-  const openChat = () => {
-    track('chat_open');
-    loadHistory();
-    setIsOpen(true);
-    setShowPrompt(false);
-    setHasDismissedPrompt(true);
-    setTimeout(() => inputRef.current?.focus(), 250);
-  };
-
   const closeChat = () => setIsOpen(false);
+
+  // Mở khi có nơi gọi openHelp() (trang Trợ giúp, …)
+  useEffect(() => {
+    const open = (e) => {
+      track('chat_open');
+      if (e?.detail?.question) setInput(e.detail.question); // câu hỏi từ ô tìm kiếm trang Trợ giúp
+      loadHistory();
+      setIsOpen(true);
+      setTimeout(() => inputRef.current?.focus(), 250);
+    };
+    window.addEventListener(OPEN_HELP, open);
+    return () => window.removeEventListener(OPEN_HELP, open);
+  }, [loadHistory]);
+
+  // Đang mở: khóa cuộn trang phía sau, Esc để đóng
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = 'hidden';
+    const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { html.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [isOpen]);
 
   const submit = async (text, { quickReply = false } = {}) => {
     if (!text.trim() || isLoading) return;
@@ -86,20 +97,30 @@ export default function Chatbot() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            key="help-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-[136px] md:bottom-[156px] right-6 z-[9999] bg-white border border-[#E5E5E5] w-[calc(100vw-48px)] sm:w-[380px] h-[min(560px,calc(100dvh-170px))] shadow-2xl flex flex-col overflow-hidden rounded-2xl"
+            onMouseDown={(e) => { if (e.target === e.currentTarget) closeChat(); }}
+            className="fixed inset-0 z-[9999] bg-black/45 backdrop-blur-[2px] flex items-center justify-center sm:p-6"
+          >
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.97 }}
+            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-white w-full h-[100dvh] sm:w-[560px] sm:h-[min(720px,calc(100dvh-48px))] shadow-2xl flex flex-col overflow-hidden sm:rounded-2xl"
             role="dialog"
-            aria-label="Trợ lý mua sắm MAMAIS01"
+            aria-modal="true"
+            aria-label="Trợ giúp — trợ lý mua sắm MAMAIS01"
           >
             {/* Header */}
             <div className="bg-[#111] text-white px-4 py-3 flex justify-between items-center">
               <div>
                 <div className="flex items-baseline gap-1.5">
                   <Logo variant="light" size="sm" />
-                  <span className="font-bold text-xs tracking-normal uppercase text-white/90">Assistant</span>
+                  <span className="font-bold text-xs tracking-normal uppercase text-white/90">Trợ giúp</span>
                 </div>
                 <p className="text-[10px] text-gray-400 mt-0.5 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" /> Trợ lý AI · Trả lời ngay
@@ -218,48 +239,21 @@ export default function Chatbot() {
                 </button>
               )}
             </form>
+
+            {/* Gặp người thật qua Messenger */}
+            <div className="px-4 pb-3 bg-white text-center text-[11px] text-[#8A8A8A]">
+              Cần người thật hỗ trợ?{' '}
+              <a href={MESSENGER_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#111] underline underline-offset-2 hover:text-[#6B6B6B]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/messenger-color.svg" alt="" className="w-3.5 h-3.5" />
+                Nhắn qua Messenger
+              </a>
+            </div>
+          </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Prompt Bubble */}
-      <AnimatePresence>
-        {showPrompt && !isOpen && (
-          <motion.div
-            initial={{ opacity: 0, x: 20, scale: 0.9 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 20, scale: 0.9 }}
-            className="fixed bottom-[80px] md:bottom-[100px] right-[76px] md:right-[84px] z-[9999] bg-white text-black shadow-xl border border-[#E5E5E5] rounded-2xl rounded-br-sm px-4 py-3 flex items-center gap-3 cursor-pointer"
-            onClick={openChat}
-          >
-            <div className="text-sm font-medium whitespace-nowrap">Xin chào! Bạn cần hỗ trợ gì không?</div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowPrompt(false);
-                setHasDismissedPrompt(true);
-              }}
-              aria-label="Ẩn lời chào"
-              className="text-gray-400 hover:text-gray-600 transition-colors p-1"
-            >
-              <X size={14} />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Toggle Button */}
-      <motion.button
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        animate={!isOpen ? { rotate: [0, -8, 8, -8, 8, -4, 4, 0] } : { rotate: 0 }}
-        transition={!isOpen ? { duration: 0.5, repeat: Infinity, repeatDelay: 3 } : { duration: 0.2 }}
-        onClick={() => (isOpen ? closeChat() : openChat())}
-        aria-label={isOpen ? 'Đóng chat' : 'Mở chat với trợ lý'}
-        className="fixed bottom-[76px] md:bottom-[96px] right-6 z-[9999] w-[44px] h-[44px] md:w-[52px] md:h-[52px] bg-white text-black mix-blend-difference rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow"
-      >
-        {isOpen ? <X className="w-6 h-6 md:w-7 md:h-7" /> : <MessageCircle className="w-6 h-6 md:w-7 md:h-7" />}
-      </motion.button>
     </div>
   );
 }

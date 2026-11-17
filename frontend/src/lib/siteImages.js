@@ -75,6 +75,8 @@ export const SITE_IMAGE_SLOTS = [
     default: 'https://res.cloudinary.com/bziesgty/image/upload/v1784216322/20250821_4dSyWBcz_gjeiku.jpg' },
   { key: 'menu.mobileBackground', group: 'Menu SHOP', label: 'Nền menu trên điện thoại', hint: 'Dọc, ~1080×1920',
     default: 'https://pos.nvncdn.com/0406df-94299/ps/SSMA-FADED-LOGO-T-SHIRT-WHITE-7.jpg?v=1782300420' },
+  { key: 'help.hero', group: 'Trang Trợ giúp', label: 'Ảnh đầu trang Trợ giúp', hint: 'Ngang 16:9, tối thiểu 2400×1350 (phủ lớp trắng mờ — ảnh sáng màu đẹp hơn)',
+    default: 'https://res.cloudinary.com/bziesgty/image/upload/v1786025375/cover-2-scaled_ydf5gi.jpg' },
   { key: 'auth.banner', group: 'Trang đăng nhập', label: 'Ảnh nền trang đăng nhập', hint: 'Ngang, tối thiểu 1920×1080',
     default: 'https://latuiatelier.com/wp-content/uploads/2025/09/LATUI-3-copy-scaled.webp' },
 ];

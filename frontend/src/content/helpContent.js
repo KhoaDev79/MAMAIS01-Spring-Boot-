@@ -1,0 +1,185 @@
+/**
+ * Nội dung trang Trợ giúp (/help). Nguồn: chính sách shop (backend/src/main/resources/chatbot/policies.md),
+ * trang Quyền riêng tư và các chức năng đang có trên website. Sửa chữ ở đây, không cần đụng giao diện.
+ *
+ * HELP_TOPICS[id]:
+ *  - title: tên chủ đề (chữ in hoa khi hiển thị) · keywords: từ khách hay gõ khi tìm (không dấu)
+ *  - body: các đoạn trả lời; KHÔNG có body (và không có action) = shop chưa có thông tin → chủ đề chỉ là chữ, bấm không mở gì
+ *  - links: [{ href, label }] link liên quan hiện dưới câu trả lời
+ *  - action: 'cookie' (mở Cài đặt cookie) | 'chat' (mở trợ lý AI) — bấm là chạy luôn, không mở khung trả lời
+ */
+export const HELP_TOPICS = {
+  /* ── Tài khoản ── */
+  signIn: {
+    keywords: 'login dang nhap tai khoan register google',
+    title: 'Đăng ký và đăng nhập',
+    body: [
+      'Bạn có 3 cách đăng nhập: nhận mã 6 số qua email (không cần mật khẩu), đăng nhập bằng mật khẩu, hoặc tiếp tục với Google.',
+      'Email chưa có tài khoản: sau khi nhập email, bạn điền họ tên ở bước "Hoàn tất đăng ký", nhập mã gửi về email là tài khoản được tạo ngay.',
+    ],
+    links: [{ href: '/auth', label: 'Đăng nhập hoặc đăng ký' }],
+  },
+  emailCode: {
+    keywords: 'ma otp code email khong nhan duoc ma',
+    title: 'Đăng nhập bằng mã email',
+    body: [
+      'Nhập email → bấm Tiếp tục → mở email và nhập mã 6 số. Mã có hiệu lực 10 phút và chỉ dùng được 1 lần.',
+      'Chưa nhận được mã? Kiểm tra cả thư mục Spam / Quảng cáo. Bạn có thể gửi lại mã sau 60 giây, tối đa 5 lần mỗi giờ. Nhập sai 5 lần thì mã bị hủy, hãy gửi mã mới.',
+    ],
+    links: [{ href: '/auth', label: 'Đăng nhập' }],
+  },
+  forgotPassword: {
+    keywords: 'mat khau password reset',
+    title: 'Quên mật khẩu',
+    body: [
+      'Ở màn "Đăng nhập bằng mật khẩu", chọn "Quên mật khẩu?", nhập email để nhận mã 6 số, rồi nhập mã cùng mật khẩu mới — bạn được đăng nhập luôn.',
+      'Bạn cũng có thể đăng nhập bằng mã email mà không cần mật khẩu.',
+    ],
+    links: [{ href: '/auth', label: 'Đến trang đăng nhập' }],
+  },
+  profile: {
+    keywords: 'ho so dia chi doi mat khau thong tin ca nhan',
+    title: 'Quản lý hồ sơ và địa chỉ',
+    body: [
+      'Sau khi đăng nhập, vào Tài khoản để sửa thông tin cá nhân, lưu địa chỉ nhận hàng cho lần mua sau và đổi mật khẩu.',
+    ],
+    links: [
+      { href: '/account/profile', label: 'Thông tin tài khoản' },
+      { href: '/account/addresses', label: 'Địa chỉ đã lưu' },
+      { href: '/account/security', label: 'Đổi mật khẩu' },
+    ],
+  },
+  membership: {
+    keywords: 'hang thanh vien vip tich diem chiet khau',
+    title: 'Khách hàng thân thiết',
+    body: [
+      'Tài khoản được xếp hạng theo tổng chi tiêu: tiền hàng (sau giảm giá, không tính phí ship) của các đơn đã giao thành công và đã thanh toán.',
+      'Đạt hạng là được chiết khấu % trên tiền hàng cho mọi đơn sau đó, tự động, không cần nhập mã. Hạng cao hơn được chiết khấu nhiều hơn. Đơn hủy hoặc hoàn tiền không được tính.',
+    ],
+    links: [{ href: '/account/membership', label: 'Xem hạng của tôi' }],
+  },
+
+  /* ── Sản phẩm và size ── */
+  availability: {
+    keywords: 'het hang con hang sold out ton kho',
+    title: 'Tình trạng còn hàng của sản phẩm',
+    body: [
+      'Ở trang sản phẩm, bạn chọn size còn hàng để thêm vào giỏ. Sản phẩm đã hết hàng hiển thị SOLD OUT khi rê chuột ở trang Shop.',
+      'Trợ lý AI có thể kiểm tra giúp bạn sản phẩm nào còn hàng.',
+    ],
+    links: [{ href: '/shop', label: 'Đến trang Shop' }],
+  },
+  size: {
+    keywords: 'size co bang size chieu cao can nang tu van',
+    title: 'Size của tôi là gì?',
+    body: [
+      'Bảng size (nếu có) nằm trong phần DESCRIPTION của từng trang sản phẩm.',
+      'Bạn chưa chắc? Hãy nhắn chiều cao, cân nặng cho trợ lý AI để được tư vấn size.',
+    ],
+  },
+  material: { title: 'Chất liệu và cách bảo quản' },
+  warranty: { title: 'Chế độ bảo hành sản phẩm' },
+
+  /* ── Đơn hàng và giao hàng ── */
+  howToBuy: {
+    keywords: 'dat hang mua hang gio hang checkout order',
+    title: 'Mua hàng trực tuyến',
+    body: [
+      'Chọn sản phẩm và size → Thêm vào giỏ → mở giỏ hàng (BAG) → Thanh toán → điền thông tin nhận hàng → Đặt hàng.',
+      'Tổng tiền hiển thị khi đặt hàng là tiền hàng (sau giảm giá), chưa gồm phí vận chuyển.',
+    ],
+    links: [{ href: '/shop', label: 'Bắt đầu mua sắm' }],
+  },
+  orderStatus: {
+    keywords: 'don hang tra cuu theo doi order tracking',
+    title: 'Trạng thái đơn hàng của tôi',
+    body: [
+      'Đơn hàng đi qua các bước: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành; hoặc Đã hủy.',
+      'Đã đăng nhập: xem đơn ở Tài khoản > Lịch sử đơn hàng. Chưa đăng nhập: nhắn trợ lý AI mã đơn (dạng DH2611150107) và số điện thoại đặt hàng để tra cứu.',
+    ],
+    links: [{ href: '/account/orders', label: 'Lịch sử đơn hàng' }],
+  },
+  shippingFee: {
+    keywords: 'ship phi ship giao hang van chuyen freeship',
+    title: 'Phí vận chuyển',
+    body: [
+      'Phí vận chuyển không tính trên website: phí tùy đơn vị vận chuyển và địa chỉ nhận, shop sẽ liên hệ báo phí cho bạn sau khi đặt hàng.',
+    ],
+  },
+  deliveryTime: { title: 'Thời gian giao hàng' },
+
+  /* ── Thanh toán và ưu đãi ── */
+  payment: {
+    keywords: 'thanh toan cod chuyen khoan ngan hang tien mat',
+    title: 'Các phương thức thanh toán',
+    body: ['Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.'],
+  },
+  coupon: {
+    keywords: 'voucher ma giam gia khuyen mai code sale',
+    title: 'Mã giảm giá',
+    body: [
+      'Nhập mã ở bước thanh toán. Mỗi mã có thể có giá trị đơn tối thiểu, hạn dùng và giới hạn lượt dùng.',
+      'Mã giảm giá không cộng dồn với chiết khấu thành viên: hệ thống tự áp khoản giảm nhiều tiền hơn; mã không được áp thì không bị trừ lượt.',
+    ],
+    links: [{ href: '/checkout', label: 'Đến trang thanh toán' }],
+  },
+  invoice: { title: 'Hóa đơn' },
+
+  /* ── Hủy, đổi trả ── */
+  cancel: {
+    keywords: 'huy don huy order',
+    title: 'Hủy đơn hàng',
+    body: [
+      'Đơn chỉ hủy được khi đang ở trạng thái Chờ xác nhận hoặc Đã xác nhận.',
+      'Để hủy đơn, hãy liên hệ shop qua hotline hoặc Messenger kèm mã đơn.',
+    ],
+    links: [{ href: '/contact', label: 'Liên hệ shop' }],
+  },
+  exchange: { title: 'Làm thế nào để đổi hàng' },
+  returns: { title: 'Làm thế nào để hoàn trả hàng' },
+  refund: { title: 'Hoàn tiền cho đơn hàng hoàn trả' },
+
+  /* ── Quyền riêng tư ── */
+  privacy: {
+    keywords: 'du lieu bao mat quyen rieng tu',
+    title: 'Chính sách quyền riêng tư',
+    body: ['Cách MAMAIS01 thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu của bạn, cùng các quyền của bạn với dữ liệu đó.'],
+    links: [{ href: '/privacy', label: 'Đọc chính sách' }],
+  },
+  cookies: { title: 'Cài đặt cookie', action: 'cookie' },
+  ai: {
+    keywords: 'chatbot tro ly ai',
+    title: 'Sử dụng AI',
+    body: [
+      'Trợ lý mua sắm là AI trả lời tự động: tìm sản phẩm, tư vấn size, tra cứu đơn và mã giảm giá. Câu trả lời có thể chưa chính xác — với khiếu nại, đổi trả, hủy đơn, hãy gặp nhân viên.',
+    ],
+    links: [{ href: '/privacy#chatbot', label: 'Dữ liệu khi dùng trợ lý AI' }],
+  },
+
+  /* ── Liên hệ và cửa hàng ── */
+  contact: {
+    keywords: 'hotline email messenger so dien thoai lien he',
+    title: 'Liên hệ với chúng tôi',
+    body: ['Email: CONTACT@MAMAIS01.COM', 'Hotline: +84 387 466 222', 'Hoặc nhắn tin cho shop qua Messenger.'],
+    links: [{ href: '/contact', label: 'Trang liên hệ' }],
+  },
+  storeAddress: { title: 'Địa chỉ cửa hàng' },
+  storeHours: { title: 'Giờ mở cửa' },
+};
+
+/** Cột "Các thắc mắc thường gặp". */
+export const HELP_FAQ = ['orderStatus', 'shippingFee', 'payment', 'cancel', 'size', 'emailCode', 'coupon'];
+
+/** "Tất cả các chủ đề trợ giúp": mỗi nhóm 1 khối, xếp 3 cột trên máy tính. */
+export const HELP_GROUPS = [
+  { title: 'Tài khoản MAMAIS01 của tôi', topics: ['signIn', 'emailCode', 'forgotPassword', 'profile', 'membership'] },
+  { title: 'Sản phẩm và size', topics: ['availability', 'size', 'material', 'warranty'] },
+  { title: 'Đơn hàng và giao hàng', topics: ['howToBuy', 'orderStatus', 'shippingFee', 'deliveryTime'] },
+  { title: 'Thanh toán và ưu đãi', topics: ['payment', 'coupon', 'invoice'] },
+  { title: 'Hủy, đổi trả và hoàn tiền', topics: ['cancel', 'exchange', 'returns', 'refund'] },
+  { title: 'Quyền riêng tư', topics: ['privacy', 'cookies', 'ai'] },
+  { title: 'Liên hệ và cửa hàng', topics: ['contact', 'storeAddress', 'storeHours'] },
+];
+
+/** Chủ đề có mở được không (có câu trả lời hoặc có hành động). */
+export const isOpenable = (t) => Boolean(t && (t.body?.length || t.action));
