@@ -29,10 +29,21 @@ public class AuthController {
         this.emailCodeLogin = emailCodeLogin;
     }
 
-    // POST /api/auth/email-code  { email } → gửi mã đăng nhập 6 số (email chưa có tài khoản cũng gửi)
+    // POST /api/auth/email-code/check  { email } → kiểm tra email đã có tài khoản chưa
+    @PostMapping("/email-code/check")
+    public ResponseEntity<Map<String, Object>> checkEmail(@RequestBody Map<String, Object> body, HttpServletRequest http) {
+        boolean exists = emailCodeLogin.emailExists(String.valueOf(body.getOrDefault("email", "")), http.getRemoteAddr());
+        return ResponseEntity.ok(Map.of("exists", exists));
+    }
+
+    // POST /api/auth/email-code  { email, firstName?, lastName? } → gửi mã đăng nhập 6 số (email chưa có tài khoản cũng gửi)
     @PostMapping("/email-code")
     public ResponseEntity<Map<String, Object>> emailCode(@RequestBody Map<String, Object> body, HttpServletRequest http) {
-        emailCodeLogin.requestCode(String.valueOf(body.getOrDefault("email", "")), http.getRemoteAddr());
+        emailCodeLogin.requestCode(
+                String.valueOf(body.getOrDefault("email", "")),
+                body.get("firstName") != null ? String.valueOf(body.get("firstName")) : null,
+                body.get("lastName")  != null ? String.valueOf(body.get("lastName"))  : null,
+                http.getRemoteAddr());
         return ResponseEntity.ok(Map.of("success", true,
                 "message", com.mamais01.backend.user.service.EmailCodeLoginService.SENT));
     }

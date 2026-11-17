@@ -16,6 +16,7 @@ export const updateUserInfoAPI = (id, data) => axiosClient.put(`/auth/users/${id
 export const forgotPasswordAPI = (email) => axiosClient.post('/auth/forgot-password', { email });
 export const resetPasswordAPI = (data) => axiosClient.post('/auth/reset-password', data);
 
-// Đăng nhập không mật khẩu: gửi mã 6 số qua email → nhập mã (email chưa có tài khoản thì tạo luôn)
-export const emailCodeAPI = (email) => axiosClient.post('/auth/email-code', { email });
+// Đăng nhập không mật khẩu: kiểm tra email → (nhập họ tên nếu mới) → gửi mã 6 số → nhập mã
+export const checkEmailAPI = (email) => axiosClient.post('/auth/email-code/check', { email });
+export const emailCodeAPI = (email, firstName, lastName) => axiosClient.post('/auth/email-code', { email, firstName, lastName });
 export const verifyEmailCodeAPI = (data) => axiosClient.post('/auth/email-code/verify', data);

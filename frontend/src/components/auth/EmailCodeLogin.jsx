@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { emailCodeAPI, verifyEmailCodeAPI } from '@/api/authApi';
+import { checkEmailAPI, emailCodeAPI, verifyEmailCodeAPI } from '@/api/authApi';
 
 const RESEND_SECONDS = 60;
 
@@ -32,19 +32,32 @@ const GoogleIcon = () => (
 
 /**
  * Đăng nhập không mật khẩu (cách chính):
- * 1) nhập email → "Tiếp tục" → nhận mã 6 số (email chưa có tài khoản thì tạo luôn); hoặc "Tiếp tục với Google";
- * 2) nhập mã → đăng nhập (onDone nhận { token, user }). Gửi lại mã sau 60 giây; sai 5 lần thì mã bị hủy.
+ * 1) nhập email → "Tiếp tục" → kiểm tra email đã có tài khoản chưa;
+ * 2) nếu email MỚI → hiện trang "Hoàn tất đăng ký" nhập Tên + Họ → "Tiếp tục" → gửi mã;
+ *    nếu email CŨ → gửi mã ngay;
+ * 3) nhập mã → đăng nhập (onDone nhận { token, user }). Gửi lại mã sau 60 giây; sai 5 lần thì mã bị hủy.
  * "Đăng nhập bằng mật khẩu" (onPassword) cho tài khoản cũ / admin.
  */
-export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword, onDone, googleError }) {
-  const [step, setStep] = useState('email');
+/** `onBackChange(fn | null)`: báo cho trang cha hành động "quay lại" của bước hiện tại (trang vẽ mũi tên trên logo). */
+export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword, onDone, googleError, onBackChange }) {
+  const [step, setStep] = useState('email');          // 'email' | 'register' | 'code'
   const [email, setEmail] = useState(initialEmail);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [wait, setWait] = useState(0);
   const codeRef = useRef(null);
+  const firstNameRef = useRef(null);
   const shown = error || googleError;
+
+  // bước "Hoàn tất đăng ký": nút quay lại là mũi tên ở góc trên logo (AuthPage), không phải dòng chữ trong form
+  useEffect(() => {
+    if (!onBackChange) return undefined;
+    onBackChange(step === 'register' ? () => { setStep('email'); setError(''); } : null);
+    return () => onBackChange(null);
+  }, [step, onBackChange]);
 
   useEffect(() => {
     if (wait <= 0) return undefined;
@@ -52,14 +65,60 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
     return () => clearTimeout(t);
   }, [wait]);
 
-  const sendCode = async (e) => {
+  // Bước 1: kiểm tra email đã tồn tại chưa
+  const checkEmail = async (e) => {
     e?.preventDefault();
     const value = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) { setError('Vui lòng nhập email hợp lệ'); return; }
     setBusy(true); setError('');
     try {
-      await emailCodeAPI(value);
+      const { data } = await checkEmailAPI(value);
+      if (data.exists) {
+        // Email cũ → gửi mã ngay
+        await emailCodeAPI(value);
+        setStep('code');
+        setCode('');
+        setWait(RESEND_SECONDS);
+        setTimeout(() => codeRef.current?.focus(), 50);
+      } else {
+        // Email mới → bước nhập họ tên
+        setStep('register');
+        setTimeout(() => firstNameRef.current?.focus(), 50);
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Không thể kiểm tra email, vui lòng thử lại');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Bước 2 (user mới): gửi mã kèm họ tên
+  const submitRegister = async (e) => {
+    e?.preventDefault();
+    const fn = firstName.trim();
+    const ln = lastName.trim();
+    if (!fn) { setError('Vui lòng nhập tên'); return; }
+    if (!ln) { setError('Vui lòng nhập họ'); return; }
+    setBusy(true); setError('');
+    try {
+      await emailCodeAPI(email.trim(), fn, ln);
       setStep('code');
+      setCode('');
+      setWait(RESEND_SECONDS);
+      setTimeout(() => codeRef.current?.focus(), 50);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Không gửi được mã, vui lòng thử lại');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Gửi lại mã (từ màn nhập mã)
+  const resendCode = async (e) => {
+    e?.preventDefault();
+    setBusy(true); setError('');
+    try {
+      await emailCodeAPI(email.trim(), firstName.trim() || null, lastName.trim() || null);
       setCode('');
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
@@ -92,6 +151,7 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
     if (value.length === 6 && !busy) verify(value); // đủ 6 số thì tự đăng nhập
   };
 
+  /* ── Bước 3: Nhập mã xác nhận ── */
   if (step === 'code') {
     return (
       <div>
@@ -119,26 +179,74 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
           Chưa nhận được mã?{' '}
           {wait > 0
             ? <span>Gửi lại sau {wait} giây.</span>
-            : <button type="button" onClick={sendCode} disabled={busy} className={authUi.link}>Gửi lại mã</button>}
+            : <button type="button" onClick={resendCode} disabled={busy} className={authUi.link}>Gửi lại mã</button>}
           <span className="block mt-1 text-xs text-[#8A8A8A]">Kiểm tra cả thư mục Spam / Quảng cáo.</span>
         </p>
       </div>
     );
   }
 
+  /* ── Bước 2: Hoàn tất đăng ký (chỉ hiện cho email mới) ── */
+  if (step === 'register') {
+    return (
+      <div>
+        {!onBackChange && (
+          <button type="button" onClick={() => { setStep('email'); setError(''); }} className={authUi.back}>
+            <ArrowLeft size={14} strokeWidth={1.5} /> Quay lại
+          </button>
+        )}
+        <h1 className={authUi.title}>Hoàn tất đăng ký của bạn</h1>
+        <p className={authUi.sub}>
+          Chúng tôi cần thêm thông tin về bạn để tạo tài khoản cho bạn trên MAMAIS01.
+        </p>
+
+        {shown && <div role="alert" className={authUi.error}>{shown}</div>}
+
+        <form onSubmit={submitRegister} noValidate>
+          {/* Email (hiển thị, không sửa được) */}
+          <div className="mb-8">
+            <label htmlFor="reg-email" className="block text-[11px] uppercase tracking-wider text-[#8A8A8A] mb-1">Email</label>
+            <p id="reg-email" className="text-sm text-[#111] pb-2 border-b border-[#8A8A8A]">{email.trim()}</p>
+          </div>
+
+          {/* Tên */}
+          <div className="mb-8">
+            <label htmlFor="reg-firstname" className="sr-only">Tên</label>
+            <input ref={firstNameRef} id="reg-firstname" type="text" autoComplete="given-name" value={firstName}
+              onChange={(e) => { setFirstName(e.target.value); setError(''); }} placeholder="TÊN"
+              maxLength={50} className={authUi.input} />
+          </div>
+
+          {/* Họ */}
+          <div className="mb-8">
+            <label htmlFor="reg-lastname" className="sr-only">Họ</label>
+            <input id="reg-lastname" type="text" autoComplete="family-name" value={lastName}
+              onChange={(e) => { setLastName(e.target.value); setError(''); }} placeholder="HỌ"
+              maxLength={50} className={authUi.input} />
+          </div>
+
+          <button type="submit" disabled={busy} className={`${authUi.primary} mt-2`}>
+            {busy ? <><Loader2 size={14} className="animate-spin" /> Đang gửi mã…</> : 'Tiếp tục'}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  /* ── Bước 1: Nhập email ── */
   return (
     <div>
       <h1 className={authUi.title}>Đăng nhập hoặc đăng ký</h1>
 
       {shown && <div role="alert" className={authUi.error}>{shown}</div>}
 
-      <form onSubmit={sendCode} noValidate>
+      <form onSubmit={checkEmail} noValidate>
         <label htmlFor="login-email" className="sr-only">Email</label>
         <input id="login-email" type="email" autoComplete="email" value={email} placeholder="EMAIL"
           onChange={(e) => { setEmail(e.target.value); setError(''); }} className={authUi.input} />
 
         <button type="submit" disabled={busy} className={`${authUi.primary} mt-10`}>
-          {busy ? <><Loader2 size={14} className="animate-spin" /> Đang gửi mã…</> : 'Tiếp tục'}
+          {busy ? <><Loader2 size={14} className="animate-spin" /> Đang kiểm tra…</> : 'Tiếp tục'}
         </button>
       </form>
 

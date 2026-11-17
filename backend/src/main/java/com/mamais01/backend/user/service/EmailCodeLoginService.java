@@ -29,8 +29,9 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Đăng nhập không mật khẩu: nhập email → nhận mã 6 số → nhập mã là đăng nhập. Email chưa có tài khoản thì tạo luôn
- * (không có bước đăng ký riêng), giống cách Shopify / Notion / Slack làm.
+ * Đăng nhập không mật khẩu: nhập email → nhận mã 6 số → nhập mã là đăng nhập. Email chưa có tài khoản: khách nhập
+ * họ tên trước (bước "Hoàn tất đăng ký", lưu kèm mã trong {@code login_codes}), nhập đúng mã thì tài khoản được tạo
+ * với họ tên đó.
  *
  * <ul>
  *   <li>Mã có hiệu lực 10 phút, dùng 1 lần; gửi mã mới thì mã cũ mất hiệu lực. Lưu dạng băm BCrypt trong bảng
@@ -79,9 +80,29 @@ public class EmailCodeLoginService {
         this.clock = clock;
     }
 
+    /**
+     * Kiểm tra email đã có tài khoản chưa (để biết có cần bước nhập họ tên). Giới hạn theo IP để không bị dùng
+     * dò hàng loạt xem email nào có tài khoản.
+     */
+    @Transactional(readOnly = true)
+    public boolean emailExists(String rawEmail, String clientIp) {
+        if (!limiter.check("login-check-ip", ipKey(clientIp), List.of(new RateLimiter.Limit("hour", Duration.ofHours(1), 30))).allowed()) {
+            throw ApiException.tooManyRequests("Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.");
+        }
+        String email = normalize(rawEmail);
+        if (email.isEmpty() || !EMAIL.matcher(email).matches()) return false;
+        return users.findByEmail(email).isPresent();
+    }
+
     /** Bước 1: gửi mã đăng nhập tới email (có hoặc chưa có tài khoản). */
     @Transactional
     public void requestCode(String rawEmail, String clientIp) {
+        requestCode(rawEmail, null, null, clientIp);
+    }
+
+    /** Bước 1 (mở rộng): gửi mã, kèm họ tên cho người mới đăng ký. */
+    @Transactional
+    public void requestCode(String rawEmail, String firstName, String lastName, String clientIp) {
         String email = normalize(rawEmail);
         if (email.length() > 254 || !EMAIL.matcher(email).matches()) throw ApiException.badRequest("Vui lòng nhập email hợp lệ");
 
@@ -100,14 +121,22 @@ public class EmailCodeLoginService {
         UserEntity user = users.findByEmail(email).orElse(null);
         if (user != null && !user.isActive()) return; // tài khoản bị khóa: không gửi, nhưng báo như đã gửi
 
+        // Cắt gọn họ tên (nếu có) — chỉ lưu cho user mới
+        String safeFirst = firstName != null ? firstName.trim() : null;
+        String safeLast  = lastName  != null ? lastName.trim()  : null;
+        if (safeFirst != null && safeFirst.length() > 50) safeFirst = safeFirst.substring(0, 50);
+        if (safeLast  != null && safeLast.length()  > 50) safeLast  = safeLast.substring(0, 50);
+
         String code = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
         jdbc.update("""
-                INSERT INTO login_codes (email, code_hash, expires_at, attempts, created_at) VALUES (?, ?, ?, 0, now())
+                INSERT INTO login_codes (email, code_hash, expires_at, attempts, created_at, first_name, last_name)
+                VALUES (?, ?, ?, 0, now(), ?, ?)
                 ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at,
-                                                  attempts = 0, created_at = now()
-                """, email, encoder.encode(code), Timestamp.from(Instant.now(clock).plus(CODE_TTL)));
+                                                  attempts = 0, created_at = now(),
+                                                  first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name
+                """, email, encoder.encode(code), Timestamp.from(Instant.now(clock).plus(CODE_TTL)), safeFirst, safeLast);
 
-        String name = user == null ? null : user.getName();
+        String name = user == null ? (buildFullName(safeLast, safeFirst)) : user.getName();
         boolean newAccount = user == null;
         afterCommit(() -> mailer.sendLoginCode(email, name, code, newAccount));
     }
@@ -120,8 +149,9 @@ public class EmailCodeLoginService {
         }
         String email = normalize(rawEmail);
         List<PendingCode> rows = jdbc.query(
-                "SELECT code_hash, expires_at, attempts FROM login_codes WHERE email = ? FOR UPDATE",
-                (rs, i) -> new PendingCode(rs.getString("code_hash"), rs.getTimestamp("expires_at").toInstant(), rs.getInt("attempts")),
+                "SELECT code_hash, expires_at, attempts, first_name, last_name FROM login_codes WHERE email = ? FOR UPDATE",
+                (rs, i) -> new PendingCode(rs.getString("code_hash"), rs.getTimestamp("expires_at").toInstant(), rs.getInt("attempts"),
+                        rs.getString("first_name"), rs.getString("last_name")),
                 email);
         if (rows.isEmpty()) throw ApiException.badRequest(INVALID);
         PendingCode pending = rows.get(0);
@@ -140,9 +170,10 @@ public class EmailCodeLoginService {
             jdbc.update("UPDATE login_codes SET attempts = ? WHERE email = ?", attempts, email);
             throw ApiException.badRequest("Mã không đúng. Bạn còn " + (MAX_ATTEMPTS - attempts) + " lần thử.");
         }
-        deleteCode(email); // mã chỉ dùng 1 lần
+        deleteCode(email); // mã chỉ dùng 1 lần (họ tên đã đọc sẵn trong `pending` ở trên)
 
-        UserEntity user = users.findByEmail(email).orElseGet(() -> createAccount(email));
+        UserEntity user = users.findByEmail(email)
+                .orElseGet(() -> createAccount(email, buildFullName(pending.lastName(), pending.firstName())));
         if (!user.isActive()) throw ApiException.forbidden("Account has been deactivated. Please contact support.");
         if (marketingOptIn && !user.isMarketingOptIn()) {
             user.setMarketingOptIn(true);
@@ -162,10 +193,13 @@ public class EmailCodeLoginService {
         }
     }
 
-    private UserEntity createAccount(String email) {
+    /** `fullName`: họ tên khách nhập ở bước "Hoàn tất đăng ký"; trống thì tạm lấy từ email. */
+    private UserEntity createAccount(String email, String fullName) {
+        String name = fullName == null || fullName.isBlank() ? nameFromEmail(email) : fullName;
+
         UserEntity user = new UserEntity();
         user.setId(new ObjectId().toHexString());
-        user.setName(nameFromEmail(email));
+        user.setName(name);
         user.setEmail(email);
         user.setPasswordHash(encoder.encode(UUID.randomUUID().toString())); // chưa có mật khẩu thật
         user.setAuthProvider(UserEntity.PROVIDER_EMAIL);
@@ -175,6 +209,14 @@ public class EmailCodeLoginService {
             // 2 yêu cầu cùng lúc cho cùng 1 email: lấy tài khoản vừa được tạo
             return users.findByEmail(email).orElseThrow(() -> e);
         }
+    }
+
+    /** Ghép họ + tên theo kiểu tiếng Việt: "Họ Tên". */
+    static String buildFullName(String lastName, String firstName) {
+        String l = lastName  != null ? lastName.trim()  : "";
+        String f = firstName != null ? firstName.trim() : "";
+        String full = (l + " " + f).trim();
+        return full.isEmpty() ? null : full;
     }
 
     /** Tên tạm từ phần trước @ (khách sửa lại trong trang tài khoản). */
@@ -189,7 +231,7 @@ public class EmailCodeLoginService {
         jdbc.update("DELETE FROM login_codes WHERE email = ?", email);
     }
 
-    private record PendingCode(String codeHash, Instant expiresAt, int attempts) {}
+    private record PendingCode(String codeHash, Instant expiresAt, int attempts, String firstName, String lastName) {}
 
     private static String normalize(String email) {
         return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);

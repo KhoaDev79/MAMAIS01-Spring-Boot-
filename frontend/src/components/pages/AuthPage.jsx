@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
@@ -21,6 +21,9 @@ import EmailCodeLogin, { authUi } from '@/components/auth/EmailCodeLogin';
 const AuthPage = () => {
   const img = useSiteImages();
   const [view, setView] = useState('code');
+  // hành động quay lại của bước hiện tại trong EmailCodeLogin (null = không có) → mũi tên ở góc trên logo
+  const [back, setBack] = useState(null);
+  const onBackChange = useCallback((fn) => setBack(() => fn), []);
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -76,6 +79,12 @@ const AuthPage = () => {
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-2">
       {/* ─── Cột trái: logo lớn + form ─── */}
       <div className="flex flex-col px-6 sm:px-12 lg:px-[9.5%] pt-8 lg:pt-10 pb-12">
+        {view === 'code' && back && (
+          <button type="button" onClick={back} aria-label="Quay lại"
+            className="-ml-2 mb-3 w-fit p-2 text-[#111] transition-opacity hover:opacity-60">
+            <ArrowLeft size={22} strokeWidth={1.5} />
+          </button>
+        )}
         <Link href="/" aria-label="Về trang chủ MAMAIS01" className="w-fit">
           <Logo variant="dark" size="hero" />
         </Link>
@@ -125,6 +134,7 @@ const AuthPage = () => {
               onGoogle={() => { setErrorMsg(''); handleGoogleLogin(); }}
               onPassword={(email) => { setForm((f) => ({ ...f, email })); setErrorMsg(''); setView('password'); }}
               onDone={(data) => finishLogin(data, 'Đăng nhập thành công')}
+              onBackChange={onBackChange}
             />
           )}
         </div>
