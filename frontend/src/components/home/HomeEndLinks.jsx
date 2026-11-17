@@ -9,13 +9,10 @@ const SOCIAL = [
 ];
 const linkCls = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:text-[#6B6B6B] transition-colors';
 
-/**
- * Bản tin + mạng xã hội + link pháp lý ở cuối trang chủ (trang chủ chưa dùng footer chung).
- * TẠM THỜI: Phase 5 thay khối này bằng Footer chung (thiết kế lại, có mục TRỢ GIÚP).
- */
-export default function HomeEndLinks() {
+/** Bản tin + mạng xã hội + link pháp lý — phần dưới của màn THE NEW (giống màn kết của các web thời trang lớn). */
+export default function HomeEndLinks({ className = '' }) {
   return (
-    <section aria-label="Liên kết" className="flex flex-col items-center gap-10 px-6 pt-16 pb-10 text-center bg-white">
+    <div className={`flex flex-col items-center gap-10 text-center ${className}`}>
       <div className="flex flex-col items-center gap-3">
         <Link href="/auth" className="text-[14px] sm:text-[15px] uppercase tracking-[0.02em] text-[#111] hover:text-[#6B6B6B] transition-colors">
           Tham gia bản tin của chúng tôi
@@ -34,6 +31,6 @@ export default function HomeEndLinks() {
         <Link href="/privacy" className={linkCls}>Chính sách về quyền riêng tư và cookie</Link>
         <Link href="/contact" className={linkCls}>Liên hệ</Link>
       </nav>
-    </section>
+    </div>
   );
 }

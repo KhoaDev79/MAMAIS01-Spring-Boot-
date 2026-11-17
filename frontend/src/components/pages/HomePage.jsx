@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import HeroVideo from '@/components/home/HeroVideo';
 import BannerSequence from '@/components/home/BannerSequence';
 import TheNewSection from '@/components/home/TheNewSection';
-import HomeEndLinks from '@/components/home/HomeEndLinks';
 import FashionStorytelling from '@/components/home/story/FashionStorytelling';
 import { HOME_BANNERS, BANNER_MOTION, HOME_STORY } from '@/content/homeContent';
 
@@ -27,7 +26,6 @@ const HomePage = () => {
       <BannerSequence banners={HOME_BANNERS} motion={BANNER_MOTION} />
       <TheNewSection targetId={STORY_ID} />
       <FashionStorytelling id={STORY_ID} sections={HOME_STORY} />
-      <HomeEndLinks />
     </div>
   );
 };
