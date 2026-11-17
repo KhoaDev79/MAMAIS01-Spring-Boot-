@@ -1,6 +1,7 @@
 "use client";
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
 import { display } from '@/components/home/fonts';
 import HomeEndLinks from '@/components/home/HomeEndLinks';
 
@@ -12,9 +13,9 @@ import HomeEndLinks from '@/components/home/HomeEndLinks';
 const MotionLink = motion.create(Link);
 
 export default function TheNewSection({ title = 'THE NEW', cue = 'Cuộn xuống', href }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const reveal = reduce
-    ? {}
+    ? { initial: false, animate: { opacity: 1, y: 0, scale: 1 }, transition: { duration: 0 } } // hiện rõ ngay
     : { initial: { opacity: 0, y: 28, scale: 0.97 }, whileInView: { opacity: 1, y: 0, scale: 1 }, viewport: { amount: 0.5 },
         transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } };
 

@@ -1,12 +1,13 @@
 "use client";
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
 
 /**
  * Chữ hiện theo từng từ, trồi lên từ sau 1 "mặt nạ" (kiểu tạp chí). `once=false` → chạy lại khi cuộn ra / vào.
  * `animateOnMount` → chạy ngay khi trang mở (dùng cho tiêu đề đầu trang). Giảm chuyển động → hiện sẵn.
  */
 export default function MaskText({ text, className = '', delay = 0, stagger = 0.06, once = false, animateOnMount = false }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   if (typeof text !== 'string' || reduce) return <span className={className}>{text}</span>;
   const words = text.split(' ');
   const trigger = animateOnMount

@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
 
 /**
  * Ảnh thu lại theo vị trí cuộn.
@@ -14,7 +15,7 @@ export default function ScrollScaleImage({
   frameFrom = 1, frameTo = 0.82, imageFrom = 1.1, imageTo = 1,
 }) {
   const box = useRef(null);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const { scrollYProgress } = useScroll({ target: box, offset: ['start end', 'end start'] });
   // 0 = ô vừa chạm đáy màn hình · 0.5 ≈ ô nằm giữa màn hình · 1 = ô vừa rời đỉnh màn hình
   const frameScale = useTransform(scrollYProgress, [0.5, 1], [frameFrom, frameTo]);
@@ -24,7 +25,7 @@ export default function ScrollScaleImage({
     <div ref={box} className={`relative bg-white ${className}`}>
       <motion.div
         className="absolute inset-0 overflow-hidden bg-[#EDEDED]"
-        style={reduce ? undefined : { scale: frameScale, willChange: 'transform' }}
+        style={reduce ? { scale: 1 } : { scale: frameScale, willChange: 'transform' }}
       >
         <motion.img
           src={src}
@@ -32,7 +33,7 @@ export default function ScrollScaleImage({
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
           draggable={false}
-          style={reduce ? undefined : { scale: imageScale, willChange: 'transform' }}
+          style={reduce ? { scale: 1 } : { scale: imageScale, willChange: 'transform' }}
           className="absolute inset-0 h-full w-full object-cover"
         />
       </motion.div>

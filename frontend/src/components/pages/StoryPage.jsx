@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from 'react';
-import { motion, useReducedMotion, useScroll } from 'framer-motion';
+import { motion, useScroll } from 'framer-motion';
+import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
 import FashionStorytelling from '@/components/home/story/FashionStorytelling';
 import { HOME_STORY } from '@/content/homeContent';
 
@@ -10,7 +11,7 @@ import { HOME_STORY } from '@/content/homeContent';
  * Sau section cuối là footer chung.
  */
 export default function StoryPage() {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const { scrollYProgress } = useScroll();
 
   useEffect(() => {

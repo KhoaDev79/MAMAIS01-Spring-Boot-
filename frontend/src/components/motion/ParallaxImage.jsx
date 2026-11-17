@@ -1,6 +1,7 @@
 "use client";
 import { useRef } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
 
 /**
  * Ảnh parallax: khung (`className`, quyết định tỷ lệ) đứng yên và cắt phần thừa; ảnh cao hơn khung một chút và trượt
@@ -10,7 +11,7 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion
  */
 export default function ParallaxImage({ src, alt = '', className = '', strength = 8, hoverZoom = true, eager = false }) {
   const frame = useRef(null);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const { scrollYProgress } = useScroll({ target: frame, offset: ['start end', 'end start'] });
   const y = useTransform(scrollYProgress, [0, 1], [`-${strength}%`, `${strength}%`]);
 
@@ -27,7 +28,7 @@ export default function ParallaxImage({ src, alt = '', className = '', strength 
           className="absolute left-0 w-full object-cover"
           // ảnh cao hơn khung (2 × strength) để khi trượt không lộ mép
           style={reduce
-            ? { top: 0, height: '100%' }
+            ? { y: 0, top: 0, height: '100%' }
             : { y, top: `-${strength}%`, height: `${100 + strength * 2}%` }}
         />
       </div>

@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity,
+  motion, useAnimationFrame, useInView, useMotionValue, useScroll, useSpring, useTransform, useVelocity,
 } from 'framer-motion';
+import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
 import { useSiteImages } from '@/lib/siteImages';
 import { getFeaturedProductsAPI, getProductsAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
@@ -32,7 +33,7 @@ const SPRING = { stiffness: 140, damping: 32, mass: 0.35 };
  */
 export function IntroReveal({ s }) {
   const img = useSiteImages();
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const ref = useRef(null);
   const mobile = useRef(false);
   useEffect(() => { mobile.current = !window.matchMedia('(min-width: 768px)').matches; }, []);
@@ -62,7 +63,7 @@ export function IntroReveal({ s }) {
 
   if (reduce) {
     return (
-      <section className="bg-white pt-[14vh]">
+      <section ref={ref} className="bg-white pt-[14vh]">
         <div className={`${PAD} text-center`}>
           <p className="text-[12px] uppercase tracking-[0.16em] text-[#6B6B6B] mb-4">{s.kicker}</p>
           {title}
@@ -114,7 +115,7 @@ const wrap = (min, max, v) => {
  * Chỉ chạy khi đang thấy trên màn hình (ra khỏi màn hình thì dừng hẳn cho nhẹ máy).
  */
 export function Marquee({ s }) {
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const ref = useRef(null);
   const visible = useInView(ref);
   const base = useMotionValue(0);
@@ -447,7 +448,7 @@ function StackCard({ it, i, n, progress, reduce }) {
  */
 export function StackedBanners({ s }) {
   const ref = useRef(null);
-  const reduce = useReducedMotion();
+  const reduce = useReducedMotionSafe();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const progress = useSpring(scrollYProgress, SPRING);
   return (

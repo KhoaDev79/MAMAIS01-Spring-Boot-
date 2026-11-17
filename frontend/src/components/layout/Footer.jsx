@@ -25,7 +25,7 @@ const Footer = () => {
   if (isGuestMode) return null;
 
   return (
-    <footer className="bg-white px-4 py-10 sm:py-12">
+    <footer className="bg-white px-4 pt-14 sm:pt-20 pb-0">
       <nav aria-label="Chân trang" className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-center">
         <Link href="/help" className={linkCls}>Trợ giúp</Link>
         <Link href="/contact" className={linkCls}>Liên hệ</Link>
