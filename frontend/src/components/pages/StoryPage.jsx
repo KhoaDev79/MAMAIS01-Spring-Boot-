@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from 'react';
-import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
+import { motion, useReducedMotion, useScroll } from 'framer-motion';
 import FashionStorytelling from '@/components/home/story/FashionStorytelling';
 import { HOME_STORY } from '@/content/homeContent';
 
@@ -12,7 +12,6 @@ import { HOME_STORY } from '@/content/homeContent';
 export default function StoryPage() {
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: 0.3 });
 
   useEffect(() => {
     document.title = 'The New — MAMAIS01';
@@ -22,7 +21,7 @@ export default function StoryPage() {
   return (
     <>
       {!reduce && (
-        <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[#111]" style={{ scaleX: progress }} />
+        <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[#111]" style={{ scaleX: scrollYProgress }} />
       )}
       <FashionStorytelling id="fashion-story" sections={HOME_STORY} />
     </>

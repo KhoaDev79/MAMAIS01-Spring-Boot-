@@ -2,7 +2,7 @@
 import {
   FullWidthBanner, FullScreenImage, SplitBanner, AsymmetricGallery, EditorialSection, ImageCollage, OverlappingImageSection,
 } from './StoryLayouts';
-import { IntroReveal, Marquee, HorizontalGallery, FeaturedCarousel, StatementCTA } from './StoryFeatures';
+import { IntroReveal, Marquee, HorizontalGallery, FeaturedCarousel, QuadGrid, StackedBanners } from './StoryFeatures';
 
 /** type trong cấu hình → component bố cục. Thêm kiểu mới: viết component (StoryLayouts / StoryFeatures) rồi đăng ký ở đây. */
 const LAYOUTS = {
@@ -10,7 +10,8 @@ const LAYOUTS = {
   marquee: Marquee,
   horizontal: HorizontalGallery,
   products: FeaturedCarousel,
-  statement: StatementCTA,
+  quad: QuadGrid,
+  stack: StackedBanners,
   fullwidth: FullWidthBanner,
   fullscreen: FullScreenImage,
   split: SplitBanner,

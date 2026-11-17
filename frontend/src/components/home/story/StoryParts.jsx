@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useSiteImages } from '@/lib/siteImages';
 import ParallaxImage from '@/components/motion/ParallaxImage';
 import ScrollReveal from '@/components/motion/ScrollReveal';
-import MaskText from '@/components/motion/MaskText';
 import { display } from '@/components/home/fonts';
 
 /** Phần dùng chung của các section Storytelling: ảnh (theo ô ảnh), tiêu đề, tagline, link. */
@@ -12,13 +11,13 @@ import { display } from '@/components/home/fonts';
  * `wrapClassName`: kích thước ô bao (vd 'h-full' để ảnh lấp đầy ô cha); `className`: khung ảnh (tỷ lệ / chiều cao);
  * `innerClassName`: lớp hiệu ứng rê chuột (vd làm mờ ảnh bên cạnh); `image.caption`: chú thích trượt lên khi rê chuột.
  */
-export function StoryImage({ image, className = '', wrapClassName = '', innerClassName = '', strength, scaleFrom, delay = 0, eager }) {
+export function StoryImage({ image, className = '', wrapClassName = '', innerClassName = '', strength, delay = 0, eager }) {
   const img = useSiteImages();
   if (!image) return null;
   return (
     <ScrollReveal delay={delay} y={60} className={wrapClassName}>
       <div className={`group/story relative h-full w-full ${innerClassName}`}>
-        <ParallaxImage src={img(image.slot)} alt={image.alt || ''} className={className} strength={strength} scaleFrom={scaleFrom} eager={eager} />
+        <ParallaxImage src={img(image.slot)} alt={image.alt || ''} className={className} strength={strength} eager={eager} />
         {image.caption && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-5 bg-gradient-to-t from-black/45 to-transparent text-white
             flex items-end justify-between gap-3 text-[11px] uppercase tracking-[0.1em]
@@ -35,12 +34,12 @@ export function StoryImage({ image, className = '', wrapClassName = '', innerCla
 /** Khung 1 section Storytelling cao bằng màn hình (trang cuộn liên tục, không chia trang). */
 export const PAGE = 'relative h-[100svh] min-h-[560px] overflow-hidden';
 
-/** Tiêu đề lớn: từng từ trồi lên khi vào màn hình (MaskText), chạy lại khi cuộn ra / vào. */
-export function StoryTitle({ children, className = '', tone = 'dark', delay = 0 }) {
+/** Tiêu đề lớn (hiện cùng khối chứa nó — ScrollReveal; riêng mở đầu THE NEW dùng MaskText). */
+export function StoryTitle({ children, className = '', tone = 'dark' }) {
   if (!children) return null;
   return (
     <h2 className={`${display.className} uppercase leading-[0.92] tracking-[-0.01em] text-balance ${tone === 'light' ? 'text-white' : 'text-[#111]'} ${className}`}>
-      <MaskText text={children} delay={delay} />
+      {children}
     </h2>
   );
 }
