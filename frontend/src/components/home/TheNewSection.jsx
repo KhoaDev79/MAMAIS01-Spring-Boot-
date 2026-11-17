@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
+import { useT } from '@/i18n/LanguageProvider';
 import { display } from '@/components/home/fonts';
 import HomeEndLinks from '@/components/home/HomeEndLinks';
 
@@ -12,7 +13,10 @@ import HomeEndLinks from '@/components/home/HomeEndLinks';
  */
 const MotionLink = motion.create(Link);
 
-export default function TheNewSection({ title = 'THE NEW', cue = 'Cuộn xuống', href }) {
+export default function TheNewSection({ title, cue, href }) {
+  const { t } = useT();
+  title = title ?? t('homeEnd.title');
+  cue = cue ?? t('homeEnd.scrollCue');
   const reduce = useReducedMotionSafe();
   const reveal = reduce
     ? { initial: false, animate: { opacity: 1, y: 0, scale: 1 }, transition: { duration: 0 } } // hiện rõ ngay

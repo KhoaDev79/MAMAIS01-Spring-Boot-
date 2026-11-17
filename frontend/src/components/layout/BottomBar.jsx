@@ -1,20 +1,32 @@
+"use client";
+import { useT } from '@/i18n/LanguageProvider';
+
 /**
- * Thanh cuối cùng của website (dưới footer / dưới khối THE NEW ở trang chủ): VIETNAM bên trái; ngôn ngữ + bản quyền
- * bên phải. Chỉ là chữ hiển thị — dự án chưa có đa ngôn ngữ nên TIẾNG VIỆT / ENGLISH không bấm được.
+ * Thanh cuối cùng của website: quốc gia bên trái; chọn ngôn ngữ (TIẾNG VIỆT | ENGLISH) + bản quyền bên phải.
+ * Bấm ngôn ngữ → toàn website đổi ngay (LanguageProvider), lựa chọn được lưu (cookie).
+ * Ngôn ngữ đang chọn: chữ đen; còn lại: xám, rê chuột → đậm dần.
  */
 const ITEM = 'text-[11px] sm:text-[12px] lg:text-[13px] uppercase tracking-[0.04em] whitespace-nowrap';
-const INK = `${ITEM} text-[#111]`;
-const MUTED = `${ITEM} text-[#8A8A8A]`;
 
 export default function BottomBar() {
+  const { t, lang, setLang } = useT();
+  const option = (code) => (
+    <button type="button" onClick={() => setLang(code)} aria-pressed={lang === code} lang={code}
+      className={`${ITEM} py-2 -my-2 transition-colors duration-300 ${lang === code ? 'text-[#111]' : 'text-[#8A8A8A] hover:text-[#111]'}`}>
+      {t(`bottom.${code}`)}
+    </button>
+  );
+
   return (
     <div className="bg-white px-4 sm:px-8 lg:px-14 py-5 sm:py-0 sm:h-[88px] flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-3">
-      <span className={INK}>Vietnam</span>
+      <span className={`${ITEM} text-[#111]`}>{t('bottom.country')}</span>
       <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
-        <span className={INK} aria-current="true">Tiếng Việt</span>
-        <span aria-hidden className={MUTED}>|</span>
-        <span className={MUTED}>English</span>
-        <span className={`${INK} sm:ml-4`}>© All rights reserved</span>
+        <div role="group" aria-label={t('bottom.langAria')} className="flex items-center gap-x-3 sm:gap-x-4">
+          {option('vi')}
+          <span aria-hidden className={`${ITEM} text-[#C8C8C8]`}>|</span>
+          {option('en')}
+        </div>
+        <span className={`${ITEM} text-[#111] sm:ml-4`}>{t('bottom.rights')}</span>
       </div>
     </div>
   );

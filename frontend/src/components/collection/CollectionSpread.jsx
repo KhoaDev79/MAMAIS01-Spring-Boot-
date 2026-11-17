@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import ScrollReveal from '@/components/motion/ScrollReveal';
 import { collectionHref } from '@/lib/collections';
+import { useT } from '@/i18n/LanguageProvider';
 
 export const num = (i) => String(i + 1).padStart(2, '0');
 
@@ -70,6 +71,7 @@ function Caption({ c, index }) {
  */
 export default function CollectionSpread({ variant, items, start }) {
   const [a] = items;
+  const { t } = useT();
 
   if (variant === 'pair' || variant === 'trio') {
     const trio = variant === 'trio';
@@ -95,7 +97,7 @@ export default function CollectionSpread({ variant, items, start }) {
         <Frame c={a} className="absolute inset-0" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
         <ScrollReveal y={24} className="absolute inset-x-0 bottom-0 px-5 sm:px-10 lg:px-12 pb-8 sm:pb-12 text-white">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-white/75 tabular-nums">|{num(start)}| Bộ sưu tập</p>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-white/75 tabular-nums">|{num(start)}| {t('collections.label')}</p>
           <Name c={a} className="mt-3 font-light uppercase tracking-[-0.01em] leading-[1] text-[28px] sm:text-[44px] lg:text-[56px] break-words" />
         </ScrollReveal>
       </section>
@@ -113,7 +115,7 @@ export default function CollectionSpread({ variant, items, start }) {
           </div>
           <div className="mt-5 flex flex-wrap items-baseline justify-between gap-3">
             <Name c={a} className={`${TITLE} text-[22px] sm:text-[28px]`} />
-            <p className={LABEL}>|{num(start)}| Bộ sưu tập</p>
+            <p className={LABEL}>|{num(start)}| {t('collections.label')}</p>
           </div>
         </ScrollReveal>
       </section>
@@ -126,7 +128,7 @@ export default function CollectionSpread({ variant, items, start }) {
     return (
       <section id={`c-${a._id}`} className={`scroll-mt-24 ${BG.poster} ${GUTTER} pt-12 sm:pt-16 pb-14 sm:pb-20 overflow-hidden`}>
         <ScrollReveal y={30} className="flex flex-col items-center text-center">
-          <p className={LABEL}>|{num(start)}| Bộ sưu tập</p>
+          <p className={LABEL}>|{num(start)}| {t('collections.label')}</p>
           <h2 style={{ '--L': L }}
             className={`${TITLE} mt-4 whitespace-nowrap leading-[0.9] tracking-[-0.03em] text-[length:min(13vw,calc((100vw_-_40px)/var(--L)))] lg:text-[length:min(8vw,calc((100vw_-_380px)/var(--L)))]`}>
             <Link href={collectionHref(a)} className="hover:opacity-60 transition-opacity">{a.title}</Link>
@@ -152,7 +154,7 @@ export default function CollectionSpread({ variant, items, start }) {
           <div className="lg:col-span-4 flex flex-col justify-end gap-4 lg:pl-4 pb-1">
             <span className="font-extralight text-[56px] lg:text-[96px] leading-[0.8] tracking-[-0.04em] text-[#111]/15 tabular-nums">{num(start)}</span>
             <div>
-              <p className={LABEL}>Bộ sưu tập</p>
+              <p className={LABEL}>{t('collections.label')}</p>
               <Name c={a} className={`${TITLE} mt-3 text-[22px] sm:text-[30px] lg:text-[36px]`} />
             </div>
           </div>
@@ -184,7 +186,7 @@ export default function CollectionSpread({ variant, items, start }) {
     return (
       <section id={`c-${a._id}`} className={`scroll-mt-24 ${BG.center} ${GUTTER} py-14 sm:py-20 text-center`}>
         <ScrollReveal y={30}>
-          <p className={LABEL}>|{num(start)}| Bộ sưu tập</p>
+          <p className={LABEL}>|{num(start)}| {t('collections.label')}</p>
           <Name c={a} className={`${TITLE} mt-4 text-[28px] sm:text-[44px] lg:text-[56px]`} />
           <Frame c={a} className="mt-10 sm:mt-12 mx-auto w-full max-w-[1200px] aspect-[4/5] sm:aspect-[16/9]" />
         </ScrollReveal>

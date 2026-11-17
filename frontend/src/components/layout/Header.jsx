@@ -17,11 +17,13 @@ import { useSiteImages } from '@/lib/siteImages';
 import CollectionsMenu from '@/components/layout/CollectionsMenu';
 import ShopMenu from '@/components/layout/ShopMenu';
 import FullMenu from '@/components/layout/FullMenu';
+import { useT } from '@/i18n/LanguageProvider';
 
 const subscribeNothing = () => () => {};
 const readGuestCookie = () => document.cookie.includes('guestMode=true');
 
 const Header = () => {
+  const { t } = useT();
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isFullMenuOpen, setIsFullMenuOpen] = useState(false); // menu trắng toàn màn hình (trang Trợ giúp)
@@ -156,8 +158,8 @@ const Header = () => {
   }, [isMobileMenuOpen]);
 
   const navLinks = [
-    { to: '/shop', label: 'SHOP' },
-    { to: '/collections', label: 'COLLECTIONS' },
+    { id: 'SHOP', to: '/shop', label: t('nav.shop') },
+    { id: 'COLLECTIONS', to: '/collections', label: t('nav.collections') },
   ];
 
   // Menu lớn SHOP / COLLECTIONS: mở khi rê chuột vào chữ, đóng khi chuột rời thanh menu,
@@ -205,22 +207,22 @@ const Header = () => {
           <div className="text-left text-sm text-[#111] space-y-4 mb-6 leading-relaxed">
             <p className="flex items-start gap-3">
               <Hand size={18} className="text-black shrink-0 mt-0.5" strokeWidth={2} />
-              <span><strong>Xin chào!</strong> Bạn đang trải nghiệm website với tư cách Khách.</span>
+              <span><strong>{t('guest.hello')}</strong> {t('guest.intro')}</span>
             </p>
             <p className="flex items-start gap-3">
               <Settings size={18} className="text-black shrink-0 mt-0.5" strokeWidth={2} />
-              <span>Website hiện tại đang được sử dụng cho mục đích học tập, vì vậy một số chức năng hệ thống nâng cao tạm thời bị hạn chế. Thành thật xin lỗi bạn vì sự bất tiện này.</span>
+              <span>{t('guest.notice')}</span>
             </p>
             <p className="flex items-start gap-3">
               <ShoppingCart size={18} className="text-black shrink-0 mt-0.5" strokeWidth={2} />
-              <span>Bạn vẫn có thể xem sản phẩm và nhấn <strong>Mua ngay</strong> để đặt hàng bình thường nhé!</span>
+              <span>{t('guest.buyBefore')} <strong>{t('guest.buyStrong')}</strong> {t('guest.buyAfter')}</span>
             </p>
           </div>
           <button
             onClick={() => setShowGuestModal(false)}
             className="bg-black text-white px-8 py-2.5 rounded-md text-sm font-semibold hover:bg-gray-800 transition-colors"
           >
-            Tôi đã hiểu
+            {t('guest.ok')}
           </button>
         </div>
       </Modal>
@@ -239,14 +241,14 @@ const Header = () => {
           /* Trang Trợ giúp: thanh tối giản — nút menu 2 gạch bên trái, TÌM KIẾM có gạch chân bên phải
              (GIỎ / ĐĂNG NHẬP / TRỢ GIÚP nằm trong ảnh đầu trang, xem HelpPage) */
           <div className="relative z-10 px-4 sm:px-6 lg:px-12 pt-4 pb-3 flex items-start justify-between">
-            <button type="button" aria-label="Mở menu" onClick={() => { closeMega(); setIsSearchOpen(false); setIsFullMenuOpen(true); }}
+            <button type="button" aria-label={t('nav.openMenu')} onClick={() => { closeMega(); setIsSearchOpen(false); setIsFullMenuOpen(true); }}
               className="group flex w-16 sm:w-24 flex-col gap-[9px] py-2 text-[#111]">
               <span className="h-px w-full bg-current transition-transform duration-300 group-hover:scale-x-75 origin-left" />
               <span className="h-px w-full bg-current" />
             </button>
             <button type="button" onClick={() => { closeMega(); setIsSearchOpen((v) => !v); }}
               className="w-40 sm:w-52 border-b border-[#111] pb-2 text-right text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
-              Tìm kiếm
+              {t('side.search')}
             </button>
           </div>
         ) : (
@@ -275,10 +277,10 @@ const Header = () => {
                     key={link.to + link.label}
                     href={link.to}
                     className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}
-                    onMouseEnter={() => onNavEnter(link.label)}
+                    onMouseEnter={() => onNavEnter(link.id)}
                     onClick={closeMega}
                   >
-                    <span className={(link.label === 'COLLECTIONS' && isCollectionsOpen) || (link.label === 'SHOP' && isShopHovered) ? 'underline underline-offset-4' : ''}>{link.label}</span>
+                    <span className={(link.id === 'COLLECTIONS' && isCollectionsOpen) || (link.id === 'SHOP' && isShopHovered) ? 'underline underline-offset-4' : ''}>{link.label}</span>
                   </Link>
                 ))}
               </nav>
@@ -325,7 +327,7 @@ const Header = () => {
                 onPointerEnter={(e) => { if (e.pointerType === 'mouse') { closeMega(); openSearchOnHover(); } }}
                 className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
               >
-                <span className="hidden lg:inline">SEARCH</span>
+                <span className="hidden lg:inline">{t('nav.search')}</span>
                 <Search size={24} strokeWidth={1} className="lg:hidden" />
               </button>
 
@@ -337,7 +339,7 @@ const Header = () => {
                   href="/auth"
                   className={`hidden sm:flex items-center transition-colors duration-300 ${iconColor} ${hoverColor} p-1 text-[11px] font-normal uppercase tracking-normal`}
                 >
-                  <span className="hidden lg:inline">ACCOUNT</span>
+                  <span className="hidden lg:inline">{t('nav.account')}</span>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="lg:hidden">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                     <circle cx="12" cy="7" r="4"></circle>
@@ -353,7 +355,7 @@ const Header = () => {
                   className={`relative transition-colors duration-300 ${iconColor} ${hoverColor} p-1 flex items-center text-[11px] font-normal uppercase tracking-normal`}
                 >
                   <span className="hidden lg:inline">
-                    BAG {isMounted && totalQty > 0 ? `(${totalQty})` : ''}
+                    {t('nav.bag')} {isMounted && totalQty > 0 ? `(${totalQty})` : ''}
                   </span>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="lg:hidden">
                     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
@@ -389,8 +391,8 @@ const Header = () => {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="What are you looking for?"
-                    aria-label="Tìm sản phẩm (gõ tên hoặc mô tả, ví dụ: áo khoác đen đi chơi tối)"
+                    placeholder={t('search.placeholder')}
+                    aria-label={t('search.aria')}
                     className="w-full bg-transparent border-none outline-none text-black text-[13px] placeholder:uppercase placeholder:text-[11px] placeholder:text-[#8A8A8A] placeholder:tracking-[0.02em]"
                     autoFocus
                   />
@@ -406,7 +408,7 @@ const Header = () => {
                       className="absolute top-full left-4 sm:left-6 lg:left-12 mt-2 w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-6rem)] max-w-3xl bg-white border border-[#E5E5E5] shadow-2xl overflow-hidden z-50 rounded-b-md"
                     >
                       {isSearching ? (
-                        <div className="p-4 text-center text-xs text-gray-500">Đang tìm kiếm...</div>
+                        <div className="p-4 text-center text-xs text-gray-500">{t('search.searching')}</div>
                       ) : searchResults.length > 0 ? (
                         <div className="flex flex-col max-h-[350px] overflow-y-auto custom-scrollbar">
                           {searchResults.map(product => (
@@ -423,7 +425,7 @@ const Header = () => {
                               <div className="flex flex-col">
                                 <span className="text-sm font-medium text-black line-clamp-1">{product.name}</span>
                                 {searchState.aiIds.includes(product._id) && (
-                                  <span className="mt-0.5 text-[10px] font-semibold uppercase text-[#6B6B6B]" title="Tìm theo ý nghĩa mô tả bằng AI">✦ Gợi ý AI</span>
+                                  <span className="mt-0.5 text-[10px] font-semibold uppercase text-[#6B6B6B]" title={t('search.aiTitle')}>✦ {t('search.aiBadge')}</span>
                                 )}
                                 <span className="text-xs text-gray-600 mt-1">{formatVND(product.price)}</span>
                               </div>
@@ -434,11 +436,11 @@ const Header = () => {
                             onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
                             className="p-4 text-center bg-gray-50 text-black text-xs hover:bg-gray-100 transition-colors font-semibold uppercase tracking-widest"
                           >
-                            Xem tất cả
+                            {t('search.viewAll')}
                           </Link>
                         </div>
                       ) : (
-                        <div className="p-4 text-center text-xs text-gray-500">Không tìm thấy sản phẩm phù hợp. Thử mô tả khác, ví dụ “đồ đi biển”.</div>
+                        <div className="p-4 text-center text-xs text-gray-500">{t('search.empty')}</div>
                       )}
                     </motion.div>
                   )}
@@ -509,7 +511,7 @@ const Header = () => {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                   >
-                    {user?.role === 'admin' ? 'DASHBOARD' : 'ACCOUNT'}
+                    {user?.role === 'admin' ? t('nav.dashboard') : t('nav.account')}
                   </Link>
                   {user?.role !== 'admin' && (
                     <Link
@@ -517,7 +519,7 @@ const Header = () => {
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                     >
-                      MY ORDERS
+                      {t('nav.myOrders')}
                     </Link>
                   )}
                   <button
@@ -528,7 +530,7 @@ const Header = () => {
                     }}
                     className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                   >
-                    LOGOUT
+                    {t('nav.logout')}
                   </button>
                 </div>
               ) : isGuestMode ? null : (
@@ -537,7 +539,7 @@ const Header = () => {
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
                 >
-                  LOGIN
+                  {t('nav.login')}
                 </Link>
               )}
             </nav>

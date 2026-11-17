@@ -10,8 +10,10 @@ import useAuthStore from '@/store/useAuthStore';
 import useMemberPricing from '@/hooks/useMemberPricing';
 import DiscountRows from '@/components/DiscountRows';
 import { sizeText } from '@/utils/sizeLabel';
+import { useT } from '@/i18n/LanguageProvider';
 
 const CartDrawer = () => {
+  const { t } = useT();
   const {
     items, isOpen, closeCart, removeFromCart, updateQuantity,
     itemsPrice, coupon,
@@ -45,7 +47,7 @@ const CartDrawer = () => {
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-5" style={{ borderBottom: '1px solid #E5E5E5' }}>
               <h2 className="text-sm font-semibold tracking-normal text-[#111] uppercase">
-                GIỎ HÀNG
+                {t('cart.title')}
                 {items.length > 0 && (
                   <span className="text-[#6B6B6B] font-normal ml-2">({items.length})</span>
                 )}
@@ -63,15 +65,15 @@ const CartDrawer = () => {
               {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full">
                   <ShoppingBag size={32} strokeWidth={1.5} className="text-[#D4D4D4]" />
-                  <p className="text-sm uppercase tracking-normal text-[#6B6B6B] mt-4">GIỎ HÀNG TRỐNG</p>
-                  <p className="text-xs text-[#6B6B6B] mt-1">Chưa có sản phẩm nào trong giỏ</p>
+                  <p className="text-sm uppercase tracking-normal text-[#6B6B6B] mt-4">{t('cart.empty')}</p>
+                  <p className="text-xs text-[#6B6B6B] mt-1">{t('cart.emptyText')}</p>
                   <Link
                     href="/shop"
                     onClick={closeCart}
                     className="text-xs uppercase tracking-normal text-[#111] px-8 py-3 mt-6 hover:bg-[#F5F5F5] transition-colors duration-150"
                     style={{ border: '1px solid #111' }}
                   >
-                    TIẾP TỤC MUA SẮM
+                    {t('cart.continue')}
                   </Link>
                 </div>
               ) : (
@@ -95,16 +97,16 @@ const CartDrawer = () => {
                 {/* Price summary */}
                 <div className="space-y-3 pt-5 mt-4 text-sm" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <div className="flex justify-between">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Tạm tính</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.subtotal')}</span>
                     <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
                   <DiscountRows pricing={pricing} coupon={coupon} />
                   <div className="flex justify-between pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Phí vận chuyển</span>
-                    <span className="text-xs text-[#111] font-medium">{shippingPrice === 0 ? 'LIÊN HỆ' : formatVND(shippingPrice)}</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.shipping')}</span>
+                    <span className="text-xs text-[#111] font-medium">{shippingPrice === 0 ? t('cart.shippingContact') : formatVND(shippingPrice)}</span>
                   </div>
                   <div className="flex justify-between pt-1 pb-2">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">TỔNG CỘNG</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.total')}</span>
                     <span className="text-lg font-semibold text-[#111]">{formatVND(totalPrice)}</span>
                   </div>
                 </div>
@@ -116,7 +118,7 @@ const CartDrawer = () => {
                     onClick={closeCart}
                     className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-normal font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
                   >
-                    THANH TOÁN
+                    {t('cart.checkout')}
                   </Link>
                 ) : (
                   <Link
@@ -136,7 +138,9 @@ const CartDrawer = () => {
   );
 };
 
-const CartItem = ({ item, onRemove, onQtyChange }) => (
+const CartItem = ({ item, onRemove, onQtyChange }) => {
+  const { t } = useT();
+  return (
   <div className="flex gap-4 px-6 py-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
     <img
       src={item.image}
@@ -166,7 +170,7 @@ const CartItem = ({ item, onRemove, onQtyChange }) => (
           <button
             onClick={() => {
               if (item.qty >= (item.stock || 99)) {
-                toast.error(`Chỉ còn ${item.stock || 99} sản phẩm`);
+                toast.error(t('cart.onlyLeft', { n: item.stock || 99 }));
                 return;
               }
               onQtyChange(item.product, item.size, item.color, item.qty + 1);
@@ -181,13 +185,14 @@ const CartItem = ({ item, onRemove, onQtyChange }) => (
         <button
           onClick={() => onRemove(item.product, item.size, item.color, item.name)}
           className="text-[#6B6B6B] hover:text-[#DC2626] transition-colors"
-          title="Xóa sản phẩm"
+          title={t('cart.removeTitle')}
         >
-          <span className="text-[10px] uppercase font-medium tracking-normal underline underline-offset-2">REMOVE</span>
+          <span className="text-[10px] uppercase font-medium tracking-normal underline underline-offset-2">{t('cart.remove')}</span>
         </button>
       </div>
     </div>
   </div>
 );
+};
 
 export default CartDrawer;

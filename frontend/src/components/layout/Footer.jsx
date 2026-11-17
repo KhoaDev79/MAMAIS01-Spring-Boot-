@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
 import { OPEN_COOKIE_SETTINGS } from '@/components/tracking/CookieConsent';
 import { linkCls } from '@/components/home/HomeEndLinks';
+import { useT } from '@/i18n/LanguageProvider';
 
 const subscribeNothing = () => () => {};
 const readGuestMode = () => {
@@ -22,17 +23,18 @@ const readGuestMode = () => {
 const Footer = () => {
   // Chế độ khách (đọc trên trình duyệt; trên server = false như trước)
   const isGuestMode = useSyncExternalStore(subscribeNothing, readGuestMode, () => false);
+  const { t } = useT();
   if (isGuestMode) return null;
 
   return (
     <footer className="bg-white px-4 pt-14 sm:pt-20 pb-0">
-      <nav aria-label="Chân trang" className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-center">
-        <Link href="/help" className={linkCls}>Trợ giúp</Link>
-        <Link href="/contact" className={linkCls}>Liên hệ</Link>
-        <Link href="/privacy#chatbot" className={linkCls}>Sử dụng AI</Link>
-        <Link href="/privacy" className={linkCls}>Quyền riêng tư</Link>
+      <nav aria-label={t('footer.aria')} className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-center">
+        <Link href="/help" className={linkCls}>{t('footer.help')}</Link>
+        <Link href="/contact" className={linkCls}>{t('footer.contact')}</Link>
+        <Link href="/privacy#chatbot" className={linkCls}>{t('footer.ai')}</Link>
+        <Link href="/privacy" className={linkCls}>{t('footer.privacy')}</Link>
         <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS))} className={linkCls}>
-          Cài đặt cookie
+          {t('footer.cookies')}
         </button>
       </nav>
     </footer>

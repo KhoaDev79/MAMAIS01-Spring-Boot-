@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useT } from '@/i18n/LanguageProvider';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';;
 import { motion, AnimatePresence } from 'framer-motion';
@@ -42,6 +43,7 @@ const Accordion = ({ title, children }) => {
 };
 
 const CustomSizeSelector = ({ variants, selectedSize, onChange }) => {
+  const { t } = useT();
   const [isOpen, setIsOpen] = useState(false);
   
   return (
@@ -51,7 +53,7 @@ const CustomSizeSelector = ({ variants, selectedSize, onChange }) => {
         className="w-full h-full border border-gray-200 p-4 flex justify-between items-center bg-white"
       >
         <span className="text-[10px] uppercase tracking-normal text-gray-700">
-          {selectedSize || "Select Size"}
+          {selectedSize || t('product.selectSize')}
         </span>
         <svg 
           width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" 
@@ -136,6 +138,7 @@ const rememberRecentlyViewed = (product) => {
 };
 
 const ProductDetailPage = () => {
+  const { t } = useT();
   const { slug } = useParams();
   const router = useRouter();
   const [product, setProduct] = useState(null);
@@ -175,7 +178,7 @@ const ProductDetailPage = () => {
         });
 
       } catch {
-        toast.error('Product not found');
+        toast.error(t('product.notFound'));
       } finally {
         setIsLoading(false);
       }
@@ -192,8 +195,8 @@ const ProductDetailPage = () => {
 
   if (!product) return (
     <div className="min-h-screen pt-24 text-center bg-white">
-      <p className="text-black text-xl uppercase tracking-normal">Product not found</p>
-      <Link href="/shop" className="btn-outline mt-8 inline-block">Return to Shop</Link>
+      <p className="text-black text-xl uppercase tracking-normal">{t('product.notFound')}</p>
+      <Link href="/shop" className="btn-outline mt-8 inline-block">{t('product.backToShop')}</Link>
     </div>
   );
 
@@ -213,13 +216,13 @@ const ProductDetailPage = () => {
 
   const handleIncrease = () => {
     if (!selectedVariant) {
-      toast.error('Vui lòng chọn Size trước (Please select a size first)');
+      toast.error(t('product.selectSizeFirst'));
       return;
     }
     if (qty < selectedVariant.stock) {
       setQty(qty + 1);
     } else {
-      toast.error(`Rất tiếc, kho chỉ còn ${selectedVariant.stock} sản phẩm (Cannot exceed stock)`);
+      toast.error(t('product.stockLimit', { n: selectedVariant.stock }));
     }
   };
 
@@ -230,8 +233,8 @@ const ProductDetailPage = () => {
   };
 
   const handleAddToCart = () => {
-    if (!size) { toast.error('Vui lòng chọn size'); return; }
-    if (!isVariantInStock) { toast.error(noSize ? 'Sản phẩm đã hết hàng' : 'Out of stock for this size'); return; }
+    if (!size) { toast.error(t('product.selectSizeFirst')); return; }
+    if (!isVariantInStock) { toast.error(noSize ? t('product.soldOutItem') : t('product.soldOutSize')); return; }
     
     const addedItem = {
       product: product._id,
@@ -250,8 +253,8 @@ const ProductDetailPage = () => {
   };
 
   const handleBuyNow = () => {
-    if (!size) { toast.error('Vui lòng chọn size'); return; }
-    if (!isVariantInStock) { toast.error(noSize ? 'Sản phẩm đã hết hàng' : 'Out of stock for this size'); return; }
+    if (!size) { toast.error(t('product.selectSizeFirst')); return; }
+    if (!isVariantInStock) { toast.error(noSize ? t('product.soldOutItem') : t('product.soldOutSize')); return; }
     
     addToCart({
       product: product._id,
@@ -320,7 +323,7 @@ const ProductDetailPage = () => {
 
                 {/* Quantity */}
                 <div className={`${noSize ? 'w-full' : 'w-1/2'} border border-gray-200 p-4 flex justify-between items-center bg-white h-full`}>
-                  <span className="text-[10px] text-gray-500 uppercase tracking-normal">QUANTITY</span>
+                  <span className="text-[10px] text-gray-500 uppercase tracking-normal">{t('product.quantity')}</span>
                   <div className="flex items-center gap-4 text-sm">
                     <button onClick={handleDecrease} className="hover:text-gray-400 transition-colors">-</button>
                     <span>{qty}</span>
@@ -337,19 +340,19 @@ const ProductDetailPage = () => {
                       <button 
                         onClick={handleAddToCart}
                         aria-disabled={!size}
-                        title={size ? undefined : 'Vui lòng chọn size trước'}
+                        title={size ? undefined : t('product.selectSizeFirst')}
                         // Chưa chọn size: xám mờ (bấm vẫn nhắc chọn size); đã chọn size: đen rõ
                         className={`w-full py-5 text-xs tracking-normal uppercase text-white transition-colors ${
                           size ? 'bg-[#111] hover:bg-[#333] font-semibold' : 'bg-[#757575] font-normal cursor-not-allowed'
                         }`}
                       >
-                        ADD TO CART
+                        {t('product.addToCart')}
                       </button>
                     )}
                   </>
                 ) : (
                   <button disabled className="w-full bg-gray-200 text-gray-500 py-5 text-xs font-normal tracking-normal uppercase cursor-not-allowed">
-                    SOLD OUT
+                    {t('product.soldOut')}
                   </button>
                 )}
               </div>
@@ -357,24 +360,24 @@ const ProductDetailPage = () => {
 
               {/* Accordions and See More */}
               <div className="mt-12 flex flex-col">
-                <Accordion title="DESCRIPTION">
+                <Accordion title={t('product.description')}>
                   <p className="whitespace-pre-line">{product.description}</p>
-                  {product.tags && product.tags.length > 0 && <p>Tags: {product.tags.join(', ')}</p>}
+                  {product.tags && product.tags.length > 0 && <p>{t('product.tags')}: {product.tags.join(', ')}</p>}
                   {(!product.tags || product.tags.length === 0) && (
-                    <p>MAMAIS01 Signature Product.</p>
+                    <p>{t('product.signature')}</p>
                   )}
                   {/* Bảng size: nằm trong phần mô tả, cùng kiểu chữ — chỉ thêm gạch chân để biết bấm được */}
                   {!noSize && product.sizeGuide?.length > 0 && (
                     <p>
                       <button type="button" onClick={() => setShowSizeGuide(true)}
                         className="uppercase underline underline-offset-4 hover:text-black transition-colors">
-                        Size chart
+                        {t('product.sizeChart')}
                       </button>
                     </p>
                   )}
                 </Accordion>
-                <Accordion title="SHIPPING POLICY">
-                  <p>Standard shipping takes 3-5 business days. Please allow 1-2 business days for processing.</p>
+                <Accordion title={t('product.shippingPolicy')}>
+                  <p>{t('product.shippingText')}</p>
                 </Accordion>
 
                 {/* See More Link */}
@@ -382,7 +385,12 @@ const ProductDetailPage = () => {
                   href={`/shop?category=${product.category || 'all'}`}
                   className="flex items-center gap-2 py-3 text-[13px] font-normal uppercase tracking-normal text-black hover:text-gray-500 transition-colors"
                 >
-                  <span>SEE MORE FROM {product.category || "SHOP"}</span>
+                  <span>{t('product.seeMore', {
+                    // tên danh mục đã dịch; chưa có bản dịch → giữ tên gốc
+                    cat: !product.category ? t('product.shop')
+                      : t(`shop.productCategories.${product.category}`) === `shop.productCategories.${product.category}`
+                        ? product.category : t(`shop.productCategories.${product.category}`),
+                  })}</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </Link>
               </div>
@@ -392,7 +400,7 @@ const ProductDetailPage = () => {
         </div>
 
         {/* ─── Đã xem gần đây (lưu trên trình duyệt) ─── */}
-        <ProductRail title="Recently viewed" products={recentlyViewed} />
+        <ProductRail title={t('product.recentlyViewed')} products={recentlyViewed} />
 
       </div>
 
@@ -416,7 +424,7 @@ const ProductDetailPage = () => {
             >
               {/* Header */}
               <div className="relative flex items-center justify-center p-4">
-                <h3 className="text-sm font-bold uppercase tracking-normal text-black">SIZE GUIDE</h3>
+                <h3 className="text-sm font-bold uppercase tracking-normal text-black">{t('product.sizeGuide')}</h3>
                 <button
                   onClick={() => setShowSizeGuide(false)}
                   className="absolute right-4 text-black hover:text-black transition-colors"
@@ -434,10 +442,10 @@ const ProductDetailPage = () => {
                 <table className="w-full text-center border-collapse border border-gray-200 text-xs text-black">
                   <thead>
                     <tr>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">SIZE</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">WIDTH (CM)</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">SLEEVE LENGTH (CM)</th>
-                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">LENGTH (CM)</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">{t('product.colSize')}</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">{t('product.colWidth')}</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">{t('product.colSleeve')}</th>
+                      <th className="border border-gray-200 p-4 font-normal uppercase tracking-normal">{t('product.colLength')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -458,7 +466,7 @@ const ProductDetailPage = () => {
       </AnimatePresence>
 
       {/* Added to Cart Modal */}
-      <Modal isOpen={showCartModal} onClose={() => setShowCartModal(false)} title="ĐÃ THÊM VÀO GIỎ HÀNG" size="md">
+      <Modal isOpen={showCartModal} onClose={() => setShowCartModal(false)} title={t('product.addedTitle')} size="md">
         {addedItemInfo && (
           <div className="flex flex-col gap-6">
             <div className="flex gap-4">
@@ -466,7 +474,7 @@ const ProductDetailPage = () => {
               <div className="flex flex-col gap-1 flex-1">
                 <h4 className="text-[11px] font-bold uppercase tracking-normal text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
                 {sizeText(addedItemInfo.size) && <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal mt-1">{sizeText(addedItemInfo.size, 'SIZE: ')}</p>}
-                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal">SỐ LƯỢNG: {addedItemInfo.qty}</p>
+                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal">{t('product.qty', { n: addedItemInfo.qty })}</p>
                 <p className="text-[11px] font-bold mt-auto text-[#111]">{formatVND(addedItemInfo.price * addedItemInfo.qty)}</p>
               </div>
             </div>
@@ -478,10 +486,10 @@ const ProductDetailPage = () => {
                 }} 
                 variant="outline" fullWidth className="py-4 font-bold tracking-normal text-[10px]"
               >
-                XEM GIỎ HÀNG
+                {t('product.viewCart')}
               </Button>
               <Button onClick={() => setShowCartModal(false)} variant="primary" fullWidth className="py-4 font-bold tracking-normal text-[10px]">
-                TIẾP TỤC MUA SẮM
+                {t('product.continue')}
               </Button>
             </div>
           </div>

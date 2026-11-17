@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
+import { useT } from '@/i18n/LanguageProvider';
 
 /**
  * Dải sản phẩm cuộn ngang (kiểu "You may also like" của các web thời trang):
  * máy tính 4 món / màn hình kèm nút ‹ ›, điện thoại 2 món, vuốt để xem tiếp (snap từng món).
  */
 export default function ProductRail({ title, note, products }) {
+  const { t } = useT();
   const ref = useRef(null);
   const [edge, setEdge] = useState({ start: true, end: false });
 
@@ -41,10 +43,10 @@ export default function ProductRail({ title, note, products }) {
         {note && <p className="mt-2 text-[11px] text-[#6B6B6B]">{note}</p>}
         {hasMore && (
           <div className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 items-center gap-1">
-            <button type="button" aria-label="Xem các sản phẩm trước" onClick={() => scrollBy(-1)} disabled={edge.start} className={arrow}>
+            <button type="button" aria-label={t('rail.prev')} onClick={() => scrollBy(-1)} disabled={edge.start} className={arrow}>
               <ChevronLeft size={20} strokeWidth={1.25} />
             </button>
-            <button type="button" aria-label="Xem các sản phẩm tiếp theo" onClick={() => scrollBy(1)} disabled={edge.end} className={arrow}>
+            <button type="button" aria-label={t('rail.next')} onClick={() => scrollBy(1)} disabled={edge.end} className={arrow}>
               <ChevronRight size={20} strokeWidth={1.25} />
             </button>
           </div>

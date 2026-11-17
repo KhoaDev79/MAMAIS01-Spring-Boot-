@@ -3,10 +3,12 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { formatVND } from '@/utils/formatCurrency';
 import { useEffect, useState } from 'react';
+import { useT } from '@/i18n/LanguageProvider';
 
 const SLIDE_MS = 1200; // rê chuột: mỗi ảnh hiện ~1,2 giây rồi mờ dần sang ảnh kế
 
 const ProductCard = ({ product, aiMatch = false }) => {
+  const { t } = useT();
   const [isHovered, setIsHovered] = useState(false);
   // slide: ảnh đang hiện (mờ dần lên ở lớp trên cùng); prev: ảnh vừa rồi, giữ nguyên bên dưới cho tới khi ảnh mới hiện hẳn
   const [{ slide, prev }, setView] = useState({ slide: 0, prev: 0 });
@@ -64,7 +66,7 @@ const ProductCard = ({ product, aiMatch = false }) => {
           {/* Tìm kiếm thông minh: sản phẩm tìm được nhờ AI (theo ý nghĩa mô tả, không khớp tên) */}
           {aiMatch && (
             <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 bg-white/90 backdrop-blur-sm px-2 py-1 text-[10px] font-semibold uppercase text-[#111]">
-              <span aria-hidden="true">✦</span> Gợi ý AI
+              <span aria-hidden="true">✦</span> {t('productCard.aiBadge')}
             </span>
           )}
 
@@ -72,7 +74,7 @@ const ProductCard = ({ product, aiMatch = false }) => {
           {product.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) === 0 && isHovered && (
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center z-10 transition-all duration-300 pointer-events-none">
               <span className="text-black font-black text-sm tracking-normal uppercase">
-                SOLD OUT
+                {t('productCard.soldOut')}
               </span>
             </div>
           )}

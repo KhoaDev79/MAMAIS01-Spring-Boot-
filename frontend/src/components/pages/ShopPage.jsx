@@ -13,8 +13,10 @@ import { useSiteImages } from '@/lib/siteImages';
 import { useCollections } from '@/lib/collections';
 import CollectionHeader from '@/components/collection/CollectionHeader';
 import CollectionEmpty from '@/components/collection/CollectionEmpty';
+import { useT } from '@/i18n/LanguageProvider';
 
 const ShopPage = () => {
+  const { t } = useT();
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [showFilter, setShowFilter] = useState(false);
   const [showSort, setShowSort] = useState(false);
@@ -68,7 +70,7 @@ const ShopPage = () => {
           {/* Không cố định chiều cao: banner tự cao theo tỉ lệ ảnh admin tải lên, ảnh kích thước nào cũng hiện đủ, không bị cắt */}
           <img
             src={img('shop.banner')}
-            alt="Shop Banner"
+            alt={t('shopPage.bannerAlt')}
             className="w-full h-auto block"
           />
         </div>
@@ -82,21 +84,21 @@ const ShopPage = () => {
           <div className="text-[10px] font-bold text-black uppercase tracking-normal min-w-0">
             {searchTerm ? (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="truncate">Kết quả cho “{searchTerm}” · {pagination.total} sản phẩm</span>
+                <span className="truncate">{t('shopPage.resultsFor', { q: searchTerm, n: pagination.total })}</span>
                 {aiMatchIds.length > 0 && (
-                  <span className="inline-flex items-center gap-1 font-medium normal-case text-[#6B6B6B]" title="Tìm theo ý nghĩa mô tả bằng AI, không chỉ khớp tên">
-                    <Sparkles size={12} strokeWidth={1.75} /> có gợi ý theo ý nghĩa bằng AI
+                  <span className="inline-flex items-center gap-1 font-medium normal-case text-[#6B6B6B]" title={t('shopPage.aiTitle')}>
+                    <Sparkles size={12} strokeWidth={1.75} /> {t('shopPage.aiNote')}
                   </span>
                 )}
               </span>
             ) : filters.collection ? (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="truncate">{currentCollection?.title || 'Collection'} · {pagination.total} Products</span>
+                <span className="truncate">{currentCollection?.title || t('shopPage.collection')} · {t('shopPage.count', { n: pagination.total })}</span>
                 <button type="button" onClick={() => setFilter('collection', '')} className="font-medium normal-case text-[#6B6B6B] underline underline-offset-2 hover:text-black">
-                  Xem tất cả sản phẩm
+                  {t('shopPage.viewAllProducts')}
                 </button>
               </span>
-            ) : (pagination.total > 0 ? `${pagination.total} Products` : '0 Products')}
+            ) : t('shopPage.count', { n: pagination.total || 0 })}
           </div>
 
           <div className="flex items-center gap-6">
@@ -104,13 +106,13 @@ const ShopPage = () => {
               onClick={() => setShowFilter(true)}
               className="text-[10px] font-bold text-black uppercase tracking-normal flex items-center gap-2 hover:opacity-70 transition-colors"
             >
-              FILTER
+              {t('shopPage.filter')}
             </button>
             <button
               onClick={() => setShowSort(true)}
               className="text-[10px] font-bold text-black uppercase tracking-normal flex items-center gap-2 hover:opacity-70 transition-colors"
             >
-              SORT BY
+              {t('shopPage.sortBy')}
             </button>
           </div>
         </div>
@@ -201,7 +203,7 @@ const ShopPage = () => {
                 disabled={pagination.page === 1}
                 className="text-[10px] font-bold uppercase tracking-normal text-black hover:text-black disabled:opacity-20 transition-colors"
               >
-                PREV
+                {t('shopPage.prev')}
               </button>
 
               <div className="flex items-center gap-6">
@@ -226,7 +228,7 @@ const ShopPage = () => {
                 disabled={pagination.page === pagination.pages}
                 className="text-[10px] font-bold uppercase tracking-normal text-black hover:text-black disabled:opacity-20 transition-colors"
               >
-                NEXT
+                {t('shopPage.next')}
               </button>
             </div>
           )}

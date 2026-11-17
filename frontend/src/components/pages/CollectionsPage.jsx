@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useCollections, useCollectionsLoaded } from '@/lib/collections';
 import CollectionSpread, { num } from '@/components/collection/CollectionSpread';
+import { useT } from '@/i18n/LanguageProvider';
 
 /**
  * Thứ tự bố cục: 9 kiểu khác nhau cho 12 bộ sưu tập đầu tiên (không lặp); nhiều hơn thì quay vòng.
@@ -34,6 +35,7 @@ function toSpreads(list) {
 export default function CollectionsPage() {
   const collections = useCollections();
   const loaded = useCollectionsLoaded();
+  const { t } = useT();
   const spreads = toSpreads(collections);
   const navItem = 'flex items-baseline gap-2 text-[11px] sm:text-[12px] uppercase tracking-[0.06em]';
 
@@ -42,10 +44,10 @@ export default function CollectionsPage() {
       {/* ── Mục lục dọc (máy tính: cột trái dính theo khi cuộn; điện thoại: đầu trang) ── */}
       <aside className="px-4 sm:px-8 lg:pl-8 lg:pr-4 pb-8 lg:pb-0">
         <div className="lg:sticky lg:top-24 flex flex-col gap-2">
-          <h1 className={`${navItem} font-semibold text-[#111]`}><span className="font-normal tabular-nums">|01|</span> Bộ sưu tập</h1>
-          <Link href="/shop" className={`${navItem} text-[#111] hover:opacity-60 transition-opacity`}><span className="tabular-nums">|02|</span> Tất cả sản phẩm</Link>
+          <h1 className={`${navItem} font-semibold text-[#111]`}><span className="font-normal tabular-nums">|01|</span> {t('collections.pageTitle')}</h1>
+          <Link href="/shop" className={`${navItem} text-[#111] hover:opacity-60 transition-opacity`}><span className="tabular-nums">|02|</span> {t('collections.allProducts')}</Link>
           {collections.length > 0 && (
-            <nav aria-label="Mục lục bộ sưu tập" className="mt-6 lg:mt-10 flex flex-wrap lg:flex-col gap-x-5 gap-y-1.5">
+            <nav aria-label={t('collections.indexAria')} className="mt-6 lg:mt-10 flex flex-wrap lg:flex-col gap-x-5 gap-y-1.5">
               {collections.map((c, i) => (
                 <a key={c._id} href={`#c-${c._id}`} className="text-[11px] uppercase tracking-[0.06em] text-[#8A8A8A] hover:text-[#111] transition-colors">
                   <span className="tabular-nums mr-1.5">{num(i)}</span>{c.title}
@@ -65,7 +67,7 @@ export default function CollectionsPage() {
           </div>
         ) : collections.length === 0 ? (
           <p className="px-4 sm:px-8 lg:px-12 py-20 text-[13px] text-[#6B6B6B]">
-            Chưa có bộ sưu tập nào. <Link href="/shop" className="underline underline-offset-4 text-[#111]">Xem tất cả sản phẩm</Link>
+            {t('collections.none')} <Link href="/shop" className="underline underline-offset-4 text-[#111]">{t('collections.viewAllProducts')}</Link>
           </p>
         ) : (
           // các khối cách nhau 1 khoảng trắng → mỗi khối nền tách riêng, không dính vào nhau

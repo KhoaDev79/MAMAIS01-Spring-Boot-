@@ -10,16 +10,9 @@ import { useCollections, collectionHref } from '@/lib/collections';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import { useHasMounted } from '@/hooks/useHasMounted';
+import { useT } from '@/i18n/LanguageProvider';
 
-const CATEGORIES = [
-  { href: '/shop?category=TEE', label: 'Tee' },
-  { href: '/shop?category=SHIRT', label: 'Shirt' },
-  { href: '/shop?category=HOODIE', label: 'Hoodie' },
-  { href: '/shop?category=JACKET', label: 'Jacket' },
-  { href: '/shop?category=PANT', label: 'Pant' },
-  { href: '/shop?category=SHORT', label: 'Short' },
-  { href: '/shop?category=ACCESSORIES', label: 'Accessories' },
-];
+const CATEGORY_CODES = ['TEE', 'SHIRT', 'HOODIE', 'JACKET', 'PANT', 'SHORT', 'ACCESSORIES'];
 const SIDE = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity';
 const LINK = 'lg:whitespace-nowrap text-[12px] sm:text-[13px] uppercase tracking-[0.03em] text-[#111] hover:underline underline-offset-4 decoration-1';
 
@@ -39,6 +32,8 @@ export default function FullMenu({ open, onClose, onSearch }) {
   const logout = useAuthStore((s) => s.logout);
   const signedIn = mounted && Boolean(token);
   const [active, setActive] = useState('shop');
+  const { t } = useT();
+  const CATEGORIES = CATEGORY_CODES.map((c) => ({ href: `/shop?category=${c}`, label: t(`categories.${c}`) }));
 
   useEffect(() => {
     if (!open) return undefined;
@@ -52,49 +47,49 @@ export default function FullMenu({ open, onClose, onSearch }) {
 
   const SECTIONS = {
     shop: {
-      label: 'Shop',
+      label: t('fullMenu.sections.shop'),
       groups: [
-        { num: '01', title: 'Mới', links: [
-          { href: '/shop?sort=createdAt&order=desc', label: 'Hàng mới về' },
-          { href: '/the-new', label: 'The New' },
-          { href: '/shop', label: 'Tất cả sản phẩm' },
+        { num: '01', title: t('fullMenu.groups.new'), links: [
+          { href: '/shop?sort=createdAt&order=desc', label: t('shopMenu.newArrivals') },
+          { href: '/the-new', label: t('fullMenu.theNew') },
+          { href: '/shop', label: t('fullMenu.allProducts') },
         ] },
-        { num: '02', title: 'Danh mục', links: CATEGORIES },
+        { num: '02', title: t('fullMenu.groups.categories'), links: CATEGORIES },
       ],
       cards: [
-        { href: '/shop?gender=nam', label: 'Menswear', src: img('menu.men') },
-        { href: '/shop?gender=nu', label: 'Womenswear', src: img('menu.women') },
-        { href: '/shop?category=ACCESSORIES', label: 'Accessories', src: img('menu.accessories') },
+        { href: '/shop?gender=nam', label: t('shopMenu.menswear'), src: img('menu.men') },
+        { href: '/shop?gender=nu', label: t('shopMenu.womenswear'), src: img('menu.women') },
+        { href: '/shop?category=ACCESSORIES', label: t('categories.ACCESSORIES'), src: img('menu.accessories') },
       ],
     },
     collections: {
-      label: 'Collections',
+      label: t('fullMenu.sections.collections'),
       groups: [
-        { num: '01', title: 'Bộ sưu tập', links: [
+        { num: '01', title: t('fullMenu.groups.collections'), links: [
           ...collections.map((c) => ({ href: collectionHref(c), label: c.title })),
-          { href: '/collections', label: 'Xem tất cả' },
+          { href: '/collections', label: t('fullMenu.viewAll') },
         ] },
       ],
       cards: collections.slice(0, 3).map((c) => ({ href: collectionHref(c), label: c.title, src: c.imageUrl })),
     },
     account: {
-      label: 'Tài khoản',
+      label: t('fullMenu.sections.account'),
       groups: signedIn
         ? [
-          { num: '01', title: 'Của tôi', links: user?.role === 'admin'
-            ? [{ href: '/admin', label: 'Trang quản trị' }]
+          { num: '01', title: t('fullMenu.groups.mine'), links: user?.role === 'admin'
+            ? [{ href: '/admin', label: t('fullMenu.adminDashboard') }]
             : [
-              { href: '/account/orders', label: 'Lịch sử đơn hàng' },
-              { href: '/account/membership', label: 'Khách hàng thân thiết' },
-              { href: '/account/profile', label: 'Thông tin tài khoản' },
-              { href: '/account/addresses', label: 'Địa chỉ đã lưu' },
-              { href: '/account/security', label: 'Đổi mật khẩu' },
+              { href: '/account/orders', label: t('fullMenu.orders') },
+              { href: '/account/membership', label: t('fullMenu.membership') },
+              { href: '/account/profile', label: t('fullMenu.profile') },
+              { href: '/account/addresses', label: t('fullMenu.addresses') },
+              { href: '/account/security', label: t('fullMenu.password') },
             ] },
-          { num: '02', title: 'Phiên', links: [{ action: 'logout', label: 'Đăng xuất' }] },
+          { num: '02', title: t('fullMenu.groups.session'), links: [{ action: 'logout', label: t('fullMenu.signOut') }] },
         ]
         : [
-          { num: '01', title: 'Đăng nhập', links: [{ href: '/auth', label: 'Đăng nhập hoặc đăng ký' }] },
-          { num: '02', title: 'Hỗ trợ', links: [{ href: '/help', label: 'Trợ giúp' }, { href: '/contact', label: 'Liên hệ' }] },
+          { num: '01', title: t('fullMenu.groups.signIn'), links: [{ href: '/auth', label: t('fullMenu.signInOrRegister') }] },
+          { num: '02', title: t('fullMenu.groups.support'), links: [{ href: '/help', label: t('footer.help') }, { href: '/contact', label: t('footer.contact') }] },
         ],
       cards: [],
     },
@@ -102,17 +97,17 @@ export default function FullMenu({ open, onClose, onSearch }) {
   const current = SECTIONS[active];
 
   const side = (layout) => (
-    <nav aria-label="Giỏ hàng và tài khoản" className={`flex flex-col ${layout}`}>
+    <nav aria-label={t('side.navAria')} className={`flex flex-col ${layout}`}>
       <button type="button" onClick={() => { onClose(); toggleCart(); }} className={`${SIDE} flex items-center gap-2`}>
-        Giỏ
+        {t('side.bag')}
         <span className="inline-flex min-w-[22px] h-[17px] items-center justify-center border border-t-0 border-[#111] px-1 text-[11px] leading-none tabular-nums">
           {mounted ? totalQty : 0}
         </span>
       </button>
       {signedIn
-        ? <Link href={user?.role === 'admin' ? '/admin' : '/account'} onClick={onClose} className={SIDE}>{user?.role === 'admin' ? 'Quản trị' : 'Tài khoản'}</Link>
-        : <Link href="/auth" onClick={onClose} className={SIDE}>Đăng nhập</Link>}
-      <Link href="/help" onClick={onClose} className={SIDE}>Trợ giúp</Link>
+        ? <Link href={user?.role === 'admin' ? '/admin' : '/account'} onClick={onClose} className={SIDE}>{user?.role === 'admin' ? t('side.admin') : t('side.account')}</Link>
+        : <Link href="/auth" onClick={onClose} className={SIDE}>{t('side.login')}</Link>}
+      <Link href="/help" onClick={onClose} className={SIDE}>{t('side.help')}</Link>
     </nav>
   );
 
@@ -135,19 +130,19 @@ export default function FullMenu({ open, onClose, onSearch }) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div key="full-menu" role="dialog" aria-modal="true" aria-label="Menu"
+        <motion.div key="full-menu" role="dialog" aria-modal="true" aria-label={t('fullMenu.menu')}
           className="fixed inset-0 z-[60] bg-white overflow-y-auto"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <div className="relative min-h-full px-4 sm:px-6 lg:px-12 pt-4 pb-16">
             {/* hàng trên: X · TÌM KIẾM */}
             <div className="flex items-start justify-between">
-              <button type="button" onClick={onClose} aria-label="Đóng menu" className="relative h-12 w-12 sm:h-[72px] sm:w-[72px] -ml-1 text-[#111] hover:opacity-60 transition-opacity">
+              <button type="button" onClick={onClose} aria-label={t('nav.closeMenu')} className="relative h-12 w-12 sm:h-[72px] sm:w-[72px] -ml-1 text-[#111] hover:opacity-60 transition-opacity">
                 <span className="absolute left-0 top-1/2 h-px w-full bg-current rotate-45" />
                 <span className="absolute left-0 top-1/2 h-px w-full bg-current -rotate-45" />
               </button>
               <button type="button" onClick={onSearch}
                 className="w-40 sm:w-52 border-b border-[#111] pb-2 text-right text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
-                Tìm kiếm
+                {t('side.search')}
               </button>
             </div>
 
@@ -155,7 +150,7 @@ export default function FullMenu({ open, onClose, onSearch }) {
             <div className="hidden lg:block absolute right-12 top-[26vh]">{side('items-end gap-4')}</div>
 
             <div className="lg:pl-[15%] lg:pr-[14%] lg:-mt-6">
-              <Link href="/" onClick={onClose} aria-label="Về trang chủ MAMAIS01" className="inline-block mt-6 lg:mt-0">
+              <Link href="/" onClick={onClose} aria-label={t('nav.home')} className="inline-block mt-6 lg:mt-0">
                 <Logo variant="dark" size="hero" />
               </Link>
 

@@ -20,6 +20,7 @@ import { track } from '@/lib/tracking/tracker';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
 import { sizeText } from '@/utils/sizeLabel';
+import { useT } from '@/i18n/LanguageProvider';
 
 const PAYMENT_ICONS = {
   cod: '/money.svg',
@@ -42,6 +43,7 @@ const newIdempotencyKey = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 const CheckoutContent = () => {
+  const { t } = useT();
   const { items, coupon, itemsPrice, clearCart, updateQuantity, removeFromCart } = useCart();
   // 9.7: giá có ưu đãi thành viên (chỉ áp khoản giảm cao hơn giữa mã và hạng; server tính lại khi đặt)
   const pricing = useMemberPricing();
@@ -79,7 +81,7 @@ const CheckoutContent = () => {
     && !isCurrentAddress(provinces, defaultAddress.province, defaultAddress.ward);
 
   useEffect(() => {
-    document.title = 'Thanh toán — MAMAIS01';
+    document.title = t('checkout.docTitle');
   }, []);
 
   useEffect(() => {
@@ -119,18 +121,18 @@ const CheckoutContent = () => {
     e.preventDefault();
 
     const requiredFields = [
-      { key: 'fullName', label: 'Họ tên', name: 'fullName' },
-      { key: 'phone', label: 'Số điện thoại', name: 'phone' },
-      { key: 'street', label: 'Địa chỉ', name: 'street' },
-      { key: 'province', label: 'Tỉnh/Thành phố', name: 'province' },
-      { key: 'ward', label: 'Phường/Xã', name: 'ward' },
+      { key: 'fullName', label: t('checkout.fullName'), name: 'fullName' },
+      { key: 'phone', label: t('checkout.phone'), name: 'phone' },
+      { key: 'street', label: t('checkout.street'), name: 'street' },
+      { key: 'province', label: t('checkout.province'), name: 'province' },
+      { key: 'ward', label: t('checkout.ward'), name: 'ward' },
     ];
 
     // Tỉnh / phường phải đúng danh sách MỚI (địa chỉ cũ theo 63 tỉnh coi như chưa chọn)
     const fieldValue = { province: provinceValue, ward: wardValue };
     for (const field of requiredFields) {
       if (!(field.key in fieldValue ? fieldValue[field.key] : form[field.key])) {
-        toast.error(`Vui lòng chọn/nhập ${field.label}`);
+        toast.error(t('checkout.requireField', { field: field.label }));
         const el = document.querySelector(`[name="${field.name}"]`);
         if (el) el.focus();
         return;
@@ -180,7 +182,7 @@ const CheckoutContent = () => {
       if (!isGuestCheckout && user) {
         await fetchMe();
       }
-      toast.success('Đặt hàng thành công!');
+      toast.success(t('checkout.success'));
       
       if (isGuestCheckout) {
         setGuestOrderSuccess({
@@ -201,7 +203,7 @@ const CheckoutContent = () => {
         router.push(`/account/orders/${data.order._id}`);
       }
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Đặt hàng thất bại');
+      toast.error(error.response?.data?.message || t('checkout.failed'));
     } finally {
       setIsLoading(false);
     }
@@ -214,7 +216,7 @@ const CheckoutContent = () => {
   return (
     <div className="pt-24 pb-16 md:pb-24 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="text-xl font-semibold tracking-tight text-[#111] mb-10 text-center">CHECKOUT</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-[#111] mb-10 text-center">{t('checkout.title')}</h1>
 
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
@@ -222,14 +224,14 @@ const CheckoutContent = () => {
             <div className="lg:col-span-2 space-y-0">
               {/* Shipping info */}
               <div className="pb-8 mb-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">ĐỊA CHỈ GIAO HÀNG</h2>
+                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.address')}</h2>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-5">
                   <div>
-                    <label className={labelClass}>Họ tên <span className="text-[#DC2626]">*</span></label>
-                    <input name="fullName" value={form.fullName} onChange={handleChange} className={inputClass} placeholder="Nguyễn Văn A" />
+                    <label className={labelClass}>{t('checkout.fullName')} <span className="text-[#DC2626]">*</span></label>
+                    <input name="fullName" value={form.fullName} onChange={handleChange} className={inputClass} placeholder={t('checkout.fullNamePh')} />
                   </div>
                   <div>
-                    <label className={labelClass}>Số điện thoại <span className="text-[#DC2626]">*</span></label>
+                    <label className={labelClass}>{t('checkout.phone')} <span className="text-[#DC2626]">*</span></label>
                     <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} placeholder="0901234567" />
                   </div>
                   <div className="col-span-2">
@@ -237,20 +239,20 @@ const CheckoutContent = () => {
                     <input type="email" name="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="example@gmail.com" />
                   </div>
                   <div className="col-span-2">
-                    <label className={labelClass}>Địa chỉ <span className="text-[#DC2626]">*</span></label>
-                    <input name="street" value={form.street} onChange={handleChange} className={inputClass} placeholder="Số nhà, tên đường" />
+                    <label className={labelClass}>{t('checkout.street')} <span className="text-[#DC2626]">*</span></label>
+                    <input name="street" value={form.street} onChange={handleChange} className={inputClass} placeholder={t('checkout.streetPh')} />
                   </div>
 
                   <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
                     {savedAddressOutdated && !wardValue && (
                       <p className="sm:col-span-2 text-xs text-[#92400E] bg-[#FEF6E7] px-3 py-2">
-                        Địa chỉ đã lưu theo đơn vị hành chính cũ. Từ 01/07/2025 cả nước còn 34 tỉnh / thành và bỏ cấp quận / huyện — vui lòng chọn lại Tỉnh / Thành phố và Phường / Xã.
+                        {t('checkout.outdatedAddress')}
                       </p>
                     )}
                     <div className="relative">
-                      <label className={labelClass}>Tỉnh/Thành phố <span className="text-[#DC2626]">*</span></label>
+                      <label className={labelClass}>{t('checkout.province')} <span className="text-[#DC2626]">*</span></label>
                       <select name="province" value={provinceValue} onChange={handleProvinceChange} className={selectClass}>
-                        <option value="">{provinces.length ? 'Chọn Tỉnh/TP' : 'Đang tải…'}</option>
+                        <option value="">{provinces.length ? t('checkout.chooseProvince') : t('checkout.loading')}</option>
                         {provinces.map((p) => (
                           <option key={p.c} value={p.n}>{p.n}</option>
                         ))}
@@ -258,9 +260,9 @@ const CheckoutContent = () => {
                       <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />
                     </div>
                     <div className="relative">
-                      <label className={labelClass}>Phường/Xã <span className="text-[#DC2626]">*</span></label>
+                      <label className={labelClass}>{t('checkout.ward')} <span className="text-[#DC2626]">*</span></label>
                       <select name="ward" value={wardValue} onChange={handleWardChange} disabled={!selectedProvince} className={selectClass}>
-                        <option value="">Chọn Phường/Xã</option>
+                        <option value="">{t('checkout.chooseWard')}</option>
                         {wardOptions.map((w) => (
                           <option key={w} value={w}>{w}</option>
                         ))}
@@ -270,15 +272,15 @@ const CheckoutContent = () => {
                   </div>
 
                   <div className="col-span-2">
-                    <label className={labelClass}>Ghi chú</label>
-                    <textarea name="note" value={form.note} onChange={handleChange} rows={2} className={`${inputClass} resize-none`} placeholder="Ghi chú cho người giao hàng..." />
+                    <label className={labelClass}>{t('checkout.note')}</label>
+                    <textarea name="note" value={form.note} onChange={handleChange} rows={2} className={`${inputClass} resize-none`} placeholder={t('checkout.notePh')} />
                   </div>
                 </div>
               </div>
 
               {/* Payment method */}
               <div className="pb-8">
-                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">PHƯƠNG THỨC THANH TOÁN</h2>
+                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.payment')}</h2>
                 <div className="space-y-3">
                   {PAYMENT_METHODS.map((method) => {
                     const isSelected = form.paymentMethod === method.value;
@@ -303,7 +305,7 @@ const CheckoutContent = () => {
                             onChange={handleChange}
                             className="hidden"
                           />
-                          <span className="text-sm text-[#111]">{method.label}</span>
+                          <span className="text-sm text-[#111]">{t(`checkout.methods.${method.value}`)}</span>
                         </label>
 
                         {isSelected && method.value === 'bank_transfer' && (
@@ -313,7 +315,7 @@ const CheckoutContent = () => {
                               {/* Cột 1: QR Thanh toán */}
                               <div>
                                 <h3 className="text-[11px] uppercase tracking-normal font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                                  QUÉT MÃ THANH TOÁN
+                                  {t('checkout.scanToPay')}
                                 </h3>
                                 <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
                                   <img
@@ -324,23 +326,23 @@ const CheckoutContent = () => {
                                 </div>
                                 <div className="text-[13px] text-[#111] space-y-2 w-full">
                                   <p className="flex justify-start gap-2">
-                                    <span className="text-[#6B6B6B] min-w-[75px]">Ngân hàng:</span>
+                                    <span className="text-[#6B6B6B] min-w-[75px]">{t('checkout.bank')}</span>
                                     <span className="font-medium">Vietcombank</span>
                                   </p>
                                   <p className="flex justify-start gap-2">
-                                    <span className="text-[#6B6B6B] min-w-[75px]">STK:</span>
+                                    <span className="text-[#6B6B6B] min-w-[75px]">{t('checkout.account')}</span>
                                     <span className="font-medium">1024460156</span>
                                   </p>
                                   <p className="flex justify-start gap-2">
-                                    <span className="text-[#6B6B6B] min-w-[75px]">Chủ TK:</span>
+                                    <span className="text-[#6B6B6B] min-w-[75px]">{t('checkout.holder')}</span>
                                     <span className="font-medium">TRAN NAM MINH KHOA</span>
                                   </p>
                                   <p className="flex justify-start gap-2">
-                                    <span className="text-[#6B6B6B] min-w-[75px]">Số tiền:</span>
+                                    <span className="text-[#6B6B6B] min-w-[75px]">{t('checkout.amount')}</span>
                                     <span className="font-bold">{formatVND(totalPrice)}</span>
                                   </p>
                                   <p className="flex items-start gap-2">
-                                    <span className="text-[#6B6B6B] min-w-[75px]">Nội dung:</span>
+                                    <span className="text-[#6B6B6B] min-w-[75px]">{t('checkout.content')}</span>
                                     <span className="font-bold break-words">{items.length > 0 ? items[0].name : 'THANH TOAN'}</span>
                                   </p>
                                 </div>
@@ -349,7 +351,7 @@ const CheckoutContent = () => {
                               {/* Cột 2: Xác nhận đơn hàng */}
                               <div>
                                 <h3 className="text-[11px] uppercase tracking-normal font-medium text-[#111] mb-4 pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                                  XÁC NHẬN ĐƠN HÀNG
+                                  {t('checkout.confirmOrder')}
                                 </h3>
                                 <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
                                   <img
@@ -359,9 +361,9 @@ const CheckoutContent = () => {
                                   />
                                 </div>
                                 <div className="text-[13px] text-[#111] space-y-2 leading-relaxed">
-                                  <p><span className="font-bold">Bước 1:</span> Chụp ảnh màn hình giao dịch thành công.</p>
-                                  <p><span className="font-bold">Bước 2:</span> Truy cập vào app <span className="whitespace-nowrap">Zalo<img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span>.</p>
-                                  <p><span className="font-bold">Bước 3:</span> Chọn chức năng quét mã QR và quét mã này để gửi ảnh cho mình xác nhận nha.</p>
+                                  <p><span className="font-bold">{t('checkout.step', { n: 1 })}</span> {t('checkout.step1')}</p>
+                                  <p><span className="font-bold">{t('checkout.step', { n: 2 })}</span> {t('checkout.step2')} <span className="whitespace-nowrap">Zalo<img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span>.</p>
+                                  <p><span className="font-bold">{t('checkout.step', { n: 3 })}</span> {t('checkout.step3')}</p>
                                 </div>
                               </div>
 
@@ -370,11 +372,11 @@ const CheckoutContent = () => {
                             {/* Cảnh báo */}
                             <div className="mt-6 pt-6 text-center flex flex-col items-center justify-center" style={{ borderTop: '1px solid #D4D4D4' }}>
                               <p className="text-[11px] text-[#DC2626] italic mb-4 font-medium text-center">
-                                Mọi trường hợp chuyển khoản sai hoặc không đúng thông tin sẽ không được xác nhận. Mong anh/chị thông cảm ạ.
+                                {t('checkout.transferWarning')}
                               </p>
                               <div className="flex items-center gap-2 opacity-80">
                                 <Logo variant="dark" size="sm" />
-                                <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
+                                <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">{t('checkout.thanks')}</span>
                               </div>
                             </div>
                           </div>
@@ -389,7 +391,7 @@ const CheckoutContent = () => {
             {/* ─── Right: Order summary ─── */}
             <div>
               <div className="sticky top-24 p-6" style={{ border: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">ĐƠN HÀNG CỦA BẠN</h2>
+                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.yourOrder')}</h2>
 
                 {/* Items */}
                 <div className="space-y-0 mb-6">
@@ -420,7 +422,7 @@ const CheckoutContent = () => {
                                 type="button"
                                 onClick={() => {
                                   if (item.qty >= (item.stock || 99)) {
-                                    toast.error(`Chỉ còn ${item.stock || 99} sản phẩm`);
+                                    toast.error(t('checkout.onlyLeft', { n: item.stock || 99 }));
                                     return;
                                   }
                                   updateQuantity(item.product, item.size, item.color, item.qty + 1);
@@ -438,7 +440,7 @@ const CheckoutContent = () => {
                               onClick={() => removeFromCart(item.product, item.size, item.color, item.name)}
                               className="text-[#6B6B6B] hover:text-[#DC2626] transition-colors ml-1"
                             >
-                              <span className="text-[10px] uppercase font-medium tracking-normal underline underline-offset-2">REMOVE</span>
+                              <span className="text-[10px] uppercase font-medium tracking-normal underline underline-offset-2">{t('checkout.remove')}</span>
                             </button>
                           </div>
                         </div>
@@ -455,16 +457,16 @@ const CheckoutContent = () => {
                 {/* Price breakdown */}
                 <div className="space-y-3 text-sm pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <div className="flex justify-between">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Tạm tính</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.subtotal')}</span>
                     <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
                   <DiscountRows pricing={pricing} coupon={coupon} />
                   <div className="flex justify-between pb-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Phí ship</span>
-                    <span className="text-xs font-medium text-[#111]">{shippingPrice === 0 ? 'LIÊN HỆ' : formatVND(shippingPrice)}</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.shipping')}</span>
+                    <span className="text-xs font-medium text-[#111]">{shippingPrice === 0 ? t('checkout.shippingContact') : formatVND(shippingPrice)}</span>
                   </div>
                   <div className="flex justify-between pt-1">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">Tổng cộng</span>
+                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.total')}</span>
                     <span className="text-base font-bold text-[#111]">{formatVND(totalPrice)}</span>
                   </div>
                 </div>
@@ -474,7 +476,7 @@ const CheckoutContent = () => {
                   disabled={isLoading}
                   className="w-full py-4 bg-[#111] text-white text-xs uppercase tracking-normal font-medium hover:bg-[#333] disabled:opacity-50 transition-colors duration-150 mt-6"
                 >
-                  {isLoading ? 'ĐANG XỬ LÝ...' : 'ĐẶT HÀNG NGAY'}
+                  {isLoading ? t('checkout.processing') : t('checkout.placeOrder')}
                 </button>
 
                 <Link
@@ -483,7 +485,7 @@ const CheckoutContent = () => {
                   style={{ border: '1px solid #111' }}
                 >
                   <ArrowLeft size={14} strokeWidth={1.5} />
-                  THÊM SẢN PHẨM KHÁC
+                  {t('checkout.addMore')}
                 </Link>
               </div>
             </div>
@@ -509,23 +511,23 @@ const CheckoutContent = () => {
                 <div className="flex justify-center mb-2 text-[#111]">
                 </div>
                 <h3 className="text-xs uppercase tracking-normal font-bold text-[#111] mb-3">
-                  Lưu ý
+                  {t('checkout.noteTitle')}
                 </h3>
                 <p className="text-sm text-[#6B6B6B] mb-6 leading-[1.8] max-w-[280px] mx-auto text-center px-2">
-                  {form.paymentMethod === 'cod' && 'Bạn đang chọn thanh toán khi nhận hàng (COD). '}
-                  Vui lòng để lại số <span className="whitespace-nowrap">Zalo
-                  <img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span> trong phần ghi chú để mình liên hệ xác nhận đơn hàng nhaaa!
+                  {form.paymentMethod === 'cod' && t('checkout.noteCod')}
+                  {t('checkout.noteZaloBefore')} <span className="whitespace-nowrap">Zalo
+                  <img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span> {t('checkout.noteZaloAfter')}
                 </p>
                 <div className="flex items-center justify-center gap-2 opacity-80 mb-6 pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <Logo variant="dark" size="sm" />
-                  <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">xin cảm ơn!</span>
+                  <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">{t('checkout.thanks')}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCodModal(false)}
                   className="w-full py-3 bg-[#111] text-white text-xs uppercase tracking-normal font-bold hover:bg-[#333] transition-colors"
                 >
-                  Đã hiểu
+                  {t('checkout.gotIt')}
                 </button>
               </motion.div>
             </motion.div>
@@ -539,21 +541,21 @@ const CheckoutContent = () => {
               <div className="flex justify-center mb-5 sm:mb-6">
                 <Logo variant="dark" size="lg" />
               </div>
-              <h2 className="text-lg sm:text-xl font-bold uppercase tracking-normal text-[#111] mb-2">Cảm ơn bạn đã đặt hàng!</h2>
-              <p className="text-[#666] text-xs sm:text-sm mb-5 sm:mb-6">Mã đơn hàng: <strong className="text-black">{guestOrderSuccess.orderCode}</strong></p>
+              <h2 className="text-lg sm:text-xl font-bold uppercase tracking-normal text-[#111] mb-2">{t('checkout.thankYou')}</h2>
+              <p className="text-[#666] text-xs sm:text-sm mb-5 sm:mb-6">{t('checkout.orderCode')} <strong className="text-black">{guestOrderSuccess.orderCode}</strong></p>
               
               <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-left mb-5 sm:mb-6 space-y-4">
                 <div>
-                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">Thông tin nhận hàng</h3>
-                  <p className="text-sm"><strong>Người nhận:</strong> {guestOrderSuccess.shippingInfo.fullName}</p>
-                  <p className="text-sm"><strong>Số điện thoại:</strong> {guestOrderSuccess.shippingInfo.phone}</p>
-                  <p className="text-sm"><strong>Địa chỉ:</strong> {guestOrderSuccess.shippingInfo.address}</p>
+                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">{t('checkout.shippingInfo')}</h3>
+                  <p className="text-sm"><strong>{t('checkout.recipient')}</strong> {guestOrderSuccess.shippingInfo.fullName}</p>
+                  <p className="text-sm"><strong>{t('checkout.phoneLabel')}</strong> {guestOrderSuccess.shippingInfo.phone}</p>
+                  <p className="text-sm"><strong>{t('checkout.addressLabel')}</strong> {guestOrderSuccess.shippingInfo.address}</p>
                   {guestOrderSuccess.shippingInfo.note && (
-                    <p className="text-sm"><strong>Ghi chú:</strong> {guestOrderSuccess.shippingInfo.note}</p>
+                    <p className="text-sm"><strong>{t('checkout.noteLabel')}</strong> {guestOrderSuccess.shippingInfo.note}</p>
                   )}
                 </div>
                 <div className="border-t border-gray-200 pt-4">
-                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">Sản phẩm đã đặt ({guestOrderSuccess.items.length})</h3>
+                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">{t('checkout.orderedItems', { n: guestOrderSuccess.items.length })}</h3>
                   <div className="space-y-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
                     {guestOrderSuccess.items.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-2.5 sm:gap-3 bg-white p-2.5 rounded-lg border border-gray-100 shadow-sm">
@@ -570,7 +572,7 @@ const CheckoutContent = () => {
                             <div className="text-right">
                               <span className="font-bold text-gray-900 text-[12px] sm:text-[13px]">{formatVND(item.price * item.qty)}</span>
                               {item.qty > 1 && (
-                                <span className="text-[10px] text-gray-400 font-medium block">{formatVND(item.price)}/sp</span>
+                                <span className="text-[10px] text-gray-400 font-medium block">{formatVND(item.price)}{t('checkout.perUnit')}</span>
                               )}
                             </div>
                           </div>
@@ -586,7 +588,7 @@ const CheckoutContent = () => {
                 onClick={() => router.push('/shop')}
                 className="w-full bg-black text-white py-3 rounded-md text-sm font-bold uppercase tracking-normal hover:bg-gray-800 transition-colors"
               >
-                Tiếp tục mua hàng
+                {t('checkout.continueShopping')}
               </button>
             </div>
           )}

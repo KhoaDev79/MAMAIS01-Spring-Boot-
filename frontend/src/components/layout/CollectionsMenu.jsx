@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useCollections, collectionHref } from '@/lib/collections';
 import { menuTone, menuPanelClass, MENU_IMAGE_HEIGHT } from './menuTone';
+import { useT } from '@/i18n/LanguageProvider';
 
 const MAX_NAMES = 8; // vừa 1 cột trong khung nửa màn hình
 
@@ -17,6 +18,7 @@ export default function CollectionsMenu({ open, glass = false, onClose }) {
   const first = collections[active] || collections[0];
   const second = collections.length > 1 ? collections[(collections.indexOf(first) + 1) % collections.length] : null;
   const tone = menuTone(glass);
+  const { t } = useT();
 
   return (
     <div aria-hidden={!open} className={menuPanelClass(open, tone)}>
@@ -43,7 +45,7 @@ export default function CollectionsMenu({ open, glass = false, onClose }) {
           </div>
           <Link href="/collections" tabIndex={open ? 0 : -1} onClick={onClose}
             className={`mt-6 block w-fit text-[11px] uppercase tracking-normal ${tone.muted} transition-colors`}>
-            View all collections
+            {t('collectionsMenu.viewAll')}
           </Link>
         </nav>
 

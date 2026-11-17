@@ -2,12 +2,14 @@
 import useCartStore from '../store/useCartStore.js';
 import toast from 'react-hot-toast';
 import { track } from '@/lib/tracking/tracker';
+import { useT } from '@/i18n/LanguageProvider';
 
 /**
  * useCart — wrapper around cart store with toast notifications
  */
 const useCart = () => {
   const store = useCartStore();
+  const { t } = useT();
 
   const addToCart = (item, options = { showToast: true }) => {
     const existing = store.items.find(i => i.product === item.product && i.size === item.size && i.color === item.color);
@@ -15,7 +17,7 @@ const useCart = () => {
     const requestedQty = item.qty || 1;
     
     if (item.stock !== undefined && (existingQty + requestedQty > item.stock)) {
-      toast.error(`Rất tiếc, kho chỉ còn ${item.stock} sản phẩm`);
+      toast.error(t('cart.stockLimit', { n: item.stock }));
       return;
     }
 
@@ -31,7 +33,7 @@ const useCart = () => {
     });
     
     if (options.showToast) {
-      toast.success(`Đã thêm "${item.name}" vào giỏ hàng!`, {
+      toast.success(t('cart.added', { name: item.name }), {
         icon: '🛍️',
         duration: 2000,
       });
@@ -41,7 +43,7 @@ const useCart = () => {
   const removeFromCart = (product, size, color, name) => {
     store.removeItem(product, size, color);
     track('remove_from_cart', { productId: product, size });
-    toast.success(`Đã xóa "${name}" khỏi giỏ hàng`);
+    toast.success(t('cart.removed', { name }));
   };
 
   const updateQuantity = (product, size, color, qty) => {

@@ -3,6 +3,9 @@ import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import GoogleProvider from '@/components/GoogleProvider';
 import SiteChrome from '@/components/layout/SiteChrome';
+import { cookies } from 'next/headers';
+import { LanguageProvider } from '@/i18n/LanguageProvider';
+import { LANG_COOKIE, normalizeLocale } from '@/i18n/config';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -11,9 +14,11 @@ export const metadata = {
   description: 'MAMAIS01',
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  // ngôn ngữ khách đã chọn (cookie) → trang tải lên đúng ngôn ngữ ngay từ đầu, không nhấp nháy
+  const lang = normalizeLocale((await cookies()).get(LANG_COOKIE)?.value);
   return (
-    <html lang="vi" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html lang={lang} suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={`${inter.className} min-h-screen bg-white flex flex-col`}>
         <Toaster
           position="top-right"
@@ -23,9 +28,11 @@ export default function RootLayout({ children }) {
             success: { iconTheme: { primary: '#111111', secondary: '#fff' } },
           }}
         />
-        <GoogleProvider>
-          <SiteChrome>{children}</SiteChrome>
-        </GoogleProvider>
+        <LanguageProvider initialLang={lang}>
+          <GoogleProvider>
+            <SiteChrome>{children}</SiteChrome>
+          </GoogleProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

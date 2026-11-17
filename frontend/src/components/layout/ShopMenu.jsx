@@ -2,27 +2,29 @@
 import Link from 'next/link';
 import { useSiteImages } from '@/lib/siteImages';
 import { menuTone, menuPanelClass, MENU_IMAGE_HEIGHT } from './menuTone';
+import { useT } from '@/i18n/LanguageProvider';
 
 const LINKS = [
-  { href: '/shop', label: 'All clothing' },
-  { href: '/shop', label: 'New arrivals' },
-  { href: '/shop?category=TEE', label: 'Tee' },
-  { href: '/shop?category=SHIRT', label: 'Shirt' },
-  { href: '/shop?category=HOODIE', label: 'Hoodie' },
-  { href: '/shop?category=JACKET', label: 'Jacket' },
-  { href: '/shop?category=PANT', label: 'Pant' },
-  { href: '/shop?category=SHORT', label: 'Short' },
-  { href: '/shop?category=ACCESSORIES', label: 'Accessories' },
+  { href: '/shop', key: 'shopMenu.allClothing' },
+  { href: '/shop?sort=createdAt&order=desc', key: 'shopMenu.newArrivals' },
+  { href: '/shop?category=TEE', key: 'categories.TEE' },
+  { href: '/shop?category=SHIRT', key: 'categories.SHIRT' },
+  { href: '/shop?category=HOODIE', key: 'categories.HOODIE' },
+  { href: '/shop?category=JACKET', key: 'categories.JACKET' },
+  { href: '/shop?category=PANT', key: 'categories.PANT' },
+  { href: '/shop?category=SHORT', key: 'categories.SHORT' },
+  { href: '/shop?category=ACCESSORIES', key: 'categories.ACCESSORIES' },
 ];
 
 /** Menu SHOP (máy tính): cùng kiểu với menu COLLECTIONS — trái: loại sản phẩm · phải: 3 ảnh, tên nằm trên ảnh. */
 export default function ShopMenu({ open, glass = false, onClose }) {
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const tone = menuTone(glass);
+  const { t } = useT();
   const cards = [
-    { href: '/shop?gender=nam', label: 'Menswear', src: img('menu.men') },
-    { href: '/shop?gender=nu', label: 'Womenswear', src: img('menu.women') },
-    { href: '/shop?category=ACCESSORIES', label: 'Accessories', src: img('menu.accessories') },
+    { href: '/shop?gender=nam', label: t('shopMenu.menswear'), src: img('menu.men') },
+    { href: '/shop?gender=nu', label: t('shopMenu.womenswear'), src: img('menu.women') },
+    { href: '/shop?category=ACCESSORIES', label: t('categories.ACCESSORIES'), src: img('menu.accessories') },
   ];
 
   return (
@@ -30,9 +32,9 @@ export default function ShopMenu({ open, glass = false, onClose }) {
       <div className="h-full px-12 pt-14 pb-6 flex justify-between gap-12">
         <nav aria-label="Loại sản phẩm" className="flex flex-col gap-2.5 min-w-0">
           {LINKS.map((l) => (
-            <Link key={l.label} href={l.href} tabIndex={open ? 0 : -1} onClick={onClose}
+            <Link key={l.key} href={l.href} tabIndex={open ? 0 : -1} onClick={onClose}
               className={`w-fit text-[13px] uppercase tracking-normal transition-colors ${tone.off}`}>
-              {l.label}
+              {t(l.key)}
             </Link>
           ))}
         </nav>
