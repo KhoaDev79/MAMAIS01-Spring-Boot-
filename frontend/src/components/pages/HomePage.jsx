@@ -2,7 +2,9 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { Playfair_Display } from 'next/font/google';
-import { useSiteImages, isVideoUrl, videoPoster } from '@/lib/siteImages';
+import HeroVideo from '@/components/home/HeroVideo';
+import BannerSequence from '@/components/home/BannerSequence';
+import { HOME_BANNERS, BANNER_MOTION } from '@/content/homeContent';
 import { OPEN_COOKIE_SETTINGS } from '@/components/tracking/CookieConsent';
 
 // Chữ serif cao, thanh mảnh cho tiêu đề "THE NEW" (kiểu tạp chí thời trang)
@@ -17,13 +19,11 @@ const SOCIAL = [
 const linkCls = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:text-[#6B6B6B] transition-colors';
 
 /**
- * Trang chủ tối giản: video / ảnh bìa toàn màn hình, bên dưới là 1 màn hình trắng kiểu tạp chí —
+ * Trang chủ: video bìa → chuỗi banner (content/homeContent.js) → màn trắng kiểu tạp chí —
  * "THE NEW" (dẫn tới hàng mới) + "Cuộn xuống" + nét kẻ dọc, bản tin + mạng xã hội, các link pháp lý.
  * Trang chủ không dùng footer chung (khối này đã thay chân trang, xem SiteChrome).
  */
 const HomePage = () => {
-  const img = useSiteImages(); // ảnh / video do admin thay ở trang "Hình ảnh website"
-
   useEffect(() => {
     document.title = 'MAMAIS01';
     window.history.scrollRestoration = 'manual';
@@ -32,25 +32,8 @@ const HomePage = () => {
 
   return (
     <div className="bg-white">
-      {/* ─── Video / ảnh bìa ─── */}
-      <section className="relative h-screen overflow-hidden bg-[#111]">
-        {isVideoUrl(img('home.hero')) ? (
-          <video
-            key={img('home.hero')}
-            src={img('home.hero')}
-            poster={videoPoster(img('home.hero'))}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover object-center"
-          />
-        ) : (
-          <img src={img('home.hero')} alt="MAMAIS01" className="absolute inset-0 w-full h-full object-cover object-center" />
-        )}
-      </section>
+      <HeroVideo />
+      <BannerSequence banners={HOME_BANNERS} motion={BANNER_MOTION} />
 
       {/* ─── Màn kết: THE NEW · bản tin · mạng xã hội · pháp lý ─── */}
       <section className="min-h-screen flex flex-col items-center justify-between px-6 pt-[18vh] pb-10 text-center">
