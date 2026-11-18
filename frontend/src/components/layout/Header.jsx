@@ -261,6 +261,8 @@ const Header = () => {
 
               {/* Mobile menu toggle */}
               <button
+                type="button"
+                aria-label={t('nav.openMenu')}
                 onClick={() => setIsMobileMenuOpen(true)}
                 className={`lg:hidden transition-colors duration-300 ${iconColor} ${hoverColor} p-2 -ml-2`}
               >
@@ -482,6 +484,8 @@ const Header = () => {
 
             {/* Close Button */}
             <button
+              type="button"
+              aria-label={t('nav.closeMenu')}
               onClick={() => setIsMobileMenuOpen(false)}
               className="absolute top-6 right-8 text-white hover:text-gray-300 transition-colors duration-200 z-10"
             >
