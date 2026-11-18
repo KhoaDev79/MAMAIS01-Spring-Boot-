@@ -21,6 +21,7 @@ import { useHasMounted } from '@/hooks/useHasMounted';
 import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
 import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 const PAYMENT_ICONS = {
   cod: '/money.svg',
@@ -354,9 +355,9 @@ const CheckoutContent = () => {
                                   {t('checkout.confirmOrder')}
                                 </h3>
                                 <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
-                                  <img
+                                  <SiteImage
                                     src="https://res.cloudinary.com/bziesgty/image/upload/v1783027193/z8001581559973_bf2ae33c6d3df7b5ec185bfe5dc13402_pwmybn.jpg"
-                                    alt="Zalo QR"
+                                    alt="Zalo QR" width={128} height={128}
                                     className="w-32 h-32 object-contain"
                                   />
                                 </div>
@@ -397,7 +398,7 @@ const CheckoutContent = () => {
                 <div className="space-y-0 mb-6">
                   {items.map((item) => (
                     <div key={`${item.product}-${item.size}`} className="flex gap-3 py-4" style={{ borderBottom: '1px solid #F0F0F0' }}>
-                      <img src={item.image} alt={item.name} className="w-14 h-14 object-cover bg-[#F5F5F5] flex-shrink-0" />
+                      <SiteImage src={item.image} alt={item.name} width={56} height={56} className="w-14 h-14 object-cover bg-[#F5F5F5] flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold uppercase text-[#111] truncate">{item.name}</p>
                         {sizeText(item.size) && <p className="text-xs text-[#6B6B6B] mt-0.5">{sizeText(item.size, 'Size: ')}</p>}
@@ -560,7 +561,7 @@ const CheckoutContent = () => {
                     {guestOrderSuccess.items.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-2.5 sm:gap-3 bg-white p-2.5 rounded-lg border border-gray-100 shadow-sm">
                         <div className="w-12 h-14 sm:w-14 sm:h-16 bg-gray-50 rounded overflow-hidden flex-shrink-0 border border-gray-100">
-                          <img src={item.image || '/placeholder.png'} alt={item.name} className="w-full h-full object-cover object-top" />
+                          <SiteImage src={item.image || '/placeholder.png'} alt={item.name} width={56} height={64} className="w-full h-full object-cover object-top" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <h4 className="font-semibold text-gray-900 text-[12px] sm:text-[13px] leading-snug pr-1">{item.name}</h4>

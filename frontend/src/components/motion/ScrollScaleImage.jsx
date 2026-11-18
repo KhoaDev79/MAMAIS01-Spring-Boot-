@@ -2,6 +2,7 @@
 import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
+import SiteImage from '@/components/ui/SiteImage';
 
 /**
  * Ảnh thu lại theo vị trí cuộn.
@@ -11,7 +12,7 @@ import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
  * Gắn trực tiếp với vị trí cuộn → cuộn ngược lên là phóng lại ngay. Bật "giảm chuyển động" → đứng yên.
  */
 export default function ScrollScaleImage({
-  src, alt = '', className = '', priority = false,
+  src, alt = '', className = '', priority = false, sizes = '100vw',
   frameFrom = 1, frameTo = 0.82, imageFrom = 1.1, imageTo = 1,
 }) {
   const box = useRef(null);
@@ -27,15 +28,12 @@ export default function ScrollScaleImage({
         className="absolute inset-0 overflow-hidden bg-[#EDEDED]"
         style={reduce ? { scale: 1 } : { scale: frameScale, willChange: 'transform' }}
       >
-        <motion.img
-          src={src}
-          alt={alt}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
+        <motion.div
+          className="absolute inset-0"
           style={reduce ? { scale: 1 } : { scale: imageScale, willChange: 'transform' }}
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+        >
+          <SiteImage src={src} alt={alt} fill sizes={sizes} preload={priority} draggable={false} className="object-cover" />
+        </motion.div>
       </motion.div>
     </div>
   );

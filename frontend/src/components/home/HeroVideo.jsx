@@ -1,5 +1,6 @@
 "use client";
 import { useSiteImages, isVideoUrl, videoPoster } from '@/lib/siteImages';
+import SiteImage from '@/components/ui/SiteImage';
 
 /** Video / ảnh bìa toàn màn hình đầu trang chủ (ô ảnh "home.hero", admin thay ở Hình ảnh website). */
 export default function HeroVideo() {
@@ -21,7 +22,7 @@ export default function HeroVideo() {
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
       ) : (
-        <img src={src} alt="MAMAIS01" className="absolute inset-0 w-full h-full object-cover object-center" />
+        <SiteImage src={src} alt="MAMAIS01" fill sizes="100vw" preload className="object-cover object-center" />
       )}
     </section>
   );

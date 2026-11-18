@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCollections, collectionHref } from '@/lib/collections';
 import { menuTone, menuPanelClass, MENU_IMAGE_HEIGHT } from './menuTone';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 const MAX_NAMES = 8; // vừa 1 cột trong khung nửa màn hình
 
@@ -55,8 +56,8 @@ export default function CollectionsMenu({ open, glass = false, onClose }) {
             <Link key={`${idx}-${c._id}`} href={collectionHref(c)} tabIndex={-1} onClick={onClose}
               className="group/col relative block aspect-[3/4] overflow-hidden bg-white/10"
               style={{ height: MENU_IMAGE_HEIGHT }}>
-              <img src={c.imageUrl} alt={c.title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover/col:scale-105" />
+              <SiteImage src={c.imageUrl} alt={c.title} fill sizes="320px"
+                className="object-cover transition-transform duration-700 group-hover/col:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
               <p className="absolute bottom-6 inset-x-0 px-3 text-center text-[13px] uppercase tracking-normal text-white">{c.title}</p>
             </Link>

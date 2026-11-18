@@ -11,6 +11,7 @@ import useMemberPricing from '@/hooks/useMemberPricing';
 import DiscountRows from '@/components/DiscountRows';
 import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 const CartDrawer = () => {
   const { t } = useT();
@@ -142,9 +143,10 @@ const CartItem = ({ item, onRemove, onQtyChange }) => {
   const { t } = useT();
   return (
   <div className="flex gap-4 px-6 py-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
-    <img
+    <SiteImage
       src={item.image}
       alt={item.name}
+      width={64} height={64}
       className="w-16 h-16 object-cover flex-shrink-0 bg-[#F5F5F5]"
     />
     <div className="flex-1 min-w-0">

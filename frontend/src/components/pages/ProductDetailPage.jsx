@@ -17,6 +17,7 @@ import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
 import { sizeText } from '@/utils/sizeLabel';
+import SiteImage from '@/components/ui/SiteImage';
 
 const Accordion = ({ title, children }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -292,9 +293,11 @@ const ProductDetailPage = () => {
           <div className="w-full lg:w-[60%] flex flex-col gap-1">
             {product.images?.map((img, i) => (
               <div key={i} className="w-full bg-[#FAFAFA]">
-                <img
+                <SiteImage
                   src={img}
                   alt={`${product.name} - Image ${i + 1}`}
+                  width={1200} height={1500} preload={i === 0}
+                  sizes="(min-width: 1024px) 60vw, 100vw"
                   className="w-full h-auto object-cover"
                 />
               </div>
@@ -503,7 +506,7 @@ const ProductDetailPage = () => {
         {addedItemInfo && (
           <div className="flex flex-col gap-6">
             <div className="flex gap-4">
-              <img src={addedItemInfo.image} alt={addedItemInfo.name} className="w-20 h-24 object-cover" />
+              <SiteImage src={addedItemInfo.image} alt={addedItemInfo.name} width={80} height={96} className="w-20 h-24 object-cover" />
               <div className="flex flex-col gap-1 flex-1">
                 <h4 className="text-[11px] font-bold uppercase tracking-normal text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
                 {sizeText(addedItemInfo.size) && <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal mt-1">{sizeText(addedItemInfo.size, 'SIZE: ')}</p>}

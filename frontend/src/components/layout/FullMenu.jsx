@@ -11,6 +11,7 @@ import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 const CATEGORY_CODES = ['TEE', 'SHIRT', 'HOODIE', 'JACKET', 'PANT', 'SHORT', 'ACCESSORIES'];
 const SIDE = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity';
@@ -114,9 +115,8 @@ export default function FullMenu({ open, onClose, onSearch }) {
   // ảnh của mục đang chọn: lưới 3 cột bằng nhau dưới các mục chính, rộng theo cột → không tràn sang chữ
   const cards = current.cards.map((c) => (
                         <Link key={c.href + c.label} href={c.href} onClick={onClose} className="group/card min-w-0">
-                          <span className="block aspect-[3/4] overflow-hidden bg-[#EDEDED]">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={c.src} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover/card:scale-105" />
+                          <span className="relative block aspect-[3/4] overflow-hidden bg-[#EDEDED]">
+                            <SiteImage src={c.src} alt="" fill sizes="(min-width: 1024px) 160px, 33vw" className="object-cover transition-transform duration-700 group-hover/card:scale-105" />
                           </span>
                           <span className="mt-2 block truncate text-[10px] sm:text-[11px] uppercase tracking-[0.04em] text-[#111]">{c.label}</span>
                         </Link>

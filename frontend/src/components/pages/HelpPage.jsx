@@ -11,6 +11,7 @@ import { useT } from '@/i18n/LanguageProvider';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import { useHasMounted } from '@/hooks/useHasMounted';
+import SiteImage from '@/components/ui/SiteImage';
 
 /** Bỏ dấu tiếng Việt để tìm "phi ship" vẫn ra "Phí vận chuyển". */
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -137,8 +138,7 @@ export default function HelpPage() {
     <div className="bg-white">
       {/* ── Đầu trang ── */}
       <section className="relative h-[76vh] min-h-[520px] overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img('help.hero')} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <SiteImage src={img('help.hero')} alt="" fill sizes="100vw" preload className="object-cover" />
         <div className="absolute inset-0 bg-white/55" />
         <SideNav />
         <div className="relative h-full flex flex-col items-center justify-center px-6 pt-10">

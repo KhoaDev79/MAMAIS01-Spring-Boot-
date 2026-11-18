@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { STATUS_META, PAYMENT_LABEL, orderCode } from './accountConfig';
 import { sizeText } from '@/utils/sizeLabel';
+import SiteImage from '@/components/ui/SiteImage';
 
 export function StatusChip({ status }) {
   const { t } = useT();
@@ -61,7 +62,7 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
           {thumbs.map((it, i) => (
             <div key={i} className="h-14 w-14 rounded-xl overflow-hidden bg-[#F5F5F5] ring-2 ring-white">
               {it.image
-                ? <img src={it.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                ? <SiteImage src={it.image} alt="" width={56} height={56} className="h-full w-full object-cover" />
                 : <div className="h-full w-full" />}
             </div>
           ))}

@@ -7,6 +7,7 @@ import { ShoppingBag } from 'lucide-react';
 import useCart from '@/hooks/useCart';
 import { formatVND } from '@/utils/formatCurrency';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 /** Thẻ sản phẩm trong khung chat: chọn size và thêm vào giỏ ngay */
 export default function ChatProductCard({ product, onNavigate }) {
@@ -36,10 +37,9 @@ export default function ChatProductCard({ product, onNavigate }) {
 
   return (
     <div className="w-[156px] h-full flex-shrink-0 bg-white border border-[#E5E5E5] rounded-xl overflow-hidden flex flex-col">
-      <Link href={href} onClick={onNavigate} className="block h-[104px] bg-[#F5F5F5]">
+      <Link href={href} onClick={onNavigate} className="relative block h-[104px] bg-[#F5F5F5]">
         {product.image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.image} alt={product.name} className="w-full h-full object-contain" loading="lazy" />
+          <SiteImage src={product.image} alt={product.name} fill sizes="156px" className="object-contain" />
         )}
       </Link>
 

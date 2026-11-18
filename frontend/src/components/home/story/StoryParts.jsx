@@ -11,13 +11,13 @@ import { storySerif } from '@/components/home/fonts';
  * `wrapClassName`: kích thước ô bao (vd 'h-full' để ảnh lấp đầy ô cha); `className`: khung ảnh (tỷ lệ / chiều cao);
  * `innerClassName`: lớp hiệu ứng rê chuột (vd làm mờ ảnh bên cạnh); `image.caption`: chú thích trượt lên khi rê chuột.
  */
-export function StoryImage({ image, className = '', wrapClassName = '', innerClassName = '', strength, delay = 0, eager }) {
+export function StoryImage({ image, className = '', wrapClassName = '', innerClassName = '', strength, delay = 0, eager, sizes }) {
   const img = useSiteImages();
   if (!image) return null;
   return (
     <ScrollReveal delay={delay} y={60} className={wrapClassName}>
       <div className={`group/story relative h-full w-full ${innerClassName}`}>
-        <ParallaxImage src={img(image.slot)} alt={image.alt || ''} className={className} strength={strength} eager={eager} />
+        <ParallaxImage src={img(image.slot)} alt={image.alt || ''} className={className} strength={strength} eager={eager} sizes={sizes} />
         {image.caption && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:p-5 bg-gradient-to-t from-black/45 to-transparent text-white
             flex items-end justify-between gap-3 text-[11px] uppercase tracking-[0.1em]

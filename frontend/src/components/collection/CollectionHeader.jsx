@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
 import { display } from '@/components/home/fonts';
 import { collectionHref } from '@/lib/collections';
+import SiteImage from '@/components/ui/SiteImage';
 
 /**
  * Đầu trang 1 bộ sưu tập (/shop?collection=…): ảnh bìa của bộ sưu tập tràn màn hình, tên lớn chữ có chân đè góc dưới,
@@ -22,16 +23,15 @@ export default function CollectionHeader({ collection, collections = [], total, 
   return (
     <section aria-label={title || t('collections.label')} className="relative h-[72svh] min-h-[480px] overflow-hidden bg-[#1A1A1A]">
       {collection?.imageUrl && (
-        <motion.img
+        <motion.div
           key={collection._id}
-          src={collection.imageUrl}
-          alt={collection.title}
-          fetchPriority="high"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0"
           initial={reduce ? false : { scale: 1.08, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
-        />
+        >
+          <SiteImage src={collection.imageUrl} alt={collection.title} fill sizes="100vw" preload className="object-cover" />
+        </motion.div>
       )}
       {/* tối dần xuống dưới để chữ trắng luôn đọc được; trên cùng cho thanh menu */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/30" />

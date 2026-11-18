@@ -13,6 +13,7 @@ import ScrollReveal from '@/components/motion/ScrollReveal';
 import ParallaxImage from '@/components/motion/ParallaxImage';
 import { storySerif } from '@/components/home/fonts';
 import { StoryTitle, StoryTagline, StoryLink, SURFACE, toneOf } from './StoryParts';
+import SiteImage from '@/components/ui/SiteImage';
 
 /**
  * Các bố cục "động" của trang /the-new (đăng ký trong FashionStorytelling):
@@ -69,7 +70,7 @@ export function IntroReveal({ s }) {
           {title}
           <StoryTagline className="mt-4">{s.tagline}</StoryTagline>
         </div>
-        <img src={src} alt={alt} className="mt-10 h-[80svh] w-full object-cover" />
+        <SiteImage src={src} alt={alt} width={1920} height={1280} sizes="100vw" className="mt-10 h-[80svh] w-full object-cover" />
       </section>
     );
   }
@@ -88,8 +89,10 @@ export function IntroReveal({ s }) {
 
         <motion.div className="absolute inset-0 overflow-hidden bg-[#EDEDED]" style={{ clipPath, willChange: 'clip-path' }}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.1, delay: 0.45, ease: EASE }}>
-          <motion.img src={src} alt={alt} draggable={false} fetchPriority="high"
-            className="absolute inset-0 h-full w-full object-cover" style={{ scale: imgScale }} />
+          <motion.div className="absolute inset-0" style={{ scale: imgScale }}>
+            {/* ảnh phóng to dần khi cuộn → tải bản lớn hơn khung để không mờ */}
+            <SiteImage src={src} alt={alt} draggable={false} fill sizes="150vw" preload className="object-cover" />
+          </motion.div>
           <motion.div className="absolute inset-0 bg-black" style={{ opacity: shade }} />
         </motion.div>
 
@@ -188,8 +191,8 @@ export function HorizontalGallery({ s }) {
                 <figure key={im.slot}
                   className={`group/look shrink-0 snap-start ${wide ? 'w-[80vw] md:w-[min(64vh,52vw)]' : 'w-[66vw] md:w-[min(44vh,36vw)]'} ${i % 2 ? 'md:mt-[6vh]' : ''}`}>
                   <div className={`relative w-full overflow-hidden bg-[#DCD8D0] ${wide ? 'aspect-[4/5] md:aspect-[4/3]' : 'aspect-[4/5]'}`}>
-                    <img src={img(im.slot)} alt={im.alt || ''} draggable={false} loading="lazy" decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/look:scale-[1.06]" />
+                    <SiteImage src={img(im.slot)} alt={im.alt || ''} draggable={false} fill sizes="(min-width: 768px) 52vw, 80vw"
+                      className="object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/look:scale-[1.06]" />
                   </div>
                   <figcaption className={`mt-3 flex justify-between gap-3 text-[11px] uppercase tracking-[0.1em] ${tone === 'light' ? 'text-white' : 'text-[#111]'}`}>
                     <span className="transition-transform duration-500 group-hover/look:translate-x-1">{im.caption}</span>
@@ -281,14 +284,14 @@ function ProductSlide({ product }) {
       <div className={`relative aspect-[4/5] overflow-hidden ${CARD_BG}`}>
         {a && (
           <div className={`${layer} group-hover/card:scale-[1.04] ${b ? 'group-hover/card:opacity-0' : ''}`}>
-            <img src={a} alt={product.name} draggable={false} loading="lazy" decoding="async"
-              className="h-full w-full object-contain mix-blend-multiply p-[7%]" />
+            <SiteImage src={a} alt={product.name} draggable={false} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
+              className="object-contain mix-blend-multiply p-[7%]" />
           </div>
         )}
         {b && (
           <div aria-hidden className={`${layer} opacity-0 scale-[1.04] group-hover/card:opacity-100 group-hover/card:scale-100`}>
-            <img src={b} alt="" draggable={false} loading="lazy" decoding="async"
-              className="h-full w-full object-contain mix-blend-multiply p-[7%]" />
+            <SiteImage src={b} alt="" draggable={false} fill sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 90vw"
+              className="object-contain mix-blend-multiply p-[7%]" />
           </div>
         )}
         {/* thanh "View details" trượt lên khi rê chuột */}
@@ -391,7 +394,7 @@ export function QuadGrid({ s }) {
           <ScrollReveal key={it.slot} delay={(i % 2) * 0.12} y={50}>
             <Link href={it.href || '/collections'} draggable={false}
               className="quad group/quad relative block aspect-square overflow-hidden transition-opacity duration-500">
-              <ParallaxImage src={img(it.slot)} alt={it.title} className="h-full w-full" strength={6} />
+              <ParallaxImage src={img(it.slot)} alt={it.title} className="h-full w-full" strength={6} sizes="(min-width: 768px) 45vw, 50vw" />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent
                 md:opacity-0 md:group-hover/quad:opacity-100 transition-opacity duration-500" />
               <div className="pointer-events-none absolute inset-x-0 bottom-0 p-3 sm:p-6 text-white
@@ -425,7 +428,7 @@ function StackCard({ it, i, n, progress, reduce }) {
     <div className="sticky top-0 h-[100svh] min-h-[560px] overflow-hidden">
       <motion.div className="absolute inset-0 overflow-hidden bg-[#222] origin-top"
         style={reduce ? undefined : { scale, borderRadius: radius }}>
-        <img src={img(it.slot)} alt={it.title} draggable={false} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        <SiteImage src={img(it.slot)} alt={it.title} draggable={false} fill sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/20" />
         <motion.div className="absolute inset-0 bg-black" style={{ opacity: reduce ? 0 : shade }} />
         <div className={`absolute inset-0 flex flex-col ${PAD} pb-12 sm:pb-16 pt-24 text-white

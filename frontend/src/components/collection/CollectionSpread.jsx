@@ -3,6 +3,7 @@ import Link from 'next/link';
 import ScrollReveal from '@/components/motion/ScrollReveal';
 import { collectionHref } from '@/lib/collections';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 export const num = (i) => String(i + 1).padStart(2, '0');
 
@@ -28,12 +29,15 @@ const GUTTER = 'px-4 sm:px-8 lg:px-12';
  * `zoom` + `focus`: ảnh CẬN CẢNH — phóng 1 phần của chính ảnh đó (như ảnh chi tiết chất liệu trong tạp chí),
  * vì mỗi bộ sưu tập chỉ có 1 ảnh. focus = điểm phóng (vd '55% 42%').
  */
-function Frame({ c, className = '', eager = false, zoom = 1, focus = '50% 50%' }) {
+function Frame({ c, className = '', eager = false, zoom = 1, focus = '50% 50%', wide = false }) {
   const detail = zoom > 1;
   return (
-    <Link href={collectionHref(c)} aria-label={c.title} className={`group/img block overflow-hidden bg-[#E9E9E6] ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={c.imageUrl} alt={detail ? '' : c.title} loading={eager ? 'eager' : 'lazy'} decoding="async" className={IMG}
+    // khung cần position để ảnh `fill` phủ kín (khung đã absolute thì giữ nguyên)
+    <Link href={collectionHref(c)} aria-label={c.title}
+      className={`group/img ${/\babsolute\b/.test(className) ? '' : 'relative '}block overflow-hidden bg-[#E9E9E6] ${className}`}>
+      {/* ảnh cận cảnh (zoom) được phóng to → cần bản ảnh lớn hơn để không vỡ */}
+      <SiteImage src={c.imageUrl} alt={detail ? '' : c.title} fill preload={eager} className={IMG}
+        sizes={detail || wide ? '(min-width: 1024px) 90vw, 100vw' : '(min-width: 1024px) 60vw, 100vw'}
         style={detail ? { transform: `scale(${zoom})`, transformOrigin: focus } : undefined} />
     </Link>
   );
@@ -94,7 +98,7 @@ export default function CollectionSpread({ variant, items, start }) {
   if (variant === 'cinema') {
     return (
       <section id={`c-${a._id}`} className="scroll-mt-24 relative overflow-hidden aspect-[4/5] sm:aspect-[16/9] lg:aspect-[21/9]">
-        <Frame c={a} className="absolute inset-0" />
+        <Frame c={a} wide className="absolute inset-0" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
         <ScrollReveal y={24} className="absolute inset-x-0 bottom-0 px-5 sm:px-10 lg:px-12 pb-8 sm:pb-12 text-white">
           <p className="text-[11px] uppercase tracking-[0.16em] text-white/75 tabular-nums">|{num(start)}| {t('collections.label')}</p>
@@ -188,7 +192,7 @@ export default function CollectionSpread({ variant, items, start }) {
         <ScrollReveal y={30}>
           <p className={LABEL}>|{num(start)}| {t('collections.label')}</p>
           <Name c={a} className={`${TITLE} mt-4 text-[28px] sm:text-[44px] lg:text-[56px]`} />
-          <Frame c={a} className="mt-10 sm:mt-12 mx-auto w-full max-w-[1200px] aspect-[4/5] sm:aspect-[16/9]" />
+          <Frame c={a} wide className="mt-10 sm:mt-12 mx-auto w-full max-w-[1200px] aspect-[4/5] sm:aspect-[16/9]" />
         </ScrollReveal>
       </section>
     );

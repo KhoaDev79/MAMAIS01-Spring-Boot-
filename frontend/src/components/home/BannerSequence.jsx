@@ -12,7 +12,8 @@ const FRAME = {
 function Frame({ image, layout, motion, href }) {
   const img = useSiteImages();
   const content = (
-    <ScrollScaleImage src={img(image.slot)} alt={image.alt} {...motion} className={FRAME[layout]} />
+    <ScrollScaleImage src={img(image.slot)} alt={image.alt} {...motion} className={FRAME[layout]}
+      sizes={layout === 'split' ? '(min-width: 768px) 50vw, 100vw' : '100vw'} />
   );
   return href ? <Link href={href} className="block">{content}</Link> : content;
 }

@@ -14,6 +14,7 @@ import { useCollections } from '@/lib/collections';
 import CollectionHeader from '@/components/collection/CollectionHeader';
 import CollectionEmpty from '@/components/collection/CollectionEmpty';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 const ShopPage = () => {
   const { t } = useT();
@@ -68,9 +69,10 @@ const ShopPage = () => {
       <div className="w-full relative mb-4">
         <div className="w-full">
           {/* Không cố định chiều cao: banner tự cao theo tỉ lệ ảnh admin tải lên, ảnh kích thước nào cũng hiện đủ, không bị cắt */}
-          <img
+          <SiteImage
             src={img('shop.banner')}
             alt={t('shopPage.bannerAlt')}
+            width={2400} height={1000} sizes="100vw" preload
             className="w-full h-auto block"
           />
         </div>

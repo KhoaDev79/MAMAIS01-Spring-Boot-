@@ -12,6 +12,7 @@ import { StatusChip, OrderButton } from './OrderCard';
 import { useRebuy } from './orderActions';
 import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, orderCode } from './accountConfig';
 import { sizeText } from '@/utils/sizeLabel';
+import SiteImage from '@/components/ui/SiteImage';
 
 const FLOW = ['pending', 'confirmed', 'shipping', 'completed'];
 
@@ -160,7 +161,7 @@ export default function OrderDetailSection() {
               {order.items.map((item, i) => (
                 <li key={i} className="flex gap-4 py-4 last:pb-0">
                   <div className="h-[72px] w-[72px] shrink-0 rounded-xl overflow-hidden bg-[#F5F5F5]">
-                    {item.image && <img src={item.image} alt={item.name} className="h-full w-full object-cover" />}
+                    {item.image && <SiteImage src={item.image} alt={item.name} width={72} height={72} className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-[#111] line-clamp-2">{item.name}</p>

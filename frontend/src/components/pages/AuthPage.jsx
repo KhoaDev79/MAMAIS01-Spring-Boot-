@@ -11,6 +11,7 @@ import Logo from '@/components/ui/Logo';
 import { useSiteImages } from '@/lib/siteImages';
 import ForgotPasswordPanel from '@/components/auth/ForgotPasswordPanel';
 import EmailCodeLogin, { authUi } from '@/components/auth/EmailCodeLogin';
+import SiteImage from '@/components/ui/SiteImage';
 
 /**
  * Trang đăng nhập — bố cục chia đôi: trái nền trắng (logo lớn + form tối giản), phải ảnh lớn trọn chiều cao
@@ -144,7 +145,7 @@ const AuthPage = () => {
 
       {/* ─── Cột phải: ảnh lớn trọn chiều cao (ẩn trên điện thoại) ─── */}
       <div className="hidden lg:block relative min-h-screen">
-        <img src={img('auth.banner')} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+        <SiteImage src={img('auth.banner')} alt="" aria-hidden="true" fill sizes="50vw" preload className="object-cover" />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { formatVND } from '@/utils/formatCurrency';
 import { useEffect, useState } from 'react';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 const SLIDE_MS = 1200; // rê chuột: mỗi ảnh hiện ~1,2 giây rồi mờ dần sang ảnh kế
 
@@ -58,8 +59,8 @@ const ProductCard = ({ product, aiMatch = false }) => {
               }`}
               aria-hidden={i !== 0}
             >
-              <img src={src} alt={i === 0 ? product.name : ''} loading="lazy"
-                className="w-full h-full object-cover mix-blend-multiply scale-[1.12]" />
+              <SiteImage src={src} alt={i === 0 ? product.name : ''} fill sizes="(min-width: 1024px) 33vw, 50vw"
+                className="object-cover mix-blend-multiply scale-[1.12]" />
             </div>
           ))}
 

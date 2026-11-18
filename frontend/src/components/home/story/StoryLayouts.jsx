@@ -17,7 +17,7 @@ const DIM = 'cimg transition-opacity duration-500 ease-out'; // ảnh collage (m
 export function FullWidthBanner({ s }) {
   return (
     <section className={`${PAGE} ${SURFACE[s.surface || 'ink']}`}>
-      <StoryImage image={s.images[0]} wrapClassName="absolute inset-0" className={FILL} />
+      <StoryImage image={s.images[0]} wrapClassName="absolute inset-0" className={FILL} sizes="100vw" />
       <div className={`absolute inset-x-0 bottom-0 ${PAD} pb-10 sm:pb-14 pt-32 bg-gradient-to-t from-black/50 to-transparent`}>
         <ScrollReveal>
           <StoryTitle tone="light" className="text-[36px] sm:text-[56px] lg:text-[72px]">{s.title}</StoryTitle>

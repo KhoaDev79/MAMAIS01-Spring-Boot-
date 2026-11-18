@@ -18,6 +18,7 @@ import CollectionsMenu from '@/components/layout/CollectionsMenu';
 import ShopMenu from '@/components/layout/ShopMenu';
 import FullMenu from '@/components/layout/FullMenu';
 import { useT } from '@/i18n/LanguageProvider';
+import SiteImage from '@/components/ui/SiteImage';
 
 const subscribeNothing = () => () => {};
 const readGuestCookie = () => document.cookie.includes('guestMode=true');
@@ -424,7 +425,7 @@ const Header = () => {
                               }}
                               className="flex items-center gap-4 p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
                             >
-                              <img src={product.images[0]} alt={product.name} className="w-12 h-14 object-cover rounded-sm" />
+                              <SiteImage src={product.images[0]} alt={product.name} width={48} height={56} className="w-12 h-14 object-cover rounded-sm" />
                               <div className="flex flex-col">
                                 <span className="text-sm font-medium text-black line-clamp-1">{product.name}</span>
                                 {searchState.aiIds.includes(product._id) && (
@@ -469,10 +470,10 @@ const Header = () => {
           >
             {/* Menu Background */}
             <div className="absolute inset-0 z-0">
-              <img
+              <SiteImage
                 src={img('menu.mobileBackground')}
-                alt="Menu Background"
-                className="w-full h-full object-cover object-center"
+                alt="" fill sizes="100vw"
+                className="object-cover object-center"
               />
               <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
             </div>
