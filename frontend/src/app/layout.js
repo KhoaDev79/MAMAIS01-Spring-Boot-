@@ -6,13 +6,20 @@ import SiteChrome from '@/components/layout/SiteChrome';
 import { cookies } from 'next/headers';
 import { LanguageProvider } from '@/i18n/LanguageProvider';
 import { LANG_COOKIE, normalizeLocale } from '@/i18n/config';
+import { translate } from '@/i18n/translate';
 
 const inter = Inter({ subsets: ['latin'] });
 
-export const metadata = {
-  title: 'MAMAIS01',
-  description: 'MAMAIS01',
-};
+export async function generateMetadata() {
+  const lang = normalizeLocale((await cookies()).get(LANG_COOKIE)?.value);
+  const description = translate(lang, 'site.description');
+  return {
+    title: 'MAMAIS01',
+    description,
+    // khung xem trước khi chia sẻ link (Facebook, Messenger, Zalo…)
+    openGraph: { siteName: 'MAMAIS01', title: 'MAMAIS01', description, type: 'website', locale: lang === 'en' ? 'en_US' : 'vi_VN' },
+  };
+}
 
 export default async function RootLayout({ children }) {
   // ngôn ngữ khách đã chọn (cookie) → trang tải lên đúng ngôn ngữ ngay từ đầu, không nhấp nháy

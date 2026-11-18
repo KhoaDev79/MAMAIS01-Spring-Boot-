@@ -37,8 +37,8 @@ const ShopPage = () => {
   }, [searchTerm, isLoading, pagination.total, aiMatchIds.length]);
 
   useEffect(() => {
-    document.title = 'MAMAIS01';
-  }, []);
+    document.title = `${t('meta.shop')} — MAMAIS01`;
+  }, [t]);
   const [sortField, sortOrder] = filters.sort
     ? [filters.sort, filters.order]
     : ['position', 'asc'];

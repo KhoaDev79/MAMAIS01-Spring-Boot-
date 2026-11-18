@@ -82,7 +82,7 @@ const CheckoutContent = () => {
 
   useEffect(() => {
     document.title = t('checkout.docTitle');
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (items.length === 0 && !isOrderPlacedRef.current) {
