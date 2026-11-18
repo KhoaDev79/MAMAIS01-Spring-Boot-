@@ -79,7 +79,7 @@ export const tierStyle = (tier) => TIER_STYLE[tier?.code] || TIER_STYLE.none;
 export const shortVND = (n) => {
   if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(1)}tr`;
   if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
-  return `${n}đ`;
+  return `${n}\u00A0VND`;
 };
 
 export const GENDER_OPTIONS = [

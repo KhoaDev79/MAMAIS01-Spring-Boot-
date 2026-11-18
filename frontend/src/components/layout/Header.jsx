@@ -160,6 +160,7 @@ const Header = () => {
   const navLinks = [
     { id: 'SHOP', to: '/shop', label: t('nav.shop') },
     { id: 'COLLECTIONS', to: '/collections', label: t('nav.collections') },
+    { id: 'HELP', to: '/help', label: t('nav.help') },
   ];
 
   // Menu lớn SHOP / COLLECTIONS: mở khi rê chuột vào chữ, đóng khi chuột rời thanh menu,

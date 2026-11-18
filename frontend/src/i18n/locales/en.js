@@ -3,6 +3,7 @@ const en = {
   nav: {
     shop: 'SHOP',
     collections: 'COLLECTIONS',
+    help: 'HELP',
     search: 'SEARCH',
     account: 'ACCOUNT',
     bag: 'BAG',
@@ -140,6 +141,7 @@ const en = {
     others: 'Other collections',
   },
   cart: {
+    signInToCheckout: 'SIGN IN TO CHECKOUT',
     title: 'BAG',
     empty: 'YOUR BAG IS EMPTY',
     emptyText: 'There are no items in your bag yet',

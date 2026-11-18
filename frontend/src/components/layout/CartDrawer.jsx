@@ -126,7 +126,7 @@ const CartDrawer = () => {
                     onClick={closeCart}
                     className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-normal font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
                   >
-                    SIGN IN TO CHECKOUT
+                    {t('cart.signInToCheckout')}
                   </Link>
                 )}
               </div>

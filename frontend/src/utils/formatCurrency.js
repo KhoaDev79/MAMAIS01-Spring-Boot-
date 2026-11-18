@@ -1,11 +1,11 @@
 /**
  * Format number to Vietnamese currency (VNĐ)
  * @param {number} amount
- * @returns {string} e.g. "199.000đ"
+ * @returns {string} e.g. "199.000 VND" (khoảng trắng không ngắt dòng → "VND" không bị rớt xuống dòng riêng)
  */
 export const formatVND = (amount) => {
-  if (typeof amount !== 'number' || isNaN(amount)) return '0đ';
-  return amount.toLocaleString('vi-VN') + 'đ';
+  if (typeof amount !== 'number' || isNaN(amount)) return '0\u00A0VND';
+  return `${amount.toLocaleString('vi-VN')}\u00A0VND`;
 };
 
 /**

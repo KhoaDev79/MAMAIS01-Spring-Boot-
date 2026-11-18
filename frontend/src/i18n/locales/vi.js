@@ -3,6 +3,7 @@ const vi = {
   nav: {
     shop: 'CỬA HÀNG',
     collections: 'BỘ SƯU TẬP',
+    help: 'TRỢ GIÚP',
     search: 'TÌM KIẾM',
     account: 'TÀI KHOẢN',
     bag: 'GIỎ HÀNG',
@@ -140,6 +141,7 @@ const vi = {
     others: 'Bộ sưu tập khác',
   },
   cart: {
+    signInToCheckout: 'ĐĂNG NHẬP ĐỂ THANH TOÁN',
     title: 'GIỎ HÀNG',
     empty: 'GIỎ HÀNG TRỐNG',
     emptyText: 'Chưa có sản phẩm nào trong giỏ',
