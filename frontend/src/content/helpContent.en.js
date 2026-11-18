@@ -68,8 +68,23 @@ export const HELP_TOPICS_EN = {
       'Not sure? Send your height and weight to the AI assistant for size advice.',
     ],
   },
-  material: { title: 'Materials and care' },
-  warranty: { title: 'Product warranty' },
+  material: {
+    keywords: 'material fabric wash care cotton',
+    title: 'Materials and care',
+    body: [
+      'The materials of each product are listed in the DESCRIPTION section of its product page.',
+      'Wash cold or below 30°C, inside out, and do not use bleach. Dry in the shade without high-heat tumble drying; iron inside out and avoid ironing over prints.',
+    ],
+  },
+  warranty: {
+    keywords: 'warranty defect seam stitching zip',
+    title: 'Product warranty',
+    body: [
+      'MAMAIS01 covers defective seams, loose stitching, and broken zips or buttons for 30 days from the day you receive your order.',
+      'To make a warranty claim, contact us via Messenger or hotline with your order number and a photo of the defect.',
+    ],
+    links: ['Contact us'],
+  },
 
   /* ── Orders and delivery ── */
   howToBuy: {
@@ -97,7 +112,15 @@ export const HELP_TOPICS_EN = {
       "Shipping is not calculated on the website: the cost depends on the carrier and your delivery address, and we'll contact you with the shipping fee after you place your order.",
     ],
   },
-  deliveryTime: { title: 'Delivery times' },
+  deliveryTime: {
+    keywords: 'delivery time how long shipping days arrive',
+    title: 'Delivery times',
+    body: [
+      'We prepare your order within 1–2 business days after it is confirmed.',
+      'Delivery takes 1–3 days within Ho Chi Minh City and 3–5 days to other provinces (excluding Sundays and public holidays). We currently ship within Vietnam only.',
+    ],
+    links: ['Track my order'],
+  },
 
   /* ── Payment and offers ── */
   payment: {
@@ -114,7 +137,13 @@ export const HELP_TOPICS_EN = {
     ],
     links: ['Go to checkout'],
   },
-  invoice: { title: 'Invoices' },
+  invoice: {
+    keywords: 'invoice vat e-invoice receipt',
+    title: 'Invoices',
+    body: [
+      'MAMAIS01 issues e-invoices on request. Email your invoice details (name, tax code, address, email to receive the invoice) and your order number to CONTACT@MAMAIS01.COM within 7 days of placing your order.',
+    ],
+  },
 
   /* ── Cancellations and returns ── */
   cancel: {
@@ -126,9 +155,31 @@ export const HELP_TOPICS_EN = {
     ],
     links: ['Contact us'],
   },
-  exchange: { title: 'How to exchange an item' },
-  returns: { title: 'How to return an item' },
-  refund: { title: 'Refunds for returned orders' },
+  exchange: {
+    keywords: 'exchange change size swap',
+    title: 'How to exchange an item',
+    body: [
+      'You can exchange items within 7 days of receiving them. Items must have all tags attached and be unwashed, unworn, odour-free and free of stains.',
+      'You can exchange for another size or a different item of equal or higher price (paying the difference). Each order can be exchanged once. Sale items and accessories cannot be exchanged.',
+      'Shipping for exchanges: we cover it if the issue is our fault (wrong item, manufacturing defect); otherwise it is paid by you.',
+      'How to exchange: message us on Messenger or call our hotline with your order number and photos of the item.',
+    ],
+    links: ['Contact us'],
+  },
+  returns: {
+    keywords: 'return defective wrong item',
+    title: 'How to return an item',
+    body: [
+      'We accept returns for manufacturing defects or if we sent the wrong item or size. Please let us know within 3 days of receiving your order and include an unboxing video.',
+      "We don't accept returns for change of mind; in that case you can exchange the item under our exchange policy.",
+    ],
+    links: ['Contact us'],
+  },
+  refund: {
+    keywords: 'refund money back',
+    title: 'Refunds for returned orders',
+    body: ['Once we have received and checked the returned item, we refund you by bank transfer within 3–5 business days.'],
+  },
 
   /* ── Privacy ── */
   privacy: {
@@ -154,8 +205,18 @@ export const HELP_TOPICS_EN = {
     body: ['Email: CONTACT@MAMAIS01.COM', 'Hotline: +84 387 466 222', 'Or message us on Messenger.'],
     links: ['Contact page'],
   },
-  storeAddress: { title: 'Store address' },
-  storeHours: { title: 'Opening hours' },
+  storeAddress: {
+    keywords: 'store address showroom location where',
+    title: 'Store address',
+    body: ['496/32/15 Duong Quang Ham, An Nhon Ward, Go Vap District, Ho Chi Minh City.', 'Opening hours: 10:00–21:00 every day.'],
+    links: ['Contact page'],
+  },
+  storeHours: {
+    keywords: 'opening hours open close time',
+    title: 'Opening hours',
+    body: ['Our store is open 10:00–21:00 every day.'],
+    links: ['Store address'],
+  },
 };
 
 /** Tên các nhóm chủ đề, theo đúng thứ tự HELP_GROUPS. */

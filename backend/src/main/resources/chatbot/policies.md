@@ -9,7 +9,9 @@
 ## Vận chuyển
 - Phí vận chuyển KHÔNG tính trên website: phí tùy đơn vị vận chuyển và địa chỉ nhận, shop sẽ liên hệ báo phí cho khách sau khi đặt hàng.
 - Tổng tiền hiển thị khi đặt hàng là tiền hàng (sau giảm giá), chưa gồm phí vận chuyển.
-- Thời gian giao hàng: CHƯA CÓ THÔNG TIN.
+- Thời gian chuẩn bị đơn: 1–2 ngày làm việc sau khi đơn được xác nhận.
+- Thời gian giao hàng: TP.HCM 1–3 ngày; các tỉnh thành khác 3–5 ngày (không tính Chủ nhật, ngày lễ).
+- Chỉ giao hàng trong Việt Nam.
 
 ## Thanh toán
 - Thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng.
@@ -35,12 +37,33 @@
 ## Mã giảm giá
 - Nhập mã ở bước thanh toán (/checkout). Mỗi mã có thể có giá trị đơn tối thiểu, hạn dùng và giới hạn lượt dùng.
 
-## Đổi trả
-- CHƯA CÓ THÔNG TIN.
+## Đổi hàng
+- Đổi trong 7 ngày kể từ khi nhận hàng.
+- Điều kiện: sản phẩm còn nguyên tag, chưa giặt, chưa qua sử dụng, không có mùi lạ hay vết bẩn.
+- Được đổi size hoặc đổi sang mẫu khác có giá bằng hoặc cao hơn (khách bù phần chênh lệch). Mỗi đơn được đổi 1 lần.
+- Phí ship khi đổi: shop chịu nếu lỗi do shop (giao sai, lỗi sản xuất); khách chịu nếu đổi theo nhu cầu.
+- Không áp dụng cho sản phẩm giảm giá và phụ kiện.
+- Cách đổi: nhắn Messenger hoặc gọi hotline, kèm mã đơn và ảnh sản phẩm.
+
+## Trả hàng và hoàn tiền
+- Chỉ nhận trả hàng khi sản phẩm lỗi sản xuất hoặc giao sai mẫu / sai size; khách báo trong 3 ngày kể từ khi nhận hàng, kèm video mở hàng.
+- Hoàn tiền bằng chuyển khoản trong 3–5 ngày làm việc, sau khi shop nhận lại hàng và kiểm tra.
+- Không nhận trả hàng khi khách đổi ý (khách có thể đổi hàng theo chính sách đổi hàng).
+
+## Bảo hành
+- Bảo hành lỗi đường may, bung chỉ, hỏng khóa kéo / nút trong 30 ngày kể từ khi nhận hàng. Liên hệ shop kèm mã đơn và ảnh lỗi.
+
+## Chất liệu và bảo quản
+- Chất liệu cụ thể xem trong phần mô tả của từng sản phẩm.
+- Giặt nước lạnh hoặc dưới 30°C, lộn trái khi giặt, không dùng chất tẩy.
+- Phơi trong bóng râm, không sấy nhiệt cao; ủi mặt trái, tránh ủi lên hình in.
+
+## Hóa đơn
+- Có xuất hóa đơn điện tử theo yêu cầu: khách gửi thông tin xuất hóa đơn qua email CONTACT@MAMAIS01.COM trong vòng 7 ngày kể từ khi đặt hàng.
 
 ## Cửa hàng
-- Giờ mở cửa: CHƯA CÓ THÔNG TIN.
-- Địa chỉ cửa hàng: CHƯA CÓ THÔNG TIN.
+- Địa chỉ cửa hàng: 496/32/15 Dương Quảng Hàm, Phường An Nhơn, Quận Gò Vấp, TP.HCM.
+- Giờ mở cửa: 10:00–21:00 hằng ngày.
 
 ## Liên hệ
 - Email: CONTACT@MAMAIS01.COM

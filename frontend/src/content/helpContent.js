@@ -79,8 +79,23 @@ export const HELP_TOPICS = {
       'Bạn chưa chắc? Hãy nhắn chiều cao, cân nặng cho trợ lý AI để được tư vấn size.',
     ],
   },
-  material: { title: 'Chất liệu và cách bảo quản' },
-  warranty: { title: 'Chế độ bảo hành sản phẩm' },
+  material: {
+    keywords: 'chat lieu vai giat ui bao quan cotton',
+    title: 'Chất liệu và cách bảo quản',
+    body: [
+      'Chất liệu cụ thể của từng sản phẩm được ghi trong phần MÔ TẢ ở trang sản phẩm.',
+      'Giặt nước lạnh hoặc dưới 30°C, lộn trái khi giặt, không dùng chất tẩy. Phơi trong bóng râm, không sấy nhiệt cao; ủi mặt trái và tránh ủi lên hình in.',
+    ],
+  },
+  warranty: {
+    keywords: 'bao hanh loi duong may bung chi khoa keo',
+    title: 'Chế độ bảo hành sản phẩm',
+    body: [
+      'MAMAIS01 bảo hành lỗi đường may, bung chỉ, hỏng khóa kéo hoặc nút trong 30 ngày kể từ khi bạn nhận hàng.',
+      'Để được bảo hành, hãy liên hệ shop qua Messenger hoặc hotline, kèm mã đơn và ảnh chụp lỗi.',
+    ],
+    links: [{ href: '/contact', label: 'Liên hệ shop' }],
+  },
 
   /* ── Đơn hàng và giao hàng ── */
   howToBuy: {
@@ -108,7 +123,15 @@ export const HELP_TOPICS = {
       'Phí vận chuyển không tính trên website: phí tùy đơn vị vận chuyển và địa chỉ nhận, shop sẽ liên hệ báo phí cho bạn sau khi đặt hàng.',
     ],
   },
-  deliveryTime: { title: 'Thời gian giao hàng' },
+  deliveryTime: {
+    keywords: 'thoi gian giao hang bao lau nhan hang ship may ngay',
+    title: 'Thời gian giao hàng',
+    body: [
+      'Shop chuẩn bị đơn trong 1–2 ngày làm việc sau khi đơn được xác nhận.',
+      'Thời gian giao: TP.HCM 1–3 ngày; các tỉnh thành khác 3–5 ngày (không tính Chủ nhật và ngày lễ). Hiện shop chỉ giao hàng trong Việt Nam.',
+    ],
+    links: [{ href: '/account/orders', label: 'Theo dõi đơn hàng' }],
+  },
 
   /* ── Thanh toán và ưu đãi ── */
   payment: {
@@ -125,7 +148,13 @@ export const HELP_TOPICS = {
     ],
     links: [{ href: '/checkout', label: 'Đến trang thanh toán' }],
   },
-  invoice: { title: 'Hóa đơn' },
+  invoice: {
+    keywords: 'hoa don vat xuat hoa don dien tu',
+    title: 'Hóa đơn',
+    body: [
+      'MAMAIS01 xuất hóa đơn điện tử theo yêu cầu. Bạn gửi thông tin xuất hóa đơn (tên, mã số thuế, địa chỉ, email nhận hóa đơn) kèm mã đơn tới email CONTACT@MAMAIS01.COM trong vòng 7 ngày kể từ khi đặt hàng.',
+    ],
+  },
 
   /* ── Hủy, đổi trả ── */
   cancel: {
@@ -137,9 +166,33 @@ export const HELP_TOPICS = {
     ],
     links: [{ href: '/contact', label: 'Liên hệ shop' }],
   },
-  exchange: { title: 'Làm thế nào để đổi hàng' },
-  returns: { title: 'Làm thế nào để hoàn trả hàng' },
-  refund: { title: 'Hoàn tiền cho đơn hàng hoàn trả' },
+  exchange: {
+    keywords: 'doi hang doi size doi mau exchange',
+    title: 'Làm thế nào để đổi hàng',
+    body: [
+      'Bạn được đổi hàng trong 7 ngày kể từ khi nhận. Sản phẩm cần còn nguyên tag, chưa giặt, chưa qua sử dụng, không có mùi lạ hay vết bẩn.',
+      'Bạn có thể đổi size hoặc đổi sang mẫu khác có giá bằng hoặc cao hơn (bù phần chênh lệch). Mỗi đơn được đổi 1 lần. Không áp dụng cho sản phẩm giảm giá và phụ kiện.',
+      'Phí ship khi đổi: shop chịu nếu lỗi do shop (giao sai, lỗi sản xuất); bạn chịu nếu đổi theo nhu cầu.',
+      'Cách đổi: nhắn Messenger hoặc gọi hotline, kèm mã đơn và ảnh sản phẩm.',
+    ],
+    links: [{ href: '/contact', label: 'Liên hệ shop' }],
+  },
+  returns: {
+    keywords: 'tra hang hoan tra loi giao sai return',
+    title: 'Làm thế nào để hoàn trả hàng',
+    body: [
+      'Shop nhận trả hàng khi sản phẩm bị lỗi sản xuất hoặc giao sai mẫu / sai size. Bạn báo cho shop trong 3 ngày kể từ khi nhận hàng, kèm video mở hàng.',
+      'Shop không nhận trả hàng khi bạn đổi ý; trường hợp này bạn có thể đổi hàng theo chính sách đổi hàng.',
+    ],
+    links: [{ href: '/contact', label: 'Liên hệ shop' }],
+  },
+  refund: {
+    keywords: 'hoan tien refund tra tien',
+    title: 'Hoàn tiền cho đơn hàng hoàn trả',
+    body: [
+      'Sau khi nhận lại và kiểm tra hàng hoàn trả, shop hoàn tiền bằng chuyển khoản trong 3–5 ngày làm việc.',
+    ],
+  },
 
   /* ── Quyền riêng tư ── */
   privacy: {
@@ -165,12 +218,22 @@ export const HELP_TOPICS = {
     body: ['Email: CONTACT@MAMAIS01.COM', 'Hotline: +84 387 466 222', 'Hoặc nhắn tin cho shop qua Messenger.'],
     links: [{ href: '/contact', label: 'Trang liên hệ' }],
   },
-  storeAddress: { title: 'Địa chỉ cửa hàng' },
-  storeHours: { title: 'Giờ mở cửa' },
+  storeAddress: {
+    keywords: 'dia chi cua hang showroom o dau go vap',
+    title: 'Địa chỉ cửa hàng',
+    body: ['496/32/15 Dương Quảng Hàm, Phường An Nhơn, Quận Gò Vấp, TP.HCM.', 'Giờ mở cửa: 10:00–21:00 hằng ngày.'],
+    links: [{ href: '/contact', label: 'Trang liên hệ' }],
+  },
+  storeHours: {
+    keywords: 'gio mo cua dong cua may gio',
+    title: 'Giờ mở cửa',
+    body: ['Cửa hàng mở cửa 10:00–21:00 hằng ngày.'],
+    links: [{ href: '/contact', label: 'Địa chỉ cửa hàng' }],
+  },
 };
 
 /** Cột "Các thắc mắc thường gặp". */
-export const HELP_FAQ = ['orderStatus', 'shippingFee', 'payment', 'cancel', 'size', 'emailCode', 'coupon'];
+export const HELP_FAQ = ['orderStatus', 'deliveryTime', 'shippingFee', 'payment', 'exchange', 'cancel', 'size', 'coupon'];
 
 /** "Tất cả các chủ đề trợ giúp": mỗi nhóm 1 khối, xếp 3 cột trên máy tính. */
 export const HELP_GROUPS = [

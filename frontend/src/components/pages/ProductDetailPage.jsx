@@ -379,6 +379,12 @@ const ProductDetailPage = () => {
                 <Accordion title={t('product.shippingPolicy')}>
                   <p>{t('product.shippingText')}</p>
                 </Accordion>
+                <Accordion title={t('product.returnsPolicy')}>
+                  <p>{t('product.returnsText')}</p>
+                  <p>
+                    <Link href="/help" className="uppercase underline underline-offset-4 hover:text-black transition-colors">{t('product.returnsMore')}</Link>
+                  </p>
+                </Accordion>
 
                 {/* See More Link */}
                 <Link 

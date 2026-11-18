@@ -25,7 +25,7 @@ class KnowledgeDocumentsTest {
             assertThat(d.getText()).doesNotContain("<!--"); // bỏ ghi chú dành cho chủ shop
         });
         assertThat(policies).extracting(d -> d.getMetadata().get(KnowledgeDocuments.TITLE))
-                .contains("Vận chuyển", "Thanh toán", "Đổi trả", "Liên hệ");
+                .contains("Vận chuyển", "Thanh toán", "Đổi hàng", "Trả hàng và hoàn tiền", "Bảo hành", "Liên hệ");
         // id không trùng nhau
         assertThat(policies).extracting(Document::getId).doesNotHaveDuplicates();
     }
