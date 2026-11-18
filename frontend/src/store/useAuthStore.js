@@ -103,8 +103,10 @@ const useAuthStore = create(
           set((state) => ({
             user: state.user ? { ...state.user, wishlist: data.wishlist } : null,
           }));
+          return true;
         } catch (error) {
           console.error('Wishlist toggle error:', error);
+          return false;
         }
       },
 

@@ -7,6 +7,7 @@ import { cookies } from 'next/headers';
 import { LanguageProvider } from '@/i18n/LanguageProvider';
 import { LANG_COOKIE, normalizeLocale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
+import { SITE_URL } from '@/lib/serverApi';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -14,6 +15,7 @@ export async function generateMetadata() {
   const lang = normalizeLocale((await cookies()).get(LANG_COOKIE)?.value);
   const description = translate(lang, 'site.description');
   return {
+    metadataBase: new URL(SITE_URL), // link tương đối trong metadata (canonical, ảnh) → link đầy đủ
     title: 'MAMAIS01',
     description,
     // khung xem trước khi chia sẻ link (Facebook, Messenger, Zalo…)

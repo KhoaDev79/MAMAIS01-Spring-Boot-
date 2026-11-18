@@ -179,6 +179,7 @@ const en = {
     shippingPolicy: 'SHIPPING POLICY',
     shippingText: "We prepare orders within 1–2 business days. Delivery takes 1–3 days within Ho Chi Minh City and 3–5 days to other provinces (excluding Sundays and public holidays). Shipping costs depend on the carrier and your address; we'll let you know the fee after you place your order.",
     returnsPolicy: 'EXCHANGES & RETURNS',
+    wishAdd: 'Add to wishlist', wishRemove: 'Remove from wishlist', wishAdded: 'Added to your wishlist', wishRemoved: 'Removed from your wishlist', wishFail: "Couldn't update your wishlist, please try again",
     returnsText: 'Exchange for another size or item within 7 days of delivery if tags are attached and the item is unwashed and unworn (sale items and accessories excluded). Returns and refunds for defective or incorrect items reported within 3 days with an unboxing video.',
     returnsMore: 'View full policy',
     seeMore: 'SEE MORE FROM {cat}',
@@ -268,7 +269,7 @@ const en = {
   },
   account: {
     updateFail: 'Update failed',
-    menu: { profile: 'Account details', orders: 'Order history', addresses: 'Saved addresses', membership: 'Loyalty programme', security: 'Change password', contact: 'Contact us' },
+    menu: { profile: 'Account details', orders: 'Order history', wishlist: 'Wishlist', addresses: 'Saved addresses', membership: 'Loyalty programme', security: 'Change password', contact: 'Contact us' },
     nav: 'Account', back: 'Account', logout: 'Sign out', logoutConfirm: 'Are you sure you want to sign out?', cancel: 'Cancel', close: 'Close',
     save: 'Save', saving: 'Saving…', updated: 'Updated', notSet: 'Not set', locked: 'Locked', gotIt: 'Got it',
     status: { pending: 'Pending', confirmed: 'Confirmed', shipping: 'Shipping', completed: 'Completed', cancelled: 'Cancelled', all: 'All' },
@@ -335,7 +336,7 @@ const en = {
       rebuyOk: 'Added {n} items to your bag at current prices', rebuyLeft: '{name} ({n} left)',
     },
   },
-  wishlist: { title: 'Wishlist', empty: "You haven't added anything to your wishlist yet", explore: 'Explore products' },
+  wishlist: { remove: 'Remove', title: 'Wishlist', empty: "You haven't added anything to your wishlist yet", explore: 'Explore products' },
   help: {
     title: 'Help', searchLabel: 'How can we help you?', searchPh: 'HOW CAN WE HELP YOU?', results: 'Results for “{q}”',
     noResults: 'No matching topics found.', askAi: 'Ask the AI assistant', faq: 'Frequently asked questions', allTopics: 'All help topics',

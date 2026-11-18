@@ -179,6 +179,7 @@ const vi = {
     shippingPolicy: 'CHÍNH SÁCH GIAO HÀNG',
     shippingText: 'Shop chuẩn bị đơn trong 1–2 ngày làm việc. Giao hàng TP.HCM 1–3 ngày, tỉnh thành khác 3–5 ngày (không tính Chủ nhật, ngày lễ). Phí vận chuyển tùy đơn vị vận chuyển và địa chỉ nhận, shop sẽ báo phí sau khi bạn đặt hàng.',
     returnsPolicy: 'ĐỔI TRẢ',
+    wishAdd: 'Thêm vào Yêu thích', wishRemove: 'Bỏ khỏi Yêu thích', wishAdded: 'Đã thêm vào Yêu thích', wishRemoved: 'Đã bỏ khỏi Yêu thích', wishFail: 'Chưa cập nhật được Yêu thích, vui lòng thử lại',
     returnsText: 'Đổi size hoặc mẫu khác trong 7 ngày kể từ khi nhận hàng, sản phẩm còn tag, chưa giặt, chưa sử dụng (không áp dụng hàng giảm giá và phụ kiện). Trả hàng và hoàn tiền khi sản phẩm lỗi hoặc giao sai, báo trong 3 ngày kèm video mở hàng.',
     returnsMore: 'Xem chi tiết chính sách',
     seeMore: 'XEM THÊM {cat}',
@@ -268,7 +269,7 @@ const vi = {
   },
   account: {
     updateFail: 'Cập nhật thất bại',
-    menu: { profile: 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', addresses: 'Địa chỉ đã lưu', membership: 'Khách hàng thân thiết', security: 'Đổi mật khẩu', contact: 'Liên hệ shop' },
+    menu: { profile: 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', wishlist: 'Yêu thích', addresses: 'Địa chỉ đã lưu', membership: 'Khách hàng thân thiết', security: 'Đổi mật khẩu', contact: 'Liên hệ shop' },
     nav: 'Tài khoản', back: 'Tài khoản', logout: 'Đăng xuất', logoutConfirm: 'Bạn chắc chắn muốn đăng xuất khỏi tài khoản?', cancel: 'Hủy', close: 'Đóng',
     save: 'Lưu', saving: 'Đang lưu…', updated: 'Đã cập nhật', notSet: 'Chưa cập nhật', locked: 'Đã khóa', gotIt: 'Đã hiểu',
     status: { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', shipping: 'Đang giao', completed: 'Hoàn thành', cancelled: 'Đã hủy', all: 'Tất cả' },
@@ -335,7 +336,7 @@ const vi = {
       rebuyOk: 'Đã thêm {n} sản phẩm vào giỏ theo giá hiện tại', rebuyLeft: '{name} (còn {n})',
     },
   },
-  wishlist: { title: 'Sản phẩm yêu thích', empty: 'Bạn chưa thêm sản phẩm yêu thích nào', explore: 'Khám phá sản phẩm' },
+  wishlist: { remove: 'Xóa', title: 'Sản phẩm yêu thích', empty: 'Bạn chưa thêm sản phẩm yêu thích nào', explore: 'Khám phá sản phẩm' },
   help: {
     title: 'Trợ giúp', searchLabel: 'Chúng tôi có thể giúp gì cho bạn?', searchPh: 'CHÚNG TÔI CÓ THỂ GIÚP GÌ CHO BẠN?', results: 'Kết quả cho “{q}”',
     noResults: 'Không tìm thấy chủ đề phù hợp.', askAi: 'Hỏi trợ lý AI', faq: 'Các thắc mắc thường gặp', allTopics: 'Tất cả các chủ đề trợ giúp',

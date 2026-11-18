@@ -1,9 +1,10 @@
-import { UserRound, Package, MapPin, Gift, LockKeyhole, Mail } from 'lucide-react';
+import { UserRound, Package, Heart, MapPin, Gift, LockKeyhole, Mail } from 'lucide-react';
 
 /** Các mục menu trang tài khoản (thứ tự hiển thị). Không có "Đánh giá đơn hàng" (shop không làm đánh giá — P1). */
 export const ACCOUNT_MENU = [
   { key: 'profile', href: '/account/profile', label: 'Thông tin tài khoản', icon: UserRound },
   { key: 'orders', href: '/account/orders', label: 'Lịch sử đơn hàng', icon: Package },
+  { key: 'wishlist', href: '/wishlist', label: 'Yêu thích', icon: Heart },
   { key: 'addresses', href: '/account/addresses', label: 'Địa chỉ đã lưu', icon: MapPin },
   { key: 'membership', href: '/account/membership', label: 'Khách hàng thân thiết', icon: Gift },
   { key: 'security', href: '/account/security', label: 'Đổi mật khẩu', icon: LockKeyhole },

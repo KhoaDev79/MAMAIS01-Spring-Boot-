@@ -2,7 +2,8 @@
 import { useState, useEffect, useSyncExternalStore } from 'react';
 import { useT } from '@/i18n/LanguageProvider';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';;
+import { useParams, useRouter } from 'next/navigation';
+import { Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { getProductBySlugAPI } from '@/api/productApi';
@@ -161,6 +162,7 @@ const ProductDetailPage = () => {
 
   const { addToCart, openCart } = useCart();
   const { toggleWishlist, isInWishlist, token } = useAuthStore();
+  const [wishBusy, setWishBusy] = useState(false);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -232,6 +234,16 @@ const ProductDetailPage = () => {
     }
   };
 
+  // Yêu thích: chưa đăng nhập → sang trang đăng nhập rồi quay lại đúng sản phẩm này
+  const handleWishlist = async () => {
+    if (!token) { router.push(`/auth?from=${encodeURIComponent(`/products/${slug}`)}`); return; }
+    setWishBusy(true);
+    const ok = await toggleWishlist(product._id);
+    setWishBusy(false);
+    if (!ok) toast.error(t('product.wishFail'));
+    else toast.success(inWishlist ? t('product.wishRemoved') : t('product.wishAdded'));
+  };
+
   const handleAddToCart = () => {
     if (!size) { toast.error(t('product.selectSizeFirst')); return; }
     if (!isVariantInStock) { toast.error(noSize ? t('product.soldOutItem') : t('product.soldOutSize')); return; }
@@ -295,9 +307,24 @@ const ProductDetailPage = () => {
               
               <div className="mb-8">
                 <p className="text-xs uppercase tracking-normal text-gray-900 mb-3">Stressmama</p>
-                <h1 className="text-xl lg:text-2xl font-bold uppercase tracking-tight text-black mb-3">
-                  {product.name}
-                </h1>
+                <div className="flex items-start justify-between gap-4 mb-3">
+                  <h1 className="text-xl lg:text-2xl font-bold uppercase tracking-tight text-black">
+                    {product.name}
+                  </h1>
+                  {!isGuestMode && (
+                    <button
+                      type="button"
+                      onClick={handleWishlist}
+                      disabled={wishBusy}
+                      aria-pressed={inWishlist}
+                      aria-label={inWishlist ? t('product.wishRemove') : t('product.wishAdd')}
+                      title={inWishlist ? t('product.wishRemove') : t('product.wishAdd')}
+                      className="-mr-2 -mt-1 shrink-0 p-2 text-[#111] hover:opacity-60 transition-opacity disabled:opacity-40"
+                    >
+                      <Heart size={22} strokeWidth={1.25} fill={inWishlist ? 'currentColor' : 'none'} />
+                    </button>
+                  )}
+                </div>
 
                 {/* Price */}
                 <div className="flex items-center gap-4 text-sm text-gray-700 font-medium">
