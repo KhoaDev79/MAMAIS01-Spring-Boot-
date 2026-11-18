@@ -31,4 +31,11 @@ class ChatSuggestionsTest {
         assertThat(ChatSuggestions.fallback(Set.of("trackOrder"), false)).contains("Liên hệ nhân viên");
         assertThat(ChatSuggestions.fallback(Set.of(), true)).isNotEmpty();
     }
+
+    @Test
+    void duPhongTiengAnh() {
+        assertThat(ChatSuggestions.fallback(Set.of("searchProducts"), false, true)).contains("Help me choose a size").hasSizeLessThanOrEqualTo(3);
+        assertThat(ChatSuggestions.fallback(Set.of("trackOrder"), false, true)).contains("Talk to staff");
+        assertThat(ChatSuggestions.fallback(Set.of(), true, false)).contains("Sản phẩm bán chạy nhất");
+    }
 }

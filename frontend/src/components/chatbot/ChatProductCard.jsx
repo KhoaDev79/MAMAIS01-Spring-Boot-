@@ -6,10 +6,12 @@ import toast from 'react-hot-toast';
 import { ShoppingBag } from 'lucide-react';
 import useCart from '@/hooks/useCart';
 import { formatVND } from '@/utils/formatCurrency';
+import { useT } from '@/i18n/LanguageProvider';
 
 /** Thẻ sản phẩm trong khung chat: chọn size và thêm vào giỏ ngay */
 export default function ChatProductCard({ product, onNavigate }) {
   const { addToCart, openCart } = useCart();
+  const { t } = useT();
   const inStockSizes = product.sizes.filter((s) => s.stock > 0);
   const [size, setSize] = useState(inStockSizes.length === 1 ? inStockSizes[0].size : '');
   const href = `/products/${product.slug}`;
@@ -17,7 +19,7 @@ export default function ChatProductCard({ product, onNavigate }) {
   const handleAdd = () => {
     const variant = product.sizes.find((s) => s.size === size);
     if (!variant) {
-      toast.error('Vui lòng chọn size');
+      toast.error(t('chat.chooseSize'));
       return;
     }
     addToCart({
@@ -63,7 +65,7 @@ export default function ChatProductCard({ product, onNavigate }) {
                   type="button"
                   disabled={s.stock <= 0}
                   onClick={() => setSize(s.size)}
-                  title={s.stock > 0 ? `Còn ${s.stock}` : 'Hết hàng'}
+                  title={s.stock > 0 ? t('chat.left', { n: s.stock }) : t('chat.soldOut')}
                   className={`min-w-[30px] px-1.5 py-1 text-[11px] border rounded transition-colors ${
                     size === s.size
                       ? 'bg-[#111] text-white border-[#111]'
@@ -79,11 +81,11 @@ export default function ChatProductCard({ product, onNavigate }) {
               onClick={handleAdd}
               className="mt-auto w-full flex items-center justify-center gap-1.5 bg-[#111] text-white text-[10px] font-semibold uppercase py-1.5 rounded-md hover:bg-gray-800 transition-colors"
             >
-              <ShoppingBag size={13} /> Thêm vào giỏ
+              <ShoppingBag size={13} /> {t('chat.add')}
             </button>
           </>
         ) : (
-          <p className="mt-auto text-[11px] text-red-500 font-medium">Tạm hết hàng</p>
+          <p className="mt-auto text-[11px] text-red-500 font-medium">{t('chat.outOfStock')}</p>
         )}
       </div>
     </div>

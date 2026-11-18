@@ -30,7 +30,7 @@ export default function ShopMenu({ open, glass = false, onClose }) {
   return (
     <div aria-hidden={!open} className={menuPanelClass(open, tone)}>
       <div className="h-full px-12 pt-14 pb-6 flex justify-between gap-12">
-        <nav aria-label="Loại sản phẩm" className="flex flex-col gap-2.5 min-w-0">
+        <nav aria-label={t('shopMenu.aria')} className="flex flex-col gap-2.5 min-w-0">
           {LINKS.map((l) => (
             <Link key={l.key} href={l.href} tabIndex={open ? 0 : -1} onClick={onClose}
               className={`w-fit text-[13px] uppercase tracking-normal transition-colors ${tone.off}`}>

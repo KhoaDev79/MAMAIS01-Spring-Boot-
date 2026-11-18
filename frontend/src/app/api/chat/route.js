@@ -36,7 +36,7 @@ const MAX_CARDS = 6;
 
 // ---------- Prompt ----------
 
-function buildSystemInstruction({ isLoggedIn, cart }) {
+function buildSystemInstruction({ isLoggedIn, cart, english }) {
   const { known, unknown } = buildPolicyText();
 
   let cartText = 'Giỏ hàng: trống.';
@@ -84,7 +84,11 @@ ${known}
 
 # Bối cảnh khách hiện tại
 - Trạng thái: ${isLoggedIn ? 'đã đăng nhập' : 'chưa đăng nhập'}.
-- ${cartText}`;
+- ${cartText}${english ? `
+
+# Ngôn ngữ trả lời (ƯU TIÊN CAO NHẤT, thay cho quy tắc "Tiếng Việt" ở mục Phong cách)
+- Khách đang dùng website bằng tiếng Anh: trả lời HOÀN TOÀN bằng tiếng Anh, xưng "I", gọi khách là "you". Giữ nguyên tên sản phẩm, mã đơn, mã giảm giá, số tiền.
+- Link sản phẩm viết là [View details](url). Nếu khách chủ động viết bằng tiếng Việt thì trả lời bằng tiếng Việt.` : ''}`;
 }
 
 // ---------- Gemini helpers ----------
@@ -204,7 +208,7 @@ export async function POST(req) {
     token: auth.startsWith('Bearer ') ? auth.slice(7) : null,
     cart: parseCart(body.cart),
   };
-  const systemInstruction = buildSystemInstruction({ isLoggedIn: Boolean(ctx.token), cart: ctx.cart });
+  const systemInstruction = buildSystemInstruction({ isLoggedIn: Boolean(ctx.token), cart: ctx.cart, english: body.lang === 'en' });
 
   const encoder = new TextEncoder();
   let closed = false;

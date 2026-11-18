@@ -54,6 +54,12 @@ public final class ChatSuggestions {
 
     /** Gợi ý dự phòng theo công cụ AI vừa dùng (khi AI không ghi dòng gợi ý). */
     public static List<String> fallback(Set<String> toolsUsed, boolean loggedIn) {
+        return fallback(toolsUsed, loggedIn, false);
+    }
+
+    /** Như trên; `english` = khách dùng website bằng tiếng Anh → gợi ý bằng tiếng Anh. */
+    public static List<String> fallback(Set<String> toolsUsed, boolean loggedIn, boolean english) {
+        if (english) return fallbackEnglish(toolsUsed, loggedIn);
         List<String> out = new ArrayList<>();
         Set<String> tools = toolsUsed == null ? Set.of() : toolsUsed;
         if (tools.contains("searchProducts") || tools.contains("findProductsByNeed") || tools.contains("getProductDetails")) {
@@ -73,6 +79,30 @@ public final class ChatSuggestions {
         } else {
             out.add("Sản phẩm bán chạy nhất");
             out.add(loggedIn ? "Tra cứu đơn hàng của mình" : "Tra cứu đơn hàng");
+        }
+        return out.stream().limit(MAX).toList();
+    }
+
+    private static List<String> fallbackEnglish(Set<String> toolsUsed, boolean loggedIn) {
+        List<String> out = new ArrayList<>();
+        Set<String> tools = toolsUsed == null ? Set.of() : toolsUsed;
+        if (tools.contains("searchProducts") || tools.contains("findProductsByNeed") || tools.contains("getProductDetails")) {
+            out.add("Help me choose a size");
+            out.add("Any similar styles?");
+            out.add("Are there any coupon codes?");
+        } else if (tools.contains("getMyOrders") || tools.contains("trackOrder")) {
+            out.add("When will my order arrive?");
+            out.add("I want to change my delivery address");
+            out.add("Talk to staff");
+        } else if (tools.contains("getMyMembership")) {
+            out.add("Show me best sellers");
+            out.add(loggedIn ? "Can I combine it with a coupon?" : "How do I create an account?");
+        } else if (tools.contains("checkCoupon")) {
+            out.add("Which products does this code apply to?");
+            out.add("My membership tier");
+        } else {
+            out.add("Best-selling products");
+            out.add(loggedIn ? "Track my orders" : "Track my order");
         }
         return out.stream().limit(MAX).toList();
     }

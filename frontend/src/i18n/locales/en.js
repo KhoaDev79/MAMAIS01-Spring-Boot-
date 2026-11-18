@@ -36,6 +36,7 @@ const en = {
     ok: 'Got it',
   },
   shopMenu: {
+    aria: 'Product categories',
     allClothing: 'All clothing',
     newArrivals: 'New arrivals',
     menswear: 'Menswear',
@@ -50,7 +51,7 @@ const en = {
     SHORT: 'Shorts',
     ACCESSORIES: 'Accessories',
   },
-  collectionsMenu: { viewAll: 'View all collections' },
+  collectionsMenu: { aria: 'Collections', viewAll: 'View all collections' },
   fullMenu: {
     sections: { shop: 'Shop', collections: 'Collections', account: 'Account' },
     groups: { new: 'New', categories: 'Categories', collections: 'Collections', mine: 'My account', session: 'Session', signIn: 'Sign in', support: 'Support' },
@@ -107,6 +108,7 @@ const en = {
     },
   },
   shopPage: {
+    loadFail: 'Could not load products',
     bannerAlt: 'Shop banner',
     resultsFor: 'Results for “{q}” · {n} products',
     aiNote: 'includes AI matches by meaning',
@@ -236,11 +238,13 @@ const en = {
     memberDiscount: 'Member discount', discount: 'Discount ({code})', code: 'Code {code}', notApplied: 'Not applied',
   },
   meta: {
+    shop: 'Shop', checkout: 'Checkout', collections: 'Collections', product: 'Product details',
     signIn: 'Sign in', account: 'Account', profile: 'Account details', orders: 'Order history', orderDetail: 'Order details',
     order: 'Order {code}', addresses: 'Saved addresses', membership: 'Loyalty programme', security: 'Change password', contact: 'Contact us',
     wishlist: 'Wishlist', help: 'Help',
   },
   auth: {
+    registerFail: 'Sign-up failed',
     back: 'Back', homeAria: 'MAMAIS01 home', loginOk: 'Signed in successfully', resetOk: 'Your password has been reset',
     googleFail: 'Google sign-in failed, please try again', needEmailPw: 'Please enter your email and password', wrongPw: 'Incorrect email or password',
     passwordless: 'Sign in without a password', pwTitle: 'Sign in with password', password: 'Password', passwordPh: 'PASSWORD',
@@ -260,6 +264,7 @@ const en = {
     confirmPw: 'Confirm new password', processing: 'Processing…', resetPw: 'Reset password', resendInShort: 'Resend in {n} seconds', checkSpamShort: 'Please also check your Spam / Promotions folder',
   },
   account: {
+    updateFail: 'Update failed',
     menu: { profile: 'Account details', orders: 'Order history', addresses: 'Saved addresses', membership: 'Loyalty programme', security: 'Change password', contact: 'Contact us' },
     nav: 'Account', back: 'Account', logout: 'Sign out', logoutConfirm: 'Are you sure you want to sign out?', cancel: 'Cancel', close: 'Close',
     save: 'Save', saving: 'Saving…', updated: 'Updated', notSet: 'Not set', locked: 'Locked', gotIt: 'Got it',
@@ -341,6 +346,25 @@ const en = {
     help: 'Help', helpDesc: 'Answers to questions about accounts, orders, payment, delivery and privacy at MAMAIS01.',
     privacy: 'Privacy policy', privacyDesc: 'How MAMAIS01 collects, uses, stores and protects customers’ personal data.',
     contact: 'Contact', social: 'Social media',
+  },
+  cookie: {
+    centerTitle: 'Privacy preference centre', close: 'Close', typesAria: 'Cookie categories', more: 'More information',
+    confirm: 'Confirm my choices', necessaryOnly: 'Necessary cookies only', allowAll: 'Allow all', bannerAria: 'Cookie notice',
+    banner1: 'In addition to the cookies needed for the website to work (sign-in, bag, checkout), MAMAIS01 uses analytics cookies to anonymously record the pages you view and the products you are interested in, so we can measure how the website performs, better understand your preferences and recommend suitable products. We do not collect message content, delivery or payment details.',
+    banner2: 'Choose “Accept all” to agree or “Cookie settings” to customise your choice. You can change your choice, including withdrawing your consent, on our website at any time.',
+    banner3: 'To learn more about these technologies and how they are used on the website, please see our', policy: 'Cookie policy',
+    settings: 'Cookie settings', acceptAll: 'Accept all',
+  },
+  chat: {
+    aria: 'Help — MAMAIS01 shopping assistant', title: 'Help', status: 'AI assistant · Instant replies', staff: 'Talk to our staff', newChat: 'New conversation', close: 'Close',
+    hello: "Hi! I'm the virtual assistant of", intro: 'I can help you find products, choose a size, and look up orders and coupon codes.',
+    quick: ['Find tees in stock', 'Help me choose a size', 'Best-selling products', 'Track my order', 'My membership tier', 'How much is shipping?', 'Check a coupon code'],
+    suggestAria: 'Suggested follow-up questions', hideError: 'Dismiss error', placeholder: 'Message MAMAIS01...', stop: 'Stop replying', send: 'Send',
+    human: 'Need a real person?', messenger: 'Message us on Messenger',
+    contactTitle: 'Contact MAMAIS01 staff', contactMessenger: 'Message us on Messenger', contactHotline: 'Call our hotline {n}',
+    contactIntro: 'You can reach MAMAIS01 staff through the channels below:',
+    andMore: ' and {n} more items', chooseSize: 'Please choose a size', left: '{n} left', soldOut: 'Sold out', add: 'Add to bag', outOfStock: 'Out of stock',
+    errConn: 'Connection error. Please try again.', errBusy: 'The AI is busy right now. Please try again in a few minutes!',
   },
 };
 export default en;

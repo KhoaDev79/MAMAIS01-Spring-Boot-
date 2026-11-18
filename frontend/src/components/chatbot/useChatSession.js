@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useT } from '@/i18n/LanguageProvider';
 import useCartStore from '@/store/useCartStore';
 import useAuthStore from '@/store/useAuthStore';
 import { getTrackingIds } from '@/lib/tracking/tracker';
@@ -45,6 +46,7 @@ function writeHistory(messages) {
  * (local = tin do giao diện tự thêm, không gửi cho AI)
  */
 export default function useChatSession() {
+  const { t, lang } = useT();
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -99,12 +101,13 @@ export default function useChatSession() {
           messages: history,
           cart: { items: items.map(({ name, size, qty, price }) => ({ name, size, qty, price })) },
           tracking: getTrackingIds(), // null nếu khách chưa đồng ý tracking
+          lang, // AI trả lời theo ngôn ngữ đang chọn trên website
         }),
       });
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Lỗi kết nối. Vui lòng thử lại.');
+        throw new Error(data.error || t('chat.errConn'));
       }
 
       const reader = res.body.getReader();
@@ -146,7 +149,7 @@ export default function useChatSession() {
       }
       if (buffer.trim()) handleEvent(JSON.parse(buffer));
 
-      if (!received) throw new Error(streamError || 'AI đang quá tải. Vui lòng thử lại sau ít phút!');
+      if (!received) throw new Error(streamError || t('chat.errBusy'));
       if (streamError) setError(streamError);
       return true;
     } catch (err) {
@@ -165,7 +168,7 @@ export default function useChatSession() {
       abortRef.current = null;
       setIsLoading(false);
     }
-  }, [isLoading, messages]);
+  }, [isLoading, messages, t, lang]);
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
@@ -179,9 +182,9 @@ export default function useChatSession() {
   const showContact = useCallback(() => {
     setMessages((prev) => [
       ...prev,
-      { id: newId(), role: 'assistant', local: true, content: 'Bạn có thể liên hệ nhân viên MAMAIS01 qua các kênh dưới đây nhé:', contact: true },
+      { id: newId(), role: 'assistant', local: true, content: t('chat.contactIntro'), contact: true },
     ]);
-  }, []);
+  }, [t]);
 
   return { messages, isLoading, error, setError, send, stop, reset, showContact, loadHistory };
 }

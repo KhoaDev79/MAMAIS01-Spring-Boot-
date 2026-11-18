@@ -1,8 +1,7 @@
+import { pageTitle } from '@/i18n/server';
 import ProductDetailPage from '@/components/pages/ProductDetailPage';
 
-export const metadata = {
-  title: 'MAMAIS01 - Chi tiết sản phẩm',
-};
+export const generateMetadata = pageTitle('meta.product');
 
 export default function Page() {
   return <ProductDetailPage />;

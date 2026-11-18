@@ -33,4 +33,18 @@ class ChatPromptBuilderTest {
         // Không RAG: toàn bộ chính sách (kể cả mục khách hàng thân thiết) nằm trong câu lệnh
         assertThat(builder.build(guest, false)).contains("Khách hàng thân thiết");
     }
+
+    @Test
+    void khachDungTiengAnh_themHuongDanTraLoiTiengAnh() {
+        ChatTurnContext vi = new ChatTurnContext(null, List.of());
+        ChatTurnContext en = new ChatTurnContext(null, List.of());
+        en.setLanguage("en");
+        assertThat(builder.build(vi, true)).doesNotContain("HOÀN TOÀN bằng tiếng Anh");
+        assertThat(builder.build(en, true)).contains("HOÀN TOÀN bằng tiếng Anh").contains("<<GỢI Ý:");
+        // ngôn ngữ lạ / thiếu → tiếng Việt
+        vi.setLanguage("fr");
+        assertThat(vi.english()).isFalse();
+        vi.setLanguage(null);
+        assertThat(vi.english()).isFalse();
+    }
 }

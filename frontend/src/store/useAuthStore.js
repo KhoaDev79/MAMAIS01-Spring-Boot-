@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { translate } from '@/i18n/translate';
 import { persist } from 'zustand/middleware';
 import { loginAPI, registerAPI, googleLoginAPI, getMeAPI, updateMeAPI, toggleWishlistAPI } from '@/api/authApi';
 import useCartStore from '@/store/useCartStore';
@@ -49,7 +50,7 @@ const useAuthStore = create(
           return { success: true };
         } catch (error) {
           set({ isLoading: false });
-          return { success: false, message: error.response?.data?.message || 'Đăng ký thất bại' };
+          return { success: false, message: error.response?.data?.message || translate(document.documentElement.lang, 'auth.registerFail') };
         }
       },
 
@@ -91,7 +92,7 @@ const useAuthStore = create(
           return { success: true };
         } catch (error) {
           set({ isLoading: false });
-          return { success: false, message: error.response?.data?.message || 'Cập nhật thất bại' };
+          return { success: false, message: error.response?.data?.message || translate(document.documentElement.lang, 'account.updateFail') };
         }
       },
 

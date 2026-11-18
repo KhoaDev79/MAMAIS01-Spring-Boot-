@@ -29,6 +29,8 @@ public class ChatTurnContext {
     private volatile boolean contactRequested;
     private final Set<String> toolsUsed = ConcurrentHashMap.newKeySet();
     private volatile String modelUsed;
+    /** Khách đang xem website bằng tiếng Anh → AI trả lời tiếng Anh, gợi ý dự phòng tiếng Anh. */
+    private volatile boolean english;
 
     public ChatTurnContext(User user, List<ChatRequest.CartItem> cartItems) {
         this.user = user;
@@ -53,6 +55,8 @@ public class ChatTurnContext {
     public void setSuggestionSource(String source) { this.suggestionSource = source; }
     public String suggestionSource() { return suggestionSource; }
     public Set<String> toolsUsed() { return toolsUsed; }
+    public boolean english() { return english; }
+    public void setLanguage(String lang) { this.english = "en".equalsIgnoreCase(lang); }
     public String modelUsed() { return modelUsed; }
     public void setModelUsed(String model) { this.modelUsed = model; }
 }

@@ -33,6 +33,16 @@ public class ChatPromptBuilder {
             Mục nào ghi "CHƯA CÓ THÔNG TIN": nói rõ bạn chưa có thông tin đó và gọi contactSupport. KHÔNG được đoán.
             """;
 
+    /** Khách dùng website bằng tiếng Anh: đổi ngôn ngữ trả lời, mọi quy tắc khác giữ nguyên. */
+    private static final String ENGLISH_INSTRUCTION = """
+
+            # Ngôn ngữ trả lời (ƯU TIÊN CAO NHẤT, thay cho quy tắc "Tiếng Việt" ở mục Phong cách)
+            - Khách đang dùng website bằng tiếng Anh: trả lời HOÀN TOÀN bằng tiếng Anh, xưng "I", gọi khách là "you", vẫn thân thiện và ngắn gọn.
+            - Dịch sang tiếng Anh cả thông tin lấy từ tài liệu chính sách và kết quả công cụ (trạng thái đơn, tên hạng...). Giữ nguyên tên sản phẩm, mã đơn, mã giảm giá, số tiền.
+            - Link sản phẩm viết là [View details](url). Dòng gợi ý vẫn đúng định dạng <<GỢI Ý: câu 1 | câu 2 | câu 3>> nhưng các câu viết bằng tiếng Anh.
+            - Nếu khách chủ động viết bằng tiếng Việt thì trả lời bằng tiếng Việt.
+            """;
+
     public ChatPromptBuilder(@Value("classpath:chatbot/policies.md") Resource policiesFile) throws IOException {
         // Bỏ các comment HTML dành cho chủ shop
         this.policies = policiesFile.getContentAsString(StandardCharsets.UTF_8)
@@ -96,13 +106,14 @@ public class ChatPromptBuilder {
                 # Bối cảnh khách hiện tại
                 - Trạng thái: %s.
                 - %s
-                """.formatted(
+                %s""".formatted(
                 turn.isLoggedIn()
                         ? "Khách ĐÃ đăng nhập → dùng getMyOrders."
                         : "Khách CHƯA đăng nhập → hỏi mã đơn (DH…, hoặc 8 ký tự với đơn cũ) + số điện thoại đặt hàng rồi dùng trackOrder, hoặc mời khách đăng nhập.",
                 ragEnabled ? RAG_POLICY_INSTRUCTION : FULL_POLICY_INSTRUCTION.formatted(policies),
                 turn.isLoggedIn() ? "đã đăng nhập" : "chưa đăng nhập",
-                cartText(turn));
+                cartText(turn),
+                turn.english() ? ENGLISH_INSTRUCTION : "");
     }
 
     private static String cartText(ChatTurnContext turn) {

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Package } from 'lucide-react';
 import { formatVND, formatDateOnly } from '@/utils/formatCurrency';
+import { useT } from '@/i18n/LanguageProvider';
 
 const STATUS = {
   pending: { label: 'Chờ xác nhận', className: 'bg-yellow-100 text-yellow-800' },
@@ -12,8 +13,10 @@ const STATUS = {
 
 /** Thẻ tóm tắt đơn hàng trong khung chat */
 export default function ChatOrderCard({ order, onNavigate }) {
+  const { t } = useT();
   const status = STATUS[order.status] || { label: order.status, className: 'bg-gray-100 text-gray-700' };
-  const more = order.itemCount > 1 ? ` và ${order.itemCount - 1} sản phẩm khác` : '';
+  const statusLabel = STATUS[order.status] ? t(`account.status.${order.status}`) : status.label;
+  const more = order.itemCount > 1 ? t('chat.andMore', { n: order.itemCount - 1 }) : '';
 
   const content = (
     <div className="bg-white border border-[#E5E5E5] rounded-xl p-3 flex gap-3 items-start hover:border-[#111] transition-colors">
@@ -23,7 +26,7 @@ export default function ChatOrderCard({ order, onNavigate }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold">#{order.code}</span>
-          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${status.className}`}>{status.label}</span>
+          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${status.className}`}>{statusLabel}</span>
         </div>
         <p className="text-[11px] text-gray-500 mt-1 line-clamp-1">{order.firstItem}{more}</p>
         <div className="flex items-center justify-between mt-1">

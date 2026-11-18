@@ -9,16 +9,7 @@ import useChatSession from './useChatSession';
 import ChatMessage from './ChatMessage';
 import { track } from '@/lib/tracking/tracker';
 import { OPEN_HELP, MESSENGER_URL } from './helpEvents';
-
-const QUICK_REPLIES = [
-  'Tìm áo thun còn hàng',
-  'Tư vấn size cho mình',
-  'Sản phẩm bán chạy nhất',
-  'Tra cứu đơn hàng',
-  'Hạng thành viên của tôi',
-  'Phí ship thế nào?',
-  'Kiểm tra mã giảm giá',
-];
+import { useT } from '@/i18n/LanguageProvider';
 
 /**
  * Hộp Trợ giúp: trợ lý AI dạng hộp giữa màn hình (điện thoại: toàn màn hình), nền mờ phía sau.
@@ -27,6 +18,7 @@ const QUICK_REPLIES = [
  */
 export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useT();
   const [input, setInput] = useState('');
   const isCartOpen = useCartStore((state) => state.isOpen);
   const { messages, isLoading, error, setError, send, stop, reset, showContact, loadHistory } = useChatSession();
@@ -113,29 +105,29 @@ export default function Chatbot() {
             className="bg-white w-full h-[100dvh] sm:w-[560px] sm:h-[min(720px,calc(100dvh-48px))] shadow-2xl flex flex-col overflow-hidden sm:rounded-2xl"
             role="dialog"
             aria-modal="true"
-            aria-label="Trợ giúp — trợ lý mua sắm MAMAIS01"
+            aria-label={t('chat.aria')}
           >
             {/* Header */}
             <div className="bg-[#111] text-white px-4 py-3 flex justify-between items-center">
               <div>
                 <div className="flex items-baseline gap-1.5">
                   <Logo variant="light" size="sm" />
-                  <span className="font-bold text-xs tracking-normal uppercase text-white/90">Trợ giúp</span>
+                  <span className="font-bold text-xs tracking-normal uppercase text-white/90">{t('chat.title')}</span>
                 </div>
                 <p className="text-[10px] text-gray-400 mt-0.5 flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" /> Trợ lý AI · Trả lời ngay
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block" /> {t('chat.status')}
                 </p>
               </div>
               <div className="flex items-center gap-1">
-                <button onClick={showContact} title="Gặp nhân viên" aria-label="Gặp nhân viên" className="p-1.5 rounded-full hover:bg-white/10 transition-colors">
+                <button onClick={showContact} title={t('chat.staff')} aria-label={t('chat.staff')} className="p-1.5 rounded-full hover:bg-white/10 transition-colors">
                   <Headset size={17} />
                 </button>
                 {messages.length > 0 && (
-                  <button onClick={reset} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới" className="p-1.5 rounded-full hover:bg-white/10 transition-colors">
+                  <button onClick={reset} title={t('chat.newChat')} aria-label={t('chat.newChat')} className="p-1.5 rounded-full hover:bg-white/10 transition-colors">
                     <RotateCcw size={16} />
                   </button>
                 )}
-                <button onClick={closeChat} title="Đóng" aria-label="Đóng" className="p-1.5 rounded-full hover:bg-white/10 transition-colors">
+                <button onClick={closeChat} title={t('chat.close')} aria-label={t('chat.close')} className="p-1.5 rounded-full hover:bg-white/10 transition-colors">
                   <X size={19} />
                 </button>
               </div>
@@ -146,11 +138,11 @@ export default function Chatbot() {
               {messages.length === 0 && (
                 <div className="flex flex-col items-center gap-4 mt-2">
                   <p className="text-center text-gray-500 text-xs leading-relaxed">
-                    Xin chào! Mình là trợ lý ảo của <Logo variant="dark" size="xs" className="mx-0.5" />.<br />
-                    Mình có thể giúp bạn tìm sản phẩm, tư vấn size, tra cứu đơn hàng và mã giảm giá.
+                    {t('chat.hello')} <Logo variant="dark" size="xs" className="mx-0.5" />.<br />
+                    {t('chat.intro')}
                   </p>
                   <div className="flex flex-wrap justify-center gap-2">
-                    {QUICK_REPLIES.map((q) => (
+                    {t('chat.quick').map((q) => (
                       <button
                         key={q}
                         onClick={() => submit(q, { quickReply: true })}
@@ -171,7 +163,7 @@ export default function Chatbot() {
 
               {/* Gợi ý câu tiếp theo: chỉ dưới câu trả lời MỚI NHẤT, khi AI đã trả lời xong */}
               {!isLoading && lastMessage?.role === 'assistant' && lastMessage.suggestions?.length > 0 && (
-                <div className="flex flex-wrap gap-2 pl-1" aria-label="Gợi ý câu hỏi tiếp theo">
+                <div className="flex flex-wrap gap-2 pl-1" aria-label={t('chat.suggestAria')}>
                   {lastMessage.suggestions.map((q) => (
                     <button
                       key={q}
@@ -197,7 +189,7 @@ export default function Chatbot() {
               {error && (
                 <div className="text-red-600 text-xs text-center p-2 bg-red-50 rounded flex items-center justify-center gap-2">
                   <span>{error}</span>
-                  <button onClick={() => setError(null)} aria-label="Ẩn lỗi" className="text-red-400 hover:text-red-600">
+                  <button onClick={() => setError(null)} aria-label={t('chat.hideError')} className="text-red-400 hover:text-red-600">
                     <X size={12} />
                   </button>
                 </div>
@@ -213,7 +205,7 @@ export default function Chatbot() {
                 className="flex-1 px-4 py-2 bg-[#F5F5F5] rounded-full text-sm outline-none border border-transparent focus:border-[#111] transition-colors"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Nhắn tin cho MAMAIS01..."
+                placeholder={t('chat.placeholder')}
                 autoComplete="off"
                 maxLength={1000}
               />
@@ -221,8 +213,8 @@ export default function Chatbot() {
                 <button
                   type="button"
                   onClick={stop}
-                  title="Dừng trả lời"
-                  aria-label="Dừng trả lời"
+                  title={t('chat.stop')}
+                  aria-label={t('chat.stop')}
                   className="w-9 h-9 bg-[#111] text-white rounded-full hover:bg-gray-800 transition-colors flex-shrink-0 flex items-center justify-center"
                 >
                   <Square size={13} fill="currentColor" />
@@ -231,7 +223,7 @@ export default function Chatbot() {
                 <button
                   type="submit"
                   disabled={!input.trim()}
-                  aria-label="Gửi"
+                  aria-label={t('chat.send')}
                   className="w-9 h-9 bg-[#111] text-white rounded-full hover:bg-gray-800 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors flex-shrink-0 flex items-center justify-center"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -242,11 +234,11 @@ export default function Chatbot() {
 
             {/* Gặp người thật qua Messenger */}
             <div className="px-4 pb-3 bg-white text-center text-[11px] text-[#8A8A8A]">
-              Cần người thật hỗ trợ?{' '}
+              {t('chat.human')}{' '}
               <a href={MESSENGER_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#111] underline underline-offset-2 hover:text-[#6B6B6B]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/messenger-color.svg" alt="" className="w-3.5 h-3.5" />
-                Nhắn qua Messenger
+                {t('chat.messenger')}
               </a>
             </div>
           </motion.div>

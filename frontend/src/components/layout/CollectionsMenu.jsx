@@ -25,7 +25,7 @@ export default function CollectionsMenu({ open, glass = false, onClose }) {
       {/* Chiếm nửa trên màn hình (nửa dưới vẫn thấy trang / video) */}
       <div className="h-full px-12 pt-14 pb-6 flex justify-between gap-12">
         {/* Trái: tối đa 8 bộ sưu tập (1 cột), còn lại xem ở "View all collections" */}
-        <nav aria-label="Bộ sưu tập" className="min-w-0">
+        <nav aria-label={t('collectionsMenu.aria')} className="min-w-0">
           <div className="flex flex-col gap-2.5">
           {collections.slice(0, MAX_NAMES).map((c, i) => (
             <Link

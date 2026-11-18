@@ -1,9 +1,8 @@
+import { pageTitle } from '@/i18n/server';
 import ShopPage from '@/components/pages/ShopPage';
 import { Suspense } from 'react';
 
-export const metadata = {
-  title: 'MAMAIS01 - Cửa hàng',
-};
+export const generateMetadata = pageTitle('meta.shop');
 
 export default function Page() {
   return (

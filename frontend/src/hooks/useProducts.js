@@ -1,5 +1,6 @@
 "use client";
 import { useCallback } from 'react';
+import { useT } from '@/i18n/LanguageProvider';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { getProductsAPI } from '../api/productApi.js';
 import { useAsyncData } from './useAsyncData';
@@ -9,6 +10,7 @@ import { useAsyncData } from './useAsyncData';
  * Used by ShopPage
  */
 const useProducts = () => {
+  const { t } = useT();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -45,7 +47,7 @@ const useProducts = () => {
   // Tìm kiếm thông minh: id sản phẩm tìm được nhờ AI (tên / mô tả không chứa từ khóa)
   const aiMatchIds = data?.aiMatchIds ?? [];
   const error = loadError && !isLoading
-    ? (loadError.response?.data?.message || 'Không thể tải sản phẩm')
+    ? (loadError.response?.data?.message || t('shopPage.loadFail'))
     : null;
 
   const updateSearchParams = (params) => {

@@ -113,6 +113,7 @@ public class ChatbotService {
 
     public Flux<ChatEvent> chat(ChatRequest request, User user) {
         ChatTurnContext turn = new ChatTurnContext(user, sanitizeCart(request.cart()));
+        turn.setLanguage(request.lang());
         List<Message> messages = new ArrayList<>();
         // Dùng SystemMessage thay vì .system(text) để Spring AI không coi dấu { } trong nội dung là biến template
         messages.add(new SystemMessage(promptBuilder.build(turn, ragAdvisor != null)));
@@ -247,7 +248,7 @@ public class ChatbotService {
         }
 
         List<String> suggestions = ChatSuggestions.parse(rawText);
-        if (suggestions.isEmpty()) suggestions = ChatSuggestions.fallback(turn.toolsUsed(), turn.isLoggedIn());
+        if (suggestions.isEmpty()) suggestions = ChatSuggestions.fallback(turn.toolsUsed(), turn.isLoggedIn(), turn.english());
         turn.setSuggestionSource(ChatSuggestions.parse(rawText).isEmpty() ? "fallback" : "ai");
         events.add(ChatEvent.suggestions(suggestions));
         return events;

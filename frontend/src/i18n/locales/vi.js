@@ -36,6 +36,7 @@ const vi = {
     ok: 'Tôi đã hiểu',
   },
   shopMenu: {
+    aria: 'Loại sản phẩm',
     allClothing: 'Tất cả sản phẩm',
     newArrivals: 'Hàng mới về',
     menswear: 'Đồ nam',
@@ -50,7 +51,7 @@ const vi = {
     SHORT: 'Quần short',
     ACCESSORIES: 'Phụ kiện',
   },
-  collectionsMenu: { viewAll: 'Xem tất cả bộ sưu tập' },
+  collectionsMenu: { aria: 'Bộ sưu tập', viewAll: 'Xem tất cả bộ sưu tập' },
   fullMenu: {
     sections: { shop: 'Cửa hàng', collections: 'Bộ sưu tập', account: 'Tài khoản' },
     groups: { new: 'Mới', categories: 'Danh mục', collections: 'Bộ sưu tập', mine: 'Của tôi', session: 'Phiên', signIn: 'Đăng nhập', support: 'Hỗ trợ' },
@@ -107,6 +108,7 @@ const vi = {
     },
   },
   shopPage: {
+    loadFail: 'Không thể tải sản phẩm',
     bannerAlt: 'Banner cửa hàng',
     resultsFor: 'Kết quả cho “{q}” · {n} sản phẩm',
     aiNote: 'có gợi ý theo ý nghĩa bằng AI',
@@ -236,11 +238,13 @@ const vi = {
     memberDiscount: 'Chiết khấu', discount: 'Giảm giá ({code})', code: 'Mã {code}', notApplied: 'Không áp dụng',
   },
   meta: {
+    shop: 'Cửa hàng', checkout: 'Thanh toán', collections: 'Bộ sưu tập', product: 'Chi tiết sản phẩm',
     signIn: 'Đăng nhập', account: 'Tài khoản', profile: 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', orderDetail: 'Chi tiết đơn hàng',
     order: 'Đơn {code}', addresses: 'Địa chỉ đã lưu', membership: 'Khách hàng thân thiết', security: 'Đổi mật khẩu', contact: 'Liên hệ shop',
     wishlist: 'Yêu thích', help: 'Trợ giúp',
   },
   auth: {
+    registerFail: 'Đăng ký thất bại',
     back: 'Quay lại', homeAria: 'Về trang chủ MAMAIS01', loginOk: 'Đăng nhập thành công', resetOk: 'Đã đặt lại mật khẩu',
     googleFail: 'Đăng nhập Google thất bại, vui lòng thử lại', needEmailPw: 'Vui lòng nhập email và mật khẩu', wrongPw: 'Email hoặc mật khẩu không đúng',
     passwordless: 'Đăng nhập không cần mật khẩu', pwTitle: 'Đăng nhập bằng mật khẩu', password: 'Mật khẩu', passwordPh: 'MẬT KHẨU',
@@ -260,6 +264,7 @@ const vi = {
     confirmPw: 'Nhập lại mật khẩu mới', processing: 'Đang xử lý…', resetPw: 'Đặt lại mật khẩu', resendInShort: 'Gửi lại sau {n} giây', checkSpamShort: 'Kiểm tra cả thư mục Spam / Quảng cáo',
   },
   account: {
+    updateFail: 'Cập nhật thất bại',
     menu: { profile: 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', addresses: 'Địa chỉ đã lưu', membership: 'Khách hàng thân thiết', security: 'Đổi mật khẩu', contact: 'Liên hệ shop' },
     nav: 'Tài khoản', back: 'Tài khoản', logout: 'Đăng xuất', logoutConfirm: 'Bạn chắc chắn muốn đăng xuất khỏi tài khoản?', cancel: 'Hủy', close: 'Đóng',
     save: 'Lưu', saving: 'Đang lưu…', updated: 'Đã cập nhật', notSet: 'Chưa cập nhật', locked: 'Đã khóa', gotIt: 'Đã hiểu',
@@ -341,6 +346,25 @@ const vi = {
     help: 'Trợ giúp', helpDesc: 'Câu trả lời cho các thắc mắc về tài khoản, đơn hàng, thanh toán, vận chuyển và quyền riêng tư tại MAMAIS01.',
     privacy: 'Chính sách bảo mật và quyền riêng tư', privacyDesc: 'MAMAIS01 thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân của khách hàng như thế nào.',
     contact: 'Liên hệ', social: 'Mạng xã hội',
+  },
+  cookie: {
+    centerTitle: 'Trung tâm tùy chọn quyền riêng tư', close: 'Đóng', typesAria: 'Loại cookie', more: 'Thêm thông tin',
+    confirm: 'Xác nhận lựa chọn', necessaryOnly: 'Chỉ dùng cookie cần thiết', allowAll: 'Cho phép tất cả', bannerAria: 'Thông báo cookie',
+    banner1: 'Ngoài các cookie cần thiết để website hoạt động (đăng nhập, giỏ hàng, thanh toán), MAMAIS01 sử dụng cookie phân tích để ghi nhận ẩn danh trang bạn xem và sản phẩm bạn quan tâm, nhằm đo lường hiệu quả website, hiểu rõ hơn sở thích của bạn và gợi ý sản phẩm phù hợp. Chúng tôi không thu thập nội dung tin nhắn, thông tin giao hàng hay thanh toán.',
+    banner2: 'Bạn có thể chọn “Chấp nhận tất cả” để đồng ý hoặc “Cài đặt cookie” để tùy chỉnh lựa chọn. Bạn có thể thay đổi lựa chọn, đặc biệt là rút lại sự đồng ý, trên website của chúng tôi bất cứ lúc nào.',
+    banner3: 'Để biết thêm về các công nghệ này và cách chúng được sử dụng trên website, vui lòng xem', policy: 'Chính sách cookie',
+    settings: 'Cài đặt cookie', acceptAll: 'Chấp nhận tất cả',
+  },
+  chat: {
+    aria: 'Trợ giúp — trợ lý mua sắm MAMAIS01', title: 'Trợ giúp', status: 'Trợ lý AI · Trả lời ngay', staff: 'Gặp nhân viên', newChat: 'Cuộc trò chuyện mới', close: 'Đóng',
+    hello: 'Xin chào! Mình là trợ lý ảo của', intro: 'Mình có thể giúp bạn tìm sản phẩm, tư vấn size, tra cứu đơn hàng và mã giảm giá.',
+    quick: ['Tìm áo thun còn hàng', 'Tư vấn size cho mình', 'Sản phẩm bán chạy nhất', 'Tra cứu đơn hàng', 'Hạng thành viên của tôi', 'Phí ship thế nào?', 'Kiểm tra mã giảm giá'],
+    suggestAria: 'Gợi ý câu hỏi tiếp theo', hideError: 'Ẩn lỗi', placeholder: 'Nhắn tin cho MAMAIS01...', stop: 'Dừng trả lời', send: 'Gửi',
+    human: 'Cần người thật hỗ trợ?', messenger: 'Nhắn qua Messenger',
+    contactTitle: 'Liên hệ nhân viên MAMAIS01', contactMessenger: 'Nhắn tin qua Messenger', contactHotline: 'Gọi hotline {n}',
+    contactIntro: 'Bạn có thể liên hệ nhân viên MAMAIS01 qua các kênh dưới đây nhé:',
+    andMore: ' và {n} sản phẩm khác', chooseSize: 'Vui lòng chọn size', left: 'Còn {n}', soldOut: 'Hết hàng', add: 'Thêm vào giỏ', outOfStock: 'Tạm hết hàng',
+    errConn: 'Lỗi kết nối. Vui lòng thử lại.', errBusy: 'AI đang quá tải. Vui lòng thử lại sau ít phút!',
   },
 };
 export default vi;

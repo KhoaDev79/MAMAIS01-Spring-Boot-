@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { setConsent } from '@/lib/tracking/tracker';
+import { useT } from '@/i18n/LanguageProvider';
+import { COOKIE_TABS_EN } from './cookieTabs.en';
 
 /** Mở hộp "Cài đặt cookie" từ bất kỳ đâu (vd link ở footer): `window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS))`. */
 export const OPEN_COOKIE_SETTINGS = 'mm-open-cookie-settings';
@@ -83,7 +85,9 @@ function Toggle({ checked, disabled, onChange, label }) {
 function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
   const [analytics, setAnalytics] = useState(initialAnalytics);
   const [active, setActive] = useState(initialTab);
-  const tab = TABS.find((t) => t.key === active);
+  const { t: tr, lang } = useT();
+  const tabs = lang === 'en' ? COOKIE_TABS_EN : TABS;
+  const tab = tabs.find((t) => t.key === active);
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
@@ -103,16 +107,16 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
         className="relative w-full h-full sm:h-[min(820px,92vh)] sm:max-w-[1000px] flex flex-col bg-white text-[#111]">
         {/* Tiêu đề */}
         <div className="relative flex items-center justify-center h-16 sm:h-[72px] px-12 border-b border-[#111]">
-          <h2 id="cookie-settings-title" className="text-[15px] sm:text-lg text-center">Trung tâm tùy chọn quyền riêng tư</h2>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="absolute right-4 sm:right-6 p-1 text-[#444] hover:text-[#111]">
+          <h2 id="cookie-settings-title" className="text-[15px] sm:text-lg text-center">{tr('cookie.centerTitle')}</h2>
+          <button type="button" onClick={onClose} aria-label={tr('cookie.close')} className="absolute right-4 sm:right-6 p-1 text-[#444] hover:text-[#111]">
             <X size={24} strokeWidth={2} />
           </button>
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col sm:grid sm:grid-cols-[42%_58%]">
           {/* Danh sách mục */}
-          <nav aria-label="Loại cookie" className="shrink-0 flex sm:block overflow-x-auto no-scrollbar border-b sm:border-b-0 sm:border-r border-[#111]">
-            {TABS.map((t) => {
+          <nav aria-label={tr('cookie.typesAria')} className="shrink-0 flex sm:block overflow-x-auto no-scrollbar border-b sm:border-b-0 sm:border-r border-[#111]">
+            {tabs.map((t) => {
               const on = t.key === active;
               return (
                 <button key={t.key} type="button" onClick={() => setActive(t.key)} aria-current={on ? 'true' : undefined}
@@ -148,7 +152,7 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
             {tab.more && (
               <button type="button" onClick={() => setActive(tab.more)}
                 className="mt-6 text-[15px] sm:text-[16px] underline underline-offset-4 hover:text-[#6B6B6B]">
-                Thêm thông tin
+                {tr('cookie.more')}
               </button>
             )}
           </div>
@@ -156,10 +160,10 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
 
         {/* Chân hộp */}
         <div className="border-t border-[#111] px-4 sm:px-8 py-4 sm:py-6 flex flex-col-reverse sm:flex-row sm:items-center gap-2.5 sm:gap-5">
-          <button type="button" onClick={() => save(analytics)} className={`${footerBtn} sm:min-w-[260px]`}>Xác nhận lựa chọn</button>
+          <button type="button" onClick={() => save(analytics)} className={`${footerBtn} sm:min-w-[260px]`}>{tr('cookie.confirm')}</button>
           <div className="hidden sm:block flex-1" />
-          <button type="button" onClick={() => save(false)} className={footerBtn}>Chỉ dùng cookie cần thiết</button>
-          <button type="button" onClick={() => save(true)} className={`${footerBtn} sm:min-w-[170px]`}>Cho phép tất cả</button>
+          <button type="button" onClick={() => save(false)} className={footerBtn}>{tr('cookie.necessaryOnly')}</button>
+          <button type="button" onClick={() => save(true)} className={`${footerBtn} sm:min-w-[170px]`}>{tr('cookie.allowAll')}</button>
         </div>
       </div>
     </div>
@@ -173,6 +177,7 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
  */
 export default function CookieConsent({ showBanner, consent }) {
   const [settingsOpen, setSettingsOpen] = useState(false); // false | tên mục cần mở
+  const { t } = useT();
 
   useEffect(() => {
     const open = () => setSettingsOpen('privacy');
@@ -183,34 +188,27 @@ export default function CookieConsent({ showBanner, consent }) {
   return (
     <>
       {showBanner && !settingsOpen && (
-        <div role="region" aria-label="Thông báo cookie"
+        <div role="region" aria-label={t('cookie.bannerAria')}
           className="fixed inset-x-0 bottom-0 z-[10001] bg-white text-[#111] shadow-[0_-4px_24px_rgba(0,0,0,0.08)]">
           <div className="px-4 sm:px-5 pt-5 pb-4 sm:pb-5">
             <div className="max-w-[1180px] space-y-2.5 sm:space-y-3 text-[13px] sm:text-sm leading-[1.6] max-h-[45vh] overflow-y-auto">
+              <p>{t('cookie.banner1')}</p>
+              <p className="hidden sm:block">{t('cookie.banner2')}</p>
               <p>
-                Ngoài các cookie cần thiết để website hoạt động (đăng nhập, giỏ hàng, thanh toán), MAMAIS01 sử dụng cookie phân tích
-                để ghi nhận ẩn danh trang bạn xem và sản phẩm bạn quan tâm, nhằm đo lường hiệu quả website, hiểu rõ hơn sở thích của bạn
-                và gợi ý sản phẩm phù hợp. Chúng tôi không thu thập nội dung tin nhắn, thông tin giao hàng hay thanh toán.
-              </p>
-              <p className="hidden sm:block">
-                Bạn có thể chọn “Chấp nhận tất cả” để đồng ý hoặc “Cài đặt cookie” để tùy chỉnh lựa chọn. Bạn có thể thay đổi lựa chọn,
-                đặc biệt là rút lại sự đồng ý, trên website của chúng tôi bất cứ lúc nào.
-              </p>
-              <p>
-                Để biết thêm về các công nghệ này và cách chúng được sử dụng trên website, vui lòng xem{' '}
+                {t('cookie.banner3')}{' '}
                 <button type="button" onClick={() => setSettingsOpen('policy')} className="underline underline-offset-2 hover:text-[#6B6B6B]">
-                  Chính sách cookie
+                  {t('cookie.policy')}
                 </button>.
               </p>
             </div>
             <div className="mt-5 flex items-center justify-end gap-6 sm:gap-8">
               <button type="button" onClick={() => setSettingsOpen('privacy')}
                 className="text-[13px] sm:text-sm uppercase tracking-[0.02em] hover:text-[#6B6B6B] transition-colors">
-                Cài đặt cookie
+                {t('cookie.settings')}
               </button>
               <button type="button" onClick={() => setConsent('granted')}
                 className="h-11 sm:h-12 px-5 sm:px-7 rounded-[5px] bg-[#111] text-white text-[13px] sm:text-sm uppercase tracking-[0.02em] hover:bg-[#333] transition-colors">
-                Chấp nhận tất cả
+                {t('cookie.acceptAll')}
               </button>
             </div>
           </div>
