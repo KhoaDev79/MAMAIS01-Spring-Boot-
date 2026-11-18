@@ -8,6 +8,8 @@
  *  - links: [{ href, label }] link liên quan hiện dưới câu trả lời
  *  - action: 'cookie' (mở Cài đặt cookie) | 'chat' (mở trợ lý AI) — bấm là chạy luôn, không mở khung trả lời
  */
+import { HELP_TOPICS_EN, HELP_GROUP_TITLES_EN } from './helpContent.en';
+
 export const HELP_TOPICS = {
   /* ── Tài khoản ── */
   signIn: {
@@ -183,3 +185,21 @@ export const HELP_GROUPS = [
 
 /** Chủ đề có mở được không (có câu trả lời hoặc có hành động). */
 export const isOpenable = (t) => Boolean(t && (t.body?.length || t.action));
+
+/* ── Bản tiếng Anh: ghép chữ của helpContent.en.js vào cấu trúc ở trên (href / action / thứ tự giữ nguyên) ── */
+const TOPICS_EN = Object.fromEntries(Object.entries(HELP_TOPICS).map(([id, t]) => {
+  const e = HELP_TOPICS_EN[id] || {};
+  return [id, {
+    ...t,
+    title: e.title || t.title,
+    body: e.body || t.body,
+    // tìm được bằng cả từ khóa tiếng Anh lẫn tiếng Việt
+    keywords: [t.keywords, e.keywords].filter(Boolean).join(' '),
+    links: t.links?.map((l, i) => ({ ...l, label: e.links?.[i] || l.label })),
+  }];
+}));
+const GROUPS_EN = HELP_GROUPS.map((g, i) => ({ ...g, title: HELP_GROUP_TITLES_EN[i] || g.title }));
+
+/** Chủ đề / nhóm theo ngôn ngữ đang chọn. */
+export const helpTopics = (lang) => (lang === 'en' ? TOPICS_EN : HELP_TOPICS);
+export const helpGroups = (lang) => (lang === 'en' ? GROUPS_EN : HELP_GROUPS);

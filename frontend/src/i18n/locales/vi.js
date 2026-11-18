@@ -238,7 +238,7 @@ const vi = {
   meta: {
     signIn: 'Đăng nhập', account: 'Tài khoản', profile: 'Thông tin tài khoản', orders: 'Lịch sử đơn hàng', orderDetail: 'Chi tiết đơn hàng',
     order: 'Đơn {code}', addresses: 'Địa chỉ đã lưu', membership: 'Khách hàng thân thiết', security: 'Đổi mật khẩu', contact: 'Liên hệ shop',
-    wishlist: 'Yêu thích',
+    wishlist: 'Yêu thích', help: 'Trợ giúp',
   },
   auth: {
     back: 'Quay lại', homeAria: 'Về trang chủ MAMAIS01', loginOk: 'Đăng nhập thành công', resetOk: 'Đã đặt lại mật khẩu',
@@ -328,5 +328,19 @@ const vi = {
     },
   },
   wishlist: { title: 'Sản phẩm yêu thích', empty: 'Bạn chưa thêm sản phẩm yêu thích nào', explore: 'Khám phá sản phẩm' },
+  help: {
+    title: 'Trợ giúp', searchLabel: 'Chúng tôi có thể giúp gì cho bạn?', searchPh: 'CHÚNG TÔI CÓ THỂ GIÚP GÌ CHO BẠN?', results: 'Kết quả cho “{q}”',
+    noResults: 'Không tìm thấy chủ đề phù hợp.', askAi: 'Hỏi trợ lý AI', faq: 'Các thắc mắc thường gặp', allTopics: 'Tất cả các chủ đề trợ giúp',
+    notFound: 'Bạn không tìm thấy những gì bạn đang tìm kiếm?', contactUs: 'Liên hệ với chúng tôi', stillNeed: 'Vẫn cần hỗ trợ?', close: 'Đóng',
+  },
+  privacy: { title: 'Chính sách bảo mật và quyền riêng tư', toc: 'Mục lục', updated: 'Cập nhật lần cuối: {d}' },
+  notFound: { title: 'Trang không tồn tại', text: 'Trang bạn đang tìm kiếm đã bị xóa hoặc không tồn tại.', home: '← Về trang chủ' },
+  contactPage: { follow: 'THEO DÕI', email: 'EMAIL', office: 'VĂN PHÒNG &', showroom: 'SHOWROOM' },
+  socialPage: { line1: 'MẠNG', line2: 'XÃ HỘI' },
+  metaExtra: {
+    help: 'Trợ giúp', helpDesc: 'Câu trả lời cho các thắc mắc về tài khoản, đơn hàng, thanh toán, vận chuyển và quyền riêng tư tại MAMAIS01.',
+    privacy: 'Chính sách bảo mật và quyền riêng tư', privacyDesc: 'MAMAIS01 thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân của khách hàng như thế nào.',
+    contact: 'Liên hệ', social: 'Mạng xã hội',
+  },
 };
 export default vi;

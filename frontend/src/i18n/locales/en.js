@@ -238,7 +238,7 @@ const en = {
   meta: {
     signIn: 'Sign in', account: 'Account', profile: 'Account details', orders: 'Order history', orderDetail: 'Order details',
     order: 'Order {code}', addresses: 'Saved addresses', membership: 'Loyalty programme', security: 'Change password', contact: 'Contact us',
-    wishlist: 'Wishlist',
+    wishlist: 'Wishlist', help: 'Help',
   },
   auth: {
     back: 'Back', homeAria: 'MAMAIS01 home', loginOk: 'Signed in successfully', resetOk: 'Your password has been reset',
@@ -328,5 +328,19 @@ const en = {
     },
   },
   wishlist: { title: 'Wishlist', empty: "You haven't added anything to your wishlist yet", explore: 'Explore products' },
+  help: {
+    title: 'Help', searchLabel: 'How can we help you?', searchPh: 'HOW CAN WE HELP YOU?', results: 'Results for “{q}”',
+    noResults: 'No matching topics found.', askAi: 'Ask the AI assistant', faq: 'Frequently asked questions', allTopics: 'All help topics',
+    notFound: "Can't find what you're looking for?", contactUs: 'Contact us', stillNeed: 'Still need help?', close: 'Close',
+  },
+  privacy: { title: 'Privacy policy', toc: 'Contents', updated: 'Last updated: {d}' },
+  notFound: { title: 'Page not found', text: "The page you're looking for has been removed or doesn't exist.", home: '← Back to home' },
+  contactPage: { follow: 'FOLLOW US', email: 'EMAIL', office: 'OFFICE &', showroom: 'SHOWROOM' },
+  socialPage: { line1: 'SOCIAL', line2: 'MEDIA' },
+  metaExtra: {
+    help: 'Help', helpDesc: 'Answers to questions about accounts, orders, payment, delivery and privacy at MAMAIS01.',
+    privacy: 'Privacy policy', privacyDesc: 'How MAMAIS01 collects, uses, stores and protects customers’ personal data.',
+    contact: 'Contact', social: 'Social media',
+  },
 };
 export default en;

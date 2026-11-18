@@ -1,6 +1,9 @@
 "use client";
 import Link from 'next/link';
 import { OPEN_COOKIE_SETTINGS } from '@/components/tracking/CookieConsent';
+import { useT } from '@/i18n/LanguageProvider';
+import { H2, P, UL } from '@/components/privacy/parts';
+import PrivacyEn, { SECTIONS_EN } from '@/components/privacy/PrivacyEn';
 
 const UPDATED = '16/11/2026';
 
@@ -20,27 +23,23 @@ const SECTIONS = [
   ['lien-he', 'Liên hệ'],
 ];
 
-const H2 = ({ id, children }) => (
-  <h2 id={id} className="scroll-mt-28 text-[15px] uppercase tracking-[0.02em] text-[#111] pt-10 mb-4">{children}</h2>
-);
-const P = ({ children }) => <p className="text-[14px] leading-[1.75] text-[#3A3A3A] mb-4">{children}</p>;
-const UL = ({ children }) => <ul className="list-disc pl-5 mb-4 space-y-2 text-[14px] leading-[1.75] text-[#3A3A3A]">{children}</ul>;
-
 /**
  * Chính sách bảo mật và quyền riêng tư. Nội dung mô tả đúng cách website đang xử lý dữ liệu (xem code: users / orders ở
  * PostgreSQL, tracking_events có TTL 180 ngày, mật khẩu băm BCrypt, mã đăng nhập băm, chatbot không lưu nội dung tin nhắn).
  * Sửa hệ thống thì sửa cả trang này.
  */
 export default function PrivacyPage() {
+  const { t, lang } = useT();
+  const en = lang === 'en';
   return (
     <div className="min-h-screen bg-white pt-28 pb-24">
       <div className="mx-auto max-w-[1100px] px-6 sm:px-10 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
         {/* Mục lục (máy tính) */}
-        <nav aria-label="Mục lục" className="hidden lg:block">
+        <nav aria-label={t('privacy.toc')} className="hidden lg:block">
           <div className="sticky top-28">
-            <p className="text-[11px] uppercase tracking-[0.06em] text-[#8A8A8A] mb-4">Mục lục</p>
+            <p className="text-[11px] uppercase tracking-[0.06em] text-[#8A8A8A] mb-4">{t('privacy.toc')}</p>
             <ol className="space-y-2.5">
-              {SECTIONS.map(([id, title]) => (
+              {(en ? SECTIONS_EN : SECTIONS).map(([id, title]) => (
                 <li key={id}>
                   <a href={`#${id}`} className="text-[13px] text-[#5A5A5A] hover:text-[#111] transition-colors">{title}</a>
                 </li>
@@ -50,8 +49,10 @@ export default function PrivacyPage() {
         </nav>
 
         <article className="max-w-[680px]">
-          <h1 className="text-[22px] sm:text-[26px] uppercase tracking-[0.01em] text-[#111]">Chính sách bảo mật và quyền riêng tư</h1>
-          <p className="mt-3 text-[13px] text-[#8A8A8A]">Cập nhật lần cuối: {UPDATED}</p>
+          <h1 className="text-[22px] sm:text-[26px] uppercase tracking-[0.01em] text-[#111]">{t('privacy.title')}</h1>
+          <p className="mt-3 text-[13px] text-[#8A8A8A]">{t('privacy.updated', { d: UPDATED })}</p>
+
+          {en ? <PrivacyEn /> : (<>
 
           <p className="mt-8 text-[14px] leading-[1.75] text-[#3A3A3A]">
             MAMAIS01 tôn trọng quyền riêng tư của bạn. Trang này giải thích chúng tôi thu thập dữ liệu cá nhân nào, dùng để
@@ -157,6 +158,7 @@ export default function PrivacyPage() {
             <li>Hotline: +84 387 466 222</li>
             <li>Hoặc trang <Link href="/contact" className="underline underline-offset-4 text-[#111]">Liên hệ</Link>.</li>
           </UL>
+          </>)}
         </article>
       </div>
     </div>

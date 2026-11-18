@@ -1,8 +1,15 @@
-export const metadata = {
-  title: 'MAMAIS01 - Social',
-};
+import { getServerLang } from '@/i18n/server';
+import { translate } from '@/i18n/translate';
+export async function generateMetadata() {
+  const lang = await getServerLang();
+  return {
+    title: `${translate(lang, 'metaExtra.social')} — MAMAIS01`,
+  };
+}
 
-export default function SocialPage() {
+export default async function SocialPage() {
+  const lang = await getServerLang();
+  const t = (k) => translate(lang, k);
   const socials = [
     { name: 'Facebook', url: 'https://www.facebook.com/minh.khoa.908020/' },
     { name: 'Instagram', url: 'https://www.instagram.com/_oow.kah?igsh=MzlwYXp3YjRhejZo&utm_source=qr' },
@@ -16,7 +23,7 @@ export default function SocialPage() {
         <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-8 md:gap-16 items-start">
           <div>
             <h2 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase leading-tight tracking-tight">
-              SOCIAL<br />MEDIAS
+              {t('socialPage.line1')}<br />{t('socialPage.line2')}
             </h2>
           </div>
           <div className="flex flex-col">

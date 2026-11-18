@@ -1,9 +1,14 @@
+import { getServerLang } from '@/i18n/server';
+import { translate } from '@/i18n/translate';
 import PrivacyPage from '@/components/pages/PrivacyPage';
 
-export const metadata = {
-  title: 'Chính sách bảo mật và quyền riêng tư — MAMAIS01',
-  description: 'MAMAIS01 thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân của khách hàng như thế nào.',
-};
+export async function generateMetadata() {
+  const lang = await getServerLang();
+  return {
+    title: `${translate(lang, 'metaExtra.privacy')} — MAMAIS01`,
+    description: translate(lang, 'metaExtra.privacyDesc'),
+  };
+}
 
 export default function Page() {
   return <PrivacyPage />;
