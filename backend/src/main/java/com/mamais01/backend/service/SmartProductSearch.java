@@ -93,8 +93,10 @@ public class SmartProductSearch {
         List<Product> ordered = new ArrayList<>(all);
         boolean relevance = sort == null || "position".equals(sort);
         if (relevance) {
-            // Ổn định: cùng nhóm thì giữ thứ tự cũ (vị trí hiển thị), riêng nhóm "khớp ý nghĩa" xếp theo điểm
-            ordered.sort(Comparator.<Product>comparingInt(p -> rank.get(p.getId()))
+            // Món hết hàng luôn dồn về cuối (như danh sách thường). Ổn định: cùng nhóm thì giữ thứ tự cũ
+            // (vị trí hiển thị), riêng nhóm "khớp ý nghĩa" xếp theo điểm
+            ordered.sort(Comparator.<Product, Boolean>comparing(SmartProductSearch::soldOut)
+                    .thenComparingInt(p -> rank.get(p.getId()))
                     .thenComparing(p -> rank.get(p.getId()) == 2 ? -scores.getOrDefault(p.getId(), 0.0) : 0.0));
         }
 
@@ -193,5 +195,10 @@ public class SmartProductSearch {
 
     private static boolean contains(String s, String needle) {
         return s != null && s.toLowerCase(Locale.ROOT).contains(needle);
+    }
+
+    /** Mọi biến thể đều hết (theo bản sao tồn kho trong MongoDB, cùng nguồn với bộ lọc "còn hàng"). */
+    static boolean soldOut(Product p) {
+        return p.getVariants() == null || p.getVariants().stream().noneMatch(v -> v.getStock() != null && v.getStock() > 0);
     }
 }

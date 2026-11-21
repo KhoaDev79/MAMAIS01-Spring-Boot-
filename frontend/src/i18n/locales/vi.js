@@ -203,7 +203,7 @@ const vi = {
     address: 'ĐỊA CHỈ GIAO HÀNG',
     fullName: 'Họ tên', phone: 'Số điện thoại', email: 'Email', street: 'Địa chỉ', province: 'Tỉnh/Thành phố', ward: 'Phường/Xã', note: 'Ghi chú',
     fullNamePh: 'Nguyễn Văn A', streetPh: 'Số nhà, tên đường', notePh: 'Ghi chú cho người giao hàng...',
-    chooseProvince: 'Chọn Tỉnh/TP', loading: 'Đang tải…', chooseWard: 'Chọn Phường/Xã',
+    chooseProvince: 'Chọn Tỉnh/TP', loading: 'Đang tải…', chooseWard: 'Chọn Phường/Xã', noMatch: 'Không tìm thấy kết quả phù hợp',
     requireField: 'Vui lòng chọn/nhập {field}', invalidPhone: 'Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)',
     outdatedAddress: 'Địa chỉ đã lưu theo đơn vị hành chính cũ. Từ 01/07/2025 cả nước còn 34 tỉnh / thành và bỏ cấp quận / huyện — vui lòng chọn lại Tỉnh / Thành phố và Phường / Xã.',
     payment: 'PHƯƠNG THỨC THANH TOÁN',
@@ -252,7 +252,7 @@ const vi = {
     title: 'Tra cứu đơn hàng', intro: 'Nhập mã đơn (DH…) và số điện thoại đã dùng khi đặt hàng.',
     code: 'Mã đơn hàng', phone: 'Số điện thoại', submit: 'Tra cứu', searching: 'Đang tìm…',
     notFound: 'Không tìm thấy đơn hàng với mã và số điện thoại này', required: 'Vui lòng nhập mã đơn và số điện thoại',
-    status: 'Trạng thái', payment: 'Thanh toán', total: 'Tổng tiền', items: 'Sản phẩm', placedAt: 'Ngày đặt', province: 'Giao đến',
+    status: 'Trạng thái', payment: 'Thanh toán', total: 'Tổng tiền', items: 'Sản phẩm', placedAt: 'Ngày đặt', province: 'Giao đến', trackingNumber: 'Mã vận đơn',
     link: 'Tra cứu đơn hàng', save: 'Lưu lại mã đơn để tra cứu sau tại',
   },
   auth: {
@@ -309,7 +309,7 @@ const vi = {
     addr: {
       title: 'Địa chỉ đã lưu', add: 'Thêm địa chỉ', addNew: 'Thêm địa chỉ mới', edit: 'Sửa địa chỉ', save: 'Lưu địa chỉ', name: 'Họ tên người nhận', phone: 'Số điện thoại',
       outdated: 'Địa chỉ này theo đơn vị hành chính cũ. Từ 01/07/2025 cả nước còn 34 tỉnh / thành và bỏ cấp quận / huyện — vui lòng chọn lại Tỉnh / Thành phố và Phường / Xã.',
-      province: 'Tỉnh / Thành phố', chooseProvince: 'Chọn tỉnh / thành phố', loading: 'Đang tải…', ward: 'Phường / Xã', chooseWard: 'Chọn phường / xã',
+      province: 'Tỉnh / Thành phố', chooseProvince: 'Chọn tỉnh / thành phố', loading: 'Đang tải…', ward: 'Phường / Xã', chooseWard: 'Chọn phường / xã', noMatch: 'Không tìm thấy kết quả phù hợp',
       street: 'Số nhà, tên đường', streetPh: 'VD: 12 Nguyễn Văn Bảo', makeDefault: 'Đặt làm địa chỉ mặc định', setDefault: 'Đặt làm mặc định', default: 'Mặc định',
       errName: 'Nhập họ tên người nhận', errPhone: 'Số điện thoại không hợp lệ', errStreet: 'Nhập số nhà, tên đường',
       added: 'Đã thêm địa chỉ', updated: 'Đã cập nhật địa chỉ', defaulted: 'Đã đặt làm địa chỉ mặc định', removed: 'Đã xóa địa chỉ',

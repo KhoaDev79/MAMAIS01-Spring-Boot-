@@ -11,6 +11,8 @@ import com.mamais01.backend.order.service.OrderPricing;
 import com.mamais01.backend.order.service.OrderStateMachine;
 import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
+import com.mamais01.backend.shipping.MockSpxProvider;
+import com.mamais01.backend.shipping.ShippingProvider;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
@@ -45,6 +47,14 @@ public class OrderService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setMembership(MembershipService membership) {
         this.membership = membership;
+    }
+
+    /** Hãng vận chuyển tạo vận đơn khi đơn chuyển sang "đang giao". Mặc định SPX mô phỏng (test unit không cần gắn). */
+    private ShippingProvider shipping = new MockSpxProvider();
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setShippingProvider(ShippingProvider shipping) {
+        this.shipping = shipping;
     }
     private final InventoryService inventory;
 
@@ -337,6 +347,9 @@ public class OrderService {
         result.put("province", order.getShippingInfo() != null ? order.getShippingInfo().getProvince() : null);
         result.put("createdAt", order.getCreatedAt());
         result.put("deliveredAt", order.getDeliveredAt());
+        result.put("carrier", order.getCarrier());
+        result.put("trackingNumber", order.getTrackingNumber());
+        result.put("shippedAt", order.getShippedAt());
         result.put("cancelledAt", order.getCancelledAt());
         return result;
     }
@@ -435,6 +448,11 @@ public class OrderService {
             }
         }
 
+        // Giao cho hãng vận chuyển: tạo vận đơn (sau mọi kiểm tra ở trên — đơn bị chặn thì không sinh mã)
+        if (statusChanges && "shipping".equals(orderStatus) && order.getTrackingNumber() == null) {
+            note = attachShipment(order);
+        }
+
         Order saved = orderStore.update(order, actor, note);
 
         // Báo khách khi đơn được xác nhận / đang giao / giao thành công / bị hủy (qua outbox, gửi sau khi lưu xong)
@@ -443,6 +461,38 @@ public class OrderService {
         }
 
         return saved;
+    }
+
+    /**
+     * Nút "Tạo vận đơn" của admin. Đơn đã xác nhận → chuyển sang đang giao (sinh mã vận đơn, ghi lịch sử, email khách)
+     * qua đúng {@link #updateOrderStatus}. Đơn đang giao nhưng chưa có mã (đơn cũ) → chỉ bổ sung mã. Đã có mã → trả nguyên
+     * (bấm lại / gửi lại không sinh mã mới).
+     */
+    @Transactional
+    public Order createShipment(String id, String actor) {
+        Order order = orderStore.findByIdForUpdate(id)
+                .orElseThrow(() -> ApiException.notFound("Order not found"));
+        if (order.getTrackingNumber() != null) return order;
+        return switch (order.getOrderStatus()) {
+            case "confirmed" -> updateOrderStatus(id, "shipping", null, actor);
+            case "shipping" -> orderStore.update(order, actor, attachShipment(order));
+            default -> throw ApiException.badRequest("Chỉ tạo vận đơn cho đơn đã xác nhận (đơn đang ở trạng thái \""
+                    + OrderStateMachine.label(order.getOrderStatus()) + "\")");
+        };
+    }
+
+    /** Gắn vận đơn mới vào đơn (chưa lưu). Trả về ghi chú cho lịch sử đơn. */
+    private String attachShipment(Order order) {
+        for (int attempt = 0; attempt < 5; attempt++) {
+            String code = shipping.createTrackingNumber(order);
+            if (code == null || code.isBlank() || orderStore.trackingNumberExists(code)) continue;
+            order.setCarrier(shipping.code());
+            order.setTrackingNumber(code);
+            order.setShippedAt(Instant.now());
+            log.info("[shipment] Đơn {} → vận đơn {} {}", order.getId(), shipping.displayName(), code);
+            return "Tạo vận đơn " + shipping.displayName() + ": " + code;
+        }
+        throw new IllegalStateException("Không tạo được mã vận đơn duy nhất");
     }
 
     @Transactional

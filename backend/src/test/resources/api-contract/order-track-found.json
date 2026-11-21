@@ -6,6 +6,9 @@
       "code" : "string",
       "createdAt" : "string",
       "deliveredAt" : "null",
+      "carrier" : "null",
+      "shippedAt" : "null",
+      "trackingNumber" : "null",
       "discountAmount" : "number",
       "id" : "string",
       "items" : [ {

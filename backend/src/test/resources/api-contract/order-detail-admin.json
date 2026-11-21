@@ -12,6 +12,9 @@
       "couponCode" : "string",
       "createdAt" : "string",
       "deliveredAt" : "null",
+      "carrier" : "null",
+      "shippedAt" : "null",
+      "trackingNumber" : "null",
       "discountAmount" : "number",
       "guest" : "boolean",
       "items" : [ {

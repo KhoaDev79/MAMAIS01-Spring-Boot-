@@ -21,7 +21,19 @@ const ShopPage = () => {
   const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
   const [showFilter, setShowFilter] = useState(false);
   const [showSort, setShowSort] = useState(false);
-  const { products, pagination, aiMatchIds, isLoading, error, filters, setFilter, setPage, clearFilters } = useProducts();
+  const { products, pagination, aiMatchIds, isLoading, error, filters, setFilter: applyFilter, setFilters: applyFilters, setPage: goToPage, clearFilters: resetFilters } = useProducts();
+
+  // Đổi trang / lọc / sắp xếp: đưa khách về đầu danh sách sản phẩm (thanh Lọc · Sắp xếp), KHÔNG về ảnh banner.
+  // Chỉ cuộn khi khách đang ở dưới thanh đó (đang xem banner thì để yên).
+  const listTopRef = useRef(null);
+  const scrollToList = () => {
+    const el = listTopRef.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const setPage = (p) => { goToPage(p); scrollToList(); };
+  const setFilter = (k, v) => { applyFilter(k, v); scrollToList(); };
+  const setFilters = (updates) => { applyFilters(updates); scrollToList(); };
+  const clearFilters = () => { resetFilters(); scrollToList(); };
   const aiSet = new Set(aiMatchIds);
   const searchTerm = filters.search?.trim();
   // Đang xem 1 bộ sưu tập (bấm từ menu COLLECTIONS / trang /collections)
@@ -45,10 +57,10 @@ const ShopPage = () => {
     : ['position', 'asc'];
   const sortValue = `${sortField}-${sortOrder}`;
 
-  const handleSortChange = (val) => {
+  // extra: bộ lọc khác đổi cùng lúc (vd. nút "Xóa" của khung sắp xếp bỏ luôn lọc tình trạng hàng)
+  const handleSortChange = (val, extra = {}) => {
     const [field, order] = val.split('-');
-    setFilter('sort', field);
-    setFilter('order', order);
+    setFilters({ sort: field, order, ...extra });
   };
 
   useEffect(() => {
@@ -82,7 +94,7 @@ const ShopPage = () => {
 
       <div className="w-full">
         {/* Top Bar (Filter & Sort) */}
-        <div className="flex items-center justify-between px-4 py-4 border-b border-gray-200">
+        <div ref={listTopRef} className="flex items-center justify-between px-4 py-4 border-b border-gray-200 scroll-mt-20">
           <div className="text-[10px] font-bold text-black uppercase tracking-normal min-w-0">
             {searchTerm ? (
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

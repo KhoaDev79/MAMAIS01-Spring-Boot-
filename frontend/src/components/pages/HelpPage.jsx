@@ -12,6 +12,7 @@ import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import { useHasMounted } from '@/hooks/useHasMounted';
 import SiteImage from '@/components/ui/SiteImage';
+import StoreMap from '@/components/ui/StoreMap';
 
 /** Bỏ dấu tiếng Việt để tìm "phi ship" vẫn ra "Phí vận chuyển". */
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
@@ -63,6 +64,7 @@ function TopicPanel({ id, topics, onClose }) {
             <div className="mt-6 flex flex-col gap-4 text-[14px] leading-relaxed text-[#333]">
               {t.body?.map((p) => <p key={p}>{p}</p>)}
             </div>
+            {t.map && <StoreMap className="mt-8" />}
             {t.links?.length > 0 && (
               <div className="mt-8 flex flex-col items-start gap-3">
                 {t.links.map((l) => (

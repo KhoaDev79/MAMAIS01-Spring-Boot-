@@ -106,7 +106,12 @@ const AdminProductsPage = () => {
         </div>
 
         {/* Summary */}
-        <p className="text-xs text-[#6B6B6B] uppercase tracking-normal mb-6">{pagination.total} sản phẩm</p>
+        <p className="text-xs text-[#6B6B6B] uppercase tracking-normal mb-2">{pagination.total} sản phẩm</p>
+        {/* Quy tắc hiển thị ở cửa hàng (backend ProductRepositoryCustomImpl.inStockFirst) */}
+        <p className="text-xs text-[#6B6B6B] mb-6">
+          Vị trí nhỏ hiện trước. Ở cửa hàng, món <span className="text-[#111]">hết hàng</span> (mọi size = 0) tự xuống cuối danh sách
+          (vẫn giữ thứ tự Vị trí giữa các món hết hàng) và tự quay lại chỗ cũ khi có hàng — không cần sửa Vị trí.
+        </p>
 
         {/* Table */}
         {isLoading ? (
@@ -157,6 +162,11 @@ const AdminProductsPage = () => {
                           }));
                         }}
                       />
+                      {!product.variants?.some((v) => (v.stock || 0) > 0) && (
+                        <span className="block mt-1 text-[10px] text-[#92400E] whitespace-nowrap" title="Ở cửa hàng, món hết hàng tự xuống cuối danh sách">
+                          Hết hàng · hiện cuối
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 hidden sm:table-cell">
                       <div className="flex flex-col gap-0.5">

@@ -17,3 +17,7 @@ export const updateOrderShippingAPI = (id, data) => axiosClient.put(`/admin/orde
 
 // Trang tài khoản (9.3): số đơn theo trạng thái cho các tab
 export const getMyOrderCountsAPI = () => axiosClient.get('/orders/my/counts');
+
+// Vận đơn (SPX mô phỏng): đơn đã xác nhận → tạo mã vận đơn + chuyển "đang giao"; hàng loạt trả kết quả từng đơn
+export const createShipmentAPI = (id) => axiosClient.post(`/admin/orders/${id}/shipment`);
+export const createShipmentsAPI = (ids) => axiosClient.post('/admin/orders/shipments', { ids });

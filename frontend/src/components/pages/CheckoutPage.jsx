@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';;
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Trash2, ArrowLeft, Banknote, Building2, AlertTriangle, Info } from 'lucide-react';
+import { Trash2, ArrowLeft, Banknote, Building2, AlertTriangle, Info } from 'lucide-react';
 import { createOrderAPI } from '@/api/orderApi';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
@@ -18,6 +18,7 @@ import { formatVND } from '@/utils/formatCurrency';
 import { PAYMENT_METHODS } from '@/utils/constants';
 import { track } from '@/lib/tracking/tracker';
 import { useHasMounted } from '@/hooks/useHasMounted';
+import SearchSelect from '@/components/ui/SearchSelect';
 import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
 import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
@@ -102,12 +103,12 @@ const CheckoutContent = () => {
     });
   }, [items, itemsPrice]);
 
-  const handleProvinceChange = (e) => {
-    setForm((f) => ({ ...f, province: e.target.value, district: '', ward: '' }));
+  const handleProvinceChange = (province) => {
+    setForm((f) => (f.province === province ? f : { ...f, province, district: '', ward: '' }));
   };
 
-  const handleWardChange = (e) => {
-    setForm((f) => ({ ...f, ward: e.target.value, district: '' }));
+  const handleWardChange = (ward) => {
+    setForm((f) => ({ ...f, ward, district: '' }));
   };
 
   const handleChange = (e) => {
@@ -225,7 +226,6 @@ const CheckoutContent = () => {
   };
 
   const inputClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] placeholder-[#6B6B6B] focus:outline-none focus:border-[#111] focus:ring-0 transition-colors";
-  const selectClass = "w-full bg-transparent border-0 border-b border-[#E5E5E5] rounded-none px-0 py-2 text-sm text-[#111] focus:outline-none focus:border-[#111] focus:ring-0 appearance-none cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
   const labelClass = "block text-[10px] uppercase tracking-normal font-semibold text-[#6B6B6B] mb-1";
 
   return (
@@ -264,25 +264,17 @@ const CheckoutContent = () => {
                         {t('checkout.outdatedAddress')}
                       </p>
                     )}
-                    <div className="relative">
-                      <label className={labelClass}>{t('checkout.province')} <span className="text-[#DC2626]">*</span></label>
-                      <select name="province" value={provinceValue} onChange={handleProvinceChange} className={selectClass}>
-                        <option value="">{provinces.length ? t('checkout.chooseProvince') : t('checkout.loading')}</option>
-                        {provinces.map((p) => (
-                          <option key={p.c} value={p.n}>{p.n}</option>
-                        ))}
-                      </select>
-                      <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />
+                    <div>
+                      <label className={labelClass} htmlFor="co-province">{t('checkout.province')} <span className="text-[#DC2626]">*</span></label>
+                      <SearchSelect id="co-province" name="province" value={provinceValue} onChange={handleProvinceChange}
+                        options={provinces.map((p) => p.n)} className={inputClass}
+                        placeholder={provinces.length ? t('checkout.chooseProvince') : t('checkout.loading')} emptyText={t('checkout.noMatch')} />
                     </div>
-                    <div className="relative">
-                      <label className={labelClass}>{t('checkout.ward')} <span className="text-[#DC2626]">*</span></label>
-                      <select name="ward" value={wardValue} onChange={handleWardChange} disabled={!selectedProvince} className={selectClass}>
-                        <option value="">{t('checkout.chooseWard')}</option>
-                        {wardOptions.map((w) => (
-                          <option key={w} value={w}>{w}</option>
-                        ))}
-                      </select>
-                      <ChevronDown size={14} className="absolute right-0 top-7 text-[#6B6B6B] pointer-events-none" />
+                    <div>
+                      <label className={labelClass} htmlFor="co-ward">{t('checkout.ward')} <span className="text-[#DC2626]">*</span></label>
+                      <SearchSelect id="co-ward" name="ward" value={wardValue} onChange={handleWardChange} disabled={!selectedProvince}
+                        options={wardOptions} className={`${inputClass} disabled:opacity-50 disabled:cursor-not-allowed`}
+                        placeholder={t('checkout.chooseWard')} emptyText={t('checkout.noMatch')} />
                     </div>
                   </div>
 

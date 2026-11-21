@@ -171,6 +171,28 @@ class OrderEmailTest {
     }
 
     @org.junit.jupiter.api.Test
+    void emailDangGiao_coMaVanDon_donHuyThiKhong() {
+        com.mamais01.backend.model.Order o = new com.mamais01.backend.model.Order();
+        o.setId("6a1b2c3d4e5f60718293a4b6");
+        o.setOrderNumber("DH2611210003");
+        o.setItems(java.util.List.of());
+        o.setTotalPrice(100000.0);
+        o.setOrderStatus("shipping");
+        o.setCarrier("spx");
+        o.setTrackingNumber("SPXVN012345678901");
+        String html = OrderNotifier.statusHtml(o, "", "[MAMAIS01] Đơn hàng đang được giao DH2611210003");
+        org.assertj.core.api.Assertions.assertThat(html).contains("MÃ VẬN ĐƠN").contains("SPXVN012345678901").contains("SPX Express");
+
+        // Đơn cũ chưa có vận đơn → không có khối mã
+        o.setTrackingNumber(null);
+        org.assertj.core.api.Assertions.assertThat(OrderNotifier.statusHtml(o, "", "s")).doesNotContain("MÃ VẬN ĐƠN");
+        // Hủy khi đang giao → không nhắc mã vận đơn
+        o.setTrackingNumber("SPXVN012345678901");
+        o.setOrderStatus("cancelled");
+        org.assertj.core.api.Assertions.assertThat(OrderNotifier.statusHtml(o, "", "s")).doesNotContain("SPXVN012345678901");
+    }
+
+    @org.junit.jupiter.api.Test
     void emailMa_maLaMotChuoiLien_chonNhanhDuoc() {
         String html = new com.mamais01.backend.user.service.PasswordResetMailerProbe().code("123456");
         org.assertj.core.api.Assertions.assertThat(html).contains(">123456<").contains("user-select:all").contains("10 phút");
