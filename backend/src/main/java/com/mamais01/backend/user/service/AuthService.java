@@ -117,7 +117,7 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest request) {
-        GoogleIdentityClient.GoogleProfile profile = google.fetchProfile(request.getAccessToken());
+        GoogleIdentityClient.GoogleProfile profile = google.fetchProfile(request.getCredential());
         String googleId = profile.googleId();
         String email = normalizeEmail(profile.email());
         String name = profile.name();
@@ -125,6 +125,11 @@ public class AuthService {
 
         UserEntity user = users.findByEmail(email).orElse(null);
         if (user != null) {
+            // Tài khoản đã liên kết 1 tài khoản Google KHÁC (cùng email, khác "sub") → không cho đăng nhập thay
+            // (email Google có thể được tái cấp / đổi chủ, alias Workspace...)
+            if (user.getGoogleId() != null && !user.getGoogleId().isEmpty() && !user.getGoogleId().equals(googleId)) {
+                throw ApiException.unauthorized("Tài khoản này đã liên kết với một tài khoản Google khác");
+            }
             // Google vừa chứng minh chủ email (tài khoản mật khẩu chưa xác minh → thu hồi mật khẩu cũ, xem UserEntity)
             if (!user.isEmailVerified()) user.markEmailVerified(passwordEncoder.encode(UUID.randomUUID().toString()));
             // Liên kết tài khoản Google nếu chưa liên kết

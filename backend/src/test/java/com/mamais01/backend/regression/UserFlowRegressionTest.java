@@ -189,7 +189,7 @@ class UserFlowRegressionTest extends FullAppTestBase {
     void dangNhapGoogle_quaApiThat() throws Exception {
         String email = uniqueEmail();
         when(google.fetchProfile(anyString())).thenReturn(new GoogleIdentityClient.GoogleProfile("g-" + email, email, "Khách Google", ""));
-        JsonNode res = call(body(post("/api/auth/google"), "{\"accessToken\":\"tok\"}"), 200);
+        JsonNode res = call(body(post("/api/auth/google"), "{\"credential\":\"tok\"}"), 200);
         assertThat(keys(res.get("user"))).isEqualTo(AUTH_USER_KEYS);
         JsonNode me = call(auth(get("/api/auth/me"), res.get("token").asText()), 200).get("user");
         assertThat(me.get("authProvider").asText()).isEqualTo("google");

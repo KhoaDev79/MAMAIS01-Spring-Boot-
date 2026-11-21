@@ -436,7 +436,7 @@ class BugHuntTest extends FullAppTestBase {
                 .get("token").asText();
         Thread.sleep(1100); // iat của JWT tính theo giây: nạn nhân login ở giây sau
         when(google.fetchProfile(anyString())).thenReturn(new GoogleIdentityClient.GoogleProfile("g-" + mail, mail, "Nạn nhân", ""));
-        call(body(post("/api/auth/google"), "{\"accessToken\":\"tok\"}"), 200);
+        call(body(post("/api/auth/google"), "{\"credential\":\"tok\"}"), 200);
         int login = status(body(post("/api/auth/login"), "{\"email\":\"" + mail + "\",\"password\":\"KeGian#123\"}"));
         int oldToken = status(auth(get("/api/auth/me"), attackerToken));
         assertThat(login).as("kẻ gian vẫn login được bằng mật khẩu đã đặt").isNotEqualTo(200);
@@ -449,8 +449,20 @@ class BugHuntTest extends FullAppTestBase {
         String mail = uniqueEmail();
         register(mail, "MatKhau#123");
         when(google.fetchProfile(anyString())).thenReturn(new GoogleIdentityClient.GoogleProfile("g-" + mail, mail, "Chủ", ""));
-        call(body(post("/api/auth/google"), "{\"accessToken\":\"tok\"}"), 200);
+        call(body(post("/api/auth/google"), "{\"credential\":\"tok\"}"), 200);
         assertThat(status(body(post("/api/auth/login"), "{\"email\":\"" + mail + "\",\"password\":\"MatKhau#123\"}"))).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("B38 tài khoản đã liên kết Google A: tài khoản Google B cùng email không đăng nhập thay được")
+    void b38_googleKhacSub_cungEmail_biTuChoi() throws Exception {
+        String mail = uniqueEmail();
+        when(google.fetchProfile(anyString())).thenReturn(new GoogleIdentityClient.GoogleProfile("sub-A-" + mail, mail, "Chủ", ""));
+        call(body(post("/api/auth/google"), "{\"credential\":\"a\"}"), 200);
+        when(google.fetchProfile(anyString())).thenReturn(new GoogleIdentityClient.GoogleProfile("sub-B-" + mail, mail, "Người khác", ""));
+        call(body(post("/api/auth/google"), "{\"credential\":\"b\"}"), 401);
+        // Body kiểu cũ (access token) không còn được nhận
+        call(body(post("/api/auth/google"), "{\"accessToken\":\"x\"}"), 400);
     }
 
     @Test

@@ -320,7 +320,7 @@ class AuthServiceTest {
         org.mockito.Mockito.when(google.fetchProfile(token))
                 .thenReturn(new GoogleIdentityClient.GoogleProfile(sub, email, name, "https://anh.google/p.jpg"));
         GoogleLoginRequest r = new GoogleLoginRequest();
-        r.setAccessToken(token);
+        r.setCredential(token);
         return auth.googleLogin(r);
     }
 

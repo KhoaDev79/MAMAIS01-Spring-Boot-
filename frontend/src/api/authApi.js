@@ -1,7 +1,8 @@
 import axiosClient from '@/api/axiosClient';
 
 export const loginAPI = (data) => axiosClient.post('/auth/login', data);
-export const googleLoginAPI = (accessToken) => axiosClient.post('/auth/google', { accessToken });
+// credential: ID token từ nút "Sign in with Google" (backend xác minh chữ ký + aud = Client ID của shop)
+export const googleLoginAPI = (credential) => axiosClient.post('/auth/google', { credential });
 export const registerAPI = (data) => axiosClient.post('/auth/register', data);
 export const getMeAPI = () => axiosClient.get('/auth/me');
 export const updateMeAPI = (data) => axiosClient.put('/auth/me', data);

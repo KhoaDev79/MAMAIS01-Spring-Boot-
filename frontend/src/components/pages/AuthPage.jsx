@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
-import { useGoogleLogin } from '@react-oauth/google';
+import { GoogleSignInButton } from '@/components/GoogleProvider';
 import useAuthStore from '@/store/useAuthStore';
 import Logo from '@/components/ui/Logo';
 import { useSiteImages } from '@/lib/siteImages';
@@ -21,7 +21,7 @@ import SiteImage from '@/components/ui/SiteImage';
  * · 'forgot' = quên mật khẩu. Không có form đăng ký riêng: email mới tự tạo tài khoản khi nhập đúng mã.
  */
 const AuthPage = () => {
-  const { t } = useT();
+  const { t, lang } = useT();
   const img = useSiteImages();
   const [view, setView] = useState('code');
   // hành động quay lại của bước hiện tại trong EmailCodeLogin (null = không có) → mũi tên ở góc trên logo
@@ -52,18 +52,24 @@ const AuthPage = () => {
     router.replace(afterLogin());
   };
 
-  const handleGoogleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      const result = await googleLogin(tokenResponse.access_token);
-      if (result.success) {
-        toast.success(t('auth.loginOk'));
-        router.replace(afterLogin());
-      } else {
-        setErrorMsg(result.message || t('auth.googleFail'));
-      }
-    },
-    onError: () => setErrorMsg(t('auth.googleFail')),
-  });
+  /** Nút Google trả về ID token → backend xác minh → lưu / liên kết tài khoản → JWT của shop. */
+  const handleGoogleCredential = async (credential) => {
+    setErrorMsg('');
+    const result = await googleLogin(credential);
+    if (result.success) {
+      toast.success(t('auth.loginOk'));
+      router.replace(afterLogin());
+    } else {
+      setErrorMsg(result.message || t('auth.googleFail'));
+    }
+  };
+  const googleButton = (
+    <GoogleSignInButton
+      onCredential={handleGoogleCredential}
+      onError={() => setErrorMsg(t('auth.googleFail'))}
+      locale={lang}
+    />
+  );
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -136,7 +142,7 @@ const AuthPage = () => {
             <EmailCodeLogin
               initialEmail={form.email}
               googleError={errorMsg}
-              onGoogle={() => { setErrorMsg(''); handleGoogleLogin(); }}
+              googleButton={googleButton}
               onPassword={(email) => { setForm((f) => ({ ...f, email })); setErrorMsg(''); setView('password'); }}
               onDone={(data) => finishLogin(data, t('auth.loginOk'))}
               onBackChange={onBackChange}
