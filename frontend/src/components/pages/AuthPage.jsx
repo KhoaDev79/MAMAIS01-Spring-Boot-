@@ -21,7 +21,7 @@ import SiteImage from '@/components/ui/SiteImage';
  * · 'forgot' = quên mật khẩu. Không có form đăng ký riêng: email mới tự tạo tài khoản khi nhập đúng mã.
  */
 const AuthPage = () => {
-  const { t, lang } = useT();
+  const { t } = useT();
   const img = useSiteImages();
   const [view, setView] = useState('code');
   // hành động quay lại của bước hiện tại trong EmailCodeLogin (null = không có) → mũi tên ở góc trên logo
@@ -52,10 +52,10 @@ const AuthPage = () => {
     router.replace(afterLogin());
   };
 
-  /** Nút Google trả về ID token → backend xác minh → lưu / liên kết tài khoản → JWT của shop. */
-  const handleGoogleCredential = async (credential) => {
+  /** Popup Google trả mã dùng 1 lần → backend đổi lấy ID token, xác minh → lưu / liên kết tài khoản → JWT của shop. */
+  const handleGoogleCode = async (code) => {
     setErrorMsg('');
-    const result = await googleLogin(credential);
+    const result = await googleLogin(code);
     if (result.success) {
       toast.success(t('auth.loginOk'));
       router.replace(afterLogin());
@@ -65,9 +65,10 @@ const AuthPage = () => {
   };
   const googleButton = (
     <GoogleSignInButton
-      onCredential={handleGoogleCredential}
+      onCode={handleGoogleCode}
       onError={() => setErrorMsg(t('auth.googleFail'))}
-      locale={lang}
+      className={authUi.outline}
+      label={t('auth.google')}
     />
   );
 
