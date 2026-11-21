@@ -88,6 +88,22 @@ public class UserEntity {
     @Column(name = "password_changed_at")
     private Instant passwordChangedAt;
 
+    /** Chủ email đã chứng minh sở hữu (mã email / Google) chưa (V14). */
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
+
+    /**
+     * Chủ email vừa chứng minh sở hữu. Nếu là tài khoản mật khẩu CHƯA từng xác minh (đăng ký kiểu cũ, có thể do kẻ gian
+     * đăng ký trước bằng email người khác) → thu hồi mật khẩu đó và mọi phiên đăng nhập cũ (chủ thật đặt lại nếu cần).
+     */
+    public void markEmailVerified(String randomPasswordHash) {
+        if (!emailVerified && PROVIDER_LOCAL.equals(authProvider)) {
+            passwordHash = randomPasswordHash;
+            passwordChangedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
+        }
+        emailVerified = true;
+    }
+
     /** Đồng ý nhận email ưu đãi (V11), mặc định không; marketingOptInAt = lúc đồng ý. */
     @Column(name = "marketing_opt_in", nullable = false)
     private boolean marketingOptIn;

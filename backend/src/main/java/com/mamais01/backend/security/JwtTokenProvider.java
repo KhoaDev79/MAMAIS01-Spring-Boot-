@@ -32,11 +32,20 @@ public class JwtTokenProvider {
      * Payload format: { "id": "userId" } — matching the Node.js jwt.sign({ id }, secret)
      */
     public String generateToken(String userId) {
+        return generateToken(userId, null);
+    }
+
+    /**
+     * Token kèm "phiên bản mật khẩu" (pwc = thời điểm đổi mật khẩu gần nhất, mili-giây; 0 = chưa đổi). Đổi mật khẩu → mọi
+     * token mang pwc cũ hết tác dụng ngay, kể cả token cấp CÙNG GIÂY với lúc đổi (iat chỉ chính xác tới giây).
+     */
+    public String generateToken(String userId, java.time.Instant passwordChangedAt) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
 
         return Jwts.builder()
                 .claim("id", userId)
+                .claim("pwc", passwordChangedAt == null ? 0L : passwordChangedAt.toEpochMilli())
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(key)
@@ -74,5 +83,11 @@ public class JwtTokenProvider {
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /** Phiên bản mật khẩu trong token; null = token cũ chưa có (kiểm tra bằng iat như trước). */
+    public Long getPasswordVersion(String token) {
+        Object v = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().get("pwc");
+        return v instanceof Number n ? n.longValue() : null;
     }
 }

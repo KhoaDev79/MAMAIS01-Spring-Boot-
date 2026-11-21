@@ -25,9 +25,11 @@ public class CollectionController {
     // GET /api/collections
     @GetMapping
     public ResponseEntity<Object> getCollections(
-            @RequestParam(required = false) String admin) {
+            @RequestParam(required = false) String admin,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.mamais01.backend.model.User viewer) {
 
-        boolean isAdmin = "true".equals(admin);
+        // ?admin=true (hiện cả bộ sưu tập ẩn) chỉ dành cho admin
+        boolean isAdmin = "true".equals(admin) && viewer != null && "admin".equalsIgnoreCase(viewer.getRole());
         java.util.function.Supplier<Object> load = () -> Map.of(
                 "success", true,
                 "collections", collectionService.getAllCollections(isAdmin));

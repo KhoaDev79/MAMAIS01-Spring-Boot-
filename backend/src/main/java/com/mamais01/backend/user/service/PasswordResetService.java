@@ -38,7 +38,7 @@ public class PasswordResetService {
     public static final String CHANGED_EVENT = "PasswordChangedEmail";
     static final Duration CODE_TTL = Duration.ofMinutes(10);
     static final int MAX_ATTEMPTS = 5;
-    static final int MIN_PASSWORD = 6;
+    static final int MIN_PASSWORD = 8;
     private static final int BCRYPT_MAX_BYTES = 72;
     public static final String GENERIC_SENT = "Nếu email đã đăng ký, mã xác nhận gồm 6 số đã được gửi. Mã có hiệu lực trong 10 phút.";
     private static final String INVALID = "Mã xác nhận không đúng hoặc đã hết hạn. Vui lòng gửi lại mã mới.";
@@ -146,10 +146,10 @@ public class PasswordResetService {
         user.setPasswordHash(encoder.encode(newPassword));
         // Tài khoản tạo bằng mã email vừa đặt mật khẩu lần đầu → thành tài khoản email + mật khẩu
         if (UserEntity.PROVIDER_EMAIL.equals(user.getAuthProvider())) user.setAuthProvider(UserEntity.PROVIDER_LOCAL);
-        user.setPasswordChangedAt(Instant.now(clock)); // mọi phiên đăng nhập cũ hết tác dụng
+        user.setPasswordChangedAt(Instant.now(clock).truncatedTo(java.time.temporal.ChronoUnit.MILLIS)); // mọi phiên đăng nhập cũ hết tác dụng
         clearCode(user);
         outbox.enqueue("user", user.getId(), CHANGED_EVENT, Map.of());
-        return AuthResponse.of(jwt.generateToken(user.getId()), accounts.toView(user));
+        return AuthResponse.of(jwt.generateToken(user.getId(), user.getPasswordChangedAt()), accounts.toView(user));
     }
 
     private void clearCode(UserEntity user) {

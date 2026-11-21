@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -24,6 +25,7 @@ import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity // bật @PreAuthorize (trước đây bị bỏ qua → khách thường sửa/xóa được sản phẩm)
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
@@ -59,6 +61,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        // Ghi danh mục (sản phẩm / bộ sưu tập) chỉ admin — lớp chặn thứ 2 bên cạnh @PreAuthorize
+                        .requestMatchers(HttpMethod.POST, "/api/products", "/api/products/*/restore", "/api/collections").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/products/*", "/api/collections/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/products/*", "/api/collections/*").hasRole("ADMIN")
                         .requestMatchers("/api/auth/users/**").hasRole("ADMIN")
 
                         // === All other API endpoints require authentication ===
@@ -67,6 +73,12 @@ public class SecurityConfig {
                         // === Non-API requests are allowed (not our concern) ===
                         .anyRequest().permitAll()
                 )
+                // Chưa đăng nhập / token hết hạn → 401 (trước đây 403 → trình duyệt không biết phải đăng nhập lại)
+                .exceptionHandling(ex -> ex.authenticationEntryPoint((req, res, e) -> {
+                    res.setStatus(401);
+                    res.setContentType("application/json;charset=UTF-8");
+                    res.getWriter().write("{\"message\":\"Vui lòng đăng nhập\"}");
+                }))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

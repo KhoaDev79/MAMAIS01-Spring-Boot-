@@ -17,7 +17,7 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "Please provide password")
-    @Size(min = 6, message = "Password must be at least 6 characters")
+    @Size(min = 8, message = "Mật khẩu cần ít nhất 8 ký tự")
     @Size(max = 72, message = "Mật khẩu quá dài (tối đa 72 ký tự không dấu)")
     private String password;
 }
