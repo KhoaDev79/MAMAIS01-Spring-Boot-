@@ -104,6 +104,24 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Cloudflare Tunnel (TÙY CHỌN): đưa backend chạy trên máy này ra Internet qua HTTPS để frontend trên Vercel gọi được.
+  #   Bật:   docker compose --profile tunnel up -d tunnel
+  #   Xem URL: docker logs mamais01-tunnel 2>&1 | grep trycloudflare.com
+  #   → đặt NEXT_PUBLIC_API_URL=https://<url>/api trên Vercel rồi Redeploy.
+  # "Quick tunnel": URL ngẫu nhiên, ĐỔI mỗi lần container chạy lại (phải cập nhật Vercel). Muốn URL cố định: tạo
+  # named tunnel trên Cloudflare (cần domain) rồi chạy `tunnel run --token ...`.
+  # Request qua tunnel đến từ container này → backend/.env cần TRUSTED_PROXIES chứa dải mạng Docker (vd. 172.16.0.0/12)
+  # để giới hạn tần suất tính theo IP thật của khách (X-Forwarded-For), không phải 1 IP chung cho cả shop.
+  tunnel:
+    image: cloudflare/cloudflared:2024.12.2
+    container_name: mamais01-tunnel
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://backend:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
   # Sau này có thể thêm frontend vào đây, ví dụ:
   # frontend:
   #   build: ./frontend
