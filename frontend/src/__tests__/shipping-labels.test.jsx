@@ -40,10 +40,15 @@ describe('Trang in tem giao hàng', () => {
 
     const label = container.querySelector('section.lbl');
     expect(label.textContent).toContain('SPX Express');
-    expect(label.textContent).toContain('Đăng Khoa · 0344117735');
+    expect(label.textContent).toContain('Đăng Khoa 0344****35');   // SĐT che giữa
+    expect(label.textContent).not.toContain('0344117735');
     expect(label.textContent).toContain('1 Lê Lợi, Phường An Nhơn, TP.HCM');
     expect(label.textContent).toContain('656.000');            // COD chưa thu
-    expect(label.textContent).toContain('2× HÔTEL MAMA LONGSLEEVE · Size M');
+    expect(label.textContent).toContain('2× HÔTEL MAMA LONGSLEEVE (M)');
+    expect(label.textContent).toContain('HCM-AN-');               // mã phân loại tuyến
+    expect(label.textContent).toContain('Cho xem hàng, không cho thử');
+    expect(label.textContent).toContain('Chữ ký người nhận');
+    expect(label.querySelectorAll('svg.lbl-barcode-sm rect').length).toBeGreaterThan(10); // mã vạch mã đơn shop
     expect(label.textContent).toContain('Gọi trước');
     // Mã vạch đã được vẽ vào SVG
     expect(label.querySelectorAll('svg.lbl-barcode rect').length).toBeGreaterThan(10);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { carrierName, canCreateShipment, canPrintLabel, codAmount, fullAddress } from '@/utils/shipping';
+import { carrierName, canCreateShipment, canPrintLabel, codAmount, fullAddress, maskPhone, sortCode } from '@/utils/shipping';
 
 describe('utils/shipping', () => {
   it('tên hãng', () => {
@@ -32,5 +32,19 @@ describe('utils/shipping', () => {
   it('địa chỉ đầy đủ bỏ phần trống', () => {
     expect(fullAddress({ street: '1 Lê Lợi', ward: 'P. Bến Nghé', district: '', province: 'TP.HCM' }))
       .toBe('1 Lê Lợi, P. Bến Nghé, TP.HCM');
+  });
+
+  it('che giữa SĐT trên tem', () => {
+    expect(maskPhone('0344117735')).toBe('0344****35');
+    expect(maskPhone('+84 344 117 735')).toBe('0344****35');
+    expect(maskPhone('')).toBe('');
+  });
+
+  it('mã phân loại tuyến: cố định theo tỉnh + phường', () => {
+    expect(sortCode({ province: 'Thành phố Hồ Chí Minh', ward: 'Phường Hạnh Thông' })).toMatch(/^HCM-HT-\d{2}$/);
+    expect(sortCode({ province: 'TP.HCM', ward: 'Phường An Nhơn' })).toMatch(/^HCM-AN-\d{2}$/);
+    expect(sortCode({ province: 'Hà Nội', ward: 'Phường Ba Đình' })).toMatch(/^HN-BD-\d{2}$/);
+    expect(sortCode({ province: 'Hà Nội', ward: 'Phường Ba Đình' })).toBe(sortCode({ province: 'Hà Nội', ward: 'Phường Ba Đình' }));
+    expect(sortCode({})).toBe('VN-00-01');
   });
 });
