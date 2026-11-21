@@ -194,6 +194,10 @@ public class InventoryService {
             } else {
                 ProductVariantEntity entity = existingOpt.get();
                 int oldStock = entity.getStock();
+                if (v.getBaseStock() != null) {
+                    // Form gửi kèm tồn kho lúc mở → chỉ áp phần admin sửa lên tồn kho hiện tại (giữ số đã bán trong lúc đó)
+                    stock = Math.max(0, oldStock + (stock - v.getBaseStock()));
+                }
                 int delta = stock - oldStock;
 
                 entity.setSku(sku);

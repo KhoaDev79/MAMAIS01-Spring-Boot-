@@ -149,15 +149,17 @@ public class OrderNotifier {
                         <td align="center" style="padding-bottom: 15px; color: #9ca3af; font-size: 14px;">x%d</td>
                         <td align="right" style="padding-bottom: 15px; font-size: 14px;">%s</td>
                     </tr>
-                """, item.getName(), item.getSize(), item.getQty(), OrderService.formatCurrency(item.getPrice())));
+                """, esc(item.getName()), esc(item.getSize()), item.getQty(), OrderService.formatCurrency(item.getPrice())));
             }
         }
         
         ShippingInfo ship = order.getShippingInfo();
-        String fullName = ship != null && ship.getFullName() != null ? ship.getFullName() : "";
-        String phone = ship != null && ship.getPhone() != null ? ship.getPhone() : "";
-        String address = ship != null ? String.format("%s, %s, %s, %s", ship.getStreet(), ship.getWard(), ship.getDistrict(), ship.getProvince()) : "";
-        String note = ship != null && ship.getNote() != null && !ship.getNote().isEmpty() ? ship.getNote() : "Không có";
+        // Mọi chữ khách nhập đều được escape: không để khách chèn HTML / link lạ vào email gửi từ tên miền của shop
+        String fullName = esc(ship != null && ship.getFullName() != null ? ship.getFullName() : "");
+        String phone = esc(ship != null && ship.getPhone() != null ? ship.getPhone() : "");
+        String address = ship == null ? "" : esc(java.util.stream.Stream.of(ship.getStreet(), ship.getWard(), ship.getDistrict(), ship.getProvince())
+                .filter(x -> x != null && !x.isBlank()).collect(java.util.stream.Collectors.joining(", ")));
+        String note = esc(ship != null && ship.getNote() != null && !ship.getNote().isEmpty() ? ship.getNote() : "Không có");
         
         String shippingText = order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Liên hệ" : OrderService.formatCurrency(order.getShippingPrice());
         String paymentText = "cod".equals(order.getPaymentMethod()) ? "Thanh toán khi nhận hàng" : 
@@ -233,5 +235,9 @@ public class OrderNotifier {
         paymentText, 
         OrderService.formatCurrency(order.getTotalPrice()), 
         fullName, phone, address, note);
+    }
+
+    private static String esc(String s) {
+        return s == null ? "" : org.springframework.web.util.HtmlUtils.htmlEscape(s, "UTF-8");
     }
 }
