@@ -1,10 +1,15 @@
 package com.mamais01.backend.repository;
 
 import com.mamais01.backend.model.Product;
+import org.bson.Document;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.aggregation.AggregationOperation;
+import org.springframework.data.mongodb.core.aggregation.TypedAggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 
@@ -147,9 +152,44 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
 
         long count = mongoTemplate.count(query, Product.class);
 
-        query.with(pageable);
-        List<Product> products = mongoTemplate.find(query, Product.class);
+        // Trang quản trị: giữ đúng thứ tự admin sắp (vị trí hiển thị), kể cả món hết hàng
+        if (Boolean.TRUE.equals(isAdmin)) {
+            query.with(pageable);
+            return new PageImpl<>(mongoTemplate.find(query, Product.class), pageable, count);
+        }
 
+        // Cửa hàng: món còn hàng lên trước, món hết hàng (mọi size đều 0) dồn về cuối; trong mỗi nhóm giữ cách sắp khách chọn
+        List<Product> products = mongoTemplate.aggregate(inStockFirst(query, pageable), Product.class).getMappedResults();
         return new PageImpl<>(products, pageable, count);
+    }
+
+    /** Trường tạm (true = còn ít nhất 1 biến thể có tồn kho > 0) — chỉ dùng để sắp xếp, bỏ đi trước khi trả về. */
+    private static final String IN_STOCK = "_inStock";
+
+    /**
+     * Pipeline: lọc như {@code query} → tính {@value #IN_STOCK} từ bản sao tồn kho {@code variants.stock} → sắp xếp
+     * (còn hàng trước, rồi theo {@code pageable}) → phân trang. Tên trường được ánh xạ theo {@link Product}
+     * (vd {@code id} → {@code _id}) như khi dùng {@code mongoTemplate.find}.
+     */
+    static TypedAggregation<Product> inStockFirst(Query query, Pageable pageable) {
+        Document inStock = new Document("$anyElementTrue", List.of(new Document("$map", new Document()
+                .append("input", new Document("$ifNull", List.of("$variants", List.of())))
+                .append("as", "v")
+                .append("in", new Document("$gt", List.of("$$v.stock", 0))))));
+
+        Document sort = new Document(IN_STOCK, -1);
+        for (Sort.Order o : pageable.getSort()) sort.append(o.getProperty(), o.isAscending() ? 1 : -1);
+        sort.putIfAbsent("_id", 1); // thứ tự ổn định giữa các trang
+
+        List<AggregationOperation> ops = new ArrayList<>();
+        ops.add(ctx -> new Document("$match", ctx.getMappedObject(query.getQueryObject())));
+        ops.add(ctx -> new Document("$addFields", new Document(IN_STOCK, inStock)));
+        ops.add(ctx -> new Document("$sort", ctx.getMappedObject(sort)));
+        if (pageable.isPaged()) {
+            ops.add(Aggregation.skip(pageable.getOffset()));
+            ops.add(Aggregation.limit(pageable.getPageSize()));
+        }
+        ops.add(ctx -> new Document("$project", new Document(IN_STOCK, 0)));
+        return Aggregation.newAggregation(Product.class, ops);
     }
 }
