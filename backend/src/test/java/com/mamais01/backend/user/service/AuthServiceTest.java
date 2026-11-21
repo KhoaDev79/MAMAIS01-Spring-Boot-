@@ -320,7 +320,7 @@ class AuthServiceTest {
         org.mockito.Mockito.when(google.fetchProfile(token))
                 .thenReturn(new GoogleIdentityClient.GoogleProfile(sub, email, name, "https://anh.google/p.jpg"));
         GoogleLoginRequest r = new GoogleLoginRequest();
-        r.setAccessToken(token);
+        r.setCredential(token);
         return auth.googleLogin(r);
     }
 
@@ -347,7 +347,9 @@ class AuthServiceTest {
         assertThat(me.getGoogleId()).isEqualTo("sub-link-" + email);
         assertThat(me.getAuthProvider()).isEqualTo("google");
         assertThat(me.getName()).as("không đổi tên khách đã đặt").isEqualTo("Khách");
-        assertThat(login(email, "matkhau123").getUser().getId()).as("mật khẩu cũ vẫn dùng được").isEqualTo(id);
+        // Tài khoản mật khẩu chưa xác minh email → Google chứng minh chủ email → mật khẩu cũ bị thu hồi (chống chiếm trước tài khoản)
+        assertThatThrownBy(() -> login(email, "matkhau123")).as("mật khẩu đặt trước khi xác minh không còn dùng được")
+                .isInstanceOf(com.mamais01.backend.exception.ApiException.class);
     }
 
     @Test

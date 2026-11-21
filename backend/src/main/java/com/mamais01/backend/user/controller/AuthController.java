@@ -21,18 +21,25 @@ public class AuthController {
     private final AuthService authService;
     private final com.mamais01.backend.user.service.PasswordResetService passwordReset;
     private final com.mamais01.backend.user.service.EmailCodeLoginService emailCodeLogin;
+    private final com.mamais01.backend.common.web.ClientIp clientIp;
 
     public AuthController(AuthService authService, com.mamais01.backend.user.service.PasswordResetService passwordReset,
-                          com.mamais01.backend.user.service.EmailCodeLoginService emailCodeLogin) {
+                          com.mamais01.backend.user.service.EmailCodeLoginService emailCodeLogin,
+                          com.mamais01.backend.common.web.ClientIp clientIp) {
         this.authService = authService;
         this.passwordReset = passwordReset;
         this.emailCodeLogin = emailCodeLogin;
+        this.clientIp = clientIp;
     }
+
+    /** Thông báo chung sau khi đăng ký: giống nhau dù email đã có tài khoản hay chưa (không dò được email). */
+    static final String REGISTER_SENT = "Vui lòng kiểm tra email: chúng tôi đã gửi mã xác nhận 6 số (hiệu lực 10 phút). "
+            + "Nhập mã để hoàn tất đăng ký / đăng nhập.";
 
     // POST /api/auth/email-code/check  { email } → kiểm tra email đã có tài khoản chưa
     @PostMapping("/email-code/check")
     public ResponseEntity<Map<String, Object>> checkEmail(@RequestBody Map<String, Object> body, HttpServletRequest http) {
-        boolean exists = emailCodeLogin.emailExists(String.valueOf(body.getOrDefault("email", "")), http.getRemoteAddr());
+        boolean exists = emailCodeLogin.emailExists(String.valueOf(body.getOrDefault("email", "")), clientIp.of(http));
         return ResponseEntity.ok(Map.of("exists", exists));
     }
 
@@ -43,7 +50,7 @@ public class AuthController {
                 String.valueOf(body.getOrDefault("email", "")),
                 body.get("firstName") != null ? String.valueOf(body.get("firstName")) : null,
                 body.get("lastName")  != null ? String.valueOf(body.get("lastName"))  : null,
-                http.getRemoteAddr());
+                clientIp.of(http));
         return ResponseEntity.ok(Map.of("success", true,
                 "message", com.mamais01.backend.user.service.EmailCodeLoginService.SENT));
     }
@@ -53,13 +60,13 @@ public class AuthController {
     public ResponseEntity<AuthResponse> verifyEmailCode(@RequestBody Map<String, Object> body, HttpServletRequest http) {
         return ResponseEntity.ok(emailCodeLogin.verify(String.valueOf(body.getOrDefault("email", "")),
                 String.valueOf(body.getOrDefault("code", "")), Boolean.TRUE.equals(body.get("marketingOptIn")),
-                http.getRemoteAddr()));
+                clientIp.of(http)));
     }
 
     // POST /api/auth/forgot-password  { email } → luôn cùng 1 câu trả lời (không lộ email nào đã đăng ký)
     @PostMapping("/forgot-password")
     public ResponseEntity<Map<String, Object>> forgotPassword(@RequestBody Map<String, String> body, HttpServletRequest http) {
-        passwordReset.requestCode(body.get("email"), http.getRemoteAddr());
+        passwordReset.requestCode(body.get("email"), clientIp.of(http));
         return ResponseEntity.ok(Map.of("success", true,
                 "message", com.mamais01.backend.user.service.PasswordResetService.GENERIC_SENT));
     }
@@ -68,20 +75,23 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ResponseEntity<AuthResponse> resetPassword(@RequestBody Map<String, String> body, HttpServletRequest http) {
         return ResponseEntity.ok(passwordReset.resetPassword(body.get("email"), body.get("code"), body.get("newPassword"),
-                http.getRemoteAddr()));
+                clientIp.of(http)));
     }
 
     // POST /api/auth/login
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        // IP trực tiếp của kết nối; không tin header X-Forwarded-For (người gọi tự đặt được để né giới hạn)
-        return ResponseEntity.ok(authService.login(request, http.getRemoteAddr()));
+        // IP thật của khách: chỉ đọc X-Forwarded-For khi request đi qua proxy khai báo trong TRUSTED_PROXIES
+        return ResponseEntity.ok(authService.login(request, clientIp.of(http)));
     }
 
-    // POST /api/auth/register
+    // POST /api/auth/register  { name, email, password } → 202: gửi mã xác nhận về email, CHƯA tạo tài khoản.
+    // Nhập đúng mã ở /email-code/verify → tài khoản được tạo với mật khẩu đã chọn. Câu trả lời giống nhau cho mọi email.
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
+    public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+        emailCodeLogin.requestRegistration(request.getEmail(), request.getName(), request.getPassword(), clientIp.of(http));
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("success", true, "pendingVerification", true,
+                "message", REGISTER_SENT));
     }
 
     // POST /api/auth/google
@@ -166,9 +176,10 @@ public class AuthController {
 
     // PUT /api/auth/users/{id}/role
     @PutMapping("/users/{id}/role")
-    public ResponseEntity<Map<String, Object>> updateUserRole(@PathVariable String id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, Object>> updateUserRole(@PathVariable String id, @RequestBody Map<String, String> body,
+                                                              @AuthenticationPrincipal User admin) {
         String role = body.get("role");
-        User user = authService.updateUserRole(id, role);
+        User user = authService.updateUserRole(id, role, admin != null ? admin.getId() : null);
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "user", user

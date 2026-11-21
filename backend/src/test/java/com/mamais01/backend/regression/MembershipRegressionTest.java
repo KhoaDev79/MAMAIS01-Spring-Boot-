@@ -60,8 +60,8 @@ class MembershipRegressionTest extends FullAppTestBase {
     }
 
     private String[] customer() throws Exception {
-        String token = call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách Thân Thiết\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        String token = registerJson(
+                "{\"name\":\"Khách Thân Thiết\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
         String id = call(auth(get("/api/auth/me"), token), 200).get("user").get("_id").asText();
         return new String[]{token, id};
     }

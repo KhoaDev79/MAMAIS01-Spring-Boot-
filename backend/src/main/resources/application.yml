@@ -115,11 +115,34 @@ jwt:
   expiration: ${JWT_EXPIRATION_MS:604800000}  # mặc định 7 ngày
 
 # Chống dò mật khẩu (A6, Redis). Redis lỗi thì không chặn ai (fail-open), chỉ ghi log.
+# Đăng nhập Google (Sign in with Google): Client ID OAuth Web của shop (Google Cloud Console → Credentials).
+# Có thể nhiều giá trị, cách nhau dấu phẩy (vd. app web + app di động). Để trống → tắt đăng nhập Google.
+# Chỉ ID token có aud = các Client ID này mới được chấp nhận. KHÔNG cần Client Secret.
+auth:
+  google:
+    client-ids: ${GOOGLE_CLIENT_ID:}
+
 security:
   login-throttle:
     max-per-email: ${LOGIN_MAX_PER_EMAIL:5}   # sai 5 lần / 15 phút với 1 email → khóa tạm email đó
     max-per-ip: ${LOGIN_MAX_PER_IP:20}        # ngưỡng theo IP cao hơn: nhiều người có thể dùng chung 1 IP
     window: ${LOGIN_THROTTLE_WINDOW:15m}
+  # Proxy / load balancer đứng TRƯỚC backend (IP hoặc dải CIDR, cách nhau dấu phẩy), vd. 10.0.0.0/8,172.16.0.0/12.
+  # Chỉ request đến từ các địa chỉ này mới được đọc IP khách thật từ X-Forwarded-For. Để trống khi trình duyệt gọi
+  # thẳng backend. Đặt SAI (để trống khi có proxy) → mọi khách chung 1 IP → 1 người spam làm cả shop bị chặn 429.
+  trusted-proxies: ${TRUSTED_PROXIES:}
+  # Giới hạn API công khai theo IP (chống bot đặt đơn ảo, dò mã đơn, dò mã giảm giá)
+  rate-limit:
+    order-create:
+      per-10min: ${RL_ORDER_PER_10MIN:10}
+      per-day: ${RL_ORDER_PER_DAY:50}
+    order-track:
+      per-10min: ${RL_TRACK_PER_10MIN:20}
+    coupon-validate:
+      per-10min: ${RL_COUPON_PER_10MIN:30}
+  login-code:
+    send-per-ip-hour: ${LOGIN_CODE_SEND_PER_IP_HOUR:20}
+    verify-per-ip-hour: ${LOGIN_CODE_VERIFY_PER_IP_HOUR:30}
 
 # Outbox (B1): sự kiện ghi cùng giao dịch, xử lý nền (đồng bộ bản sao tồn kho sang MongoDB...)
 outbox:

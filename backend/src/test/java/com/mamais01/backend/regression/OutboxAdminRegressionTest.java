@@ -121,8 +121,8 @@ class OutboxAdminRegressionTest extends FullAppTestBase {
         publisher.publishBatch();
         assertThat(jdbc.queryForList("SELECT status FROM outbox_events WHERE id IN (?, ?)", String.class, a, b)).containsOnly("DONE");
 
-        String customer = call(body(post("/api/auth/register"), "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail()
-                + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        String customer = registerJson( "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail()
+                + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
         assertThat(mvc.perform(auth(get("/api/admin/outbox"), customer)).andReturn().getResponse().getStatus()).isEqualTo(403);
         assertThat(mvc.perform(post("/api/admin/outbox/retry-failed")).andReturn().getResponse().getStatus()).isIn(401, 403);
     }

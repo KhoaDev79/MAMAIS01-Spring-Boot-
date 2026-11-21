@@ -50,10 +50,21 @@ const AdminOrdersPage = () => {
     document.title = 'Quản lý đơn hàng — Admin';
   }, []);
 
-  const handleStatusUpdate = async (orderId, newStatus) => {
+  const handleStatusUpdate = async (order, newStatus) => {
+    const orderId = order._id;
+    const body = { orderStatus: newStatus };
+    // Quy tắc server: đơn chuyển khoản phải nhận tiền trước khi giao; hủy đơn đã thanh toán phải hoàn tiền cùng lúc
+    if (['shipping', 'completed'].includes(newStatus) && order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid') {
+      if (!window.confirm('Đơn chuyển khoản chưa ghi nhận thanh toán. Bạn ĐÃ NHẬN ĐƯỢC TIỀN của khách chưa?\n\nOK = đã nhận tiền, tiếp tục giao hàng.')) return;
+      body.paymentStatus = 'paid';
+    }
+    if (newStatus === 'cancelled' && order.paymentStatus === 'paid') {
+      if (!window.confirm('Đơn này khách ĐÃ THANH TOÁN. Hủy đơn nghĩa là bạn đã / sẽ hoàn tiền cho khách.\n\nOK = hủy đơn và ghi nhận đã hoàn tiền.')) return;
+      body.paymentStatus = 'refunded';
+    }
     setUpdatingId(orderId);
     try {
-      await updateOrderStatusAPI(orderId, { orderStatus: newStatus });
+      await updateOrderStatusAPI(orderId, body);
       toast.success('Cập nhật trạng thái thành công');
       fetchOrders();
     } catch (error) {
@@ -171,7 +182,7 @@ const AdminOrdersPage = () => {
                         <div className="flex items-center gap-3">
                           <select
                             value={order.orderStatus}
-                            onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
+                            onChange={(e) => handleStatusUpdate(order, e.target.value)}
                             disabled={updatingId === order._id}
                             className="bg-white border-b border-[#E5E5E5] rounded-none px-1 py-1 text-xs text-[#111] focus:outline-none focus:border-[#111] disabled:opacity-50 transition-colors"
                           >

@@ -88,7 +88,7 @@ public class AuthService {
         if (!user.isActive()) {
             throw ApiException.forbidden("Account has been deactivated. Please contact support.");
         }
-        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId()), accounts.toView(user));
+        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId(), user.getPasswordChangedAt()), accounts.toView(user));
     }
 
     /** Đăng ký tài khoản mới. Id dạng ObjectId 24 ký tự như tài khoản cũ. */
@@ -108,7 +108,7 @@ public class AuthService {
         user.setAuthProvider(UserEntity.PROVIDER_LOCAL);
         saveNewAccount(user);
 
-        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId()), accounts.toView(user));
+        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId(), user.getPasswordChangedAt()), accounts.toView(user));
     }
 
     /**
@@ -117,7 +117,7 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest request) {
-        GoogleIdentityClient.GoogleProfile profile = google.fetchProfile(request.getAccessToken());
+        GoogleIdentityClient.GoogleProfile profile = google.fetchProfile(request.getCredential());
         String googleId = profile.googleId();
         String email = normalizeEmail(profile.email());
         String name = profile.name();
@@ -125,6 +125,13 @@ public class AuthService {
 
         UserEntity user = users.findByEmail(email).orElse(null);
         if (user != null) {
+            // Tài khoản đã liên kết 1 tài khoản Google KHÁC (cùng email, khác "sub") → không cho đăng nhập thay
+            // (email Google có thể được tái cấp / đổi chủ, alias Workspace...)
+            if (user.getGoogleId() != null && !user.getGoogleId().isEmpty() && !user.getGoogleId().equals(googleId)) {
+                throw ApiException.unauthorized("Tài khoản này đã liên kết với một tài khoản Google khác");
+            }
+            // Google vừa chứng minh chủ email (tài khoản mật khẩu chưa xác minh → thu hồi mật khẩu cũ, xem UserEntity)
+            if (!user.isEmailVerified()) user.markEmailVerified(passwordEncoder.encode(UUID.randomUUID().toString()));
             // Liên kết tài khoản Google nếu chưa liên kết
             if (user.getGoogleId() == null || user.getGoogleId().isEmpty()) {
                 user.setGoogleId(googleId);
@@ -140,6 +147,7 @@ public class AuthService {
             user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString())); // mật khẩu ngẫu nhiên
             user.setGoogleId(googleId);
             user.setAuthProvider(UserEntity.PROVIDER_GOOGLE);
+            user.setEmailVerified(true);
             user.setAvatar(picture != null ? picture : "");
             saveNewAccount(user);
         }
@@ -147,7 +155,7 @@ public class AuthService {
         if (!user.isActive()) {
             throw ApiException.forbidden("Account has been deactivated. Please contact support.");
         }
-        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId()), accounts.toView(user));
+        return AuthResponse.of(jwtTokenProvider.generateToken(user.getId(), user.getPasswordChangedAt()), accounts.toView(user));
     }
 
     @Transactional(readOnly = true)
@@ -162,7 +170,14 @@ public class AuthService {
 
         // Họ tên / SĐT / ngày sinh / giới tính: quy tắc + nhật ký ở ProfileService (SĐT đã có và ngày sinh đã đặt bị khóa)
         profiles.applyOwn(user, request.getName(), request.getPhone(), request.getBirthDate(), request.getGender());
-        if (request.getAvatar() != null) user.setAvatar(InputLimits.check(request.getAvatar(), InputLimits.AVATAR, "Ảnh đại diện"));
+        if (request.getAvatar() != null) {
+            String avatar = InputLimits.check(request.getAvatar().trim(), InputLimits.AVATAR, "Ảnh đại diện");
+            // Chỉ nhận ảnh http(s) (hoặc rỗng = bỏ ảnh): chặn javascript: / data: hiển thị ở trang quản trị và nơi khác
+            if (!avatar.isEmpty() && !avatar.matches("(?i)^https?://[^\\s]+$")) {
+                throw ApiException.badRequest("Ảnh đại diện phải là đường dẫn http(s)");
+            }
+            user.setAvatar(avatar);
+        }
         if (request.getAddresses() != null) {
             if (request.getAddresses().size() > InputLimits.MAX_ADDRESSES) {
                 throw ApiException.badRequest("Tối đa " + InputLimits.MAX_ADDRESSES + " địa chỉ");
@@ -181,8 +196,8 @@ public class AuthService {
         }
         user.setPasswordHash(passwordEncoder.encode(requireBcryptLength(request.getNewPassword())));
         // Đăng xuất mọi thiết bị khác; thiết bị hiện tại nhận token mới ngay bên dưới
-        user.setPasswordChangedAt(java.time.Instant.now());
-        return new AuthResponse(true, jwtTokenProvider.generateToken(user.getId()), null);
+        user.setPasswordChangedAt(java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)); // khớp "phiên bản mật khẩu" trong JWT
+        return new AuthResponse(true, jwtTokenProvider.generateToken(user.getId(), user.getPasswordChangedAt()), null);
     }
 
     /** Thêm / bỏ sản phẩm khỏi wishlist; trả danh sách sau khi đổi (đúng thứ tự thêm vào). */
@@ -225,10 +240,22 @@ public class AuthService {
 
     @Transactional
     public User updateUserRole(String targetUserId, String newRole) {
+        return updateUserRole(targetUserId, newRole, null);
+    }
+
+    /** Đổi vai trò. Admin không tự đổi vai trò của mình, và không hạ quyền admin cuối cùng (shop mất quyền quản trị). */
+    @Transactional
+    public User updateUserRole(String targetUserId, String newRole, String actorId) {
         if (!ROLES.contains(newRole)) {
             throw ApiException.badRequest("Vai trò không hợp lệ (chỉ nhận user hoặc admin)");
         }
+        if (actorId != null && actorId.equals(targetUserId)) {
+            throw ApiException.badRequest("Bạn không thể tự đổi vai trò của chính mình");
+        }
         UserEntity user = load(targetUserId);
+        if ("admin".equals(user.getRole()) && !"admin".equals(newRole) && users.countByRoleAndActiveTrue("admin") <= 1) {
+            throw ApiException.badRequest("Không thể hạ quyền admin cuối cùng");
+        }
         user.setRole(newRole);
         users.saveAndFlush(user);
         return accounts.toView(user);

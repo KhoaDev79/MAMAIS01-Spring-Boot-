@@ -119,7 +119,8 @@ public class OrderPlacementService {
                 .append("pay=").append(Objects.toString(r.getPaymentMethod(), "")).append('\n')
                 .append("ship=").append(String.join("|", Objects.toString(s.getFullName(), ""), Objects.toString(s.getPhone(), ""),
                         Objects.toString(s.getStreet(), ""), Objects.toString(s.getWard(), ""), Objects.toString(s.getDistrict(), ""),
-                        Objects.toString(s.getProvince(), "")));
+                        Objects.toString(s.getProvince(), ""), Objects.toString(s.getEmail(), "").trim().toLowerCase(),
+                        Objects.toString(s.getNote(), "")));
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(sb.toString().getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {

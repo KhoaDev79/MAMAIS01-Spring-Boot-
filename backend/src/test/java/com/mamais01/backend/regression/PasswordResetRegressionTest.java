@@ -28,8 +28,8 @@ class PasswordResetRegressionTest extends FullAppTestBase {
     @Autowired JdbcTemplate jdbc;
 
     private String register(String email) throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách Quên\",\"email\":\"" + email + "\",\"password\":\"MatKhauCu1\"}"), 201).get("token").asText();
+        return registerJson(
+                "{\"name\":\"Khách Quên\",\"email\":\"" + email + "\",\"password\":\"MatKhauCu1\"}").get("token").asText();
     }
 
     private JsonNode forgot(String email, int status) throws Exception {

@@ -69,9 +69,9 @@ class LoginAttemptServiceTest {
     @Test
     void dangNhapDung_xoaBoDemEmail() {
         LoginAttemptService s = service(5, 20, Duration.ofMinutes(15));
-        for (int i = 0; i < 4; i++) s.recordFailure("a@mail.com", "1.1.1.1");
+        for (int i = 0; i < 4; i++) { s.checkAllowed("a@mail.com", "1.1.1.1"); s.recordFailure("a@mail.com", "1.1.1.1"); }
         s.recordSuccess("a@mail.com");
-        for (int i = 0; i < 4; i++) s.recordFailure("a@mail.com", "1.1.1.1");
+        for (int i = 0; i < 4; i++) { s.checkAllowed("a@mail.com", "1.1.1.1"); s.recordFailure("a@mail.com", "1.1.1.1"); }
         assertThatCode(() -> s.checkAllowed("a@mail.com", "1.1.1.1")).doesNotThrowAnyException();
     }
 
@@ -86,11 +86,26 @@ class LoginAttemptServiceTest {
     @Test
     void hetThoiGianKhoa_duocThuLai() throws InterruptedException {
         LoginAttemptService s = service(2, 20, Duration.ofSeconds(1));
-        s.recordFailure("a@mail.com", null);
-        s.recordFailure("a@mail.com", null);
+        s.checkAllowed("a@mail.com", null);
+        s.checkAllowed("a@mail.com", null);
         assertLocked(() -> s.checkAllowed("a@mail.com", null));
         Thread.sleep(1500);
         assertThatCode(() -> s.checkAllowed("a@mail.com", null)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void thuSongSong_khongVuotQuaSoLuot() throws Exception {
+        LoginAttemptService s = service(5, 1000, Duration.ofMinutes(15));
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(16);
+        var allowed = new java.util.concurrent.atomic.AtomicInteger();
+        var tasks = new java.util.ArrayList<java.util.concurrent.Callable<Void>>();
+        for (int i = 0; i < 40; i++) tasks.add(() -> {
+            try { s.checkAllowed("song@mail.com", "1.1.1.1"); allowed.incrementAndGet(); } catch (ApiException ignored) { }
+            return null;
+        });
+        pool.invokeAll(tasks);
+        pool.shutdown();
+        assertThat(allowed.get()).as("40 lần thử song song chỉ được 5 lần kiểm tra mật khẩu").isEqualTo(5);
     }
 
     @Test

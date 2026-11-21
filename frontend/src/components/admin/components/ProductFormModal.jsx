@@ -56,7 +56,9 @@ const stateFromProduct = (product) => {
     },
     variants: (product.variants || []).filter(v => v.size !== ONE_SIZE).map(v => ({
       ...v,
-      size: SIZES.includes(v.size) ? v.size : SIZES[0]
+      size: SIZES.includes(v.size) ? v.size : SIZES[0],
+      // Tồn kho lúc mở form: server chỉ áp phần chênh lệch admin sửa → hàng bán ra trong lúc mở form không bị ghi đè
+      baseStock: Number(v.stock) || 0,
     })),
     sizeGuide: (product.sizeGuide || []).map(sg => ({
       ...sg,
@@ -73,6 +75,8 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [discount, setDiscount] = useState(() => stateFromProduct(product).discount);
   const [oneStock, setOneStock] = useState(() => stateFromProduct(product).oneStock); // tồn kho khi không chia size
+  // Tồn kho ONE SIZE lúc mở form (undefined nếu trước đó sản phẩm chia size) → server chỉ áp phần chênh lệch
+  const oneBaseStock = (product?.variants || []).find((v) => v.size === ONE_SIZE)?.stock;
   const collections = useCollections();
 
   // Mở modal / đổi sản phẩm đang sửa → nạp lại form (điều chỉnh state ngay khi render, không cần effect)
@@ -148,7 +152,12 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   };
 
   const updateVariant = (idx, field, value) => {
-    setVariants((v) => v.map((item, i) => i === idx ? { ...item, [field]: value } : item));
+    setVariants((v) => v.map((item, i) => {
+      if (i !== idx) return item;
+      const next = { ...item, [field]: value };
+      if (field === 'size') delete next.baseStock; // đổi sang size khác → số admin nhập là tồn kho tuyệt đối
+      return next;
+    }));
   };
 
   const removeVariant = (idx) => {
@@ -197,7 +206,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
         position: Number(form.position) || 0,
         tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
         // Không chia size: 1 biến thể ONE SIZE, khách chỉ chọn số lượng
-        variants: form.hasSizes ? variants : [{ size: ONE_SIZE, stock: Math.max(0, Number(oneStock) || 0) }],
+        variants: form.hasSizes ? variants : [{ size: ONE_SIZE, stock: Math.max(0, Number(oneStock) || 0), baseStock: oneBaseStock }],
         sizeGuide: form.hasSizes ? sizeGuide : [],
       };
       if (isEdit) {

@@ -102,8 +102,8 @@ class CouponServiceTest {
     @Test
     void kiemTraMa_cacTruongHopTuChoi_thongBaoTiengViet() {
         assertThatThrownBy(() -> service.validateCoupon("KHONGCO", 1_000_000)).isInstanceOf(ApiException.class)
-                .satisfies(e -> assertThat(((ApiException) e).getStatus().value()).isEqualTo(404))
-                .hasMessage("Mã giảm giá không tồn tại hoặc đã ngừng áp dụng");
+                .satisfies(e -> assertThat(((ApiException) e).getStatus().value()).isEqualTo(400))
+                .hasMessage(CouponService.UNUSABLE); // cùng 1 câu cho mọi lý do (không dò được mã nào có thật)
         assert400(() -> service.validateCoupon(" ", 1), "Vui lòng nhập mã");
 
         Coupon min = create("fixed", 50000, 500000, null, null, null);
@@ -113,16 +113,16 @@ class CouponServiceTest {
 
         Coupon off = create("fixed", 10000, 0, null, null, null);
         service.toggleCoupon(off.getId());
-        assertThatThrownBy(() -> service.validateCoupon(off.getCode(), 100000)).hasMessageContaining("ngừng áp dụng");
+        assertThatThrownBy(() -> service.validateCoupon(off.getCode(), 100000)).hasMessage(CouponService.UNUSABLE);
 
         Coupon expired = create("fixed", 10000, 0, null, null, null);
         expired.setExpiresAt(Instant.now().minus(1, ChronoUnit.MINUTES));
         service.updateCoupon(expired.getId(), expired);
-        assert400(() -> service.validateCoupon(expired.getCode(), 100000), "đã hết hạn");
+        assert400(() -> service.validateCoupon(expired.getCode(), 100000), CouponService.UNUSABLE);
 
         Coupon full = create("fixed", 10000, 0, null, 1, 0);
         service.applyToOrder(full.getCode(), 100000, user(), null, newOrder());
-        assert400(() -> service.validateCoupon(full.getCode(), 100000), "hết lượt");
+        assert400(() -> service.validateCoupon(full.getCode(), 100000), CouponService.UNUSABLE);
     }
 
     @Test
@@ -215,7 +215,7 @@ class CouponServiceTest {
         String user = user();
         String order = newOrder();
         service.applyToOrder(c.getCode(), 100000, user, null, order);
-        assert400(() -> service.validateCoupon(c.getCode(), 100000), "hết lượt");
+        assert400(() -> service.validateCoupon(c.getCode(), 100000), CouponService.UNUSABLE);
 
         assertThat(service.releaseForOrder(order)).isEqualTo(1);
         assertThat(service.releaseForOrder(order)).as("gọi lại không hoàn trùng").isZero();

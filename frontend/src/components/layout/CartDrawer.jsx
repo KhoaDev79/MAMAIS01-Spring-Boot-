@@ -112,20 +112,20 @@ const CartDrawer = () => {
                   </div>
                 </div>
 
-                {/* Checkout button */}
-                {token ? (
-                  <Link
-                    href="/checkout"
-                    onClick={closeCart}
-                    className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-normal font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
-                  >
-                    {t('cart.checkout')}
-                  </Link>
-                ) : (
+                {/* Thanh toán: ai cũng thanh toán được (khách vãng lai đặt hàng không cần tài khoản);
+                    chưa đăng nhập thì có thêm lựa chọn đăng nhập để tự điền địa chỉ và theo dõi đơn */}
+                <Link
+                  href="/checkout"
+                  onClick={closeCart}
+                  className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-normal font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
+                >
+                  {t('cart.checkout')}
+                </Link>
+                {!token && (
                   <Link
                     href="/auth?from=/checkout"
                     onClick={closeCart}
-                    className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-normal font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
+                    className="block w-full py-4 mt-2 border border-[#111] text-[#111] text-center text-xs uppercase tracking-normal font-medium hover:bg-[#F5F5F5] transition-colors duration-150"
                   >
                     {t('cart.signInToCheckout')}
                   </Link>
@@ -171,13 +171,13 @@ const CartItem = ({ item, onRemove, onQtyChange }) => {
           </span>
           <button
             onClick={() => {
-              if (item.qty >= (item.stock || 99)) {
-                toast.error(t('cart.onlyLeft', { n: item.stock || 99 }));
+              if (item.qty >= (item.stock ?? 99)) {
+                toast.error(t('cart.onlyLeft', { n: item.stock ?? 99 }));
                 return;
               }
               onQtyChange(item.product, item.size, item.color, item.qty + 1);
             }}
-            disabled={item.qty >= (item.stock || 99)}
+            disabled={item.qty >= (item.stock ?? 99)}
             className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
             style={{ border: '1px solid #E5E5E5' }}
           >

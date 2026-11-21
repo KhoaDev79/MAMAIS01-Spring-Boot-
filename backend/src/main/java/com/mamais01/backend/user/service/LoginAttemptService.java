@@ -48,17 +48,25 @@ public class LoginAttemptService {
         this.window = window;
     }
 
-    /** Ném 429 nếu email hoặc IP đang bị khóa tạm. Gọi TRƯỚC khi kiểm tra mật khẩu. */
+    /**
+     * Gọi TRƯỚC khi kiểm tra mật khẩu: GIÀNH 1 lượt thử của email bằng INCR nguyên tử (đăng nhập đúng thì lượt được xóa).
+     * Trước đây đọc bộ đếm rồi mới tăng khi sai → 30 request gửi song song đều đọc thấy 0 và cùng được thử mật khẩu.
+     * Ném 429 khi email đã hết lượt hoặc IP đang bị khóa tạm.
+     */
     public void checkAllowed(String email, String ip) {
-        if (count(emailKey(email)) >= maxPerEmail || (ip != null && count(ipKey(ip)) >= maxPerIp)) {
+        if (ip != null && count(ipKey(ip)) >= maxPerIp) {
+            log.info("Chặn đăng nhập tạm thời do IP sai quá nhiều lần");
+            throw ApiException.tooManyRequests(LOCKED_MESSAGE);
+        }
+        Long attempts = increment(emailKey(email));
+        if (attempts != null && attempts > maxPerEmail) {
             log.info("Chặn đăng nhập tạm thời do sai quá nhiều lần");
             throw ApiException.tooManyRequests(LOCKED_MESSAGE);
         }
     }
 
-    /** Ghi nhận 1 lần đăng nhập sai (sai mật khẩu hoặc email không tồn tại). */
+    /** Ghi nhận 1 lần đăng nhập sai (lượt của email đã được tính ở {@link #checkAllowed}). */
     public void recordFailure(String email, String ip) {
-        increment(emailKey(email));
         if (ip != null) increment(ipKey(ip));
     }
 
@@ -76,8 +84,8 @@ public class LoginAttemptService {
         }
     }
 
-    private void increment(String key) {
-        redisCall(() -> {
+    private Long increment(String key) {
+        return redisCall(() -> {
             Long n = redis.opsForValue().increment(key);
             // Cửa sổ cố định tính từ lần sai đầu tiên; đặt lại hạn nếu vì lý do nào đó khóa chưa có hạn
             if (n != null && (n == 1 || Long.valueOf(-1).equals(redis.getExpire(key)))) {

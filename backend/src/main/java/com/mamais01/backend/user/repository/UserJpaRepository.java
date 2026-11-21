@@ -16,6 +16,9 @@ import java.util.Optional;
  */
 public interface UserJpaRepository extends JpaRepository<UserEntity, String> {
 
+    /** Số tài khoản đang hoạt động có vai trò này (không hạ quyền admin cuối cùng). */
+    long countByRoleAndActiveTrue(String role);
+
     @Query("select u from UserEntity u where lower(u.email) = lower(:email)")
     Optional<UserEntity> findByEmail(@Param("email") String email);
 

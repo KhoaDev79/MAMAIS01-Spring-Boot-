@@ -19,10 +19,13 @@ public class OrderController {
 
     private final OrderService orderService;
     private final com.mamais01.backend.service.OrderPlacementService placement;
+    private final com.mamais01.backend.common.ratelimit.PublicApiLimits limits;
 
-    public OrderController(OrderService orderService, com.mamais01.backend.service.OrderPlacementService placement) {
+    public OrderController(OrderService orderService, com.mamais01.backend.service.OrderPlacementService placement,
+                           com.mamais01.backend.common.ratelimit.PublicApiLimits limits) {
         this.orderService = orderService;
         this.placement = placement;
+        this.limits = limits;
     }
 
     // POST /api/orders (Public / Protected mixed)
@@ -30,7 +33,9 @@ public class OrderController {
     public ResponseEntity<Map<String, Object>> createOrder(
             @RequestBody Order order,
             @AuthenticationPrincipal User currentUser,
-            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            jakarta.servlet.http.HttpServletRequest http) {
+        limits.orderCreate(http); // chống bot đặt đơn ảo giữ hết tồn kho
         var placed = placement.place(order, currentUser, idempotencyKey);
         // Gửi trùng → trả lại đúng đơn đã tạo (cùng mã 201 như lần đầu), kèm header báo đây là kết quả cũ
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -73,7 +78,9 @@ public class OrderController {
 
     // POST /api/orders/track (Public) — body: { "code": "ABCD1234", "phone": "09xxxxxxxx" }
     @PostMapping("/track")
-    public ResponseEntity<Map<String, Object>> trackOrder(@RequestBody Map<String, String> body) {
+    public ResponseEntity<Map<String, Object>> trackOrder(@RequestBody Map<String, String> body,
+                                                          jakarta.servlet.http.HttpServletRequest http) {
+        limits.orderTrack(http); // chống dò mã đơn
         Map<String, Object> order = orderService.trackOrder(body.get("code"), body.get("phone"));
         return ResponseEntity.ok(Map.of("success", true, "order", order));
     }

@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import { track } from '@/lib/tracking/tracker';
 import { useT } from '@/i18n/LanguageProvider';
 
+const MAX_QTY_PER_ITEM = 99;
+
 /**
  * useCart — wrapper around cart store with toast notifications
  */
@@ -16,9 +18,12 @@ const useCart = () => {
     const existingQty = existing ? existing.qty : 0;
     const requestedQty = item.qty || 1;
     
-    if (item.stock !== undefined && (existingQty + requestedQty > item.stock)) {
-      toast.error(t('cart.stockLimit', { n: item.stock }));
-      return;
+    // Không rõ tồn kho → giới hạn 99/món (server vẫn kiểm tra lại khi đặt). Trả về false khi bị từ chối
+    // để nơi gọi không báo "đã thêm vào giỏ" / chuyển sang thanh toán.
+    const limit = Number.isFinite(item.stock) ? item.stock : MAX_QTY_PER_ITEM;
+    if (requestedQty <= 0 || existingQty + requestedQty > limit) {
+      toast.error(t('cart.stockLimit', { n: Math.max(0, limit) }));
+      return false;
     }
 
     store.addItem(item);
@@ -38,6 +43,7 @@ const useCart = () => {
         duration: 2000,
       });
     }
+    return true;
   };
 
   const removeFromCart = (product, size, color, name) => {

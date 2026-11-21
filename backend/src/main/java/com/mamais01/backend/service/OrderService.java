@@ -87,6 +87,7 @@ public class OrderService {
             }
         } else {
             orderRequest.setGuest(true);
+            orderRequest.setUser(null); // khách vãng lai: không nhận "user" từ request (trước đây gắn được đơn vào tài khoản người khác)
         }
 
         // Server quyết định các trường trạng thái / thời gian: KHÔNG nhận từ trình duyệt
@@ -97,7 +98,8 @@ public class OrderService {
         //    (trước đây kiểm tra từng dòng riêng → 2 dòng cùng size có thể trừ kho xuống âm; món sau lỗi thì món trước đã bị trừ kho)
         //    Tồn kho đọc từ PostgreSQL (nguồn gốc, task 4.3); MongoDB chỉ còn là bản sao để lọc / hiển thị.
         Map<String, Product> products = new LinkedHashMap<>();
-        Map<String, Integer> requested = new LinkedHashMap<>(); // "productId|SIZE" → tổng số lượng
+        // TreeMap: trừ kho luôn theo CÙNG thứ tự khóa → 2 đơn mua (X,Y) và (Y,X) cùng lúc không deadlock
+        Map<String, Integer> requested = new java.util.TreeMap<>(); // "productId|SIZE" → tổng số lượng
         BigDecimal itemsPrice = BigDecimal.ZERO;
         for (OrderItem item : orderRequest.getItems()) {
             Product product = products.computeIfAbsent(item.getProduct(), pid -> productRepository.findById(pid)
@@ -223,7 +225,31 @@ public class OrderService {
             }
         }
         validateShipping(order.getShippingInfo());
+        requireShipping(order.getShippingInfo());
         maxLength(order.getCouponCode(), 50, "Mã giảm giá");
+    }
+
+    private static final java.util.regex.Pattern EMAIL = java.util.regex.Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+
+    /**
+     * Đặt hàng phải có đủ thông tin để giao + liên lạc: họ tên, SĐT hợp lệ, địa chỉ, tỉnh / thành; email (nếu có) đúng định dạng.
+     * SĐT được lưu ở dạng chuẩn 0xxxxxxxxx (trước đây lưu nguyên "0912 345 678" → khách tra cứu đơn bằng số viết liền không ra).
+     */
+    static void requireShipping(ShippingInfo s) {
+        if (isBlank(s.getFullName())) throw ApiException.badRequest("Vui lòng nhập họ tên người nhận");
+        String phone = com.mamais01.backend.coupon.service.CouponService.normalizePhone(s.getPhone());
+        if (phone == null || !phone.matches("0\\d{9}")) throw ApiException.badRequest("Số điện thoại không hợp lệ");
+        s.setPhone(phone);
+        if (isBlank(s.getStreet())) throw ApiException.badRequest("Vui lòng nhập địa chỉ giao hàng");
+        if (isBlank(s.getProvince())) throw ApiException.badRequest("Vui lòng chọn tỉnh / thành");
+        if (!isBlank(s.getEmail())) {
+            s.setEmail(s.getEmail().trim());
+            if (!EMAIL.matcher(s.getEmail()).matches()) throw ApiException.badRequest("Email không hợp lệ");
+        }
+    }
+
+    private static boolean isBlank(String v) {
+        return v == null || v.isBlank();
     }
 
     /** Giới hạn thông tin giao hàng (khớp độ dài cột PostgreSQL) — dùng khi đặt hàng và khi admin sửa địa chỉ. */
@@ -360,9 +386,30 @@ public class OrderService {
             return order; // không có gì thay đổi → không ghi lịch sử, không gửi email
         }
 
+        // Ràng buộc giữa trạng thái đơn và thanh toán (trạng thái SAU khi đổi)
+        String nextStatus = statusChanges ? orderStatus : previousStatus;
+        String nextPayment = paymentChanges ? paymentStatus : previousPayment;
+        if (paymentChanges && "paid".equals(paymentStatus) && "cancelled".equals(nextStatus)) {
+            throw ApiException.badRequest("Đơn đã hủy, không thể ghi nhận đã thanh toán");
+        }
+        if (statusChanges && ("shipping".equals(orderStatus) || "completed".equals(orderStatus))
+                && "bank_transfer".equals(order.getPaymentMethod()) && !"paid".equals(nextPayment)) {
+            throw ApiException.badRequest("Đơn chuyển khoản chưa nhận được tiền, chưa thể giao hàng");
+        }
+        if (statusChanges && "cancelled".equals(orderStatus) && "paid".equals(nextPayment)) {
+            // Không để đơn "đã hủy" mà vẫn "đã thanh toán" (không ai biết phải hoàn tiền): hủy kèm hoàn tiền
+            throw ApiException.badRequest("Đơn đã thanh toán: hãy hoàn tiền cho khách và chọn \"Đã hoàn tiền\" khi hủy đơn");
+        }
+
         if (statusChanges) order.setOrderStatus(orderStatus);
         if (paymentChanges) order.setPaymentStatus(paymentStatus);
         String note = "Admin cập nhật trạng thái";
+
+        // Trả hàng: đơn đã giao xong được hoàn tiền → hàng về lại kho
+        if (paymentChanges && "refunded".equals(paymentStatus) && "completed".equals(nextStatus)) {
+            note = "Khách trả hàng, đã hoàn tiền, nhập lại kho";
+            restoreStock(order, InventoryMovementReason.RETURN_RESTOCK, actor, note);
+        }
 
         if (statusChanges && "completed".equals(orderStatus)) {
             order.setDeliveredAt(Instant.now());
@@ -442,7 +489,7 @@ public class OrderService {
 
     /** Hoàn kho ở PostgreSQL cho mọi món của đơn (gộp cùng sản phẩm + size), ghi sổ kho kèm lý do; sản phẩm đã xóa thì bỏ qua. */
     private void restoreStock(Order order, InventoryMovementReason reason, String actor, String note) {
-        Map<String, Integer> qty = new LinkedHashMap<>();
+        Map<String, Integer> qty = new java.util.TreeMap<>(); // cùng thứ tự khóa với lúc trừ kho → không deadlock
         for (OrderItem item : order.getItems()) {
             if (item.getProduct() == null || item.getSize() == null || item.getQty() == null) continue;
             qty.merge(item.getProduct() + "|" + item.getSize().trim().toUpperCase(), item.getQty(), Integer::sum);

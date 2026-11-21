@@ -62,12 +62,18 @@ public class CouponService {
         return validateCoupon(code, orderTotal, null);
     }
 
+    /**
+     * Cùng 1 câu (và cùng mã 400) cho mã không tồn tại / đã tắt / hết hạn / hết lượt: không để kẻ gian thử hàng loạt mã
+     * rồi phân biệt được mã nào có thật trong hệ thống. Kèm giới hạn số lần thử theo IP (PublicApiLimits).
+     */
+    public static final String UNUSABLE = "Mã giảm giá không hợp lệ hoặc đã hết hạn";
+
     /** Kiểm tra mã; biết tài khoản thì kiểm tra luôn giới hạn mỗi khách (C1). Không giữ / trừ lượt. */
     @Transactional(readOnly = true)
     public Coupon validateCoupon(String code, double orderTotal, String userId) {
         CouponEntity c = findUsable(code, BigDecimal.valueOf(orderTotal));
         if (c.getMaxUses() != null && c.getUsedCount() >= c.getMaxUses()) {
-            throw ApiException.badRequest("Mã giảm giá đã hết lượt sử dụng");
+            throw ApiException.badRequest(UNUSABLE);
         }
         if (userId != null) checkPerCustomerLimit(c, userId, null);
         return toView(c, List.of());
@@ -98,10 +104,10 @@ public class CouponService {
 
         // 1) Giành lượt trước: câu UPDATE khóa dòng mã tới hết giao dịch → các đơn cùng mã xếp hàng tại đây
         if (coupons.claimUse(c.getId()) == 0) {
-            throw ApiException.badRequest("Mã giảm giá đã hết lượt sử dụng");
+            throw ApiException.badRequest(UNUSABLE);
         }
         // 2) Đếm lượt của khách SAU khi đã giữ khóa → 2 đơn cùng lúc của cùng 1 khách không lọt qua giới hạn C1
-        checkPerCustomerLimit(c, userId, phone);
+        checkPerCustomerLimit(c, userId, normalizePhone(guestPhone));
         // 3) Ghi lượt dùng gắn với đơn
         try {
             usages.saveAndFlush(new CouponUsageEntity(c.getId(), userId, phone, orderId));
@@ -189,9 +195,9 @@ public class CouponService {
         if (code == null || code.isBlank()) throw ApiException.badRequest("Vui lòng nhập mã giảm giá");
         CouponEntity c = coupons.findByCode(code.trim())
                 .filter(CouponEntity::isActive)
-                .orElseThrow(() -> ApiException.notFound("Mã giảm giá không tồn tại hoặc đã ngừng áp dụng"));
+                .orElseThrow(() -> ApiException.badRequest(UNUSABLE));
         if (c.getExpiresAt() != null && !c.getExpiresAt().isAfter(Instant.now())) {
-            throw ApiException.badRequest("Mã giảm giá đã hết hạn");
+            throw ApiException.badRequest(UNUSABLE);
         }
         if (orderTotal.compareTo(c.getMinOrderValue()) < 0) {
             throw ApiException.badRequest("Đơn hàng cần tối thiểu " + vnd(c.getMinOrderValue()) + " (tiền hàng) để dùng mã này");
@@ -203,8 +209,8 @@ public class CouponService {
     private void checkPerCustomerLimit(CouponEntity c, String userId, String phone) {
         Integer limit = c.getPerUserLimit();
         if (limit == null) return;
-        long used = userId != null ? usages.countActiveByUser(c.getId(), userId)
-                : phone != null ? usages.countActiveByGuestPhone(c.getId(), phone) : 0;
+        long used = (userId == null && phone == null) ? 0
+                : usages.countActiveByCustomer(c.getId(), userId == null ? "" : userId, phone == null ? "" : phone);
         // Lượt của đơn đang tạo được ghi SAU bước này, nên số đã dùng phải nhỏ hơn giới hạn
         if (used >= limit) {
             throw ApiException.badRequest(limit == 1 ? "Bạn đã sử dụng mã giảm giá này rồi"

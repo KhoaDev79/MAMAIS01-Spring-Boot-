@@ -68,7 +68,7 @@ class RedisDownRegressionTest extends FullAppTestBase {
         // Lần đầu chạm Redis ở mỗi thành phần: chờ tối đa thời gian timeout rồi chuyển sang chế độ không Redis
         call(get("/api/products").param("limit", "5"), 200);
         String email = uniqueEmail();
-        String token = call(body(post("/api/auth/register"), "{\"name\":\"Khách\",\"email\":\"" + email + "\",\"password\":\"MatKhau#123\"}"), 201)
+        String token = registerJson( "{\"name\":\"Khách\",\"email\":\"" + email + "\",\"password\":\"MatKhau#123\"}")
                 .get("token").asText();
         call(body(post("/api/auth/login"), "{\"email\":\"" + email + "\",\"password\":\"Sai#12345\"}"), 401);
         call(body(post("/api/events"), "{\"events\":[]}"), 202);

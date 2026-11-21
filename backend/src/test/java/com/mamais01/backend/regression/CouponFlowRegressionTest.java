@@ -87,8 +87,8 @@ class CouponFlowRegressionTest extends FullAppTestBase {
     }
 
     private String customer() throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        return registerJson(
+                "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
     }
 
     private static String orderJson(Product p, int qty, String phone, String coupon) {
@@ -163,18 +163,18 @@ class CouponFlowRegressionTest extends FullAppTestBase {
         String limited = code();
         createCoupon("{\"code\":\"" + limited + "\",\"discountType\":\"fixed\",\"discountValue\":10000,\"maxUses\":1,\"isActive\":true}");
         order(customer(), orderJson(p, 1, "0911000002", limited), 201);
-        assertThat(order(customer(), orderJson(p, 1, "0911000003", limited), 400).get("message").asText()).isEqualTo("Mã giảm giá đã hết lượt sử dụng");
+        assertThat(order(customer(), orderJson(p, 1, "0911000003", limited), 400).get("message").asText()).isEqualTo("Mã giảm giá không hợp lệ hoặc đã hết hạn");
 
         String expired = code();
         createCoupon("{\"code\":\"" + expired + "\",\"discountType\":\"fixed\",\"discountValue\":10000,\"isActive\":true,"
                 + "\"expiresAt\":\"" + Instant.now().minus(1, ChronoUnit.HOURS) + "\"}");
-        assertThat(order(customer(), orderJson(p, 1, "0911000004", expired), 400).get("message").asText()).isEqualTo("Mã giảm giá đã hết hạn");
+        assertThat(order(customer(), orderJson(p, 1, "0911000004", expired), 400).get("message").asText()).isEqualTo("Mã giảm giá không hợp lệ hoặc đã hết hạn");
 
         String off = code();
         JsonNode offCoupon = createCoupon("{\"code\":\"" + off + "\",\"discountType\":\"fixed\",\"discountValue\":10000,\"isActive\":true}");
         call(auth(put("/api/admin/coupons/" + offCoupon.get("_id").asText() + "/toggle"), adminToken), 200);
-        assertThat(order(customer(), orderJson(p, 1, "0911000005", off), 404).get("message").asText()).contains("ngừng áp dụng");
-        order(customer(), orderJson(p, 1, "0911000006", "KHONGTONTAI"), 404);
+        assertThat(order(customer(), orderJson(p, 1, "0911000005", off), 400).get("message").asText()).isEqualTo("Mã giảm giá không hợp lệ hoặc đã hết hạn");
+        order(customer(), orderJson(p, 1, "0911000006", "KHONGTONTAI"), 400);
 
         assertThat(stock(p)).as("chỉ đơn hợp lệ đầu tiên trừ kho").isEqualTo(9);
     }
@@ -240,7 +240,7 @@ class CouponFlowRegressionTest extends FullAppTestBase {
 
         call(body(auth(post("/api/admin/coupons"), adminToken), "{\"code\":\"" + code.toLowerCase() + "\",\"discountType\":\"fixed\",\"discountValue\":1}"), 400);
         call(body(auth(post("/api/admin/coupons"), adminToken), "{\"code\":\"" + code() + "\",\"discountType\":\"percent\",\"discountValue\":101}"), 400);
-        call(body(post("/api/admin/coupons"), "{}"), 403);                                         // chưa đăng nhập
+        call(body(post("/api/admin/coupons"), "{}"), 401);                                         // chưa đăng nhập
         call(body(auth(post("/api/admin/coupons"), customer()), "{}"), 403);                        // khách thường
 
         JsonNode unused = createCoupon("{\"code\":\"" + code() + "\",\"discountType\":\"fixed\",\"discountValue\":1000,\"isActive\":true}");

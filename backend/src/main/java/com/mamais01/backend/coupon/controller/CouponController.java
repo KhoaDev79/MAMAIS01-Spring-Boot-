@@ -18,15 +18,19 @@ import java.util.Map;
 public class CouponController {
 
     private final CouponService couponService;
+    private final com.mamais01.backend.common.ratelimit.PublicApiLimits limits;
 
-    public CouponController(CouponService couponService) {
+    public CouponController(CouponService couponService, com.mamais01.backend.common.ratelimit.PublicApiLimits limits) {
         this.couponService = couponService;
+        this.limits = limits;
     }
 
     // POST /api/coupons/validate (Public) — đã đăng nhập thì kiểm tra luôn "mỗi khách 1 lần" (C1)
     @PostMapping("/api/coupons/validate")
     public ResponseEntity<Map<String, Object>> validateCoupon(@RequestBody Map<String, Object> request,
-                                                              @AuthenticationPrincipal User currentUser) {
+                                                              @AuthenticationPrincipal User currentUser,
+                                                              jakarta.servlet.http.HttpServletRequest http) {
+        limits.couponValidate(http); // chống dò mã giảm giá
         String code = request.get("code") instanceof String s ? s : null;
         double orderTotal = parseAmount(request.get("orderTotal"));
 

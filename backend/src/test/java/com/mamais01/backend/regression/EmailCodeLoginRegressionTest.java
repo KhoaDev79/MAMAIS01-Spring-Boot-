@@ -67,8 +67,9 @@ class EmailCodeLoginRegressionTest extends FullAppTestBase {
     @Test
     void emailDaCoTaiKhoan_dangNhapBangMa_vanGiuMatKhau() throws Exception {
         String mail = uniqueEmail();
-        call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách Cũ\",\"email\":\"" + mail + "\",\"password\":\"MatKhauCu1\"}"), 201);
+        registerJson(
+                "{\"name\":\"Khách Cũ\",\"email\":\"" + mail + "\",\"password\":\"MatKhauCu1\"}");
+        org.mockito.Mockito.clearInvocations(email); // chỉ đọc mã của lần gửi dưới đây (mailer chạy nền)
         send(mail, 200);
         JsonNode ok = check(mail, sentCode(mail), false, 200);
         assertThat(ok.get("user").get("name").asText()).isEqualTo("Khách Cũ");
@@ -105,9 +106,10 @@ class EmailCodeLoginRegressionTest extends FullAppTestBase {
     @Test
     void taiKhoanBiKhoa_khongNhanMa() throws Exception {
         String mail = uniqueEmail();
-        call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách Khóa\",\"email\":\"" + mail + "\",\"password\":\"MatKhauCu1\"}"), 201);
+        registerJson(
+                "{\"name\":\"Khách Khóa\",\"email\":\"" + mail + "\",\"password\":\"MatKhauCu1\"}");
         jdbc.update("UPDATE users SET is_active = false WHERE email = ?", mail);
+        org.mockito.Mockito.clearInvocations(email); // bỏ email xác nhận lúc đăng ký
         assertThat(send(mail, 200).get("message").asText()).contains("đã được gửi");
         Thread.sleep(300);
         verify(email, never()).send(eq(mail), anyString(), anyString());

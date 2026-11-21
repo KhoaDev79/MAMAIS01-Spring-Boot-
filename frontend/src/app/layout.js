@@ -31,6 +31,8 @@ export default async function RootLayout({ children }) {
       <body className={`${inter.className} min-h-screen bg-white flex flex-col`}>
         <Toaster
           position="top-right"
+          // Nằm dưới thanh header: không che nút Giỏ hàng / Tài khoản (khách vừa thêm hàng thường bấm mở giỏ ngay)
+          containerStyle={{ top: 88 }}
           toastOptions={{
             duration: 3000,
             style: { background: '#FFFFFF', color: '#111111', border: '1px solid #E5E5E5', borderRadius: '0', fontSize: '13px' },

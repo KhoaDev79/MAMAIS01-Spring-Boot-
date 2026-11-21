@@ -54,7 +54,12 @@ class InputLimitsTest {
     private static Order order(List<OrderItem> items) {
         Order o = new Order();
         o.setItems(items);
-        o.setShippingInfo(new ShippingInfo());
+        ShippingInfo s = new ShippingInfo();
+        s.setFullName("Khách");
+        s.setPhone("0901234567");
+        s.setStreet("1 Lê Lợi");
+        s.setProvince("HCM");
+        o.setShippingInfo(s);
         return o;
     }
 

@@ -43,9 +43,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             User user = accounts.findById(userId).orElse(null); // PostgreSQL: tài khoản bị khóa / xóa thì token hết tác dụng ngay
 
             // Đã đổi mật khẩu sau khi token này được cấp → token cũ hết tác dụng (đăng xuất mọi thiết bị khác)
-            if (user != null && user.getPasswordChangedAt() != null
-                    && jwtTokenProvider.getIssuedAt(token).isBefore(user.getPasswordChangedAt().truncatedTo(java.time.temporal.ChronoUnit.SECONDS))) {
-                user = null;
+            if (user != null && user.getPasswordChangedAt() != null) {
+                Long pwc = jwtTokenProvider.getPasswordVersion(token);
+                boolean stale = pwc != null
+                        ? pwc < user.getPasswordChangedAt().toEpochMilli() // token mang phiên bản mật khẩu cũ
+                        : jwtTokenProvider.getIssuedAt(token).isBefore(    // token cũ chưa có pwc: so theo giây cấp
+                                user.getPasswordChangedAt().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+                if (stale) user = null;
             }
 
             if (user != null && user.isActive()) {

@@ -64,8 +64,8 @@ class IdempotencyAndSearchRegressionTest extends FullAppTestBase {
     }
 
     private String customer(String name) throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"" + name + "\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        return registerJson(
+                "{\"name\":\"" + name + "\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
     }
 
     private static String orderJson(Product p, int qty, String phone, String name, String coupon) {

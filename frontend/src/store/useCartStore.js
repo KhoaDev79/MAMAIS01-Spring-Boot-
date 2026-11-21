@@ -1,9 +1,46 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { validateCouponAPI } from '../api/couponApi.js';
+
+const subtotal = (items) => items.reduce((acc, i) => acc + i.price * i.qty, 0);
+
+/**
+ * Tiền giảm ước tính ngay khi giỏ đổi (chưa chờ server): % tính theo tiền hàng mới nhưng không vượt số đã giảm
+ * lúc áp mã (trần giảm tối đa của mã); mã cố định không vượt tiền hàng.
+ */
+const estimateDiscount = (coupon, previous, itemsPrice) => {
+  if (!coupon) return 0;
+  const value = Number(coupon.discountValue) || 0;
+  const raw = coupon.discountType === 'percent' ? Math.round((itemsPrice * value) / 100) : value;
+  const capped = coupon.discountType === 'percent' && previous > 0 ? Math.min(raw, Math.max(previous, 0)) : raw;
+  return Math.max(0, Math.min(capped, itemsPrice));
+};
+
+let revalidateSeq = 0;
 
 const useCartStore = create(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      /** Giỏ đổi → tính lại tiền giảm ngay, rồi hỏi server (mức tối thiểu / trần giảm); server từ chối thì gỡ mã. */
+      const afterItemsChange = () => {
+        const { coupon, discountAmount, items } = get();
+        if (!coupon) return;
+        const itemsPrice = subtotal(items);
+        if (itemsPrice <= 0) { set({ coupon: null, discountAmount: 0 }); return; }
+        set({ discountAmount: estimateDiscount(coupon, discountAmount, itemsPrice) });
+        const seq = ++revalidateSeq;
+        validateCouponAPI({ code: coupon.code, orderTotal: itemsPrice })
+          .then(({ data }) => {
+            if (seq !== revalidateSeq || get().coupon?.code !== coupon.code) return;
+            set({ discountAmount: data.discountAmount });
+          })
+          .catch((error) => {
+            if (seq !== revalidateSeq || get().coupon?.code !== coupon.code) return;
+            if (error?.response?.status === 400) set({ coupon: null, discountAmount: 0 });
+          });
+      };
+
+      return {
       items: [],
       coupon: null,        // { code, discountType, discountValue, description }
       discountAmount: 0,
@@ -31,6 +68,7 @@ const useCartStore = create(
         } else {
           set({ items: [...items, { ...item, qty: item.qty || 1 }] });
         }
+        afterItemsChange();
       },
 
       // Remove item
@@ -40,6 +78,7 @@ const useCartStore = create(
             (i) => !(i.product === product && i.size === size && i.color === color)
           ),
         });
+        afterItemsChange();
       },
 
       // Update quantity
@@ -53,6 +92,7 @@ const useCartStore = create(
             i.product === product && i.size === size && i.color === color ? { ...i, qty } : i
           ),
         });
+        afterItemsChange();
       },
 
       // Clear cart
@@ -77,7 +117,8 @@ const useCartStore = create(
         const { itemsPrice, discountAmount } = get();
         return Math.max(0, itemsPrice() - discountAmount);
       },
-    }),
+      };
+    },
     {
       name: 'cart-store',
       partialize: (state) => ({

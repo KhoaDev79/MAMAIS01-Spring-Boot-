@@ -17,9 +17,13 @@ const EMPTY = [];
 function load() {
   if (provinces || loading) return;
   loading = fetch(URL)
-    .then((r) => r.json())
+    .then((r) => {
+      if (r.ok === false) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
     .then((d) => { provinces = d.provinces || []; })
-    .catch(() => { provinces = []; })
+    // Lỗi mạng: KHÔNG nhớ danh sách rỗng → lần mở form sau tải lại (trước đây rỗng mãi tới khi F5)
+    .catch(() => { provinces = null; })
     .finally(() => { loading = null; listeners.forEach((l) => l()); });
 }
 

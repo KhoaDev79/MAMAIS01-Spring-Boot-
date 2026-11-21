@@ -70,8 +70,8 @@ class OrderFlowRegressionTest extends FullAppTestBase {
     }
 
     private String customer() throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        return registerJson(
+                "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
     }
 
     private static String orderJson(Product p, int qty, String phone, String coupon, String paymentMethod) {

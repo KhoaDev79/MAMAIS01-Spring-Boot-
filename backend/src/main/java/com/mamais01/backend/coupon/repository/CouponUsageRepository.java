@@ -14,6 +14,19 @@ public interface CouponUsageRepository extends JpaRepository<CouponUsageEntity, 
     @Query("select count(u) from CouponUsageEntity u where u.couponId = :couponId and u.userId = :userId and u.releasedAt is null")
     long countActiveByUser(@Param("couponId") String couponId, @Param("userId") String userId);
 
+    /**
+     * Số lượt CÒN HIỆU LỰC của 1 khách với 1 mã, gộp cả tài khoản VÀ SĐT nhận hàng (tài khoản hoặc khách vãng lai).
+     * Trước đây đếm riêng → khách đã dùng mã khi đăng nhập, đặt lại dưới dạng khách vãng lai cùng SĐT vẫn được giảm.
+     * Tham số rỗng "" = không có.
+     */
+    @Query(value = """
+            select count(*) from coupon_usages u left join orders o on o.id = u.order_id
+            where u.coupon_id = :couponId and u.released_at is null
+              and ((:userId <> '' and u.user_id = :userId)
+                   or (:phone <> '' and (u.guest_phone = :phone or o.ship_phone = :phone)))
+            """, nativeQuery = true)
+    long countActiveByCustomer(@Param("couponId") String couponId, @Param("userId") String userId, @Param("phone") String phone);
+
     /** Số lượt còn hiệu lực của 1 SĐT khách vãng lai với 1 mã (C1). */
     @Query("select count(u) from CouponUsageEntity u where u.couponId = :couponId and u.guestPhone = :phone and u.releasedAt is null")
     long countActiveByGuestPhone(@Param("couponId") String couponId, @Param("phone") String phone);

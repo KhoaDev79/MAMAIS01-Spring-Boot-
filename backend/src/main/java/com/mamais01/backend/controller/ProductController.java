@@ -53,13 +53,17 @@ public class ProductController {
             @RequestParam(defaultValue = "12") int limit,
             @RequestParam(required = false) String featured,
             @RequestParam(required = false) String admin,
-            @RequestParam(required = false) String collection) {
+            @RequestParam(required = false) String collection,
+            @AuthenticationPrincipal User viewer) {
+        // ?admin=… (hiện cả sản phẩm ẩn, bỏ qua cache) chỉ dành cho admin; khách gửi lên thì bỏ qua
+        if (!isAdmin(viewer)) admin = null;
+        final String adminParam = admin;
 
         int p = Pagination.page(page);   // A10: page < 1 → 1
         int l = Pagination.limit(limit); // A10: limit trong khoảng 1..100
         java.util.function.Supplier<Object> load = () -> listBody(search, category, gender, condition, availability,
-                minPrice, maxPrice, sizes, sort, order, p, l, featured, admin, collection);
-        if (admin != null) return ResponseEntity.ok(load.get()); // trang quản trị: luôn đọc dữ liệu mới nhất
+                minPrice, maxPrice, sizes, sort, order, p, l, featured, adminParam, collection);
+        if (adminParam != null) return ResponseEntity.ok(load.get()); // trang quản trị: luôn đọc dữ liệu mới nhất
         Map<String, Object> params = new java.util.HashMap<>();
         params.put("search", search); params.put("category", category); params.put("gender", gender);
         params.put("condition", condition); params.put("availability", availability); params.put("minPrice", minPrice);
@@ -251,5 +255,9 @@ public class ProductController {
                 "success", true,
                 "product", updated
         ));
+    }
+
+    private static boolean isAdmin(User user) {
+        return user != null && "admin".equalsIgnoreCase(user.getRole());
     }
 }

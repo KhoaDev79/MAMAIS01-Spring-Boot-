@@ -1,76 +1,80 @@
 package com.mamais01.backend.user.service;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.mamais01.backend.exception.ApiException;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClient;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-/** Xác minh token Google với máy chủ Google giả lập (không gọi Google thật). */
+/** Xác minh ID token Google: dùng bộ xác minh giả thay cho GoogleIdTokenVerifier (không gọi mạng). */
 class GoogleIdentityClientTest {
 
-    private static final String URL = "https://google.test/userinfo";
-
-    private record Setup(GoogleIdentityClient client, MockRestServiceServer server) {
+    private static GoogleIdToken token(String sub, String email, Boolean verified) {
+        GoogleIdToken.Payload p = new GoogleIdToken.Payload();
+        p.setSubject(sub);
+        p.setEmail(email);
+        p.setEmailVerified(verified);
+        p.set("name", "Khách");
+        p.set("picture", "https://p");
+        GoogleIdToken t = mock(GoogleIdToken.class);
+        when(t.getPayload()).thenReturn(p);
+        return t;
     }
 
-    private static Setup setup() {
-        RestClient.Builder builder = RestClient.builder();
-        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        return new Setup(new GoogleIdentityClient(builder.build(), URL), server);
+    private static int status(Throwable e) {
+        return ((ApiException) e).getStatus().value();
     }
 
     @Test
-    void tokenHopLe_layDuocHoSo_guiDungHeader() {
-        Setup s = setup();
-        s.server().expect(requestTo(URL)).andExpect(method(HttpMethod.GET))
-                .andExpect(header("Authorization", "Bearer tok-1"))
-                .andRespond(withSuccess("""
-                        {"sub":"1234567890","email":"Khach@Gmail.com","email_verified":true,"name":"Khách","picture":"https://p"}""",
-                        MediaType.APPLICATION_JSON));
-        var p = s.client().fetchProfile("tok-1");
+    void tokenHopLe_layDuocHoSo() {
+        GoogleIdToken t = token("1234567890", "Khach@Gmail.com", true);
+        GoogleIdentityClient c = new GoogleIdentityClient(List.of("web-client"), raw -> "good".equals(raw) ? t : null);
+        var p = c.fetchProfile("good");
         assertThat(p.googleId()).isEqualTo("1234567890");
         assertThat(p.email()).isEqualTo("Khach@Gmail.com");
         assertThat(p.name()).isEqualTo("Khách");
-        s.server().verify();
+        assertThat(p.picture()).isEqualTo("https://p");
     }
 
     @Test
-    void tokenSai_googleTra401_thanh401() {
-        Setup s = setup();
-        s.server().expect(requestTo(URL)).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
-        assertThatThrownBy(() -> s.client().fetchProfile("sai")).isInstanceOf(ApiException.class)
-                .hasMessage("Invalid Google access token");
+    void tokenSai_hetHan_hoacCapChoAppKhac_bi401() {
+        // GoogleIdTokenVerifier trả null khi chữ ký / aud / iss / hạn dùng không hợp lệ
+        GoogleIdentityClient c = new GoogleIdentityClient(List.of("web-client"), raw -> null);
+        assertThatThrownBy(() -> c.fetchProfile("token-cua-app-khac")).satisfies(e -> assertThat(status(e)).isEqualTo(401));
+        GoogleIdentityClient broken = new GoogleIdentityClient(List.of("web-client"), raw -> { throw new java.io.IOException("x"); });
+        assertThatThrownBy(() -> broken.fetchProfile("x")).satisfies(e -> assertThat(status(e)).isEqualTo(401));
     }
 
     @Test
-    void thieuEmailHoacSub_bi401() {
-        Setup s = setup();
-        s.server().expect(requestTo(URL)).andRespond(withSuccess("{\"sub\":\"1\"}", MediaType.APPLICATION_JSON));
-        assertThatThrownBy(() -> s.client().fetchProfile("x")).hasMessage("Invalid Google access token");
-
-        Setup s2 = setup();
-        s2.server().expect(requestTo(URL)).andRespond(withSuccess("{\"email\":\"a@b.c\"}", MediaType.APPLICATION_JSON));
-        assertThatThrownBy(() -> s2.client().fetchProfile("x")).hasMessage("Invalid Google access token");
+    void emailChuaXacMinh_hoacThieu_bi401() {
+        for (Boolean v : new Boolean[]{false, null}) {
+            GoogleIdToken t = token("1", "a@gmail.com", v);
+            GoogleIdentityClient c = new GoogleIdentityClient(List.of("web-client"), raw -> t);
+            assertThatThrownBy(() -> c.fetchProfile("t")).as("email_verified=" + v)
+                    .satisfies(e -> assertThat(status(e)).isEqualTo(401));
+        }
+        GoogleIdToken noEmail = token("1", null, true);
+        assertThatThrownBy(() -> new GoogleIdentityClient(List.of("web-client"), raw -> noEmail).fetchProfile("t"))
+                .satisfies(e -> assertThat(status(e)).isEqualTo(401));
     }
 
     @Test
-    void emailChuaXacMinh_bi401_chongChiemTaiKhoan() {
-        Setup s = setup();
-        s.server().expect(requestTo(URL)).andRespond(withSuccess(
-                "{\"sub\":\"1\",\"email\":\"nan.nhan@mail.com\",\"email_verified\":false}", MediaType.APPLICATION_JSON));
-        assertThatThrownBy(() -> s.client().fetchProfile("x"))
-                .satisfies(e -> assertThat(((ApiException) e).getStatus().value()).isEqualTo(401))
-                .hasMessage("Email Google chưa được xác minh");
+    void chuaCauHinhClientId_tatDangNhapGoogle_503() {
+        GoogleIdentityClient c = new GoogleIdentityClient("");
+        assertThat(c.isEnabled()).isFalse();
+        assertThatThrownBy(() -> c.fetchProfile("t")).satisfies(e -> assertThat(status(e)).isEqualTo(503));
+        assertThat(new GoogleIdentityClient(" a.apps.googleusercontent.com , b ").isEnabled()).isTrue();
+    }
+
+    @Test
+    void verifierThat_tuChoiTokenRac_khongCanMang() {
+        // Bộ xác minh thật của thư viện Google: chuỗi không phải JWT → lỗi định dạng → 401 (không gọi mạng)
+        GoogleIdentityClient c = new GoogleIdentityClient("web-client.apps.googleusercontent.com");
+        assertThatThrownBy(() -> c.fetchProfile("khong-phai-jwt")).satisfies(e -> assertThat(status(e)).isEqualTo(401));
     }
 }

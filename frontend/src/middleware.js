@@ -25,9 +25,13 @@ export async function middleware(request) {
 
   // Nếu là Guest, giới hạn quyền truy cập các trang
   // Không áp dụng luật chặn này cho các tài nguyên tĩnh, _next, và API
-  if (isGuest && !pathname.startsWith('/api') && !pathname.startsWith('/_next') && !pathname.startsWith('/images')) {
+  // File tĩnh trong public/ (vd. /data/vn-units-2025.json — danh sách tỉnh/phường ở trang thanh toán) không bao giờ bị chặn:
+  // trước đây bị chuyển về /shop → trang thanh toán không có tỉnh/phường, khách vãng lai không đặt được hàng
+  const isStaticFile = /\.[a-z0-9]+$/i.test(pathname);
+  if (isGuest && !isStaticFile && !pathname.startsWith('/api') && !pathname.startsWith('/_next') && !pathname.startsWith('/images') && !pathname.startsWith('/data')) {
     // Các trang Guest được phép vào
-    const allowedGuestPaths = ['/shop', '/product', '/cart', '/checkout', '/collections', '/privacy', '/the-new', '/help'];
+    // /auth: khách vãng lai muốn đăng nhập / đăng ký (đăng nhập xong cookie guestMode được xóa ở useAuthStore)
+    const allowedGuestPaths = ['/shop', '/product', '/cart', '/checkout', '/collections', '/privacy', '/the-new', '/help', '/auth', '/track-order'];
     
     // Nếu pathname === '/' thì isAllowed sẽ false vì nó không startsWith bất kỳ cái nào ngoại trừ '/' 
     // Wait, startsWith('/shop') sẽ khớp '/shop/abc'. pathname === '/' không startsWith('/shop')
