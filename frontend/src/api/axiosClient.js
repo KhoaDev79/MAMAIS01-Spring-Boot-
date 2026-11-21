@@ -1,4 +1,5 @@
 import axios from 'axios';
+import useAuthStore from '@/store/useAuthStore';
 
 const axiosClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || '/api',
@@ -35,8 +36,15 @@ axiosClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401 && !error.config.url.includes('/auth/login')) {
       if (typeof window !== 'undefined') {
+        // Token hết hạn → xóa phiên. Chỉ ép sang /auth khi đang ở trang cần đăng nhập;
+        // trang công khai (thanh toán, shop...) cho khách vãng lai ở nguyên đó.
+        // Xóa cả trong bộ nhớ (trước đây chỉ xóa localStorage → giao diện vẫn như đang đăng nhập, lần ghi sau ghi lại token chết)
+        useAuthStore.setState({ user: null, token: null });
         localStorage.removeItem('auth-store');
-        window.location.href = '/auth';
+        const needLogin = /^\/(account|admin|wishlist)(\/|$)/.test(window.location.pathname);
+        if (needLogin) {
+          window.location.href = `/auth?from=${encodeURIComponent(window.location.pathname)}`;
+        }
       }
     }
     return Promise.reject(error);

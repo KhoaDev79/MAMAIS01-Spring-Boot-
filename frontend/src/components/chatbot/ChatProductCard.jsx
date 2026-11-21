@@ -23,7 +23,7 @@ export default function ChatProductCard({ product, onNavigate }) {
       toast.error(t('chat.chooseSize'));
       return;
     }
-    addToCart({
+    const added = addToCart({
       product: product.id,
       name: product.name,
       image: product.image,
@@ -32,7 +32,7 @@ export default function ChatProductCard({ product, onNavigate }) {
       qty: 1,
       stock: variant.stock,
     }, { showToast: true, source: 'chatbot' });
-    openCart();
+    if (added) openCart();
   };
 
   return (

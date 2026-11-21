@@ -123,6 +123,7 @@ const CheckoutContent = () => {
 
     const requiredFields = [
       { key: 'fullName', label: t('checkout.fullName'), name: 'fullName' },
+      { key: 'email', label: 'Email', name: 'email' }, // nhãn có dấu * — cần để gửi xác nhận đơn
       { key: 'phone', label: t('checkout.phone'), name: 'phone' },
       { key: 'street', label: t('checkout.street'), name: 'street' },
       { key: 'province', label: t('checkout.province'), name: 'province' },
@@ -139,6 +140,14 @@ const CheckoutContent = () => {
         return;
       }
     }
+    const invalid = (name, message) => {
+      toast.error(message);
+      document.querySelector(`[name="${name}"]`)?.focus();
+    };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { invalid('email', t('auth.invalidEmail')); return; }
+    // SĐT Việt Nam: 10 số bắt đầu bằng 0 (chấp nhận +84 / 84, dấu cách, dấu chấm)
+    const phoneDigits = form.phone.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0');
+    if (!/^0\d{9}$/.test(phoneDigits)) { invalid('phone', t('checkout.invalidPhone')); return; }
 
     const orderItems = items.map((item) => ({
       product: item.product,
@@ -178,10 +187,12 @@ const CheckoutContent = () => {
         couponUsed: Boolean(coupon?.code),
       });
       clearCart();
-      const isGuestCheckout = !user || (typeof document !== 'undefined' && document.cookie.includes('guestMode=true'));
+      let isGuestCheckout = !user || (typeof document !== 'undefined' && document.cookie.includes('guestMode=true'));
 
       if (!isGuestCheckout && user) {
         await fetchMe();
+        // Token đã hết hạn (fetchMe xóa phiên) → đơn vẫn đặt được, hiện màn hình cảm ơn như khách thay vì đẩy sang /auth
+        if (!useAuthStore.getState().token) isGuestCheckout = true;
       }
       toast.success(t('checkout.success'));
       
@@ -204,6 +215,9 @@ const CheckoutContent = () => {
         router.push(`/account/orders/${data.order._id}`);
       }
     } catch (error) {
+      // Server đã trả lời "không hợp lệ" (400 / 422) → lần bấm sau là 1 lần đặt MỚI (khách sửa form) → khóa mới.
+      // Mất mạng / hết thời gian chờ → GIỮ khóa: bấm lại sẽ nhận đúng đơn đã tạo (nếu có), không tạo đơn thứ 2.
+      if ([400, 422].includes(error.response?.status)) idempotencyKeyRef.current = null;
       toast.error(error.response?.data?.message || t('checkout.failed'));
     } finally {
       setIsLoading(false);
@@ -422,13 +436,13 @@ const CheckoutContent = () => {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  if (item.qty >= (item.stock || 99)) {
-                                    toast.error(t('checkout.onlyLeft', { n: item.stock || 99 }));
+                                  if (item.qty >= (item.stock ?? 99)) {
+                                    toast.error(t('checkout.onlyLeft', { n: item.stock ?? 99 }));
                                     return;
                                   }
                                   updateQuantity(item.product, item.size, item.color, item.qty + 1);
                                 }}
-                                disabled={item.qty >= (item.stock || 99)}
+                                disabled={item.qty >= (item.stock ?? 99)}
                                 className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
                                 style={{ border: '1px solid #E5E5E5' }}
                               >
@@ -543,7 +557,12 @@ const CheckoutContent = () => {
                 <Logo variant="dark" size="lg" />
               </div>
               <h2 className="text-lg sm:text-xl font-bold uppercase tracking-normal text-[#111] mb-2">{t('checkout.thankYou')}</h2>
-              <p className="text-[#666] text-xs sm:text-sm mb-5 sm:mb-6">{t('checkout.orderCode')} <strong className="text-black">{guestOrderSuccess.orderCode}</strong></p>
+              <p className="text-[#666] text-xs sm:text-sm mb-2">{t('checkout.orderCode')} <strong className="text-black">{guestOrderSuccess.orderCode}</strong></p>
+              {/* Khách vãng lai không có trang tài khoản → chỉ cách tra cứu lại đơn bằng mã + SĐT */}
+              <p className="text-[#666] text-xs mb-5 sm:mb-6">
+                {t('track.save')}{' '}
+                <Link href={`/track-order?code=${encodeURIComponent(guestOrderSuccess.orderCode)}`} className="underline text-black">{t('track.link')}</Link>
+              </p>
               
               <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-left mb-5 sm:mb-6 space-y-4">
                 <div>

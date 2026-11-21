@@ -33,7 +33,9 @@ const AuthPage = () => {
   const { login, googleLogin, isLoading, token } = useAuthStore();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const from = searchParams.get('from') || '/';
+  // Chỉ quay về trang NỘI BỘ: chặn ?from=//evil.com, /\evil.com, https://…, javascript:… (open redirect)
+  const rawFrom = searchParams.get('from');
+  const from = rawFrom && /^\/(?![\/\\])/.test(rawFrom) ? rawFrom : '/';
   // Đăng nhập xong: admin vào thẳng Dashboard; khách quay lại trang đang xem
   const afterLogin = () => (useAuthStore.getState().user?.role === 'admin' ? '/admin' : from);
 

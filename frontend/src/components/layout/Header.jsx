@@ -350,9 +350,8 @@ const Header = () => {
                   </svg>
                 </Link>
               ) : null}
-              {/* Cart button */}
-              {!isGuestMode && (
-                <button
+              {/* Cart button — khách vãng lai / chế độ khách cũng cần giỏ hàng để mua */}
+              <button
                   id="cart-toggle-btn"
                   onClick={toggleCart}
                   suppressHydrationWarning
@@ -373,7 +372,6 @@ const Header = () => {
                     </span>
                   )}
                 </button>
-              )}
             </div>
           </div>
         </div>

@@ -3,7 +3,8 @@ import { useT } from '@/i18n/LanguageProvider';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { checkEmailAPI, emailCodeAPI, verifyEmailCodeAPI } from '@/api/authApi';
+import { emailCodeAPI, verifyEmailCodeAPI, updateMeAPI } from '@/api/authApi';
+import useAuthStore from '@/store/useAuthStore';
 
 const RESEND_SECONDS = 60;
 
@@ -32,17 +33,18 @@ const GoogleIcon = () => (
 );
 
 /**
- * Đăng nhập không mật khẩu (cách chính):
- * 1) nhập email → "Tiếp tục" → kiểm tra email đã có tài khoản chưa;
- * 2) nếu email MỚI → hiện trang "Hoàn tất đăng ký" nhập Tên + Họ → "Tiếp tục" → gửi mã;
- *    nếu email CŨ → gửi mã ngay;
- * 3) nhập mã → đăng nhập (onDone nhận { token, user }). Gửi lại mã sau 60 giây; sai 5 lần thì mã bị hủy.
- * "Đăng nhập bằng mật khẩu" (onPassword) cho tài khoản cũ / admin.
+ * Đăng nhập / đăng ký không mật khẩu (cách chính):
+ * 1) nhập email → "Tiếp tục" → gửi mã ngay (KHÔNG hỏi trước email đã có tài khoản chưa: không để ai dò được
+ *    email nào là khách của shop);
+ * 2) nhập mã → đăng nhập; email MỚI thì tài khoản được tạo lúc này (server trả newAccount);
+ * 3) tài khoản mới → trang "Hoàn tất đăng ký" nhập Tên + Họ (đã chứng minh chủ email nên mới hỏi) → onDone.
+ * Gửi lại mã sau 60 giây; sai 5 lần thì mã bị hủy. "Đăng nhập bằng mật khẩu" (onPassword) cho tài khoản cũ / admin.
  */
 /** `onBackChange(fn | null)`: báo cho trang cha hành động "quay lại" của bước hiện tại (trang vẽ mũi tên trên logo). */
 export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword, onDone, googleError, onBackChange }) {
   const { t } = useT();
-  const [step, setStep] = useState('email');          // 'email' | 'register' | 'code'
+  const [step, setStep] = useState('email');          // 'email' | 'code' | 'register' (sau khi nhập đúng mã)
+  const [pendingAuth, setPendingAuth] = useState(null); // kết quả đăng nhập của tài khoản mới, chờ nhập họ tên
   const [email, setEmail] = useState(initialEmail);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -57,7 +59,7 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
   // bước "Hoàn tất đăng ký": nút quay lại là mũi tên ở góc trên logo (AuthPage), không phải dòng chữ trong form
   useEffect(() => {
     if (!onBackChange) return undefined;
-    onBackChange(step === 'register' ? () => { setStep('email'); setError(''); } : null);
+    onBackChange(null); // bước "Hoàn tất đăng ký" diễn ra sau khi đã đăng nhập: không quay lại được
     return () => onBackChange(null);
   }, [step, onBackChange]);
 
@@ -67,43 +69,14 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
     return () => clearTimeout(id);
   }, [wait]);
 
-  // Bước 1: kiểm tra email đã tồn tại chưa
-  const checkEmail = async (e) => {
+  // Bước 1: gửi mã tới email (có hay chưa có tài khoản đều như nhau)
+  const sendCode = async (e) => {
     e?.preventDefault();
     const value = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) { setError(t('auth.invalidEmail')); return; }
     setBusy(true); setError('');
     try {
-      const { data } = await checkEmailAPI(value);
-      if (data.exists) {
-        // Email cũ → gửi mã ngay
-        await emailCodeAPI(value);
-        setStep('code');
-        setCode('');
-        setWait(RESEND_SECONDS);
-        setTimeout(() => codeRef.current?.focus(), 50);
-      } else {
-        // Email mới → bước nhập họ tên
-        setStep('register');
-        setTimeout(() => firstNameRef.current?.focus(), 50);
-      }
-    } catch (err) {
-      setError(err.response?.data?.message || t('auth.checkFail'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // Bước 2 (user mới): gửi mã kèm họ tên
-  const submitRegister = async (e) => {
-    e?.preventDefault();
-    const fn = firstName.trim();
-    const ln = lastName.trim();
-    if (!fn) { setError(t('auth.needFirst')); return; }
-    if (!ln) { setError(t('auth.needLast')); return; }
-    setBusy(true); setError('');
-    try {
-      await emailCodeAPI(email.trim(), fn, ln);
+      await emailCodeAPI(value);
       setStep('code');
       setCode('');
       setWait(RESEND_SECONDS);
@@ -115,12 +88,32 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
     }
   };
 
+  // Bước 3 (tài khoản mới, đã đăng nhập): lưu họ tên rồi hoàn tất
+  const submitRegister = async (e) => {
+    e?.preventDefault();
+    const fn = firstName.trim();
+    const ln = lastName.trim();
+    if (!fn) { setError(t('auth.needFirst')); return; }
+    if (!ln) { setError(t('auth.needLast')); return; }
+    setBusy(true); setError('');
+    try {
+      const name = `${ln} ${fn}`; // kiểu Việt Nam: Họ Tên
+      useAuthStore.setState({ token: pendingAuth.token, user: pendingAuth.user }); // để gọi API bằng phiên mới
+      const { data } = await updateMeAPI({ name });
+      onDone({ ...pendingAuth, user: { ...pendingAuth.user, ...(data?.user || { name }) } });
+    } catch (err) {
+      setError(err.response?.data?.message || t('auth.registerFail'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // Gửi lại mã (từ màn nhập mã)
   const resendCode = async (e) => {
     e?.preventDefault();
     setBusy(true); setError('');
     try {
-      await emailCodeAPI(email.trim(), firstName.trim() || null, lastName.trim() || null);
+      await emailCodeAPI(email.trim());
       setCode('');
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
@@ -136,6 +129,13 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
     setBusy(true); setError('');
     try {
       const { data } = await verifyEmailCodeAPI({ email: email.trim(), code: value });
+      if (data.newAccount) {
+        // Tài khoản vừa được tạo → hỏi họ tên (giờ mới biết là khách mới, sau khi đã chứng minh chủ email)
+        setPendingAuth(data);
+        setStep('register');
+        setTimeout(() => firstNameRef.current?.focus(), 50);
+        return;
+      }
       onDone(data);
     } catch (err) {
       setError(err.response?.data?.message || t('auth.loginFail'));
@@ -192,11 +192,6 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
   if (step === 'register') {
     return (
       <div>
-        {!onBackChange && (
-          <button type="button" onClick={() => { setStep('email'); setError(''); }} className={authUi.back}>
-            <ArrowLeft size={14} strokeWidth={1.5} /> {t('auth.back')}
-          </button>
-        )}
         <h1 className={authUi.title}>{t('auth.registerTitle')}</h1>
         <p className={authUi.sub}>
           {t('auth.registerSub')}
@@ -228,7 +223,10 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
           </div>
 
           <button type="submit" disabled={busy} className={`${authUi.primary} mt-2`}>
-            {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.sendingCode')}</> : t('auth.continue')}
+            {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.saving')}</> : t('auth.continue')}
+          </button>
+          <button type="button" onClick={() => onDone(pendingAuth)} disabled={busy} className={`${authUi.link} mt-6 block mx-auto`}>
+            {t('auth.skipName')}
           </button>
         </form>
       </div>
@@ -242,7 +240,7 @@ export default function EmailCodeLogin({ initialEmail = '', onGoogle, onPassword
 
       {shown && <div role="alert" className={authUi.error}>{shown}</div>}
 
-      <form onSubmit={checkEmail} noValidate>
+      <form onSubmit={sendCode} noValidate>
         <label htmlFor="login-email" className="sr-only">Email</label>
         <input id="login-email" type="email" autoComplete="email" value={email} placeholder="EMAIL"
           onChange={(e) => { setEmail(e.target.value); setError(''); }} className={authUi.input} />

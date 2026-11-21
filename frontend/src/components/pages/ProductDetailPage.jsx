@@ -259,7 +259,7 @@ const ProductDetailPage = () => {
       stock: selectedVariant?.stock || 0,
     };
     
-    addToCart(addedItem, { showToast: false, source: 'product_page' });
+    if (!addToCart(addedItem, { showToast: false, source: 'product_page' })) return;
     
     setAddedItemInfo(addedItem);
     setShowCartModal(true);
@@ -269,7 +269,7 @@ const ProductDetailPage = () => {
     if (!size) { toast.error(t('product.selectSizeFirst')); return; }
     if (!isVariantInStock) { toast.error(noSize ? t('product.soldOutItem') : t('product.soldOutSize')); return; }
     
-    addToCart({
+    const added = addToCart({
       product: product._id,
       name: product.name,
       image: product.images?.[0] || '',
@@ -278,7 +278,8 @@ const ProductDetailPage = () => {
       qty,
       stock: selectedVariant?.stock || 0,
     }, { showToast: false, source: 'buy_now' });
-    
+    if (!added) return;
+
     router.push('/checkout');
   };
 
@@ -366,19 +367,26 @@ const ProductDetailPage = () => {
               <div className="flex flex-col gap-3 mt-8 mb-8">
                 {isProductInStock ? (
                   <>
-                    {!isGuestMode && (
-                      <button 
-                        onClick={handleAddToCart}
-                        aria-disabled={!size}
-                        title={size ? undefined : t('product.selectSizeFirst')}
-                        // Chưa chọn size: xám mờ (bấm vẫn nhắc chọn size); đã chọn size: đen rõ
-                        className={`w-full py-5 text-xs tracking-normal uppercase text-white transition-colors ${
-                          size ? 'bg-[#111] hover:bg-[#333] font-semibold' : 'bg-[#757575] font-normal cursor-not-allowed'
-                        }`}
-                      >
-                        {t('product.addToCart')}
-                      </button>
-                    )}
+                    {/* Khách vãng lai (kể cả chế độ khách) cũng mua được: thêm vào giỏ hoặc Mua ngay → thanh toán */}
+                    <button
+                      onClick={handleAddToCart}
+                      aria-disabled={!size}
+                      title={size ? undefined : t('product.selectSizeFirst')}
+                      // Chưa chọn size: xám mờ (bấm vẫn nhắc chọn size); đã chọn size: đen rõ
+                      className={`w-full py-5 text-xs tracking-normal uppercase text-white transition-colors ${
+                        size ? 'bg-[#111] hover:bg-[#333] font-semibold' : 'bg-[#757575] font-normal cursor-not-allowed'
+                      }`}
+                    >
+                      {t('product.addToCart')}
+                    </button>
+                    <button
+                      onClick={handleBuyNow}
+                      aria-disabled={!size}
+                      title={size ? undefined : t('product.selectSizeFirst')}
+                      className="w-full py-5 text-xs tracking-normal uppercase font-semibold border border-[#111] text-[#111] bg-white hover:bg-[#F5F5F5] transition-colors"
+                    >
+                      {t('product.buyNow')}
+                    </button>
                   </>
                 ) : (
                   <button disabled className="w-full bg-gray-200 text-gray-500 py-5 text-xs font-normal tracking-normal uppercase cursor-not-allowed">

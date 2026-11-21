@@ -61,7 +61,7 @@ export default function SecuritySection() {
   useEffect(() => { document.title = `${t('meta.security')} — MAMAIS01`; }, [t]);
 
   const rules = {
-    length: form.next.length >= 6,
+    length: form.next.length >= 8,
     differs: !!form.next && form.next !== form.current,
     match: !!form.confirm && form.next === form.confirm,
   };

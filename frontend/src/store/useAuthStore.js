@@ -67,19 +67,23 @@ const useAuthStore = create(
        * (địa chỉ đã lưu, số điện thoại, ngày sinh…). Lỗi mạng: giữ hồ sơ rút gọn, không đăng xuất.
        */
       loadProfile: async () => {
+        const token = get().token;
         try {
           const { data } = await getMeAPI();
-          if (data?.user) set({ user: data.user });
+          // Đã đăng xuất / đổi tài khoản trong lúc chờ → bỏ kết quả (không "hồi sinh" hồ sơ người trước trên máy dùng chung)
+          if (data?.user && token && get().token === token) set({ user: data.user });
         } catch { /* giữ hồ sơ rút gọn */ }
       },
 
       // Fetch fresh user data
       fetchMe: async () => {
+        const token = get().token;
         try {
           const { data } = await getMeAPI();
-          set({ user: data.user });
-        } catch {
-          set({ user: null, token: null });
+          if (token && get().token === token) set({ user: data.user });
+        } catch (error) {
+          // Chỉ token bị từ chối (401) mới đăng xuất; lỗi mạng / server 5xx giữ phiên
+          if (error?.response?.status === 401 && get().token === token) set({ user: null, token: null });
         }
       },
 
@@ -122,5 +126,18 @@ const useAuthStore = create(
     }
   )
 );
+
+// Đăng nhập / đăng xuất ở tab khác → tab này cập nhật theo (localStorage dùng chung giữa các tab)
+if (typeof window !== 'undefined') {
+  // Khách vãng lai đăng nhập xong → thoát chế độ khách (nếu không, middleware vẫn chặn trang tài khoản / đơn hàng)
+  useAuthStore.subscribe((state, prev) => {
+    if (state.token && !prev.token && document.cookie.includes('guestMode=true')) {
+      document.cookie = 'guestMode=; Max-Age=0; path=/';
+    }
+  });
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'auth-store' || e.key === null) useAuthStore.persist.rehydrate();
+  });
+}
 
 export default useAuthStore;

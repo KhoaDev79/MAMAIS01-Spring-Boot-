@@ -57,7 +57,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
   const submitReset = async (e) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(code)) { setError(t('auth.needCode')); return; }
-    if (password.length < 6) { setError(t('auth.pwShort')); return; }
+    if (password.length < 8) { setError(t('auth.pwShort')); return; }
     if (password !== confirm) { setError(t('auth.pwMismatch')); return; }
     setBusy(true); setError('');
     try {
