@@ -203,7 +203,7 @@ const en = {
     address: 'SHIPPING ADDRESS',
     fullName: 'Full name', phone: 'Phone number', email: 'Email', street: 'Address', province: 'Province / City', ward: 'Ward / Commune', note: 'Note',
     fullNamePh: 'Jane Doe', streetPh: 'House number, street', notePh: 'A note for the courier...',
-    chooseProvince: 'Choose province / city', loading: 'Loading…', chooseWard: 'Choose ward / commune',
+    chooseProvince: 'Choose province / city', loading: 'Loading…', chooseWard: 'Choose ward / commune', noMatch: 'No matches found',
     requireField: 'Please enter / choose your {field}', invalidPhone: 'Invalid phone number (10 digits starting with 0)',
     outdatedAddress: 'Your saved address uses the old administrative units. Since 01/07/2025 Vietnam has 34 provinces / cities and no districts — please choose your province / city and ward / commune again.',
     payment: 'PAYMENT METHOD',
@@ -309,7 +309,7 @@ const en = {
     addr: {
       title: 'Saved addresses', add: 'Add address', addNew: 'Add new address', edit: 'Edit address', save: 'Save address', name: "Recipient's name", phone: 'Phone number',
       outdated: 'This address uses the old administrative units. Since 01/07/2025 Vietnam has 34 provinces and no districts — please select the Province / City and Ward / Commune again.',
-      province: 'Province / City', chooseProvince: 'Select province / city', loading: 'Loading…', ward: 'Ward / Commune', chooseWard: 'Select ward / commune',
+      province: 'Province / City', chooseProvince: 'Select province / city', loading: 'Loading…', ward: 'Ward / Commune', chooseWard: 'Select ward / commune', noMatch: 'No matches found',
       street: 'House number, street', streetPh: 'E.g. 12 Nguyen Van Bao', makeDefault: 'Set as default address', setDefault: 'Set as default', default: 'Default',
       errName: "Enter the recipient's name", errPhone: 'Invalid phone number', errStreet: 'Enter house number and street',
       added: 'Address added', updated: 'Address updated', defaulted: 'Default address updated', removed: 'Address deleted',

@@ -6,6 +6,7 @@ import { MapPin, Plus, Pencil, Trash2 } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
 import { Card, SectionHeader } from './AccountShell';
 import Sheet, { SheetButton } from './Sheet';
+import SearchSelect from '@/components/ui/SearchSelect';
 import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
 
 const MAX_ADDRESSES = 20;
@@ -90,20 +91,17 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
             <label className={labelCls} htmlFor="ad-province">{t('account.addr.province')}</label>
-            <select id="ad-province" className={inputCls} value={provinceValue}
-              onChange={(e) => setForm((f) => ({ ...f, province: e.target.value, district: '', ward: '' }))}>
-              <option value="">{provinces.length ? t('account.addr.chooseProvince') : t('account.addr.loading')}</option>
-              {provinces.map((p) => <option key={p.c} value={p.n}>{p.n}</option>)}
-            </select>
+            <SearchSelect id="ad-province" className={inputCls} chevronClassName="right-4" value={provinceValue}
+              options={provinces.map((p) => p.n)} emptyText={t('account.addr.noMatch')}
+              placeholder={provinces.length ? t('account.addr.chooseProvince') : t('account.addr.loading')}
+              onChange={(province) => setForm((f) => (f.province === province ? f : { ...f, province, district: '', ward: '' }))} />
             {err('province')}
           </div>
           <div>
             <label className={labelCls} htmlFor="ad-ward">{t('account.addr.ward')}</label>
-            <select id="ad-ward" className={inputCls} value={wardValue} disabled={!selectedProvince}
-              onChange={(e) => setForm((f) => ({ ...f, ward: e.target.value, district: '' }))}>
-              <option value="">{t('account.addr.chooseWard')}</option>
-              {wardOptions.map((w) => <option key={w} value={w}>{w}</option>)}
-            </select>
+            <SearchSelect id="ad-ward" className={inputCls} chevronClassName="right-4" value={wardValue} disabled={!selectedProvince}
+              options={wardOptions} emptyText={t('account.addr.noMatch')} placeholder={t('account.addr.chooseWard')}
+              onChange={(ward) => setForm((f) => ({ ...f, ward, district: '' }))} />
             {err('ward')}
           </div>
         </div>
