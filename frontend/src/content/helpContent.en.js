@@ -10,7 +10,7 @@ export const HELP_TOPICS_EN = {
     title: 'Signing up and signing in',
     body: [
       'There are 3 ways to sign in: receive a 6-digit code by email (no password needed), sign in with a password, or continue with Google.',
-      'New email address: after entering your email, fill in your name in the "Complete your registration" step, then enter the code sent to your email — your account is created straight away.',
+      'New email address: enter your email → enter the 6-digit code sent to it and your account is created straight away, then fill in your name in the "Complete your registration" step (or later).',
     ],
     links: ['Sign in or create an account'],
   },
@@ -97,13 +97,14 @@ export const HELP_TOPICS_EN = {
     links: ['Start shopping'],
   },
   orderStatus: {
-    keywords: 'order status track tracking lookup',
+    keywords: 'order status track tracking lookup guest without account order number',
     title: 'My order status',
     body: [
       'Orders go through these steps: Pending → Confirmed → Shipping → Completed; or Cancelled.',
-      'Signed in: see your orders in Account > Order history. Not signed in: send the AI assistant your order number (e.g. DH2611150107) and the phone number used for the order to look it up.',
+      'Ordered without an account: open Track order and enter your order number (e.g. DH2611150107 — shown after checkout and in the confirmation email) and the phone number used for the order. You can also ask the AI assistant.',
+      'Signed in: see your orders in Account > Order history.',
     ],
-    links: ['Order history'],
+    links: ['Track order', 'Order history'],
   },
   shippingFee: {
     keywords: 'shipping fee delivery cost free shipping',

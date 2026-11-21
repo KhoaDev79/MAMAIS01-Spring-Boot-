@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--/*
+  Các khối dùng chung cho email đơn hàng. Biến: order (map do OrderNotifier dựng sẵn — tiền đã định dạng), trackUrl.
+*/-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* Mã đơn + ngày đặt + thanh toán */-->
+<th:block th:fragment="meta">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+         style="margin:0 0 24px;background:#fafafa;border:1px solid #eeeeee;">
+    <tr>
+      <td style="padding:14px 16px;font-size:12px;color:#8a8a8a;line-height:1.5;">
+        MÃ ĐƠN<br><strong style="font-size:15px;color:#111111;letter-spacing:0.5px;" th:text="${order.code}">DH…</strong>
+      </td>
+      <td style="padding:14px 16px;font-size:12px;color:#8a8a8a;line-height:1.5;" th:if="${order.date}">
+        NGÀY ĐẶT<br><span style="font-size:13px;color:#111111;" th:text="${order.date}">01/01/2026</span>
+      </td>
+      <td style="padding:14px 16px;font-size:12px;color:#8a8a8a;line-height:1.5;">
+        THANH TOÁN<br><span style="font-size:13px;color:#111111;" th:text="${order.payment}">COD</span>
+      </td>
+    </tr>
+  </table>
+</th:block>
+
+<!--/* Danh sách sản phẩm */-->
+<th:block th:fragment="items">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px;">
+    <tr th:each="it : ${order.items}">
+      <td width="64" valign="top" style="padding:12px 12px 12px 0;border-bottom:1px solid #eeeeee;" th:if="${order.hasImages}">
+        <img th:if="${it.image}" th:src="${it.image}" th:alt="${it.name}" width="56" height="70"
+             style="display:block;width:56px;height:70px;object-fit:cover;background:#f5f5f5;border:0;">
+      </td>
+      <td valign="top" style="padding:12px 0;border-bottom:1px solid #eeeeee;font-size:13px;line-height:1.5;">
+        <strong style="color:#111111;" th:text="${it.name}">Tên sản phẩm</strong><br>
+        <span style="color:#8a8a8a;font-size:12px;">
+          <th:block th:if="${it.size}">Size <span th:text="${it.size}">M</span> · </th:block>SL <span th:text="${it.qty}">1</span>
+        </span>
+      </td>
+      <td valign="top" align="right" style="padding:12px 0 12px 12px;border-bottom:1px solid #eeeeee;font-size:13px;color:#111111;white-space:nowrap;"
+          th:text="${it.lineTotal}">0đ</td>
+    </tr>
+  </table>
+</th:block>
+
+<!--/* Tạm tính / giảm giá / phí ship / tổng */-->
+<th:block th:fragment="summary">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;font-size:13px;">
+    <tr>
+      <td style="padding:6px 0;color:#555555;">Tạm tính</td>
+      <td align="right" style="padding:6px 0;color:#111111;" th:text="${order.itemsPrice}">0đ</td>
+    </tr>
+    <tr th:if="${order.discount}">
+      <td style="padding:6px 0;color:#555555;" th:text="${order.discountLabel}">Giảm giá</td>
+      <td align="right" style="padding:6px 0;color:#111111;" th:text="${'−' + order.discount}">−0đ</td>
+    </tr>
+    <tr>
+      <td style="padding:6px 0;color:#555555;">Phí vận chuyển</td>
+      <td align="right" style="padding:6px 0;color:#111111;" th:text="${order.shipping}">Liên hệ</td>
+    </tr>
+    <tr>
+      <td style="padding:12px 0 0;border-top:1px solid #111111;font-weight:700;color:#111111;text-transform:uppercase;letter-spacing:0.5px;">Tổng cộng</td>
+      <td align="right" style="padding:12px 0 0;border-top:1px solid #111111;font-size:16px;font-weight:700;color:#111111;" th:text="${order.total}">0đ</td>
+    </tr>
+  </table>
+</th:block>
+
+<!--/* Địa chỉ giao hàng */-->
+<th:block th:fragment="shipping">
+  <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:1px;color:#8a8a8a;">GIAO ĐẾN</p>
+  <p style="margin:0 0 28px;font-size:13px;line-height:1.6;color:#333333;">
+    <strong style="color:#111111;" th:text="${order.shipName}">Tên</strong>
+    <th:block th:if="${order.shipPhone}"> · <span th:text="${order.shipPhone}">SĐT</span></th:block><br>
+    <span th:text="${order.shipAddress}">Địa chỉ</span>
+    <th:block th:if="${order.note}"><br><span style="color:#8a8a8a;">Ghi chú: <span th:text="${order.note}">…</span></span></th:block>
+  </p>
+</th:block>
+
+<!--/* Nút tra cứu đơn (khách vãng lai không có trang tài khoản: tra bằng mã đơn + SĐT) */-->
+<th:block th:fragment="track">
+  <th:block th:if="${trackUrl}">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px;">
+      <tr>
+        <td style="background:#111111;">
+          <a th:href="${trackUrl}"
+             style="display:inline-block;padding:14px 28px;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:1.5px;">TRA CỨU ĐƠN HÀNG</a>
+        </td>
+      </tr>
+    </table>
+    <p style="margin:0 0 24px;font-size:12px;color:#8a8a8a;">
+      Nhập mã đơn <strong style="color:#111111;" th:text="${order.code}">DH…</strong> và số điện thoại đặt hàng để xem trạng thái bất cứ lúc nào.
+    </p>
+  </th:block>
+</th:block>
+
+</body>
+</html>

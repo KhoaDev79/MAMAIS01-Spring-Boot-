@@ -68,10 +68,11 @@ const vi = {
     signInOrRegister: 'Đăng nhập hoặc đăng ký',
     menu: 'Menu',
   },
-  side: { bag: 'Giỏ', login: 'Đăng nhập', account: 'Tài khoản', admin: 'Quản trị', help: 'Trợ giúp', search: 'Tìm kiếm', navAria: 'Giỏ hàng và tài khoản' },
+  side: { bag: 'Giỏ', login: 'Đăng nhập', account: 'Tài khoản', admin: 'Quản trị', help: 'Trợ giúp', track: 'Tra cứu đơn hàng', search: 'Tìm kiếm', navAria: 'Giỏ hàng và tài khoản' },
   footer: {
     aria: 'Chân trang',
     help: 'Trợ giúp',
+    track: 'Tra cứu đơn hàng',
     contact: 'Liên hệ',
     ai: 'Sử dụng AI',
     privacy: 'Quyền riêng tư',

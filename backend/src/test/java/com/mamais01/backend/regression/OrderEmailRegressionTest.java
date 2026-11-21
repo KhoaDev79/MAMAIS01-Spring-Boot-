@@ -105,7 +105,7 @@ class OrderEmailRegressionTest extends FullAppTestBase {
         // Admin xác nhận → email cập nhật trạng thái cũng qua outbox
         call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"confirmed\"}"), 200);
         publisher.publishBatch();
-        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Cập nhật đơn hàng " + code), contains("Đã xác nhận"));
+        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Đơn hàng đã được xác nhận " + code), contains("đang chuẩn bị hàng"));
     }
 
     @Test

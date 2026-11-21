@@ -437,8 +437,8 @@ public class OrderService {
 
         Order saved = orderStore.update(order, actor, note);
 
-        // Báo khách khi đơn được xác nhận / đang giao (qua outbox, gửi sau khi lưu xong)
-        if (statusChanges && ("confirmed".equals(orderStatus) || "shipping".equals(orderStatus))) {
+        // Báo khách khi đơn được xác nhận / đang giao / giao thành công / bị hủy (qua outbox, gửi sau khi lưu xong)
+        if (statusChanges && OrderNotifier.NOTIFIED_STATUSES.contains(orderStatus)) {
             notifier.statusChanged(saved.getId());
         }
 

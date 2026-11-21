@@ -109,6 +109,7 @@ export default function FullMenu({ open, onClose, onSearch }) {
         ? <Link href={user?.role === 'admin' ? '/admin' : '/account'} onClick={onClose} className={SIDE}>{user?.role === 'admin' ? t('side.admin') : t('side.account')}</Link>
         : <Link href="/auth" onClick={onClose} className={SIDE}>{t('side.login')}</Link>}
       <Link href="/help" onClick={onClose} className={SIDE}>{t('side.help')}</Link>
+      <Link href="/track-order" onClick={onClose} className={SIDE}>{t('side.track')}</Link>
     </nav>
   );
 

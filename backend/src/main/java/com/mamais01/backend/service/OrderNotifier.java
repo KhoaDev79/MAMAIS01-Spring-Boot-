@@ -43,11 +43,19 @@ public class OrderNotifier {
     private final UserAccountService accounts;
     private final EmailService email;
 
+    /** Địa chỉ website (SITE_URL) để email có nút "Tra cứu đơn hàng"; trống → email không có nút. */
+    private String siteUrl = "";
+
     public OrderNotifier(OutboxService outbox, OrderStore orders, UserAccountService accounts, EmailService email) {
         this.outbox = outbox;
         this.orders = orders;
         this.accounts = accounts;
         this.email = email;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void siteUrl(@org.springframework.beans.factory.annotation.Value("${app.site-url:}") String siteUrl) {
+        this.siteUrl = siteUrl == null ? "" : siteUrl.trim().replaceAll("/+$", "");
     }
 
     // ------------------------------------------------------------------ ghi sự kiện (trong giao dịch nghiệp vụ)
@@ -79,17 +87,23 @@ public class OrderNotifier {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email xác nhận", shortId(orderId));
             return;
         }
-        email.send(to.get(), "[MAMAIS01] Xác nhận đơn hàng " + displayCode(order), confirmationHtml(order));
+        email.send(to.get(), "[MAMAIS01] Xác nhận đơn hàng " + displayCode(order), confirmationHtml(order, siteUrl));
     }
 
-    /** Gửi email cập nhật trạng thái theo trạng thái HIỆN TẠI; đơn đã sang trạng thái khác (hủy / hoàn tất) → không gửi. */
+    /** Trạng thái có email báo khách (đơn chờ xác nhận thì không). */
+    static final java.util.Set<String> NOTIFIED_STATUSES = java.util.Set.of("confirmed", "shipping", "completed", "cancelled");
+
+    /**
+     * Gửi email cập nhật trạng thái theo trạng thái HIỆN TẠI của đơn (nhiều lần đổi liên tiếp khi email trước chưa gửi →
+     * khách chỉ nhận 1 email theo trạng thái mới nhất).
+     */
     void sendStatusUpdate(String orderId) throws Exception {
         Optional<Order> found = orders.findById(orderId);
         if (found.isEmpty()) return;
         Order order = found.get();
         String status = order.getOrderStatus();
-        if (!"confirmed".equals(status) && !"shipping".equals(status)) {
-            log.info("Đơn #{} đã chuyển sang \"{}\", bỏ qua email cập nhật cũ", shortId(orderId), status);
+        if (!NOTIFIED_STATUSES.contains(status)) {
+            log.info("Đơn #{} đang \"{}\", không có email cập nhật", shortId(orderId), status);
             return;
         }
         Optional<String> to = recipient(order);
@@ -97,11 +111,8 @@ public class OrderNotifier {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email cập nhật trạng thái", shortId(orderId));
             return;
         }
-        String code = displayCode(order);
-        String statusText = "confirmed".equals(status) ? "Đã xác nhận" : "Đang giao hàng";
-        String html = "<h2>Cập nhật đơn hàng MAMAIS01</h2>"
-                + "<p>Đơn hàng <strong>" + code + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
-        email.send(to.get(), "[MAMAIS01] Cập nhật đơn hàng " + code, html);
+        String subject = "[MAMAIS01] " + STATUS_SUBJECT.get(status) + " " + displayCode(order);
+        email.send(to.get(), subject, statusHtml(order, siteUrl, subject));
     }
 
     private Optional<String> recipient(Order order) {
@@ -136,108 +147,112 @@ public class OrderNotifier {
         return id.substring(id.length() - 8).toUpperCase();
     }
 
-    static String confirmationHtml(Order order) {
-        StringBuilder itemsHtml = new StringBuilder();
-        if (order.getItems() != null) {
-            for (OrderItem item : order.getItems()) {
-                itemsHtml.append(String.format("""
-                    <tr>
-                        <td style="padding-bottom: 15px;">
-                            <p style="margin: 0 0 5px 0; font-weight: bold; font-size: 14px;">%s</p>
-                            <p style="margin: 0; color: #9ca3af; font-size: 12px;">SIZE: %s</p>
-                        </td>
-                        <td align="center" style="padding-bottom: 15px; color: #9ca3af; font-size: 14px;">x%d</td>
-                        <td align="right" style="padding-bottom: 15px; font-size: 14px;">%s</td>
-                    </tr>
-                """, esc(item.getName()), esc(item.getSize()), item.getQty(), OrderService.formatCurrency(item.getPrice())));
-            }
-        }
-        
-        ShippingInfo ship = order.getShippingInfo();
-        // Mọi chữ khách nhập đều được escape: không để khách chèn HTML / link lạ vào email gửi từ tên miền của shop
-        String fullName = esc(ship != null && ship.getFullName() != null ? ship.getFullName() : "");
-        String phone = esc(ship != null && ship.getPhone() != null ? ship.getPhone() : "");
-        String address = ship == null ? "" : esc(java.util.stream.Stream.of(ship.getStreet(), ship.getWard(), ship.getDistrict(), ship.getProvince())
-                .filter(x -> x != null && !x.isBlank()).collect(java.util.stream.Collectors.joining(", ")));
-        String note = esc(ship != null && ship.getNote() != null && !ship.getNote().isEmpty() ? ship.getNote() : "Không có");
-        
-        String shippingText = order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Liên hệ" : OrderService.formatCurrency(order.getShippingPrice());
-        String paymentText = "cod".equals(order.getPaymentMethod()) ? "Thanh toán khi nhận hàng" : 
-                             ("momo".equals(order.getPaymentMethod()) ? "Thanh toán qua MoMo" : "Chuyển khoản ngân hàng");
+    // ------------------------------------------------------------------ dựng email (templates/email/*.html)
 
-        return String.format("""
-            <table width="100%%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; font-family: 'Inter', Arial, sans-serif; color: #000; line-height: 1.5;">
-                <tr>
-                    <td align="center" style="padding-bottom: 20px;">
-                        <h1 style="margin: 0; font-size: 28px; font-weight: 900; letter-spacing: -1px;">MAMA<span style="color: #9ca3af;">IS</span>01</h1>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px; padding-bottom: 20px;">
-                        <h2 style="font-size: 16px; margin: 0 0 5px 0; text-transform: uppercase;">ĐƠN HÀNG ĐÃ ĐƯỢC XÁC NHẬN</h2>
-                        <p style="margin: 0; color: #6b7280; font-size: 14px;">Mã đơn: <strong style="color: #000;">%s</strong></p>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px;">
-                        <table width="100%%" cellpadding="0" cellspacing="0">
-                            %s
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 20px; padding-bottom: 20px;">
-                        <table width="100%%" cellpadding="0" cellspacing="0">
-                            <tr>
-                                <td style="color: #6b7280; font-size: 14px; padding-bottom: 10px;">Phí ship:</td>
-                                <td align="right" style="font-size: 14px; padding-bottom: 10px;">%s</td>
-                            </tr>
-                            <tr>
-                                <td style="color: #6b7280; font-size: 14px;">Thanh toán:</td>
-                                <td align="right" style="font-size: 14px;">%s</td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding-bottom: 30px;">
-                        <table width="100%%" cellpadding="0" cellspacing="0">
-                            <tr>
-                                <td style="font-size: 16px; font-weight: bold;">TỔNG CỘNG:</td>
-                                <td align="right" style="font-size: 18px; font-weight: bold;">%s</td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding-bottom: 30px;">
-                        <div style="background-color: #f9fafb; padding: 24px; border-radius: 8px;">
-                            <p style="font-size: 12px; font-weight: bold; color: #9ca3af; margin: 0 0 12px 0; letter-spacing: 1px;">GIAO ĐẾN:</p>
-                            <p style="margin: 0 0 6px 0; font-weight: bold; font-size: 15px;">%s</p>
-                            <p style="margin: 0 0 6px 0; font-size: 14px;">%s</p>
-                            <p style="margin: 0 0 8px 0; font-size: 14px; color: #374151;">%s</p>
-                            <p style="margin: 0; color: #6b7280; font-size: 14px;">Ghi chú: %s</p>
-                        </div>
-                    </td>
-                </tr>
-                <tr>
-                    <td style="border-top: 1px solid #e5e7eb; padding-top: 24px; text-align: center;">
-                        <p style="margin: 0 0 8px 0; font-size: 14px; font-weight: 500;">Cảm ơn bạn đã tin tưởng <strong style="font-weight: 900;">MAMA<span style="color: #9ca3af;">IS</span>01</strong>.</p>
-                        <p style="margin: 0 0 24px 0; font-size: 14px; color: #6b7280;">Đơn hàng sẽ được xử lý trong 1-2 ngày làm việc.</p>
-                        <p style="margin: 0; font-size: 12px; color: #9ca3af; letter-spacing: 0.5px;">&copy; 2026 MAMAIS01. ALL RIGHTS RESERVED.</p>
-                    </td>
-                </tr>
-            </table>
-        """, 
-        displayCode(order), 
-        itemsHtml.toString(), 
-        shippingText, 
-        paymentText, 
-        OrderService.formatCurrency(order.getTotalPrice()), 
-        fullName, phone, address, note);
+    private static final Map<String, String> STATUS_SUBJECT = Map.of(
+            "confirmed", "Đơn hàng đã được xác nhận", "shipping", "Đơn hàng đang được giao",
+            "completed", "Giao hàng thành công", "cancelled", "Đơn hàng đã bị hủy");
+    private static final Map<String, String> STATUS_MESSAGE = Map.of(
+            "confirmed", "shop đã xác nhận đơn hàng của bạn và đang chuẩn bị hàng. Bạn sẽ nhận email khi đơn được giao đi.",
+            "shipping", "đơn hàng của bạn đã được giao cho đơn vị vận chuyển và đang trên đường đến bạn. Vui lòng để ý điện thoại để nhận hàng.",
+            "completed", "đơn hàng đã được giao thành công. Cảm ơn bạn đã mua sắm tại MAMAIS01! Nếu cần đổi / trả hàng, xem chính sách tại trang Trợ giúp hoặc liên hệ shop.",
+            "cancelled", "đơn hàng của bạn đã bị hủy.");
+    private static final java.util.List<String[]> STEPS = java.util.List.of(
+            new String[]{"pending", "Đặt hàng"}, new String[]{"confirmed", "Xác nhận"},
+            new String[]{"shipping", "Đang giao"}, new String[]{"completed", "Hoàn tất"});
+    private static final java.time.format.DateTimeFormatter DATE =
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(EmailTemplates.zone());
+
+    static String confirmationHtml(Order order) {
+        return confirmationHtml(order, "");
     }
 
-    private static String esc(String s) {
-        return s == null ? "" : org.springframework.web.util.HtmlUtils.htmlEscape(s, "UTF-8");
+    /** Email xác nhận đặt hàng (templates/email/order-confirmation.html). */
+    static String confirmationHtml(Order order, String siteUrl) {
+        String code = displayCode(order);
+        Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("order", orderView(order));
+        vars.put("trackUrl", trackUrl(siteUrl, code));
+        vars.put("bankTransfer", "bank_transfer".equals(order.getPaymentMethod()) && !"paid".equals(order.getPaymentStatus()));
+        return EmailTemplates.render("order-confirmation", "[MAMAIS01] Xác nhận đơn hàng " + code,
+                "Cảm ơn bạn! MAMAIS01 đã nhận đơn " + code + " — tổng " + OrderService.formatCurrency(order.getTotalPrice()) + ".",
+                siteUrl, vars);
+    }
+
+    /** Email cập nhật trạng thái (templates/email/order-status.html). */
+    static String statusHtml(Order order, String siteUrl, String subject) {
+        String status = order.getOrderStatus();
+        String code = displayCode(order);
+        boolean cancelled = "cancelled".equals(status);
+        int current = java.util.stream.IntStream.range(0, STEPS.size())
+                .filter(i -> STEPS.get(i)[0].equals(status)).findFirst().orElse(0);
+        java.util.List<Map<String, Object>> steps = new java.util.ArrayList<>();
+        for (int i = 0; i < STEPS.size(); i++) steps.add(Map.of("label", STEPS.get(i)[1], "done", i <= current));
+
+        Map<String, Object> vars = new java.util.HashMap<>();
+        vars.put("order", orderView(order));
+        vars.put("trackUrl", trackUrl(siteUrl, code));
+        vars.put("heading", STATUS_SUBJECT.get(status));
+        vars.put("message", STATUS_MESSAGE.get(status));
+        vars.put("steps", steps);
+        vars.put("cancelled", cancelled);
+        vars.put("cancelReason", cancelled ? blankToNull(order.getCancelledReason()) : null);
+        vars.put("refundNote", "refunded".equals(order.getPaymentStatus())
+                ? "Shop đã hoàn tiền cho đơn này theo phương thức bạn đã thanh toán."
+                : "Nếu bạn đã thanh toán, shop sẽ liên hệ để hoàn tiền. Mọi thắc mắc vui lòng liên hệ shop.");
+        return EmailTemplates.render("order-status", subject, STATUS_SUBJECT.get(status) + " — đơn " + code + ".", siteUrl, vars);
+    }
+
+    /** Dữ liệu đơn cho template: tiền đã định dạng; chữ khách nhập được Thymeleaf escape khi hiển thị. */
+    static Map<String, Object> orderView(Order order) {
+        Map<String, Object> v = new java.util.HashMap<>();
+        v.put("code", displayCode(order));
+        v.put("date", order.getCreatedAt() == null ? null : DATE.format(order.getCreatedAt()));
+        v.put("payment", "cod".equals(order.getPaymentMethod()) ? "Khi nhận hàng (COD)"
+                : "momo".equals(order.getPaymentMethod()) ? "MoMo" : "Chuyển khoản");
+        java.util.List<Map<String, Object>> items = new java.util.ArrayList<>();
+        boolean hasImages = false;
+        if (order.getItems() != null) {
+            for (OrderItem it : order.getItems()) {
+                Map<String, Object> m = new java.util.HashMap<>();
+                m.put("name", it.getName());
+                m.put("size", it.getSize() == null || "ONE SIZE".equalsIgnoreCase(it.getSize()) ? null : it.getSize());
+                m.put("qty", it.getQty() == null ? 0 : it.getQty());
+                m.put("lineTotal", OrderService.formatCurrency((it.getPrice() == null ? 0 : it.getPrice()) * (it.getQty() == null ? 0 : it.getQty())));
+                String img = it.getImage() != null && it.getImage().startsWith("https://") ? it.getImage() : null;
+                m.put("image", img);
+                hasImages |= img != null;
+                items.add(m);
+            }
+        }
+        v.put("items", items);
+        v.put("hasImages", hasImages);
+        double items$ = order.getItemsPrice() == null ? 0 : order.getItemsPrice();
+        double discount = order.getDiscountAmount() == null ? 0 : order.getDiscountAmount();
+        v.put("itemsPrice", OrderService.formatCurrency(items$));
+        v.put("discount", discount > 0 ? OrderService.formatCurrency(discount) : null);
+        v.put("discountLabel", order.getCouponCode() != null && !order.getCouponCode().isBlank()
+                ? "Mã giảm giá (" + order.getCouponCode() + ")" : order.getMemberTier() != null ? "Ưu đãi thành viên" : "Giảm giá");
+        v.put("shipping", order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Shop liên hệ báo phí"
+                : OrderService.formatCurrency(order.getShippingPrice()));
+        v.put("total", OrderService.formatCurrency(order.getTotalPrice()));
+        ShippingInfo ship = order.getShippingInfo();
+        v.put("shipName", ship == null || ship.getFullName() == null || ship.getFullName().isBlank() ? "bạn" : ship.getFullName());
+        v.put("shipPhone", ship == null ? null : blankToNull(ship.getPhone()));
+        v.put("shipAddress", ship == null ? "" : java.util.stream.Stream.of(ship.getStreet(), ship.getWard(), ship.getDistrict(), ship.getProvince())
+                .filter(x -> x != null && !x.isBlank()).collect(java.util.stream.Collectors.joining(", ")));
+        v.put("note", ship == null ? null : blankToNull(ship.getNote()));
+        return v;
+    }
+
+    /** {siteUrl}/track-order?code=DH… — không cấu hình SITE_URL → null (email không có nút tra cứu). */
+    static String trackUrl(String siteUrl, String code) {
+        if (siteUrl == null || siteUrl.isBlank() || code == null) return null;
+        return siteUrl.trim().replaceAll("/+$", "") + "/track-order?code="
+                + java.net.URLEncoder.encode(code, java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 }

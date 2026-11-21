@@ -68,10 +68,11 @@ const en = {
     signInOrRegister: 'Sign in or register',
     menu: 'Menu',
   },
-  side: { bag: 'Bag', login: 'Log in', account: 'Account', admin: 'Admin', help: 'Help', search: 'Search', navAria: 'Bag and account' },
+  side: { bag: 'Bag', login: 'Log in', account: 'Account', admin: 'Admin', help: 'Help', track: 'Track order', search: 'Search', navAria: 'Bag and account' },
   footer: {
     aria: 'Footer',
     help: 'Help',
+    track: 'Track order',
     contact: 'Contact',
     ai: 'Use of AI',
     privacy: 'Privacy',
