@@ -252,7 +252,7 @@ const en = {
     title: 'Track your order', intro: 'Enter your order code (DH…) and the phone number used at checkout.',
     code: 'Order code', phone: 'Phone number', submit: 'Track', searching: 'Searching…',
     notFound: 'No order found for this code and phone number', required: 'Please enter the order code and phone number',
-    status: 'Status', payment: 'Payment', total: 'Total', items: 'Items', placedAt: 'Placed on', province: 'Ship to',
+    status: 'Status', payment: 'Payment', total: 'Total', items: 'Items', placedAt: 'Placed on', province: 'Ship to', trackingNumber: 'Tracking number',
     link: 'Track order', save: 'Keep your order code to track it later at',
   },
   auth: {

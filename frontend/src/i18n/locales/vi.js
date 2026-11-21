@@ -252,7 +252,7 @@ const vi = {
     title: 'Tra cứu đơn hàng', intro: 'Nhập mã đơn (DH…) và số điện thoại đã dùng khi đặt hàng.',
     code: 'Mã đơn hàng', phone: 'Số điện thoại', submit: 'Tra cứu', searching: 'Đang tìm…',
     notFound: 'Không tìm thấy đơn hàng với mã và số điện thoại này', required: 'Vui lòng nhập mã đơn và số điện thoại',
-    status: 'Trạng thái', payment: 'Thanh toán', total: 'Tổng tiền', items: 'Sản phẩm', placedAt: 'Ngày đặt', province: 'Giao đến',
+    status: 'Trạng thái', payment: 'Thanh toán', total: 'Tổng tiền', items: 'Sản phẩm', placedAt: 'Ngày đặt', province: 'Giao đến', trackingNumber: 'Mã vận đơn',
     link: 'Tra cứu đơn hàng', save: 'Lưu lại mã đơn để tra cứu sau tại',
   },
   auth: {
