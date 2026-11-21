@@ -36,7 +36,7 @@ const AdminSidebar = () => {
   };
 
   return (
-    <aside className="w-56 shrink-0 h-screen sticky top-0 overflow-y-auto bg-white flex flex-col" style={{ borderRight: '1px solid #E5E5E5' }}>
+    <aside className="print:hidden w-56 shrink-0 h-screen sticky top-0 overflow-y-auto bg-white flex flex-col" style={{ borderRight: '1px solid #E5E5E5' }}>
       {/* Logo */}
       <div className="px-6 py-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
         <div className="flex flex-col">

@@ -1,11 +1,12 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { Eye, X } from 'lucide-react';
+import { Eye, X, Truck, Printer } from 'lucide-react';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
-import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI } from '@/api/orderApi';
+import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI, createShipmentAPI, createShipmentsAPI } from '@/api/orderApi';
+import { carrierName, canCreateShipment, canPrintLabel } from '@/utils/shipping';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS } from '@/utils/constants';
 import { orderCode } from '@/utils/orderCode';
@@ -30,6 +31,9 @@ const AdminOrdersPage = () => {
   const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [editShippingForm, setEditShippingForm] = useState({});
   const [isSavingShipping, setIsSavingShipping] = useState(false);
+  // Đơn đang chọn (in tem / tạo vận đơn hàng loạt). Chỉ tính các đơn của trang đang xem.
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [isBulkShipping, setIsBulkShipping] = useState(false);
 
   const loadOrders = useCallback(async () => {
     try {
@@ -50,6 +54,65 @@ const AdminOrdersPage = () => {
     document.title = 'Quản lý đơn hàng — Admin';
   }, []);
 
+  const selectedOrders = orders.filter((o) => selectedIds.has(o._id));
+  const allSelected = orders.length > 0 && selectedOrders.length === orders.length;
+  const shippableSelected = selectedOrders.filter(canCreateShipment);
+  const printableSelected = selectedOrders.filter(canPrintLabel);
+
+  const toggleSelect = (id) => setSelectedIds((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(orders.map((o) => o._id)));
+
+  /** Mở trang in tem (tab mới) cho các đơn đã có mã vận đơn. */
+  const printLabels = (list) => {
+    if (!list.length) return;
+    window.open(`/admin/orders/labels?ids=${list.map((o) => o._id).join(',')}`, '_blank', 'noopener');
+  };
+
+  /** Tạo vận đơn 1 đơn: đơn đã xác nhận → có mã SPX + chuyển "Đang giao" (khách nhận email kèm mã). */
+  const handleCreateShipment = async (order) => {
+    const unpaidTransfer = order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid';
+    if (unpaidTransfer && !window.confirm('Đơn chuyển khoản chưa ghi nhận thanh toán. Bạn ĐÃ NHẬN ĐƯỢC TIỀN của khách chưa?\n\nOK = đã nhận tiền, tạo vận đơn.')) return;
+    setUpdatingId(order._id);
+    try {
+      // Chuyển khoản: ghi nhận đã trả tiền cùng lúc chuyển "Đang giao" (server tạo vận đơn ở bước này)
+      const { data: res } = unpaidTransfer
+        ? await updateOrderStatusAPI(order._id, { orderStatus: 'shipping', paymentStatus: 'paid' })
+        : await createShipmentAPI(order._id);
+      toast.success(`Đã tạo vận đơn ${res.order?.trackingNumber || ''}`);
+      fetchOrders();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Tạo vận đơn thất bại');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  /** Tạo vận đơn hàng loạt cho các đơn đang chọn; đơn lỗi được báo riêng, không làm hỏng các đơn khác. */
+  const handleBulkShip = async () => {
+    const list = shippableSelected;
+    if (!list.length) return;
+    if (!window.confirm(`Tạo vận đơn SPX cho ${list.length} đơn và chuyển sang "Đang giao"?`)) return;
+    setIsBulkShipping(true);
+    try {
+      const { data: res } = await createShipmentsAPI(list.map((o) => o._id));
+      const failed = (res.results || []).filter((r) => !r.ok);
+      if (res.created > 0) toast.success(`Đã tạo ${res.created} vận đơn`);
+      if (failed.length) {
+        const codeOf = (id) => orderCode(list.find((o) => o._id === id) || { _id: id });
+        toast.error(failed.map((r) => `${codeOf(r.id)}: ${r.message}`).join('\n'), { duration: 8000 });
+      }
+      fetchOrders();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Tạo vận đơn thất bại');
+    } finally {
+      setIsBulkShipping(false);
+    }
+  };
+
   const handleStatusUpdate = async (order, newStatus) => {
     const orderId = order._id;
     const body = { orderStatus: newStatus };
@@ -64,8 +127,10 @@ const AdminOrdersPage = () => {
     }
     setUpdatingId(orderId);
     try {
-      await updateOrderStatusAPI(orderId, body);
-      toast.success('Cập nhật trạng thái thành công');
+      const { data: res } = await updateOrderStatusAPI(orderId, body);
+      toast.success(res.order?.trackingNumber && newStatus === 'shipping'
+        ? `Đã chuyển sang Đang giao — vận đơn ${res.order.trackingNumber}`
+        : 'Cập nhật trạng thái thành công');
       fetchOrders();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Cập nhật thất bại');
@@ -125,7 +190,25 @@ const AdminOrdersPage = () => {
           ))}
         </div>
 
-        <p className="text-xs text-[#6B6B6B] uppercase tracking-normal mb-6">{pagination.total} đơn hàng</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-[36px]">
+          <p className="text-xs text-[#6B6B6B] uppercase tracking-normal">{pagination.total} đơn hàng</p>
+          {selectedOrders.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-[#6B6B6B]">Đã chọn {selectedOrders.length}</span>
+              <button type="button" onClick={handleBulkShip} disabled={!shippableSelected.length || isBulkShipping}
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-normal font-medium px-4 py-2 text-white bg-black hover:bg-black/80 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors">
+                <Truck size={14} /> {isBulkShipping ? 'Đang tạo…' : `Tạo vận đơn (${shippableSelected.length})`}
+              </button>
+              <button type="button" onClick={() => printLabels(printableSelected)} disabled={!printableSelected.length}
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-normal font-medium px-4 py-2 text-[#111] border border-[#111] hover:bg-[#F5F5F5] disabled:border-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors">
+                <Printer size={14} /> In tem ({printableSelected.length})
+              </button>
+              <button type="button" onClick={() => setSelectedIds(new Set())} className="text-xs text-[#6B6B6B] hover:text-[#111] underline underline-offset-2">
+                Bỏ chọn
+              </button>
+            </div>
+          )}
+        </div>
 
         {isLoading ? (
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
@@ -134,6 +217,10 @@ const AdminOrdersPage = () => {
             <table className="w-full">
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
+                  <th className="pl-4 py-3 w-8">
+                    <input type="checkbox" aria-label="Chọn tất cả đơn trong trang" checked={allSelected} onChange={toggleSelectAll}
+                      disabled={!orders.length} className="accent-black cursor-pointer" />
+                  </th>
                   {['Mã đơn', 'Khách hàng', 'Tổng tiền', 'Thanh toán', 'Ngày đặt', 'Trạng thái', 'Thao tác'].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-normal">{h}</th>
                   ))}
@@ -143,7 +230,11 @@ const AdminOrdersPage = () => {
                 {orders.map((order) => {
                   const status = ORDER_STATUS[order.orderStatus];
                   return (
-                    <tr key={order._id} className="hover:bg-[#FAFAFA] transition-colors duration-100" style={{ borderBottom: '1px solid #F0F0F0' }}>
+                    <tr key={order._id} className={`hover:bg-[#FAFAFA] transition-colors duration-100 ${selectedIds.has(order._id) ? 'bg-[#FAFAFA]' : ''}`} style={{ borderBottom: '1px solid #F0F0F0' }}>
+                      <td className="pl-4 py-3">
+                        <input type="checkbox" aria-label={`Chọn đơn ${orderCode(order)}`} checked={selectedIds.has(order._id)}
+                          onChange={() => toggleSelect(order._id)} className="accent-black cursor-pointer" />
+                      </td>
                       <td className="px-4 py-3">
                         <span className="font-mono text-sm font-semibold text-[#111] tracking-normal">
                           {orderCode(order)}
@@ -177,6 +268,9 @@ const AdminOrdersPage = () => {
                           <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[order.orderStatus]}`} />
                           {status?.label}
                         </span>
+                        {order.trackingNumber && (
+                          <p className="mt-1 font-mono text-[11px] text-[#6B6B6B]" title={carrierName(order.carrier)}>{order.trackingNumber}</p>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
@@ -197,6 +291,27 @@ const AdminOrdersPage = () => {
                           >
                             <Eye size={16} />
                           </button>
+                          {canCreateShipment(order) && (
+                            <button
+                              onClick={() => handleCreateShipment(order)}
+                              disabled={updatingId === order._id}
+                              className="p-1.5 text-[#6B6B6B] hover:text-[#111] hover:bg-[#F5F5F5] rounded transition-colors disabled:opacity-40"
+                              title="Tạo vận đơn SPX"
+                              aria-label={`Tạo vận đơn cho đơn ${orderCode(order)}`}
+                            >
+                              <Truck size={16} />
+                            </button>
+                          )}
+                          {canPrintLabel(order) && (
+                            <button
+                              onClick={() => printLabels([order])}
+                              className="p-1.5 text-[#6B6B6B] hover:text-[#111] hover:bg-[#F5F5F5] rounded transition-colors"
+                              title="In tem giao hàng"
+                              aria-label={`In tem đơn ${orderCode(order)}`}
+                            >
+                              <Printer size={16} />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -248,7 +363,7 @@ const AdminOrdersPage = () => {
               {/* Customer & Shipping */}
               <div>
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-xs uppercase tracking-normal font-medium text-[#111]">Thông hiện giao hàng</h3>
+                  <h3 className="text-xs uppercase tracking-normal font-medium text-[#111]">Thông tin giao hàng</h3>
                   {!isEditingShipping ? (
                     <button onClick={handleEditShippingClick} className="text-[10px] uppercase font-medium text-[#6B6B6B] hover:text-[#111] underline">Sửa</button>
                   ) : (
@@ -304,6 +419,22 @@ const AdminOrdersPage = () => {
                   </div>
                 )}
               </div>
+
+              {/* Vận đơn */}
+              {selectedOrder.trackingNumber && (
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FAFAFA]" style={{ border: '1px solid #E5E5E5' }}>
+                  <div className="text-sm text-[#111] space-y-1">
+                    <p><strong>Vận đơn:</strong> <span className="font-mono">{selectedOrder.trackingNumber}</span> · {carrierName(selectedOrder.carrier)}</p>
+                    {selectedOrder.shippedAt && <p className="text-xs text-[#6B6B6B]">Tạo lúc {formatDate(selectedOrder.shippedAt)}</p>}
+                  </div>
+                  {canPrintLabel(selectedOrder) && (
+                    <button type="button" onClick={() => printLabels([selectedOrder])}
+                      className="inline-flex items-center gap-2 text-xs uppercase tracking-normal font-medium px-4 py-2 text-[#111] border border-[#111] hover:bg-white transition-colors">
+                      <Printer size={14} /> In tem
+                    </button>
+                  )}
+                </div>
+              )}
 
               {/* Items */}
               <div>
