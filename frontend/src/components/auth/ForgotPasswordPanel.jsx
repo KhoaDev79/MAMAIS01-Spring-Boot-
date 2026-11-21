@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { forgotPasswordAPI, resetPasswordAPI } from '@/api/authApi';
 import { authUi } from '@/components/auth/EmailCodeLogin';
+import CodeInput from '@/components/auth/CodeInput';
 
 const RESEND_SECONDS = 60;
 
@@ -105,12 +106,11 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
         </form>
       ) : (
         <form onSubmit={submitReset} className="space-y-6" noValidate>
-          <label className="block">
+          <div>
             <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.codeField')}</span>
-            <input ref={codeRef} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-              onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }}
-              placeholder="••••••" className={`${inputCls} text-2xl tracking-[0.5em] font-semibold`} />
-          </label>
+            <CodeInput ref={codeRef} id="reset-code" label={t('auth.codeField')} value={code}
+              onChange={(v) => { setCode(v); setError(''); }} />
+          </div>
           <label className="block">
             <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.newPw')}</span>
             <div className="relative">
