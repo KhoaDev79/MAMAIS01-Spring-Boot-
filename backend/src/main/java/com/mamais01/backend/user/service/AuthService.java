@@ -117,7 +117,10 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest request) {
-        GoogleIdentityClient.GoogleProfile profile = google.fetchProfile(request.getCredential());
+        if (!request.isPresent()) throw ApiException.badRequest("Thiếu thông tin đăng nhập Google");
+        GoogleIdentityClient.GoogleProfile profile = request.getCode() != null && !request.getCode().isBlank()
+                ? google.fetchProfileFromCode(request.getCode().trim())   // nút của website (luồng Authorization Code)
+                : google.fetchProfile(request.getCredential().trim());    // ID token trực tiếp
         String googleId = profile.googleId();
         String email = normalizeEmail(profile.email());
         String name = profile.name();

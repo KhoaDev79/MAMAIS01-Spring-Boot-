@@ -195,6 +195,10 @@ class UserFlowRegressionTest extends FullAppTestBase {
         assertThat(me.get("authProvider").asText()).isEqualTo("google");
         assertThat(me.get("googleId").asText()).isEqualTo("g-" + email);
         call(body(post("/api/auth/google"), "{}"), 400); // thiếu token
+        // Nút "Tiếp tục với Google" của website gửi MÃ dùng 1 lần (luồng Authorization Code) → cùng tài khoản
+        when(google.fetchProfileFromCode(anyString())).thenReturn(new GoogleIdentityClient.GoogleProfile("g-" + email, email, "Khách Google", ""));
+        JsonNode byCode = call(body(post("/api/auth/google"), "{\"code\":\"4/0Ab-ma-dung-1-lan\"}"), 200);
+        assertThat(byCode.get("user").get("_id").asText()).isEqualTo(res.get("user").get("_id").asText());
     }
 
     @Test

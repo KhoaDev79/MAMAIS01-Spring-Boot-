@@ -77,4 +77,23 @@ class GoogleIdentityClientTest {
         GoogleIdentityClient c = new GoogleIdentityClient("web-client.apps.googleusercontent.com");
         assertThatThrownBy(() -> c.fetchProfile("khong-phai-jwt")).satisfies(e -> assertThat(status(e)).isEqualTo(401));
     }
+
+    @Test
+    void maTuPopup_doiLayIdToken_roiXacMinh() {
+        GoogleIdToken t = token("sub-1", "a@gmail.com", true);
+        GoogleIdentityClient c = new GoogleIdentityClient(List.of("web-client"),
+                raw -> "id-token-tu-google".equals(raw) ? t : null,
+                code -> "ma-dung-1-lan".equals(code) ? "id-token-tu-google" : null);
+        assertThat(c.fetchProfileFromCode("ma-dung-1-lan").googleId()).isEqualTo("sub-1");
+        // mã sai / đã dùng: Google từ chối đổi → 401
+        GoogleIdentityClient bad = new GoogleIdentityClient(List.of("web-client"), raw -> t,
+                code -> { throw new java.io.IOException("invalid_grant"); });
+        assertThatThrownBy(() -> bad.fetchProfileFromCode("x")).satisfies(e -> assertThat(status(e)).isEqualTo(401));
+    }
+
+    @Test
+    void chuaCoClientSecret_khongDoiMaDuoc_503() {
+        GoogleIdentityClient c = new GoogleIdentityClient("web-client.apps.googleusercontent.com", "");
+        assertThatThrownBy(() -> c.fetchProfileFromCode("code")).satisfies(e -> assertThat(status(e)).isEqualTo(503));
+    }
 }

@@ -1,5 +1,6 @@
 package com.mamais01.backend.user.service;
 
+import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
@@ -24,7 +25,9 @@ import java.util.List;
  *   <li>{@code iss} là accounts.google.com, token còn hạn,</li>
  *   <li>email đã được Google xác minh ({@code email_verified = true}, thiếu cũng coi như CHƯA xác minh).</li>
  * </ul>
- * Không cần Client Secret. Chưa cấu hình Client ID → đăng nhập Google tắt (503), các cách đăng nhập khác vẫn chạy.
+ * Nút "Tiếp tục với Google" của website dùng luồng Authorization Code: trình duyệt chỉ nhận MÃ dùng 1 lần, backend đổi mã
+ * lấy ID token bằng Client Secret ({@code GOOGLE_CLIENT_SECRET}, chỉ ở server) qua {@link GoogleAuthorizationCodeTokenRequest},
+ * rồi xác minh ID token như trên. Chưa cấu hình → đăng nhập Google tắt (503), các cách đăng nhập khác vẫn chạy.
  */
 @Component
 public class GoogleIdentityClient {
@@ -38,19 +41,37 @@ public class GoogleIdentityClient {
         GoogleIdToken verify(String idToken) throws Exception;
     }
 
+    /** Đổi mã dùng 1 lần lấy ID token (tách ra để test thay bằng bản giả). */
+    interface CodeExchanger {
+        String exchange(String code) throws Exception;
+    }
+
     private static final Logger log = LoggerFactory.getLogger(GoogleIdentityClient.class);
 
     private final List<String> clientIds;
     private final TokenVerifier verifier;
+    private final CodeExchanger exchanger;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public GoogleIdentityClient(@Value("${auth.google.client-ids:}") String clientIds) {
-        this(parse(clientIds), null);
+    public GoogleIdentityClient(@Value("${auth.google.client-ids:}") String clientIds,
+                                @Value("${auth.google.client-secret:}") String clientSecret) {
+        this(parse(clientIds), null, codeExchanger(parse(clientIds), clientSecret));
+    }
+
+    /** Chỉ Client ID (không đổi mã được) — dùng trong test. */
+    GoogleIdentityClient(String clientIds) {
+        this(clientIds, "");
     }
 
     /** Dùng trong test: truyền sẵn bộ xác minh. */
     GoogleIdentityClient(List<String> clientIds, TokenVerifier verifier) {
+        this(clientIds, verifier, null);
+    }
+
+    /** Dùng trong test: truyền sẵn bộ xác minh + bộ đổi mã. */
+    GoogleIdentityClient(List<String> clientIds, TokenVerifier verifier, CodeExchanger exchanger) {
         this.clientIds = clientIds;
+        this.exchanger = exchanger;
         if (verifier != null || clientIds.isEmpty()) {
             this.verifier = verifier;
         } else {
@@ -60,6 +81,15 @@ public class GoogleIdentityClient {
             this.verifier = google::verify;
         }
         if (clientIds.isEmpty()) log.warn("Chưa cấu hình GOOGLE_CLIENT_ID → đăng nhập Google đang tắt");
+    }
+
+    /** Đổi mã bằng thư viện Google; redirect_uri "postmessage" = mã lấy từ popup (Google Identity Services). */
+    private static CodeExchanger codeExchanger(List<String> clientIds, String clientSecret) {
+        if (clientIds.isEmpty() || clientSecret == null || clientSecret.isBlank()) return null;
+        String clientId = clientIds.get(0);
+        NetHttpTransport transport = new NetHttpTransport();
+        return code -> new GoogleAuthorizationCodeTokenRequest(transport, GsonFactory.getDefaultInstance(),
+                clientId, clientSecret.trim(), code, "postmessage").execute().getIdToken();
     }
 
     private static List<String> parse(String raw) {
@@ -88,6 +118,25 @@ public class GoogleIdentityClient {
         }
         if (token == null) throw ApiException.unauthorized("Invalid Google credential"); // chữ ký / aud / iss / hạn sai
         return toProfile(token.getPayload());
+    }
+
+    /**
+     * Mã dùng 1 lần từ popup Google → đổi lấy ID token (Client Secret ở server) → xác minh như {@link #fetchProfile}.
+     * Mã sai / đã dùng / hết hạn → 401.
+     */
+    public GoogleProfile fetchProfileFromCode(String code) {
+        if (!isEnabled() || exchanger == null) throw new ApiException(
+                "Đăng nhập Google tạm thời chưa khả dụng, vui lòng dùng cách đăng nhập khác",
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
+        String idToken;
+        try {
+            idToken = exchanger.exchange(code);
+        } catch (Exception e) {
+            log.warn("Đổi mã đăng nhập Google thất bại: {}", e.getMessage());
+            throw ApiException.unauthorized("Invalid Google credential");
+        }
+        if (idToken == null || idToken.isBlank()) throw ApiException.unauthorized("Invalid Google credential");
+        return fetchProfile(idToken);
     }
 
     static GoogleProfile toProfile(GoogleIdToken.Payload p) {
