@@ -179,6 +179,12 @@ public class OrderNotifier {
                 siteUrl, vars);
     }
 
+    /** Tên hãng vận chuyển hiển thị cho khách. */
+    static String carrierName(String carrier) {
+        if (carrier == null || carrier.isBlank()) return null;
+        return "spx".equalsIgnoreCase(carrier) ? "SPX Express" : carrier.toUpperCase();
+    }
+
     /** Email cập nhật trạng thái (templates/email/order-status.html). */
     static String statusHtml(Order order, String siteUrl, String subject) {
         String status = order.getOrderStatus();
@@ -197,6 +203,9 @@ public class OrderNotifier {
         vars.put("steps", steps);
         vars.put("cancelled", cancelled);
         vars.put("cancelReason", cancelled ? blankToNull(order.getCancelledReason()) : null);
+        // Vận đơn (đơn đang giao / đã giao): khách dùng mã này để tra cứu với hãng vận chuyển
+        vars.put("trackingNumber", cancelled ? null : blankToNull(order.getTrackingNumber()));
+        vars.put("carrierName", carrierName(order.getCarrier()));
         vars.put("refundNote", "refunded".equals(order.getPaymentStatus())
                 ? "Shop đã hoàn tiền cho đơn này theo phương thức bạn đã thanh toán."
                 : "Nếu bạn đã thanh toán, shop sẽ liên hệ để hoàn tiền. Mọi thắc mắc vui lòng liên hệ shop.");

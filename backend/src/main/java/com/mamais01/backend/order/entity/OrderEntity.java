@@ -119,6 +119,18 @@ public class OrderEntity {
     @Column(name = "delivered_at")
     private Instant deliveredAt;
 
+    /** Hãng vận chuyển (vd "spx"); null = chưa tạo vận đơn. */
+    @Column(name = "carrier", length = 20)
+    private String carrier;
+
+    /** Mã vận đơn in trên tem (duy nhất). */
+    @Column(name = "tracking_number", length = 40)
+    private String trackingNumber;
+
+    /** Lúc tạo vận đơn / giao cho hãng vận chuyển. */
+    @Column(name = "shipped_at")
+    private Instant shippedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
