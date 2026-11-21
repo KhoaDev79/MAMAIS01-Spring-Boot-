@@ -75,8 +75,8 @@ class SoftDeleteRegressionTest extends FullAppTestBase {
     void xoaSanPham_anOMoiNoi_vanConTrongCSDL_donCuNguyenVen_khoiPhucDuoc() throws Exception {
         String cat = "XM" + UUID.randomUUID().toString().substring(0, 4);
         Product p = product(cat);
-        String token = call(body(post("/api/auth/register"), "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail()
-                + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        String token = registerJson( "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail()
+                + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
         String orderId = call(auth(body(post("/api/orders"), """
                 {"items":[{"product":"%s","name":"Áo","price":150000,"size":"M","qty":1}],
                  "shippingInfo":{"fullName":"Khách","email":"","phone":"0918000001","street":"1 Lê Lợi","ward":"P1","province":"HCM"},

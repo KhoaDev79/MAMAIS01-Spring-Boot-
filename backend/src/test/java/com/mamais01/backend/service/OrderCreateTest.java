@@ -81,6 +81,8 @@ class OrderCreateTest {
         ShippingInfo s = new ShippingInfo();
         s.setFullName("Khách");
         s.setPhone("0901234567");
+        s.setStreet("1 Lê Lợi");
+        s.setProvince("HCM");
         o.setShippingInfo(s);
         o.setCouponCode(coupon);
         return o;
@@ -268,8 +270,11 @@ class OrderCreateTest {
     @Test
     void C3_codGiaoThanhCong_tuDongDaThu_chuyenKhoanThiKhong_adminChiDinhThiTheoAdmin() {
         assertThat(service.updateOrderStatus(existing("cod", "shipping").getId(), "completed", null).getPaymentStatus()).isEqualTo("paid");
-        assertThat(service.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", null).getPaymentStatus())
-                .as("chuyển khoản: tiền xác nhận riêng, không tự đánh dấu").isEqualTo("pending");
+        // chuyển khoản: tiền xác nhận riêng, không tự đánh dấu; chưa nhận tiền thì không hoàn tất được
+        assertThatThrownBy(() -> service.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", null))
+                .isInstanceOf(com.mamais01.backend.exception.ApiException.class).hasMessageContaining("chưa nhận được tiền");
+        assertThat(service.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", "paid").getPaymentStatus())
+                .isEqualTo("paid");
         assertThat(service.updateOrderStatus(existing("cod", "shipping").getId(), "completed", "failed").getPaymentStatus()).isEqualTo("failed");
         assertThat(service.updateOrderStatus(existing("cod", "confirmed").getId(), "shipping", null).getPaymentStatus()).isEqualTo("pending");
     }

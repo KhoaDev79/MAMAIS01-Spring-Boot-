@@ -171,8 +171,8 @@ class InventoryFlowRegressionTest extends FullAppTestBase {
     @Test
     void huyDon_hoanKhoPostgres_soKhoGhiLyDo_banSaoDongBo() throws Exception {
         String id = createProduct("[{\"size\":\"M\",\"stock\":5}]");
-        String customer = call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        String customer = registerJson(
+                "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
         String orderId = call(body(auth(post("/api/orders"), customer), """
                 {"items":[{"product":"%s","name":"Áo","price":200000,"size":"M","qty":2}],
                  "shippingInfo":{"fullName":"K","phone":"0913000001","street":"1","province":"HCM"},"paymentMethod":"cod"}"""
@@ -275,7 +275,7 @@ class InventoryFlowRegressionTest extends FullAppTestBase {
     }
 
     private String customer() throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"K\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        return registerJson(
+                "{\"name\":\"K\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
     }
 }

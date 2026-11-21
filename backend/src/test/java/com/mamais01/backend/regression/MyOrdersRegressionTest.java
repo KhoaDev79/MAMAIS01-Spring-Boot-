@@ -43,8 +43,8 @@ class MyOrdersRegressionTest extends FullAppTestBase {
     }
 
     private String register() throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách Đơn\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        return registerJson(
+                "{\"name\":\"Khách Đơn\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
     }
 
     private JsonNode order(String token, Product p) throws Exception {

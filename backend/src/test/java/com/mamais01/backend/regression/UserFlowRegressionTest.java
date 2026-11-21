@@ -43,8 +43,8 @@ class UserFlowRegressionTest extends FullAppTestBase {
     // ------------------------------------------------------------------ hàm phụ
 
     private JsonNode register(String email, String password) throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách Hồi Quy\",\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"), 201);
+        return registerJson(
+                "{\"name\":\"Khách Hồi Quy\",\"email\":\"" + email + "\",\"password\":\"" + password + "\"}");
     }
 
     private JsonNode login(String email, String password, int expected) throws Exception {
@@ -70,7 +70,8 @@ class UserFlowRegressionTest extends FullAppTestBase {
     void dangKy_dangNhap_dungDinhDangJsonCu() throws Exception {
         String email = uniqueEmail();
         JsonNode reg = register(email, "MatKhau#123");
-        assertThat(keys(reg)).containsExactlyInAnyOrder("success", "token", "user");
+        assertThat(keys(reg)).containsExactlyInAnyOrder("success", "token", "user", "newAccount");
+        assertThat(reg.get("newAccount").asBoolean()).as("tài khoản tạo khi nhập đúng mã xác nhận").isTrue();
         assertThat(keys(reg.get("user"))).isEqualTo(AUTH_USER_KEYS);
         assertThat(reg.get("user").get("_id").asText()).matches("[0-9a-f]{24}");
 
@@ -78,9 +79,12 @@ class UserFlowRegressionTest extends FullAppTestBase {
         assertThat(keys(in.get("user"))).isEqualTo(AUTH_USER_KEYS);
         assertThat(in.get("success").asBoolean()).isTrue();
 
-        assertThat(call(body(post("/api/auth/register"),
-                "{\"name\":\"X\",\"email\":\"" + email + "\",\"password\":\"MatKhau#123\"}"), 400).get("message").asText())
-                .isEqualTo("Email already registered");
+        // Email đã có tài khoản: cùng 202 + cùng câu như email mới (không dò được), không tạo thêm tài khoản
+        String dup = call(body(post("/api/auth/register"),
+                "{\"name\":\"X\",\"email\":\"" + email + "\",\"password\":\"MatKhau#123\"}"), 202).get("message").asText();
+        String fresh = call(body(post("/api/auth/register"),
+                "{\"name\":\"X\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 202).get("message").asText();
+        assertThat(dup).isEqualTo(fresh);
         assertThat(call(body(post("/api/auth/register"), "{\"name\":\"X\",\"email\":\"khong-phai-email\",\"password\":\"123\"}"), 400)
                 .get("message").asText()).isNotBlank();
     }
@@ -132,16 +136,16 @@ class UserFlowRegressionTest extends FullAppTestBase {
 
     @Test
     void tokenKhongHopLe_hoacTaiKhoanBiKhoa_khongTruyCapDuoc() throws Exception {
-        call(get("/api/auth/me"), 403);
-        call(auth(get("/api/auth/me"), "khong-phai-jwt"), 403);
-        call(auth(get("/api/auth/me"), jwt.generateToken(new ObjectId().toHexString())), 403); // id không tồn tại
+        call(get("/api/auth/me"), 401);                                   // chưa đăng nhập → 401 (trước đây 403)
+        call(auth(get("/api/auth/me"), "khong-phai-jwt"), 401);
+        call(auth(get("/api/auth/me"), jwt.generateToken(new ObjectId().toHexString())), 401); // id không tồn tại
 
         String adminId = importLegacyUser(uniqueEmail(), "x", "admin", false);
         String email = uniqueEmail();
         String token = register(email, "MatKhau#123").get("token").asText();
         String userId = call(auth(get("/api/auth/me"), token), 200).get("user").get("_id").asText();
         call(auth(put("/api/auth/users/" + userId + "/toggle-active"), jwt.generateToken(adminId)), 200);
-        call(auth(get("/api/auth/me"), token), 403);                       // bị khóa: token cũ hết tác dụng ngay
+        call(auth(get("/api/auth/me"), token), 401);                       // bị khóa: token cũ hết tác dụng ngay
         assertThat(login(email, "MatKhau#123", 403).get("message").asText())
                 .isEqualTo("Account has been deactivated. Please contact support.");
     }
@@ -197,8 +201,8 @@ class UserFlowRegressionTest extends FullAppTestBase {
     void quanTriKhachHang_phanQuyen_danhSach_timKiem_khoa_doiQuyen() throws Exception {
         String adminToken = jwt.generateToken(importLegacyUser(uniqueEmail(), "x", "admin", false));
         String tag = UUID.randomUUID().toString().substring(0, 6);
-        String userToken = call(body(post("/api/auth/register"),
-                "{\"name\":\"Hồi Quy " + tag + "\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201)
+        String userToken = registerJson(
+                "{\"name\":\"Hồi Quy " + tag + "\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}")
                 .get("token").asText();
 
         call(auth(get("/api/auth/users"), userToken), 403);                               // khách thường không vào được

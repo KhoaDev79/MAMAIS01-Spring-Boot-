@@ -39,7 +39,15 @@ import static org.assertj.core.api.Assertions.assertThat;
         "chatbot.knowledge.enabled=false",
         "jwt.secret=regression-secret-regression-secret-0123456789abcdef",
         "jwt.expiration=3600000",
-        "security.login-throttle.max-per-ip=1000"     // nhiều kịch bản dùng chung IP 127.0.0.1; ngưỡng theo email vẫn là 5
+        "security.login-throttle.max-per-ip=1000",    // nhiều kịch bản dùng chung IP 127.0.0.1; ngưỡng theo email vẫn là 5
+        // Giới hạn API công khai: các kịch bản đặt hàng / tra đơn / thử mã dùng chung 127.0.0.1 → nâng ngưỡng
+        // (BugHuntRateLimitTest kiểm tra ngưỡng thật với cấu hình riêng)
+        "security.rate-limit.order-create.per-10min=100000",
+        "security.rate-limit.order-create.per-day=100000",
+        "security.rate-limit.order-track.per-10min=100000",
+        "security.rate-limit.coupon-validate.per-10min=100000",
+        "security.login-code.send-per-ip-hour=100000",
+        "security.login-code.verify-per-ip-hour=100000"
 })
 @AutoConfigureMockMvc
 abstract class FullAppTestBase {
@@ -73,6 +81,30 @@ abstract class FullAppTestBase {
     @Autowired JwtTokenProvider jwt;
     @MockitoBean GoogleIdentityClient google;
     @MockitoBean EmailService email;
+
+    @Autowired org.springframework.data.redis.core.StringRedisTemplate baseRedis;
+    private static final java.util.regex.Pattern SUBJECT_CODE = java.util.regex.Pattern.compile("(\\d{6})");
+
+    /**
+     * Đăng ký như khách thật: POST /register (202, gửi mã) → lấy mã 6 số trong email (giả lập) → /email-code/verify.
+     * Trả về JSON đăng nhập { success, token, user, newAccount } — thay cho kiểu cũ "đăng ký là có token ngay".
+     */
+    JsonNode registerJson(String registerBody) throws Exception {
+        call(body(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/register"), registerBody), 202);
+        String to = json.readTree(registerBody).get("email").asText().trim().toLowerCase();
+        org.mockito.ArgumentCaptor<String> subject = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(email, org.mockito.Mockito.timeout(5000).atLeastOnce())
+                .send(org.mockito.ArgumentMatchers.eq(to), subject.capture(), org.mockito.ArgumentMatchers.anyString());
+        java.util.regex.Matcher m = SUBJECT_CODE.matcher(subject.getValue());
+        assertThat(m.find()).as("email xác nhận có mã 6 số").isTrue();
+        JsonNode res = call(body(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/email-code/verify"),
+                "{\"email\":\"" + to + "\",\"code\":\"" + m.group(1) + "\"}"), 200);
+        try { // bỏ thời gian chờ gửi lại mã của email này (kịch bản sau có thể gửi mã tiếp cho cùng email)
+            var keys = baseRedis.keys("rl:login-code-email:*" + to);
+            if (keys != null && !keys.isEmpty()) baseRedis.delete(keys);
+        } catch (RuntimeException ignored) { /* Redis tắt trong vài kịch bản */ }
+        return res;
+    }
 
     static String uniqueEmail() {
         return "rg" + UUID.randomUUID().toString().substring(0, 8) + "@mail.com";

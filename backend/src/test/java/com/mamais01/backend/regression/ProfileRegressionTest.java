@@ -26,8 +26,8 @@ class ProfileRegressionTest extends FullAppTestBase {
     @Autowired JdbcTemplate jdbc;
 
     private String register() throws Exception {
-        return call(body(post("/api/auth/register"),
-                "{\"name\":\"Khách Hồ Sơ\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}"), 201).get("token").asText();
+        return registerJson(
+                "{\"name\":\"Khách Hồ Sơ\",\"email\":\"" + uniqueEmail() + "\",\"password\":\"MatKhau#123\"}").get("token").asText();
     }
 
     private JsonNode me(String token) throws Exception {
