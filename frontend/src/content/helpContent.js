@@ -6,6 +6,7 @@
  *  - title: tên chủ đề (chữ in hoa khi hiển thị) · keywords: từ khách hay gõ khi tìm (không dấu)
  *  - body: các đoạn trả lời; KHÔNG có body (và không có action) = shop chưa có thông tin → chủ đề chỉ là chữ, bấm không mở gì
  *  - links: [{ href, label }] link liên quan hiện dưới câu trả lời
+ *  - map: true → hiện bản đồ Google ghim cửa hàng (bấm vào là mở chỉ đường)
  *  - action: 'cookie' (mở Cài đặt cookie) | 'chat' (mở trợ lý AI) — bấm là chạy luôn, không mở khung trả lời
  */
 import { HELP_TOPICS_EN, HELP_GROUP_TITLES_EN } from './helpContent.en';
@@ -223,6 +224,7 @@ export const HELP_TOPICS = {
     keywords: 'dia chi cua hang showroom o dau go vap',
     title: 'Địa chỉ cửa hàng',
     body: ['496/32/15 Dương Quảng Hàm, Phường An Nhơn, Quận Gò Vấp, TP.HCM.', 'Giờ mở cửa: 10:00–21:00 hằng ngày.'],
+    map: true,
     links: [{ href: '/contact', label: 'Trang liên hệ' }],
   },
   storeHours: {
