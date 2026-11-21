@@ -10,11 +10,6 @@ const SortSidebar = ({ sortValue, onSortChange, filters = {}, setFilter = () => 
     onClose();
   };
 
-  const handleClear = () => {
-    onSortChange('createdAt-desc');
-    onClose();
-  };
-
   return (
     <>
       {/* Header */}
@@ -88,7 +83,7 @@ const SortSidebar = ({ sortValue, onSortChange, filters = {}, setFilter = () => 
       {/* Sticky Footer */}
       <div className="p-4 border-t border-black bg-white flex items-center gap-4">
         <button
-          onClick={() => { handleClear(); setFilter('availability', ''); }}
+          onClick={() => { onSortChange('createdAt-desc', { availability: '' }); onClose(); }}
           className="flex-1 py-3 text-[11px] font-bold text-black uppercase tracking-normal border border-black hover:bg-gray-50 transition-colors"
         >
           {t('shop.filter.clear')}

@@ -50,21 +50,26 @@ const useProducts = () => {
     ? (loadError.response?.data?.message || t('shopPage.loadFail'))
     : null;
 
+  // scroll: false — Next mặc định cuộn lên đầu trang (ảnh banner) mỗi lần đổi URL;
+  // ShopPage tự cuộn tới lưới sản phẩm thay vào đó
   const updateSearchParams = (params) => {
-    router.push(`${pathname}?${params.toString()}`);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  // Update a single filter and reset to page 1
-  const setFilter = (key, value) => {
+  // Đổi nhiều bộ lọc trong 1 lần đẩy URL (gọi setFilter 2 lần liền nhau thì lần sau ghi đè lần trước,
+  // vì cả hai cùng dựng từ searchParams cũ) → về trang 1
+  const setFilters = (updates) => {
     const params = new URLSearchParams(searchParams);
-    if (value) {
-      params.set(key, value);
-    } else {
-      params.delete(key);
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
     }
     params.set('page', '1');
     updateSearchParams(params);
   };
+
+  // Update a single filter and reset to page 1
+  const setFilter = (key, value) => setFilters({ [key]: value });
 
   const setPage = (page) => {
     const params = new URLSearchParams(searchParams);
@@ -73,10 +78,10 @@ const useProducts = () => {
   };
 
   const clearFilters = () => {
-    router.push(pathname);
+    router.push(pathname, { scroll: false });
   };
 
-  return { products, pagination, aiMatchIds, isLoading, error, filters, setFilter, setPage, clearFilters };
+  return { products, pagination, aiMatchIds, isLoading, error, filters, setFilter, setFilters, setPage, clearFilters };
 };
 
 export default useProducts;
