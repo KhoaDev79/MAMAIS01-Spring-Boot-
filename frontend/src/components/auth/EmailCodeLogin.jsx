@@ -5,6 +5,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { emailCodeAPI, verifyEmailCodeAPI, updateMeAPI } from '@/api/authApi';
 import useAuthStore from '@/store/useAuthStore';
+import CodeInput from '@/components/auth/CodeInput';
 import { GOOGLE_ENABLED } from '@/components/GoogleProvider';
 
 const RESEND_SECONDS = 60;
@@ -138,8 +139,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
     }
   };
 
-  const onCodeChange = (e) => {
-    const value = e.target.value.replace(/\D/g, '').slice(0, 6);
+  const onCodeChange = (value) => {
     setCode(value);
     setError('');
     if (value.length === 6 && !busy) verify(value); // đủ 6 số thì tự đăng nhập
@@ -160,10 +160,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
         {shown && <div role="alert" className={authUi.error}>{shown}</div>}
 
         <form onSubmit={(e) => { e.preventDefault(); verify(code); }} noValidate>
-          <label htmlFor="login-code" className="sr-only">{t('auth.codeLabel')}</label>
-          <input ref={codeRef} id="login-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
-            onChange={onCodeChange} disabled={busy} placeholder={t('auth.codePh')}
-            className={`${authUi.input} text-2xl tracking-[0.5em] placeholder:tracking-normal disabled:opacity-60`} />
+          <CodeInput ref={codeRef} id="login-code" label={t('auth.codeLabel')} value={code} onChange={onCodeChange} disabled={busy} />
           <button type="submit" disabled={busy || code.length !== 6} className={`${authUi.primary} mt-10`}>
             {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.signingIn')}</> : t('auth.signIn')}
           </button>
