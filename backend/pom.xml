@@ -122,6 +122,12 @@
             <version>${google-api-client.version}</version>
         </dependency>
 
+        <!-- Template email (Thymeleaf thuần, không dùng làm view web): src/main/resources/templates/email/ -->
+        <dependency>
+            <groupId>org.thymeleaf</groupId>
+            <artifactId>thymeleaf</artifactId>
+        </dependency>
+
         <!-- JWT (jjwt) -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>

@@ -101,12 +101,12 @@ class OrderEmailTest {
         order("u1", null, "shipping");
         when(users.findEmailById("u1")).thenReturn(Optional.of("tk@mail.com"));
         notifier.sendStatusUpdate(ORDER_ID);
-        verify(email).send(eq("tk@mail.com"), eq("[MAMAIS01] Cập nhật đơn hàng #E5F6A0B1"), contains("Đang giao hàng"));
+        verify(email).send(eq("tk@mail.com"), eq("[MAMAIS01] Đơn hàng đang được giao #E5F6A0B1"), contains("đơn vị vận chuyển"));
     }
 
     @Test
     void donDaSangTrangThaiKhac_khongGuiEmailCu_khachVangLaiKhongEmail_khongGui() throws Exception {
-        order("u1", "khach@mail.com", "cancelled");
+        order("u1", "khach@mail.com", "pending"); // chờ xác nhận: không có email cập nhật
         notifier.sendStatusUpdate(ORDER_ID);
         order(null, null, "confirmed");
         notifier.sendStatusUpdate(ORDER_ID);
@@ -136,7 +136,7 @@ class OrderEmailTest {
         verify(n).statusChanged(ORDER_ID);
         o.setOrderStatus("shipping");
         service.updateOrderStatus(ORDER_ID, "completed", null);
-        verify(n, org.mockito.Mockito.times(1)).statusChanged(ORDER_ID); // hoàn tất: không gửi email cập nhật
+        verify(n, org.mockito.Mockito.times(2)).statusChanged(ORDER_ID); // giao thành công: cũng báo khách
     }
 
     @org.junit.jupiter.api.Test
@@ -149,9 +149,30 @@ class OrderEmailTest {
         String html = OrderNotifier.confirmationHtml(o, "https://shop.example");
         org.assertj.core.api.Assertions.assertThat(html)
                 .contains("href=\"https://shop.example/track-order?code=DH2611210001\"")
-                .contains("TRA CỨU ĐƠN HÀNG");
-        org.assertj.core.api.Assertions.assertThat(html.indexOf("TRA CỨU ĐƠN HÀNG"))
-                .as("nút nằm trước lời cảm ơn").isLessThan(html.indexOf("Cảm ơn bạn đã tin tưởng"));
+                .contains("TRA CỨU ĐƠN HÀNG")
+                .contains("href=\"https://shop.example/help\""); // chân email chung
         org.assertj.core.api.Assertions.assertThat(OrderNotifier.confirmationHtml(o)).doesNotContain("track-order");
+    }
+
+    @org.junit.jupiter.api.Test
+    void emailTrangThai_huyDon_coLyDo_vaHoanTien_khongCoCacBuoc() {
+        com.mamais01.backend.model.Order o = new com.mamais01.backend.model.Order();
+        o.setId("6a1b2c3d4e5f60718293a4b5");
+        o.setOrderNumber("DH2611210002");
+        o.setItems(java.util.List.of());
+        o.setTotalPrice(100000.0);
+        o.setOrderStatus("cancelled");
+        o.setPaymentStatus("refunded");
+        o.setCancelledReason("<b>Hết hàng</b>");
+        String html = OrderNotifier.statusHtml(o, "", "[MAMAIS01] Đơn hàng đã bị hủy DH2611210002");
+        org.assertj.core.api.Assertions.assertThat(html)
+                .contains("Đơn hàng đã bị hủy").contains("&lt;b&gt;Hết hàng&lt;/b&gt;").contains("đã hoàn tiền")
+                .doesNotContain("<b>Hết hàng</b>").doesNotContain("Đang giao</td>");
+    }
+
+    @org.junit.jupiter.api.Test
+    void emailMa_maLaMotChuoiLien_chonNhanhDuoc() {
+        String html = new com.mamais01.backend.user.service.PasswordResetMailerProbe().code("123456");
+        org.assertj.core.api.Assertions.assertThat(html).contains(">123456<").contains("user-select:all").contains("10 phút");
     }
 }
