@@ -43,11 +43,19 @@ public class OrderNotifier {
     private final UserAccountService accounts;
     private final EmailService email;
 
+    /** Địa chỉ website (SITE_URL) để email có nút "Tra cứu đơn hàng"; trống → email không có nút. */
+    private String siteUrl = "";
+
     public OrderNotifier(OutboxService outbox, OrderStore orders, UserAccountService accounts, EmailService email) {
         this.outbox = outbox;
         this.orders = orders;
         this.accounts = accounts;
         this.email = email;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void siteUrl(@org.springframework.beans.factory.annotation.Value("${app.site-url:}") String siteUrl) {
+        this.siteUrl = siteUrl == null ? "" : siteUrl.trim().replaceAll("/+$", "");
     }
 
     // ------------------------------------------------------------------ ghi sự kiện (trong giao dịch nghiệp vụ)
@@ -79,7 +87,7 @@ public class OrderNotifier {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email xác nhận", shortId(orderId));
             return;
         }
-        email.send(to.get(), "[MAMAIS01] Xác nhận đơn hàng " + displayCode(order), confirmationHtml(order));
+        email.send(to.get(), "[MAMAIS01] Xác nhận đơn hàng " + displayCode(order), confirmationHtml(order, siteUrl));
     }
 
     /** Gửi email cập nhật trạng thái theo trạng thái HIỆN TẠI; đơn đã sang trạng thái khác (hủy / hoàn tất) → không gửi. */
@@ -100,7 +108,8 @@ public class OrderNotifier {
         String code = displayCode(order);
         String statusText = "confirmed".equals(status) ? "Đã xác nhận" : "Đang giao hàng";
         String html = "<h2>Cập nhật đơn hàng MAMAIS01</h2>"
-                + "<p>Đơn hàng <strong>" + code + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>";
+                + "<p>Đơn hàng <strong>" + code + "</strong> của bạn đã được chuyển sang trạng thái: <strong>" + statusText + "</strong></p>"
+                + trackButton(siteUrl, code);
         email.send(to.get(), "[MAMAIS01] Cập nhật đơn hàng " + code, html);
     }
 
@@ -136,7 +145,24 @@ public class OrderNotifier {
         return id.substring(id.length() - 8).toUpperCase();
     }
 
+    /**
+     * Nút "Tra cứu đơn hàng" → {siteUrl}/track-order?code=DH… (khách vãng lai không có trang tài khoản: tra bằng mã đơn
+     * + SĐT đặt hàng). Không cấu hình SITE_URL → không có nút.
+     */
+    static String trackButton(String siteUrl, String code) {
+        if (siteUrl == null || siteUrl.isBlank() || code == null) return "";
+        String href = esc(siteUrl + "/track-order?code=" + java.net.URLEncoder.encode(code, java.nio.charset.StandardCharsets.UTF_8));
+        return "<p style=\"margin: 20px 0;\"><a href=\"" + href + "\" style=\"display: inline-block; background: #111; color: #fff; "
+                + "text-decoration: none; padding: 12px 24px; font-size: 13px; font-weight: bold; letter-spacing: 1px;\">TRA CỨU ĐƠN HÀNG</a></p>"
+                + "<p style=\"margin: 0 0 20px; font-size: 12px; color: #6b7280;\">Nhập mã đơn <strong>" + esc(code)
+                + "</strong> và số điện thoại đặt hàng để xem trạng thái đơn bất cứ lúc nào.</p>";
+    }
+
     static String confirmationHtml(Order order) {
+        return confirmationHtml(order, "");
+    }
+
+    static String confirmationHtml(Order order, String siteUrl) {
         StringBuilder itemsHtml = new StringBuilder();
         if (order.getItems() != null) {
             for (OrderItem item : order.getItems()) {
@@ -165,7 +191,7 @@ public class OrderNotifier {
         String paymentText = "cod".equals(order.getPaymentMethod()) ? "Thanh toán khi nhận hàng" : 
                              ("momo".equals(order.getPaymentMethod()) ? "Thanh toán qua MoMo" : "Chuyển khoản ngân hàng");
 
-        return String.format("""
+        String html = String.format("""
             <table width="100%%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; font-family: 'Inter', Arial, sans-serif; color: #000; line-height: 1.5;">
                 <tr>
                     <td align="center" style="padding-bottom: 20px;">
@@ -235,6 +261,13 @@ public class OrderNotifier {
         paymentText, 
         OrderService.formatCurrency(order.getTotalPrice()), 
         fullName, phone, address, note);
+        // Nút tra cứu đơn đặt ngay trên lời cảm ơn cuối email
+        String track = trackButton(siteUrl, displayCode(order));
+        if (track.isEmpty()) return html;
+        int thanks = html.indexOf("Cảm ơn bạn đã tin tưởng");
+        int row = thanks < 0 ? -1 : html.lastIndexOf("<tr>", thanks);
+        String trackRow = "<tr><td style=\"text-align: center; padding-bottom: 8px;\">" + track + "</td></tr>\n";
+        return row < 0 ? html : html.substring(0, row) + trackRow + html.substring(row);
     }
 
     private static String esc(String s) {

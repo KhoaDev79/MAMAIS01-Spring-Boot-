@@ -30,6 +30,7 @@ const Footer = () => {
     <footer className="bg-white px-4 pt-14 sm:pt-20 pb-0">
       <nav aria-label={t('footer.aria')} className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-center">
         <Link href="/help" className={linkCls}>{t('footer.help')}</Link>
+        <Link href="/track-order" className={linkCls}>{t('footer.track')}</Link>
         <Link href="/contact" className={linkCls}>{t('footer.contact')}</Link>
         <Link href="/privacy#chatbot" className={linkCls}>{t('footer.ai')}</Link>
         <Link href="/privacy" className={linkCls}>{t('footer.privacy')}</Link>

@@ -17,7 +17,7 @@ export const HELP_TOPICS = {
     title: 'Đăng ký và đăng nhập',
     body: [
       'Bạn có 3 cách đăng nhập: nhận mã 6 số qua email (không cần mật khẩu), đăng nhập bằng mật khẩu, hoặc tiếp tục với Google.',
-      'Email chưa có tài khoản: sau khi nhập email, bạn điền họ tên ở bước "Hoàn tất đăng ký", nhập mã gửi về email là tài khoản được tạo ngay.',
+      'Email chưa có tài khoản: nhập email → nhập mã 6 số gửi về email là tài khoản được tạo ngay, sau đó điền họ tên ở bước "Hoàn tất đăng ký" (hoặc để sau).',
     ],
     links: [{ href: '/auth', label: 'Đăng nhập hoặc đăng ký' }],
   },
@@ -108,13 +108,14 @@ export const HELP_TOPICS = {
     links: [{ href: '/shop', label: 'Bắt đầu mua sắm' }],
   },
   orderStatus: {
-    keywords: 'don hang tra cuu theo doi order tracking',
+    keywords: 'don hang tra cuu theo doi order tracking khach vang lai khong dang nhap ma don',
     title: 'Trạng thái đơn hàng của tôi',
     body: [
       'Đơn hàng đi qua các bước: Chờ xác nhận → Đã xác nhận → Đang giao → Hoàn thành; hoặc Đã hủy.',
-      'Đã đăng nhập: xem đơn ở Tài khoản > Lịch sử đơn hàng. Chưa đăng nhập: nhắn trợ lý AI mã đơn (dạng DH2611150107) và số điện thoại đặt hàng để tra cứu.',
+      'Đặt hàng không cần tài khoản: vào trang Tra cứu đơn hàng, nhập mã đơn (dạng DH2611150107 — có trong màn hình đặt hàng thành công và email xác nhận) và số điện thoại đặt hàng. Bạn cũng có thể hỏi trợ lý AI.',
+      'Đã đăng nhập: xem đơn ở Tài khoản > Lịch sử đơn hàng.',
     ],
-    links: [{ href: '/account/orders', label: 'Lịch sử đơn hàng' }],
+    links: [{ href: '/track-order', label: 'Tra cứu đơn hàng' }, { href: '/account/orders', label: 'Lịch sử đơn hàng' }],
   },
   shippingFee: {
     keywords: 'ship phi ship giao hang van chuyen freeship',

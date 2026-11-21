@@ -138,4 +138,20 @@ class OrderEmailTest {
         service.updateOrderStatus(ORDER_ID, "completed", null);
         verify(n, org.mockito.Mockito.times(1)).statusChanged(ORDER_ID); // hoàn tất: không gửi email cập nhật
     }
+
+    @org.junit.jupiter.api.Test
+    void emailXacNhan_coNutTraCuuDon_khiCoSiteUrl() {
+        com.mamais01.backend.model.Order o = new com.mamais01.backend.model.Order();
+        o.setId("6a1b2c3d4e5f60718293a4b5");
+        o.setOrderNumber("DH2611210001");
+        o.setItems(java.util.List.of());
+        o.setTotalPrice(100000.0);
+        String html = OrderNotifier.confirmationHtml(o, "https://shop.example");
+        org.assertj.core.api.Assertions.assertThat(html)
+                .contains("href=\"https://shop.example/track-order?code=DH2611210001\"")
+                .contains("TRA CỨU ĐƠN HÀNG");
+        org.assertj.core.api.Assertions.assertThat(html.indexOf("TRA CỨU ĐƠN HÀNG"))
+                .as("nút nằm trước lời cảm ơn").isLessThan(html.indexOf("Cảm ơn bạn đã tin tưởng"));
+        org.assertj.core.api.Assertions.assertThat(OrderNotifier.confirmationHtml(o)).doesNotContain("track-order");
+    }
 }
