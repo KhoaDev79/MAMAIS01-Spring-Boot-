@@ -77,6 +77,19 @@ public class AdminOrderController {
         return ResponseEntity.ok(Map.of("success", true, "order", updated));
     }
 
+    // PUT /api/admin/orders/{id}/tracking — body { trackingUrl, trackingNumber?, notify? }
+    @PutMapping("/{id}/tracking")
+    public ResponseEntity<Map<String, Object>> updateTracking(
+            @PathVariable String id,
+            @RequestBody Map<String, Object> body,
+            @org.springframework.security.core.annotation.AuthenticationPrincipal com.mamais01.backend.model.User admin) {
+        Object url = body.get("trackingUrl");
+        Object number = body.get("trackingNumber");
+        Order updated = orderService.updateTracking(id, url == null ? null : url.toString(), number == null ? null : number.toString(),
+                Boolean.TRUE.equals(body.get("notify")), admin != null ? admin.getId() : "admin");
+        return ResponseEntity.ok(Map.of("success", true, "order", updated));
+    }
+
     // GET /api/admin/orders/stats
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getAdminStats() {

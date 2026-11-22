@@ -338,6 +338,10 @@ public class OrderService {
         result.put("createdAt", order.getCreatedAt());
         result.put("deliveredAt", order.getDeliveredAt());
         result.put("cancelledAt", order.getCancelledAt());
+        // Link tra cứu SPX (đơn đã giao cho hãng); đơn hủy thì không hiện
+        boolean showTracking = !"cancelled".equals(order.getOrderStatus());
+        result.put("trackingUrl", showTracking ? order.getTrackingUrl() : null);
+        result.put("trackingNumber", showTracking ? order.getTrackingNumber() : null);
         return result;
     }
 
@@ -443,6 +447,72 @@ public class OrderService {
         }
 
         return saved;
+    }
+
+    /** Tên miền được phép cho link tra cứu vận chuyển (SPX và tên miền con) — link này được gửi cho khách qua email. */
+    static final java.util.Set<String> TRACKING_HOSTS = java.util.Set.of("spx.vn");
+    private static final java.util.regex.Pattern TRACKING_NUMBER = java.util.regex.Pattern.compile("^[A-Z0-9-]{4,40}$");
+    /** Trạng thái được gắn link tra cứu: đã xác nhận (vừa tạo vận đơn trên SPX), đang giao, đã giao (sửa lại link). */
+    private static final java.util.Set<String> TRACKING_STATUSES = java.util.Set.of("confirmed", "shipping", "completed");
+
+    /**
+     * Admin gắn link tra cứu SPX (và mã vận đơn, tùy chọn) vào đơn sau khi tạo vận đơn trên SPX. Để trống link = gỡ link.
+     * {@code notify}: đơn "Đã xác nhận" → chuyển sang "Đang giao" (khách nhận email kèm link); đơn "Đang giao" → gửi lại
+     * email "Đang giao" có link mới. Đơn đã giao không gửi email.
+     */
+    @Transactional
+    public Order updateTracking(String id, String trackingUrl, String trackingNumber, boolean notify, String actor) {
+        Order order = orderStore.findByIdForUpdate(id)
+                .orElseThrow(() -> ApiException.notFound("Order not found"));
+        String status = order.getOrderStatus();
+        if (!TRACKING_STATUSES.contains(status)) {
+            throw ApiException.badRequest("Chỉ gắn link vận chuyển cho đơn đã xác nhận, đang giao hoặc đã giao (đơn đang \""
+                    + OrderStateMachine.label(status) + "\")");
+        }
+        String url = normalizeTrackingUrl(trackingUrl);
+        String number = trackingNumber == null || trackingNumber.isBlank() ? null : trackingNumber.trim().toUpperCase();
+        if (number != null && !TRACKING_NUMBER.matcher(number).matches()) {
+            throw ApiException.badRequest("Mã vận đơn chỉ gồm chữ, số, dấu gạch ngang (4–40 ký tự)");
+        }
+        if (url == null && number != null) throw ApiException.badRequest("Vui lòng nhập link tra cứu vận chuyển");
+        if (url == null && notify) throw ApiException.badRequest("Chưa có link tra cứu để gửi cho khách");
+
+        boolean changed = !java.util.Objects.equals(url, order.getTrackingUrl())
+                || !java.util.Objects.equals(number, order.getTrackingNumber());
+        order.setTrackingUrl(url);
+        order.setTrackingNumber(number);
+        Order saved = changed
+                ? orderStore.update(order, actor, url == null ? "Gỡ link vận chuyển" : "Cập nhật link vận chuyển SPX")
+                : order;
+
+        if (notify) {
+            if ("confirmed".equals(status)) {
+                // Đã giao cho SPX → "Đang giao": cùng kiểm tra + lịch sử + email như đổi trạng thái thường
+                return updateOrderStatus(id, "shipping", null, actor);
+            }
+            if ("shipping".equals(status)) notifier.statusChanged(saved.getId());
+        }
+        populateUserObj(saved);
+        return saved;
+    }
+
+    /** Link tra cứu: https, đúng tên miền SPX, không chứa thông tin đăng nhập; trống → null. */
+    static String normalizeTrackingUrl(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String s = raw.trim();
+        if (s.length() > 500) throw ApiException.badRequest("Link tra cứu quá dài (tối đa 500 ký tự)");
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(s);
+        } catch (java.net.URISyntaxException e) {
+            throw ApiException.badRequest("Link tra cứu không hợp lệ");
+        }
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        boolean allowedHost = TRACKING_HOSTS.stream().anyMatch(h -> host.equals(h) || host.endsWith("." + h));
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null || !allowedHost) {
+            throw ApiException.badRequest("Link tra cứu phải là link https của SPX (spx.vn)");
+        }
+        return s;
     }
 
     @Transactional

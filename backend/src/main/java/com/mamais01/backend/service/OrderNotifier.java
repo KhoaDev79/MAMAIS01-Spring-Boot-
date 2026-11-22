@@ -197,6 +197,9 @@ public class OrderNotifier {
         vars.put("steps", steps);
         vars.put("cancelled", cancelled);
         vars.put("cancelReason", cancelled ? blankToNull(order.getCancelledReason()) : null);
+        // Link tra cứu của SPX (admin gắn vào đơn): nút "Theo dõi vận chuyển" mở thẳng trang tra cứu của SPX
+        vars.put("carrierUrl", cancelled ? null : blankToNull(order.getTrackingUrl()));
+        vars.put("carrierNumber", cancelled ? null : blankToNull(order.getTrackingNumber()));
         vars.put("refundNote", "refunded".equals(order.getPaymentStatus())
                 ? "Shop đã hoàn tiền cho đơn này theo phương thức bạn đã thanh toán."
                 : "Nếu bạn đã thanh toán, shop sẽ liên hệ để hoàn tiền. Mọi thắc mắc vui lòng liên hệ shop.");

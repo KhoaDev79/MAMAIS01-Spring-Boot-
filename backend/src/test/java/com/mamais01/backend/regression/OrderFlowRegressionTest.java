@@ -34,7 +34,7 @@ class OrderFlowRegressionTest extends FullAppTestBase {
     /** Khóa JSON của đơn — giống hệt lúc đơn còn ở MongoDB. */
     static final Set<String> ORDER_KEYS = Set.of("_id", "cancelledAt", "cancelledReason", "couponCode", "createdAt", "deliveredAt",
             "discountAmount", "guest", "items", "itemsPrice", "memberDiscount", "memberTier", "orderNumber", "orderStatus", "paymentMethod",
-            "paymentStatus", "shippingInfo", "shippingPrice", "totalPrice", "updatedAt", "user", "userObj"); // + memberDiscount, memberTier (9.2)
+            "paymentStatus", "shippingInfo", "shippingPrice", "totalPrice", "trackingNumber", "trackingUrl", "updatedAt", "user", "userObj"); // + memberDiscount, memberTier (9.2); + link SPX
     static final Set<String> ITEM_KEYS = Set.of("color", "colorName", "image", "name", "price", "product", "qty", "size");
     static final Set<String> SHIPPING_KEYS = Set.of("district", "email", "fullName", "note", "phone", "province", "street", "ward");
 

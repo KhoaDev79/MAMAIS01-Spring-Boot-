@@ -119,6 +119,14 @@ public class OrderEntity {
     @Column(name = "delivered_at")
     private Instant deliveredAt;
 
+    /** Link tra cứu vận chuyển của SPX (admin dán sau khi tạo vận đơn trên SPX); null = chưa có. */
+    @Column(name = "tracking_url", length = 500)
+    private String trackingUrl;
+
+    /** Mã vận đơn SPX (tùy chọn). */
+    @Column(name = "tracking_number", length = 40)
+    private String trackingNumber;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

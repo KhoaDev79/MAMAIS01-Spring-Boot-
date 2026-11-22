@@ -1,12 +1,14 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { Eye, X, Printer } from 'lucide-react';
+import { Eye, X, Printer, Truck, ExternalLink } from 'lucide-react';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI } from '@/api/orderApi';
 import { canPrintReceipt } from '@/utils/receipt';
+import { canEditTracking } from '@/utils/tracking';
+import TrackingLinkModal from '@/components/admin/components/TrackingLinkModal';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS } from '@/utils/constants';
 import { orderCode } from '@/utils/orderCode';
@@ -33,6 +35,7 @@ const AdminOrdersPage = () => {
   const [isSavingShipping, setIsSavingShipping] = useState(false);
   // Đơn đang chọn (in hóa đơn hàng loạt). Chỉ tính các đơn của trang đang xem.
   const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [trackingOrder, setTrackingOrder] = useState(null); // đơn đang mở ô nhập link SPX
 
   const loadOrders = useCallback(async () => {
     try {
@@ -92,6 +95,14 @@ const AdminOrdersPage = () => {
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  /** Lưu link SPX xong: cập nhật đơn trong bảng + modal chi tiết (trạng thái có thể đã sang "Đang giao"). */
+  const onTrackingSaved = (updated) => {
+    setTrackingOrder(null);
+    setData((prev) => prev && { ...prev, orders: prev.orders.map((o) => (o._id === updated._id ? updated : o)) });
+    setSelectedOrder((cur) => (cur && cur._id === updated._id ? updated : cur));
+    if (filterStatus && updated.orderStatus !== filterStatus) fetchOrders(); // đơn đổi trạng thái → rời tab đang lọc
   };
 
   const handleEditShippingClick = () => {
@@ -219,6 +230,12 @@ const AdminOrdersPage = () => {
                           <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[order.orderStatus]}`} />
                           {status?.label}
                         </span>
+                        {order.trackingUrl && order.orderStatus !== 'cancelled' && (
+                          <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" title={order.trackingUrl}
+                            className="mt-1 flex items-center gap-1 text-[11px] text-[#6B6B6B] hover:text-[#111] underline underline-offset-2">
+                            SPX{order.trackingNumber ? ` · ${order.trackingNumber}` : ''} <ExternalLink size={10} />
+                          </a>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
@@ -239,6 +256,17 @@ const AdminOrdersPage = () => {
                           >
                             <Eye size={16} />
                           </button>
+                          {canEditTracking(order) && (
+                            <button
+                              type="button"
+                              onClick={() => setTrackingOrder(order)}
+                              className={`p-1.5 rounded transition-colors hover:bg-[#F5F5F5] ${order.trackingUrl ? 'text-[#111]' : 'text-[#6B6B6B] hover:text-[#111]'}`}
+                              title={order.trackingUrl ? 'Sửa link vận chuyển SPX' : 'Thêm link vận chuyển SPX'}
+                              aria-label={`${order.trackingUrl ? 'Sửa' : 'Thêm'} link vận chuyển SPX đơn ${orderCode(order)}`}
+                            >
+                              <Truck size={16} strokeWidth={order.trackingUrl ? 2.25 : 1.75} />
+                            </button>
+                          )}
                           {canPrintReceipt(order) && (
                             <button
                               onClick={() => printReceipts([order])}
@@ -282,6 +310,10 @@ const AdminOrdersPage = () => {
           </div>
         )}
       </div>
+
+      {trackingOrder && (
+        <TrackingLinkModal order={trackingOrder} onClose={() => setTrackingOrder(null)} onSaved={onTrackingSaved} />
+      )}
 
       {/* Order Detail Modal */}
       {isModalOpen && selectedOrder && (
@@ -364,6 +396,30 @@ const AdminOrdersPage = () => {
                   </div>
                 )}
               </div>
+
+              {/* Vận chuyển SPX */}
+              {(canEditTracking(selectedOrder) || selectedOrder.trackingUrl) && (
+                <div>
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-xs uppercase tracking-normal font-medium text-[#111]">Vận chuyển SPX</h3>
+                    {canEditTracking(selectedOrder) && (
+                      <button type="button" onClick={() => setTrackingOrder(selectedOrder)} className="text-[10px] uppercase font-medium text-[#6B6B6B] hover:text-[#111] underline">
+                        {selectedOrder.trackingUrl ? 'Sửa' : 'Thêm link'}
+                      </button>
+                    )}
+                  </div>
+                  {selectedOrder.trackingUrl ? (
+                    <div className="text-sm text-[#111] space-y-1">
+                      {selectedOrder.trackingNumber && <p><strong>Mã vận đơn:</strong> <span className="font-mono">{selectedOrder.trackingNumber}</span></p>}
+                      <a href={selectedOrder.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all text-[#111] underline underline-offset-2">
+                        {selectedOrder.trackingUrl} <ExternalLink size={12} className="shrink-0" />
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#6B6B6B]">Chưa có link tra cứu. Tạo vận đơn trên SPX rồi bấm &quot;Thêm link&quot;.</p>
+                  )}
+                </div>
+              )}
 
               {/* Items */}
               <div>

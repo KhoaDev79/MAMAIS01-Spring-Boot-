@@ -254,6 +254,7 @@ const en = {
     notFound: 'No order found for this code and phone number', required: 'Please enter the order code and phone number',
     status: 'Status', payment: 'Payment', total: 'Total', items: 'Items', placedAt: 'Placed on', province: 'Ship to',
     link: 'Track order', save: 'Keep your order code to track it later at',
+    carrier: 'Shipping · SPX Express', trackingNumber: 'Tracking number', follow: 'Track shipment',
   },
   auth: {
     registerFail: 'Sign-up failed',

@@ -160,6 +160,8 @@ public class OrderStore {
         e.setCancelledAt(millis(order.getCancelledAt()));
         e.setCancelledReason(order.getCancelledReason());
         e.setDeliveredAt(millis(order.getDeliveredAt()));
+        e.setTrackingUrl(order.getTrackingUrl());
+        e.setTrackingNumber(order.getTrackingNumber());
         applyShipping(e, order.getShippingInfo());
         orders.saveAndFlush(e);
 
@@ -349,6 +351,8 @@ public class OrderStore {
         o.setCancelledAt(e.getCancelledAt());
         o.setCancelledReason(e.getCancelledReason());
         o.setDeliveredAt(e.getDeliveredAt());
+        o.setTrackingUrl(e.getTrackingUrl());
+        o.setTrackingNumber(e.getTrackingNumber());
         o.setCreatedAt(e.getCreatedAt());
         o.setUpdatedAt(e.getUpdatedAt());
         return o;

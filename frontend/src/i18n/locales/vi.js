@@ -254,6 +254,7 @@ const vi = {
     notFound: 'Không tìm thấy đơn hàng với mã và số điện thoại này', required: 'Vui lòng nhập mã đơn và số điện thoại',
     status: 'Trạng thái', payment: 'Thanh toán', total: 'Tổng tiền', items: 'Sản phẩm', placedAt: 'Ngày đặt', province: 'Giao đến',
     link: 'Tra cứu đơn hàng', save: 'Lưu lại mã đơn để tra cứu sau tại',
+    carrier: 'Vận chuyển · SPX Express', trackingNumber: 'Mã vận đơn', follow: 'Theo dõi vận chuyển',
   },
   auth: {
     registerFail: 'Đăng ký thất bại',

@@ -12,6 +12,8 @@ import { StatusChip, OrderButton } from './OrderCard';
 import { useRebuy } from './orderActions';
 import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, orderCode } from './accountConfig';
 import { sizeText } from '@/utils/sizeLabel';
+import CarrierTracking from '@/components/order/CarrierTracking';
+import { customerTracking } from '@/utils/tracking';
 import SiteImage from '@/components/ui/SiteImage';
 
 const FLOW = ['pending', 'confirmed', 'shipping', 'completed'];
@@ -154,6 +156,10 @@ export default function OrderDetailSection() {
             <h3 className="text-sm font-semibold text-[#111] mb-5">{t('account.orders.statusTitle')}</h3>
             <Timeline steps={steps} />
           </Card>
+
+          {customerTracking(order) && (
+            <Card className="p-5 sm:p-6"><CarrierTracking order={order} /></Card>
+          )}
 
           <Card className="p-5 sm:p-6">
             <h3 className="text-sm font-semibold text-[#111] mb-2">{t('account.orders.items', { n: itemCount })}</h3>
