@@ -98,14 +98,14 @@ class OrderEmailRegressionTest extends FullAppTestBase {
 
         assertThat(event(id, "OrderConfirmationEmail").get("status")).as("đã ghi sự kiện cùng giao dịch").isIn("PENDING", "PROCESSING", "DONE");
         publisher.publishBatch();
-        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Xác nhận đơn hàng " + code), contains("Áo Email"));
+        verify(email, timeout(5000)).send(eq(to), eq("[MAMAÉ Atelier] Xác nhận đơn hàng " + code), contains("Áo Email"));
         verify(email, never()).sendEmail(anyString(), anyString(), anyString()); // không còn gửi trực tiếp
         assertThat(event(id, "OrderConfirmationEmail").get("status")).isEqualTo("DONE");
 
         // Admin xác nhận → email cập nhật trạng thái cũng qua outbox
         call(body(auth(put("/api/admin/orders/" + id + "/status"), adminToken), "{\"orderStatus\":\"confirmed\"}"), 200);
         publisher.publishBatch();
-        verify(email, timeout(5000)).send(eq(to), eq("[MAMAIS01] Đơn hàng đã được xác nhận " + code), contains("đang chuẩn bị hàng"));
+        verify(email, timeout(5000)).send(eq(to), eq("[MAMAÉ Atelier] Đơn hàng đã được xác nhận " + code), contains("đang chuẩn bị hàng"));
     }
 
     @Test

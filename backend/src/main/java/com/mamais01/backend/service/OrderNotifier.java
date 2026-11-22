@@ -87,7 +87,7 @@ public class OrderNotifier {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email xác nhận", shortId(orderId));
             return;
         }
-        email.send(to.get(), "[MAMAIS01] Xác nhận đơn hàng " + displayCode(order), confirmationHtml(order, siteUrl));
+        email.send(to.get(), "[MAMAÉ Atelier] Xác nhận đơn hàng " + displayCode(order), confirmationHtml(order, siteUrl));
     }
 
     /** Trạng thái có email báo khách (đơn chờ xác nhận thì không). */
@@ -111,7 +111,7 @@ public class OrderNotifier {
             log.info("Đơn #{}: không có email người nhận, bỏ qua email cập nhật trạng thái", shortId(orderId));
             return;
         }
-        String subject = "[MAMAIS01] " + STATUS_SUBJECT.get(status) + " " + displayCode(order);
+        String subject = "[MAMAÉ Atelier] " + STATUS_SUBJECT.get(status) + " " + displayCode(order);
         email.send(to.get(), subject, statusHtml(order, siteUrl, subject));
     }
 
@@ -155,7 +155,7 @@ public class OrderNotifier {
     private static final Map<String, String> STATUS_MESSAGE = Map.of(
             "confirmed", "shop đã xác nhận đơn hàng của bạn và đang chuẩn bị hàng. Bạn sẽ nhận email khi đơn được giao đi.",
             "shipping", "đơn hàng của bạn đã được giao cho đơn vị vận chuyển và đang trên đường đến bạn. Vui lòng để ý điện thoại để nhận hàng.",
-            "completed", "đơn hàng đã được giao thành công. Cảm ơn bạn đã mua sắm tại MAMAIS01! Nếu cần đổi / trả hàng, xem chính sách tại trang Trợ giúp hoặc liên hệ shop.",
+            "completed", "đơn hàng đã được giao thành công. Cảm ơn bạn đã mua sắm tại MAMAÉ Atelier! Nếu cần đổi / trả hàng, xem chính sách tại trang Trợ giúp hoặc liên hệ shop.",
             "cancelled", "đơn hàng của bạn đã bị hủy.");
     private static final java.util.List<String[]> STEPS = java.util.List.of(
             new String[]{"pending", "Đặt hàng"}, new String[]{"confirmed", "Xác nhận"},
@@ -174,15 +174,9 @@ public class OrderNotifier {
         vars.put("order", orderView(order));
         vars.put("trackUrl", trackUrl(siteUrl, code));
         vars.put("bankTransfer", "bank_transfer".equals(order.getPaymentMethod()) && !"paid".equals(order.getPaymentStatus()));
-        return EmailTemplates.render("order-confirmation", "[MAMAIS01] Xác nhận đơn hàng " + code,
-                "Cảm ơn bạn! MAMAIS01 đã nhận đơn " + code + " — tổng " + OrderService.formatCurrency(order.getTotalPrice()) + ".",
+        return EmailTemplates.render("order-confirmation", "[MAMAÉ Atelier] Xác nhận đơn hàng " + code,
+                "Cảm ơn bạn! MAMAÉ Atelier đã nhận đơn " + code + " — tổng " + OrderService.formatCurrency(order.getTotalPrice()) + ".",
                 siteUrl, vars);
-    }
-
-    /** Tên hãng vận chuyển hiển thị cho khách. */
-    static String carrierName(String carrier) {
-        if (carrier == null || carrier.isBlank()) return null;
-        return "spx".equalsIgnoreCase(carrier) ? "SPX Express" : carrier.toUpperCase();
     }
 
     /** Email cập nhật trạng thái (templates/email/order-status.html). */
@@ -203,9 +197,6 @@ public class OrderNotifier {
         vars.put("steps", steps);
         vars.put("cancelled", cancelled);
         vars.put("cancelReason", cancelled ? blankToNull(order.getCancelledReason()) : null);
-        // Vận đơn (đơn đang giao / đã giao): khách dùng mã này để tra cứu với hãng vận chuyển
-        vars.put("trackingNumber", cancelled ? null : blankToNull(order.getTrackingNumber()));
-        vars.put("carrierName", carrierName(order.getCarrier()));
         vars.put("refundNote", "refunded".equals(order.getPaymentStatus())
                 ? "Shop đã hoàn tiền cho đơn này theo phương thức bạn đã thanh toán."
                 : "Nếu bạn đã thanh toán, shop sẽ liên hệ để hoàn tiền. Mọi thắc mắc vui lòng liên hệ shop.");

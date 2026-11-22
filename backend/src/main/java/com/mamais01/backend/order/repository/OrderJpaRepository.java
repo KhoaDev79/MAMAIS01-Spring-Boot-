@@ -32,8 +32,6 @@ public interface OrderJpaRepository extends JpaRepository<OrderEntity, String>, 
 
     Optional<OrderEntity> findByOrderNumber(String orderNumber);
 
-    boolean existsByTrackingNumber(String trackingNumber);
-
     /** "Đơn của tôi" (chỉ mục ix_orders_user_created). */
     Page<OrderEntity> findByUserId(String userId, Pageable pageable);
 

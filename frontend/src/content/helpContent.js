@@ -92,7 +92,7 @@ export const HELP_TOPICS = {
     keywords: 'bao hanh loi duong may bung chi khoa keo',
     title: 'Chế độ bảo hành sản phẩm',
     body: [
-      'MAMAIS01 bảo hành lỗi đường may, bung chỉ, hỏng khóa kéo hoặc nút trong 30 ngày kể từ khi bạn nhận hàng.',
+      'MAMAÉ Atelier bảo hành lỗi đường may, bung chỉ, hỏng khóa kéo hoặc nút trong 30 ngày kể từ khi bạn nhận hàng.',
       'Để được bảo hành, hãy liên hệ shop qua Messenger hoặc hotline, kèm mã đơn và ảnh chụp lỗi.',
     ],
     links: [{ href: '/contact', label: 'Liên hệ shop' }],
@@ -154,7 +154,7 @@ export const HELP_TOPICS = {
     keywords: 'hoa don vat xuat hoa don dien tu',
     title: 'Hóa đơn',
     body: [
-      'MAMAIS01 xuất hóa đơn điện tử theo yêu cầu. Bạn gửi thông tin xuất hóa đơn (tên, mã số thuế, địa chỉ, email nhận hóa đơn) kèm mã đơn tới email CONTACT@MAMAIS01.COM trong vòng 7 ngày kể từ khi đặt hàng.',
+      'MAMAÉ Atelier xuất hóa đơn điện tử theo yêu cầu. Bạn gửi thông tin xuất hóa đơn (tên, mã số thuế, địa chỉ, email nhận hóa đơn) kèm mã đơn tới email contact@mamae.com trong vòng 7 ngày kể từ khi đặt hàng.',
     ],
   },
 
@@ -200,7 +200,7 @@ export const HELP_TOPICS = {
   privacy: {
     keywords: 'du lieu bao mat quyen rieng tu',
     title: 'Chính sách quyền riêng tư',
-    body: ['Cách MAMAIS01 thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu của bạn, cùng các quyền của bạn với dữ liệu đó.'],
+    body: ['Cách MAMAÉ Atelier thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu của bạn, cùng các quyền của bạn với dữ liệu đó.'],
     links: [{ href: '/privacy', label: 'Đọc chính sách' }],
   },
   cookies: { title: 'Cài đặt cookie', action: 'cookie' },
@@ -217,7 +217,7 @@ export const HELP_TOPICS = {
   contact: {
     keywords: 'hotline email messenger so dien thoai lien he',
     title: 'Liên hệ với chúng tôi',
-    body: ['Email: CONTACT@MAMAIS01.COM', 'Hotline: +84 387 466 222', 'Hoặc nhắn tin cho shop qua Messenger.'],
+    body: ['Email: contact@mamae.com', 'Hotline: +84 387 466 222', 'Hoặc nhắn tin cho shop qua Messenger.'],
     links: [{ href: '/contact', label: 'Trang liên hệ' }],
   },
   storeAddress: {
@@ -240,13 +240,25 @@ export const HELP_FAQ = ['orderStatus', 'deliveryTime', 'shippingFee', 'payment'
 
 /** "Tất cả các chủ đề trợ giúp": mỗi nhóm 1 khối, xếp 3 cột trên máy tính. */
 export const HELP_GROUPS = [
-  { title: 'Tài khoản MAMAIS01 của tôi', topics: ['signIn', 'emailCode', 'forgotPassword', 'profile', 'membership'] },
+  { title: 'Tài khoản MAMAÉ Atelier của tôi', topics: ['signIn', 'emailCode', 'forgotPassword', 'profile', 'membership'] },
   { title: 'Sản phẩm và size', topics: ['availability', 'size', 'material', 'warranty'] },
   { title: 'Đơn hàng và giao hàng', topics: ['howToBuy', 'orderStatus', 'shippingFee', 'deliveryTime'] },
   { title: 'Thanh toán và ưu đãi', topics: ['payment', 'coupon', 'invoice'] },
   { title: 'Hủy, đổi trả và hoàn tiền', topics: ['cancel', 'exchange', 'returns', 'refund'] },
   { title: 'Quyền riêng tư', topics: ['privacy', 'cookies', 'ai'] },
   { title: 'Liên hệ và cửa hàng', topics: ['contact', 'storeAddress', 'storeHours'] },
+];
+
+/**
+ * Ý chính của chính sách đổi trả in cuối hóa đơn bán hàng — rút gọn từ các chủ đề exchange / returns / invoice ở trên.
+ * Sửa chính sách ở trên thì sửa luôn ở đây cho khớp.
+ */
+export const RECEIPT_POLICY = [
+  'Đổi hàng trong 7 ngày kể từ khi nhận: còn nguyên tag, chưa giặt, chưa qua sử dụng.',
+  'Mỗi đơn đổi 1 lần; không áp dụng cho sản phẩm giảm giá và phụ kiện.',
+  'Trả hàng khi lỗi sản xuất hoặc giao sai mẫu / size: báo shop trong 3 ngày, kèm video mở hàng.',
+  'Không nhận trả hàng khi đổi ý.',
+  'Xuất hóa đơn điện tử theo yêu cầu trong 7 ngày kể từ khi mua.',
 ];
 
 /** Chủ đề có mở được không (có câu trả lời hoặc có hành động). */

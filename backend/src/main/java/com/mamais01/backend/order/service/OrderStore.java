@@ -160,12 +160,6 @@ public class OrderStore {
         e.setCancelledAt(millis(order.getCancelledAt()));
         e.setCancelledReason(order.getCancelledReason());
         e.setDeliveredAt(millis(order.getDeliveredAt()));
-        // Vận đơn: chỉ ghi khi có (không bao giờ xóa mã đã tạo)
-        if (order.getTrackingNumber() != null) {
-            e.setCarrier(order.getCarrier());
-            e.setTrackingNumber(order.getTrackingNumber());
-            e.setShippedAt(millis(order.getShippedAt()));
-        }
         applyShipping(e, order.getShippingInfo());
         orders.saveAndFlush(e);
 
@@ -318,12 +312,6 @@ public class OrderStore {
         return orders.findByShipPhoneIn(List.copyOf(phones)).stream().map(OrderStore::toModel).toList();
     }
 
-    /** Mã vận đơn đã thuộc về 1 đơn nào chưa (sinh mã ngẫu nhiên thì kiểm tra trùng). */
-    @Transactional(readOnly = true)
-    public boolean trackingNumberExists(String trackingNumber) {
-        return orders.existsByTrackingNumber(trackingNumber);
-    }
-
     // ------------------------------------------------------------------ chuyển đổi
 
     static Order toModel(OrderEntity e) {
@@ -361,9 +349,6 @@ public class OrderStore {
         o.setCancelledAt(e.getCancelledAt());
         o.setCancelledReason(e.getCancelledReason());
         o.setDeliveredAt(e.getDeliveredAt());
-        o.setCarrier(e.getCarrier());
-        o.setTrackingNumber(e.getTrackingNumber());
-        o.setShippedAt(e.getShippedAt());
         o.setCreatedAt(e.getCreatedAt());
         o.setUpdatedAt(e.getUpdatedAt());
         return o;
