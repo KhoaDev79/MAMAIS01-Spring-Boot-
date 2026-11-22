@@ -233,3 +233,11 @@ body.hide-chatbot #chatbot-wrapper {
 @media (prefers-reduced-motion: reduce) {
   .group\/link:hover .link-line { animation: none; }
 }
+
+/* Nền thẻ sản phẩm trang Shop: xám studio NHẠT — gần trắng ở giữa / trên (chỗ sản phẩm), xám nhẹ ở mép và đáy.
+   Ảnh sản phẩm chụp nền trắng được hòa bằng multiply: nền trắng của ảnh lấy màu này. Giữ nền sáng để sản phẩm (nhất là
+   áo trắng / màu nhạt) không bị tối. Muốn nền đậm hơn thì ảnh sản phẩm phải được tách nền (PNG trong suốt). */
+.bg-studio {
+  background-color: #e6e5e5;
+  background-image: radial-gradient(ellipse 90% 75% at 55% 35%, #f6f5f5 0%, #f1f0f0 40%, #e4e3e3 75%, #d6d5d5 100%);
+}

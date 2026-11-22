@@ -1,5 +1,5 @@
 export const metadata = {
-  title: 'Tổng hợp sản phẩm — MAMAIS01',
+  title: 'Tổng hợp sản phẩm — MAMAÉ Atelier',
 };
 
 import ProductGridPage from '@/components/admin/pages/ProductGridPage';

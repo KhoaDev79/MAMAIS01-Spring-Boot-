@@ -6,8 +6,10 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import { getProductsAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
 import { CATEGORIES } from '@/utils/constants';
+import ShopLayoutEditor from '@/components/admin/components/ShopLayoutEditor';
 
 const ProductGridPage = () => {
+  const [tab, setTab] = useState('layout'); // 'layout' = xếp bố cục trang Shop; 'stock' = tổng hợp tồn kho (như cũ)
   const [page, setPage] = useState(1);
   const [sizeDisplayMode, setSizeDisplayMode] = useState('max'); // 'all', 'instock', 'max', 'hidden'
   const [selectedSizeFilter, setSelectedSizeFilter] = useState([]); // array of sizes
@@ -37,8 +39,17 @@ const ProductGridPage = () => {
 
   return (
     <div className="flex-1 overflow-auto bg-white">
-      <AdminHeader title="Tổng hợp sản phẩm" />
+      <AdminHeader title="Product Grid" />
       <div className="p-8 max-w-[1600px] mx-auto">
+        <div className="flex gap-6 mb-8" style={{ borderBottom: '1px solid #E5E5E5' }} role="tablist">
+          {[['layout', 'Bố cục trang Shop'], ['stock', 'Tổng hợp tồn kho']].map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`pb-3 text-xs uppercase tracking-normal transition-colors ${tab === k ? 'text-[#111] font-medium border-b-2 border-[#111] -mb-px' : 'text-[#6B6B6B] hover:text-[#111]'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'layout' ? <ShopLayoutEditor /> : (<>
         {/* Summary and Filters */}
         <div className="flex flex-col md:flex-row md:items-start justify-between mb-8 gap-6">
           <p className="text-xs font-semibold text-[#111] uppercase tracking-normal mt-2">
@@ -253,6 +264,7 @@ const ProductGridPage = () => {
             </button>
           </div>
         )}
+        </>)}
       </div>
     </div>
   );
