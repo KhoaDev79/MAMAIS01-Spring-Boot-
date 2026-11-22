@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--/*
-  KHUNG CHUNG của mọi email MAMAIS01 (đen trắng, tối giản như website).
+  KHUNG CHUNG của mọi email MAMAÉ Atelier (đen trắng, tối giản như website).
   Nội dung từng email nằm ở file riêng, khai báo th:fragment="content" và được chèn vào giữa khung.
   Quy tắc email: bố cục bằng <table>, CSS viết inline (Gmail / Outlook bỏ <style> ở nhiều nơi), không JavaScript.
   Biến chung: siteUrl, preheader (dòng xem trước trong hộp thư), bodyTemplate, year, hotline, contactEmail.
@@ -10,7 +10,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light only">
-  <title th:text="${subject}">MAMAIS01</title>
+  <title th:text="${subject}">MAMAÉ Atelier</title>
 </head>
 <body style="margin:0;padding:0;background:#f4f4f4;-webkit-text-size-adjust:100%;">
   <!--/* Dòng xem trước ở hộp thư (ẩn trong email) */-->
@@ -26,8 +26,11 @@
           <!--/* Logo */-->
           <tr>
             <td style="padding:28px 40px 24px;border-bottom:1px solid #eeeeee;">
-              <a th:href="${siteUrl != null and !#strings.isEmpty(siteUrl)} ? ${siteUrl} : null"
-                 style="text-decoration:none;color:#111111;font-size:24px;font-weight:900;letter-spacing:-0.5px;">MAMA<span style="color:#a3a3a3;">IS</span>01</a>
+              <a th:href="${siteUrl != null and !#strings.isEmpty(siteUrl)} ? ${siteUrl} : null" style="text-decoration:none;">
+                <!--/* Logo là ẢNH nhúng trong email (cid:brand-logo, EmailService tự đính kèm): hộp thư không có font riêng
+                     nên logo dạng chữ bị đổi font. alt = chữ hiện khi hộp thư chặn ảnh. */-->
+                <img src="cid:brand-logo" alt="MAMA&Eacute; Atelier" width="220" height="45"
+                     style="display:block;border:0;outline:none;width:220px;height:45px;font-family:Georgia,serif;font-size:20px;color:#111111;"></a>
             </td>
           </tr>
 
@@ -51,8 +54,8 @@
               <p style="margin:0 0 10px;">
                 Hotline <span th:text="${hotline}">+84</span> · <span th:text="${contactEmail}">email</span>
               </p>
-              <p style="margin:0;">Email tự động từ MAMAIS01, vui lòng không trả lời email này.
-                <br>&copy; <span th:text="${year}">2026</span> MAMAIS01.</p>
+              <p style="margin:0;">Email tự động từ MAMAÉ Atelier, vui lòng không trả lời email này.
+                <br>&copy; <span th:text="${year}">2026</span> MAMAÉ Atelier.</p>
             </td>
           </tr>
         </table>

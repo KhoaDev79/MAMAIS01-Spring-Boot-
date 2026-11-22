@@ -4,7 +4,7 @@ import { translate } from '@/i18n/translate';
 
 export async function generateMetadata() {
   const lang = await getServerLang();
-  return { title: `${translate(lang, 'notFound.title')} — MAMAIS01` };
+  return { title: `${translate(lang, 'notFound.title')} — MAMAÉ Atelier` };
 }
 
 /** Trang 404 của toàn website (link hỏng, sản phẩm đã gỡ…): tối giản, đúng ngôn ngữ đang chọn, có lối quay lại. */

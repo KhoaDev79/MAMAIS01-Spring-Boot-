@@ -172,7 +172,7 @@ const ProductDetailPage = () => {
         const { data } = await getProductBySlugAPI(slug);
         setProduct(data.product);
         setRecentlyViewed(rememberRecentlyViewed(data.product));
-        document.title = `${data.product.name} — MAMAIS01`;
+        document.title = `${data.product.name} — MAMAÉ Atelier`;
         track('view_product', {
           productId: data.product._id,
           name: data.product.name,

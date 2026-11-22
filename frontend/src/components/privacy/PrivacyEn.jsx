@@ -24,14 +24,14 @@ export default function PrivacyEn() {
   return (
     <>
       <p className="mt-8 text-[14px] leading-[1.75] text-[#3A3A3A]">
-        MAMAIS01 respects your privacy. This page explains what personal data we collect, what we use it for, where it is
+        MAMAÉ Atelier respects your privacy. This page explains what personal data we collect, what we use it for, where it is
         stored, who we share it with and what rights you have over your data, in accordance with Decree 13/2023/ND-CP on
         personal data protection.
       </p>
 
       <H2 id="pham-vi">1. Scope</H2>
       <P>
-        This policy applies to the MAMAIS01 website, including the online store, customer accounts, ordering, order lookup
+        This policy applies to the MAMAÉ Atelier website, including the online store, customer accounts, ordering, order lookup
         and the AI shopping assistant. By using the website, you agree to the data processing described here.
       </P>
 
@@ -72,7 +72,7 @@ export default function PrivacyEn() {
       <H2 id="chatbot">5. AI shopping assistant (chatbot)</H2>
       <UL>
         <li>Your messages are sent to Google&apos;s Gemini AI service to generate replies, together with your current bag so the advice is accurate.</li>
-        <li>MAMAIS01 does not store your conversations. We only record operational metrics such as response time and which tools were used.</li>
+        <li>MAMAÉ Atelier does not store your conversations. We only record operational metrics such as response time and which tools were used.</li>
         <li>When you are signed in, the assistant can only see your own orders and membership tier. Guests must provide both the order number and the phone number to look up an order.</li>
         <li>Please do not share passwords, card numbers or other sensitive information in the chat.</li>
       </UL>
@@ -98,7 +98,7 @@ export default function PrivacyEn() {
 
       <H2 id="bao-mat">8. Data security</H2>
       <UL>
-        <li>Passwords and verification codes are stored only as one-way hashes (BCrypt); MAMAIS01 staff cannot see them.</li>
+        <li>Passwords and verification codes are stored only as one-way hashes (BCrypt); MAMAÉ Atelier staff cannot see them.</li>
         <li>Verification codes can be used only once and are cancelled after 5 wrong attempts; repeated failed sign-ins temporarily lock sign-in for the account.</li>
         <li>Changing your password signs out every other device.</li>
         <li>Only authorised administrators can access customer data.</li>
@@ -123,7 +123,7 @@ export default function PrivacyEn() {
 
       <H2 id="lien-he">12. Contact</H2>
       <UL>
-        <li>Email: CONTACT@MAMAIS01.COM</li>
+        <li>Email: contact@mamae.com</li>
         <li>Hotline: +84 387 466 222</li>
         <li>Or visit our <Link href="/contact" className="underline underline-offset-4 text-[#111]">Contact</Link> page.</li>
       </UL>

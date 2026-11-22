@@ -1,7 +1,7 @@
 import AnalyticsPage from '@/components/admin/pages/AnalyticsPage';
 
 export const metadata = {
-  title: 'MAMAIS01 - Phân tích hành vi & Chatbot',
+  title: 'MAMAÉ Atelier - Phân tích hành vi & Chatbot',
 };
 
 export default function Page() {

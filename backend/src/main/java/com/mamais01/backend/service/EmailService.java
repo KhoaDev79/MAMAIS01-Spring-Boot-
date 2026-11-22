@@ -17,6 +17,11 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
+    /** Ảnh logo nhúng trong email (tạo bởi frontend/scripts/brand/email_logo.cjs). */
+    static final String LOGO_CID = "brand-logo";
+    private static final org.springframework.core.io.ClassPathResource LOGO =
+            new org.springframework.core.io.ClassPathResource("email/brand-logo.png");
+
     public EmailService(JavaMailSender mailSender) {
         this.mailSender = mailSender;
     }
@@ -38,6 +43,10 @@ public class EmailService {
         helper.setTo(to);
         helper.setSubject(subject);
         helper.setText(htmlBody, true); // HTML
+        // Logo MAMAÉ Atelier nhúng trong email (layout.html dùng cid:brand-logo) — hiện đúng ở mọi hộp thư, không cần link ảnh
+        if (htmlBody != null && htmlBody.contains("cid:" + LOGO_CID)) {
+            helper.addInline(LOGO_CID, LOGO, "image/png");
+        }
         mailSender.send(message);
     }
 }

@@ -48,7 +48,7 @@ public class ChatbotService {
 
     private static final Logger log = LoggerFactory.getLogger(ChatbotService.class);
     private static final int MAX_CARDS = 6;
-    private static final List<String> CONTACT_MARKERS = List.of("](/contact)", "387 466 222", "CONTACT@MAMAIS01.COM");
+    private static final List<String> CONTACT_MARKERS = List.of("](/contact)", "387 466 222", "contact@mamae.com");
 
     private final ChatClient chatClient;
     private final ShopTools shopTools;

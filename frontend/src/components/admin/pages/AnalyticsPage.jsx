@@ -69,7 +69,7 @@ const AnalyticsPage = () => {
   }, []);
 
   useEffect(() => {
-    document.title = 'Analytics — Admin MAMAIS01';
+    document.title = 'Analytics — Admin MAMAÉ Atelier';
     let cancelled = false;
     (async () => {
       setIsLoading(true);

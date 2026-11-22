@@ -58,7 +58,7 @@ export default function SecuritySection() {
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => { document.title = `${t('meta.security')} — MAMAIS01`; }, [t]);
+  useEffect(() => { document.title = `${t('meta.security')} — MAMAÉ Atelier`; }, [t]);
 
   const rules = {
     length: form.next.length >= 8,

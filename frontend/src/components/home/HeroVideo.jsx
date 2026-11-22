@@ -22,7 +22,7 @@ export default function HeroVideo() {
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
       ) : (
-        <SiteImage src={src} alt="MAMAIS01" fill sizes="100vw" preload className="object-cover object-center" />
+        <SiteImage src={src} alt="MAMAÉ Atelier" fill sizes="100vw" preload className="object-cover object-center" />
       )}
     </section>
   );

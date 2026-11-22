@@ -5,7 +5,7 @@ import HelpPage from '@/components/pages/HelpPage';
 export async function generateMetadata() {
   const lang = await getServerLang();
   return {
-    title: `${translate(lang, 'metaExtra.help')} — MAMAIS01`,
+    title: `${translate(lang, 'metaExtra.help')} — MAMAÉ Atelier`,
     description: translate(lang, 'metaExtra.helpDesc'),
   };
 }

@@ -15,7 +15,7 @@ export default function StoryPage() {
   const { scrollYProgress } = useScroll();
 
   useEffect(() => {
-    document.title = 'The New — MAMAIS01';
+    document.title = 'The New — MAMAÉ Atelier';
     window.scrollTo(0, 0);
   }, []);
 

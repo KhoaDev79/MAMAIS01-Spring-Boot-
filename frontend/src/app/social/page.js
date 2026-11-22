@@ -3,7 +3,7 @@ import { translate } from '@/i18n/translate';
 export async function generateMetadata() {
   const lang = await getServerLang();
   return {
-    title: `${translate(lang, 'metaExtra.social')} — MAMAIS01`,
+    title: `${translate(lang, 'metaExtra.social')} — MAMAÉ Atelier`,
   };
 }
 
@@ -33,7 +33,7 @@ export default async function SocialPage() {
               </a>
               <br />
               <a href="https://www.facebook.com/minh.khoa.908020/" target="_blank" rel="noopener noreferrer" className="hover:text-gray-600 transition-colors">
-                FACEBOOK MAMAIS01
+                FACEBOOK MAMAÉ ATELIER
               </a>
               <br />
               <a href="https://www.tiktok.com/@_oow.kah?_r=1&_t=ZS-97hxiIRSJ76" target="_blank" rel="noopener noreferrer" className="hover:text-gray-600 transition-colors">

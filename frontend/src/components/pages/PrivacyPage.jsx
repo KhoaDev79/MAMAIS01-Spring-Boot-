@@ -55,14 +55,14 @@ export default function PrivacyPage() {
           {en ? <PrivacyEn /> : (<>
 
           <p className="mt-8 text-[14px] leading-[1.75] text-[#3A3A3A]">
-            MAMAIS01 tôn trọng quyền riêng tư của bạn. Trang này giải thích chúng tôi thu thập dữ liệu cá nhân nào, dùng để
+            MAMAÉ Atelier tôn trọng quyền riêng tư của bạn. Trang này giải thích chúng tôi thu thập dữ liệu cá nhân nào, dùng để
             làm gì, lưu ở đâu, chia sẻ với ai và bạn có những quyền gì đối với dữ liệu của mình, phù hợp với Nghị định
             13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
           </p>
 
           <H2 id="pham-vi">1. Phạm vi áp dụng</H2>
           <P>
-            Chính sách áp dụng cho website MAMAIS01, gồm cửa hàng trực tuyến, tài khoản khách hàng, đặt hàng, tra cứu đơn
+            Chính sách áp dụng cho website MAMAÉ Atelier, gồm cửa hàng trực tuyến, tài khoản khách hàng, đặt hàng, tra cứu đơn
             và trợ lý mua sắm AI. Khi sử dụng website, bạn đồng ý với cách xử lý dữ liệu được mô tả tại đây.
           </P>
 
@@ -103,7 +103,7 @@ export default function PrivacyPage() {
           <H2 id="chatbot">5. Trợ lý mua sắm AI (chatbot)</H2>
           <UL>
             <li>Tin nhắn bạn gửi được chuyển tới dịch vụ AI Google Gemini để tạo câu trả lời, kèm giỏ hàng hiện tại để tư vấn chính xác.</li>
-            <li>MAMAIS01 không lưu nội dung cuộc trò chuyện. Chúng tôi chỉ ghi số liệu vận hành như thời gian trả lời và công cụ được dùng.</li>
+            <li>MAMAÉ Atelier không lưu nội dung cuộc trò chuyện. Chúng tôi chỉ ghi số liệu vận hành như thời gian trả lời và công cụ được dùng.</li>
             <li>Khi bạn đã đăng nhập, trợ lý chỉ xem được đơn hàng và hạng thành viên của chính bạn. Khách chưa đăng nhập phải cung cấp cả mã đơn và số điện thoại để tra cứu đơn.</li>
             <li>Vui lòng không gửi mật khẩu, số thẻ hay thông tin nhạy cảm trong khung chat.</li>
           </UL>
@@ -129,7 +129,7 @@ export default function PrivacyPage() {
 
           <H2 id="bao-mat">8. Bảo mật dữ liệu</H2>
           <UL>
-            <li>Mật khẩu và mã xác nhận chỉ được lưu dưới dạng mã hóa một chiều (BCrypt); nhân viên MAMAIS01 không thể xem.</li>
+            <li>Mật khẩu và mã xác nhận chỉ được lưu dưới dạng mã hóa một chiều (BCrypt); nhân viên MAMAÉ Atelier không thể xem.</li>
             <li>Mã xác nhận chỉ dùng một lần, nhập sai 5 lần thì bị hủy; đăng nhập sai nhiều lần thì tài khoản tạm khóa đăng nhập.</li>
             <li>Đổi mật khẩu thì mọi thiết bị khác đang đăng nhập sẽ bị đăng xuất.</li>
             <li>Chỉ quản trị viên được phân quyền mới truy cập dữ liệu khách hàng.</li>
@@ -154,7 +154,7 @@ export default function PrivacyPage() {
 
           <H2 id="lien-he">12. Liên hệ</H2>
           <UL>
-            <li>Email: CONTACT@MAMAIS01.COM</li>
+            <li>Email: contact@mamae.com</li>
             <li>Hotline: +84 387 466 222</li>
             <li>Hoặc trang <Link href="/contact" className="underline underline-offset-4 text-[#111]">Liên hệ</Link>.</li>
           </UL>

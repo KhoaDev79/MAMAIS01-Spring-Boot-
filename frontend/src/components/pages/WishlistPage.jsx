@@ -20,7 +20,7 @@ const WishlistPage = () => {
   const toggleWishlist = useAuthStore((s) => s.toggleWishlist);
   const { t } = useT();
 
-  useEffect(() => { document.title = `${t('meta.wishlist')} — MAMAIS01`; }, [t]);
+  useEffect(() => { document.title = `${t('meta.wishlist')} — MAMAÉ Atelier`; }, [t]);
 
   useEffect(() => {
     let alive = true;

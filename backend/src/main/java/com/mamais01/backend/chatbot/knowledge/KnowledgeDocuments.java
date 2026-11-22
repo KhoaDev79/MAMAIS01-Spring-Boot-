@@ -83,7 +83,7 @@ public class KnowledgeDocuments {
 
     private void addPolicy(List<Document> docs, String heading, StringBuilder body) {
         if (heading == null || body.toString().isBlank()) return;
-        String text = "Chính sách shop MAMAIS01 - " + heading + "\n" + body.toString().trim();
+        String text = "Chính sách shop MAMAÉ Atelier - " + heading + "\n" + body.toString().trim();
         String key = slugify(heading);
         docs.add(Document.builder()
                 .id("policy:" + key)

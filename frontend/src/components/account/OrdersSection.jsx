@@ -133,7 +133,7 @@ function OrdersContent() {
     return () => clearTimeout(id);
   }, [text, query, setUrl]);
 
-  useEffect(() => { document.title = `${tr('meta.orders')} — MAMAIS01`; }, [tr]);
+  useEffect(() => { document.title = `${tr('meta.orders')} — MAMAÉ Atelier`; }, [tr]);
 
   // Số đếm theo trạng thái
   const loadCounts = useCallback(() => getMyOrderCountsAPI().then(({ data }) => data.counts), []);

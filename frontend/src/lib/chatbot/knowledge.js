@@ -6,7 +6,7 @@
  */
 
 export const SHOP_CONTACT = {
-  email: 'CONTACT@MAMAIS01.COM',
+  email: 'contact@mamae.com',
   hotline: '+84 387 466 222',
   hotlineHref: 'tel:+84387466222',
   messenger: 'https://www.facebook.com/minh.khoa.908020/',
@@ -29,7 +29,7 @@ export const SHOP_POLICIES = {
   returnPolicy: 'Chỉ nhận trả khi lỗi sản xuất hoặc giao sai mẫu / size, báo trong 3 ngày kể từ khi nhận kèm video mở hàng. Hoàn tiền bằng chuyển khoản trong 3–5 ngày làm việc sau khi shop nhận và kiểm tra hàng. Không nhận trả khi khách đổi ý.',
   warranty: 'Bảo hành lỗi đường may, bung chỉ, hỏng khóa kéo / nút trong 30 ngày kể từ khi nhận hàng.',
   care: 'Chất liệu xem trong mô tả sản phẩm. Giặt nước lạnh / dưới 30°C, lộn trái, không chất tẩy; phơi bóng râm, không sấy nhiệt cao; ủi mặt trái, tránh hình in.',
-  invoice: 'Xuất hóa đơn điện tử theo yêu cầu: gửi thông tin qua email CONTACT@MAMAIS01.COM trong vòng 7 ngày kể từ khi đặt hàng.',
+  invoice: 'Xuất hóa đơn điện tử theo yêu cầu: gửi thông tin qua email contact@mamae.com trong vòng 7 ngày kể từ khi đặt hàng.',
   openingHours: 'Giờ mở cửa: 10:00–21:00 hằng ngày.',
   storeAddress: 'Địa chỉ cửa hàng: 496/32/15 Dương Quảng Hàm, Phường An Nhơn, Quận Gò Vấp, TP.HCM.',
 };

@@ -80,7 +80,7 @@ export const HELP_TOPICS_EN = {
     keywords: 'warranty defect seam stitching zip',
     title: 'Product warranty',
     body: [
-      'MAMAIS01 covers defective seams, loose stitching, and broken zips or buttons for 30 days from the day you receive your order.',
+      'MAMAÉ Atelier covers defective seams, loose stitching, and broken zips or buttons for 30 days from the day you receive your order.',
       'To make a warranty claim, contact us via Messenger or hotline with your order number and a photo of the defect.',
     ],
     links: ['Contact us'],
@@ -142,7 +142,7 @@ export const HELP_TOPICS_EN = {
     keywords: 'invoice vat e-invoice receipt',
     title: 'Invoices',
     body: [
-      'MAMAIS01 issues e-invoices on request. Email your invoice details (name, tax code, address, email to receive the invoice) and your order number to CONTACT@MAMAIS01.COM within 7 days of placing your order.',
+      'MAMAÉ Atelier issues e-invoices on request. Email your invoice details (name, tax code, address, email to receive the invoice) and your order number to contact@mamae.com within 7 days of placing your order.',
     ],
   },
 
@@ -186,7 +186,7 @@ export const HELP_TOPICS_EN = {
   privacy: {
     keywords: 'privacy data security personal',
     title: 'Privacy policy',
-    body: ['How MAMAIS01 collects, uses, stores and protects your data, and your rights over it.'],
+    body: ['How MAMAÉ Atelier collects, uses, stores and protects your data, and your rights over it.'],
     links: ['Read the policy'],
   },
   cookies: { title: 'Cookie settings' },
@@ -203,7 +203,7 @@ export const HELP_TOPICS_EN = {
   contact: {
     keywords: 'hotline email messenger phone contact',
     title: 'Contact us',
-    body: ['Email: CONTACT@MAMAIS01.COM', 'Hotline: +84 387 466 222', 'Or message us on Messenger.'],
+    body: ['Email: contact@mamae.com', 'Hotline: +84 387 466 222', 'Or message us on Messenger.'],
     links: ['Contact page'],
   },
   storeAddress: {
@@ -222,7 +222,7 @@ export const HELP_TOPICS_EN = {
 
 /** Tên các nhóm chủ đề, theo đúng thứ tự HELP_GROUPS. */
 export const HELP_GROUP_TITLES_EN = [
-  'My MAMAIS01 account',
+  'My MAMAÉ Atelier account',
   'Products and sizes',
   'Orders and delivery',
   'Payment and offers',

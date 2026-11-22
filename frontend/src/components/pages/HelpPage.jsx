@@ -124,7 +124,7 @@ export default function HelpPage() {
   const topics = helpTopics(lang);
   const groups = helpGroups(lang);
 
-  useEffect(() => { document.title = `${tr('meta.help')} — MAMAIS01`; }, [tr]);
+  useEffect(() => { document.title = `${tr('meta.help')} — MAMAÉ Atelier`; }, [tr]);
 
   const open = (id) => {
     const t = topics[id];

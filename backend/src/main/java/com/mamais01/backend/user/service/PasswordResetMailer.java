@@ -45,9 +45,9 @@ public class PasswordResetMailer {
             notes.add("Tài khoản của bạn đang đăng nhập bằng Google — bạn vẫn đăng nhập bằng Google như bình thường. "
                     + "Mã này dùng để đặt thêm mật khẩu nếu bạn muốn đăng nhập bằng email.");
         }
-        String subject = "[MAMAIS01] Mã đặt lại mật khẩu: " + code;
+        String subject = "[MAMAÉ Atelier] Mã đặt lại mật khẩu: " + code;
         String html = codeEmail(subject, "Mã đặt lại mật khẩu", "Xin chào " + displayName(name) + ",",
-                "Mã xác nhận để đặt lại mật khẩu MAMAIS01 của bạn là:", code, notes,
+                "Mã xác nhận để đặt lại mật khẩu MAMAÉ Atelier của bạn là:", code, notes,
                 "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này — mật khẩu của bạn vẫn giữ nguyên.");
         try {
             email.send(to, subject, html);
@@ -59,14 +59,14 @@ public class PasswordResetMailer {
     /** Mã đăng nhập không mật khẩu / mã xác nhận đăng ký (EmailCodeLoginService). */
     @Async
     public void sendLoginCode(String to, String name, String code, boolean newAccount) {
-        String subject = newAccount ? "[MAMAIS01] Mã xác nhận đăng ký: " + code : "[MAMAIS01] Mã đăng nhập: " + code;
+        String subject = newAccount ? "[MAMAÉ Atelier] Mã xác nhận đăng ký: " + code : "[MAMAÉ Atelier] Mã đăng nhập: " + code;
         String html = newAccount
-                ? codeEmail(subject, "Xác nhận đăng ký", "Chào mừng bạn đến với MAMAIS01,",
+                ? codeEmail(subject, "Xác nhận đăng ký", "Chào mừng bạn đến với MAMAÉ Atelier,",
                         "Mã xác nhận để hoàn tất đăng ký tài khoản của bạn là:", code,
-                        List.of("Nhập mã trên trang MAMAIS01 là tài khoản của bạn được tạo ngay."),
-                        "Nếu bạn không đăng ký tài khoản MAMAIS01, hãy bỏ qua email này — sẽ không có tài khoản nào được tạo.")
+                        List.of("Nhập mã trên trang MAMAÉ Atelier là tài khoản của bạn được tạo ngay."),
+                        "Nếu bạn không đăng ký tài khoản MAMAÉ Atelier, hãy bỏ qua email này — sẽ không có tài khoản nào được tạo.")
                 : codeEmail(subject, "Mã đăng nhập", "Xin chào " + displayName(name) + ",",
-                        "Mã đăng nhập MAMAIS01 của bạn là:", code, List.of(),
+                        "Mã đăng nhập MAMAÉ Atelier của bạn là:", code, List.of(),
                         "Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.");
         try {
             email.send(to, subject, html);
@@ -77,9 +77,9 @@ public class PasswordResetMailer {
 
     /** Email "mật khẩu vừa được đổi" (gửi qua outbox, có thử lại). */
     void sendChanged(String to, String name) throws Exception {
-        String subject = "[MAMAIS01] Mật khẩu của bạn vừa được thay đổi";
+        String subject = "[MAMAÉ Atelier] Mật khẩu của bạn vừa được thay đổi";
         String html = EmailTemplates.render("password-changed", subject,
-                "Mật khẩu tài khoản MAMAIS01 của bạn vừa được thay đổi.", siteUrl, Map.of("name", displayName(name)));
+                "Mật khẩu tài khoản MAMAÉ Atelier của bạn vừa được thay đổi.", siteUrl, Map.of("name", displayName(name)));
         email.send(to, subject, html);
     }
 

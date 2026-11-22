@@ -34,23 +34,23 @@ const TABS = [
     key: 'functional',
     title: 'Cookie chức năng',
     status: 'Luôn bật',
-    body: ['Giúp các tiện ích trên website thuận tiện hơn. Dữ liệu chỉ lưu trên trình duyệt của bạn, không gửi về máy chủ của MAMAIS01.'],
+    body: ['Giúp các tiện ích trên website thuận tiện hơn. Dữ liệu chỉ lưu trên trình duyệt của bạn, không gửi về máy chủ của MAMAÉ Atelier.'],
     items: ['Lịch sử trò chuyện với trợ lý ảo (tự xóa sau 24 giờ)', 'Danh sách sản phẩm đã xem gần đây', 'Ghi nhớ đã xem lời chào'],
   },
   {
     key: 'analytics',
     title: 'Cookie phân tích hiệu suất',
     toggle: true,
-    body: ['Giúp MAMAIS01 hiểu khách hàng dùng website thế nào để cải thiện sản phẩm và gợi ý phù hợp hơn. Dữ liệu được ghi nhận ẩn danh. Nếu bạn tắt, chúng tôi xóa mã định danh ẩn danh trên trình duyệt và ngừng ghi nhận.'],
+    body: ['Giúp MAMAÉ Atelier hiểu khách hàng dùng website thế nào để cải thiện sản phẩm và gợi ý phù hợp hơn. Dữ liệu được ghi nhận ẩn danh. Nếu bạn tắt, chúng tôi xóa mã định danh ẩn danh trên trình duyệt và ngừng ghi nhận.'],
     items: ['Trang đã xem, sản phẩm đã xem', 'Thêm / bỏ sản phẩm khỏi giỏ, bắt đầu thanh toán, đặt hàng', 'Số lần mở và gửi tin cho trợ lý ảo (không ghi nội dung)'],
   },
   {
     key: 'policy',
     title: 'Chính sách cookie',
     body: [
-      'MAMAIS01 chỉ dùng cookie cho đúng các mục đích nêu ở các mục bên cạnh. Cookie phân tích chỉ hoạt động khi bạn đồng ý và dữ liệu được ghi nhận ẩn danh.',
+      'MAMAÉ Atelier chỉ dùng cookie cho đúng các mục đích nêu ở các mục bên cạnh. Cookie phân tích chỉ hoạt động khi bạn đồng ý và dữ liệu được ghi nhận ẩn danh.',
       'Bạn có thể thay đổi lựa chọn hoặc rút lại sự đồng ý bất cứ lúc nào qua mục “Cookie” ở cuối trang. Khi bạn từ chối, chúng tôi xóa mã định danh ẩn danh trên trình duyệt và ngừng ghi nhận; giỏ hàng và đăng nhập vẫn hoạt động bình thường.',
-      'Việc xử lý dữ liệu tuân theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân: chỉ thu thập khi có sự đồng ý và đúng mục đích đã nêu. Mọi thắc mắc vui lòng liên hệ MAMAIS01 qua trang Contact.',
+      'Việc xử lý dữ liệu tuân theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân: chỉ thu thập khi có sự đồng ý và đúng mục đích đã nêu. Mọi thắc mắc vui lòng liên hệ MAMAÉ Atelier qua trang Contact.',
     ],
     itemsTitle: 'Chúng tôi KHÔNG thu thập',
     items: [

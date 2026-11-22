@@ -31,7 +31,7 @@ const AdminReportsPage = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'Báo cáo — Admin MAMAIS01';
+    document.title = 'Báo cáo — Admin MAMAÉ Atelier';
     const fetchReports = async () => {
       setIsLoading(true);
       try {

@@ -1,4 +1,4 @@
-# Chính sách và thông tin của shop MAMAIS01
+# Chính sách và thông tin của shop MAMAÉ Atelier
 
 <!--
   CHỦ SHOP CẬP NHẬT FILE NÀY khi chính sách thay đổi (khởi động lại backend để áp dụng).
@@ -59,13 +59,13 @@
 - Phơi trong bóng râm, không sấy nhiệt cao; ủi mặt trái, tránh ủi lên hình in.
 
 ## Hóa đơn
-- Có xuất hóa đơn điện tử theo yêu cầu: khách gửi thông tin xuất hóa đơn qua email CONTACT@MAMAIS01.COM trong vòng 7 ngày kể từ khi đặt hàng.
+- Có xuất hóa đơn điện tử theo yêu cầu: khách gửi thông tin xuất hóa đơn qua email contact@mamae.com trong vòng 7 ngày kể từ khi đặt hàng.
 
 ## Cửa hàng
 - Địa chỉ cửa hàng: 496/32/15 Dương Quảng Hàm, Phường An Nhơn, Quận Gò Vấp, TP.HCM.
 - Giờ mở cửa: 10:00–21:00 hằng ngày.
 
 ## Liên hệ
-- Email: CONTACT@MAMAIS01.COM
+- Email: contact@mamae.com
 - Hotline: +84 387 466 222
 - Trang liên hệ: [Liên hệ](/contact)
