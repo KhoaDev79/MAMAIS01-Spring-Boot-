@@ -15,7 +15,7 @@ const HomePage = () => {
   const router = useRouter();
 
   useEffect(() => {
-    document.title = 'MAMAIS01';
+    document.title = 'MAMAÉ Atelier';
     window.history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
     router.prefetch(STORY_PATH);

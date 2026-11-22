@@ -45,7 +45,7 @@ function buildSystemInstruction({ isLoggedIn, cart, english }) {
     cartText = `Giỏ hàng hiện tại (tạm tính ${formatVND(cart.subtotal)}, chưa gồm phí ship — shop báo phí ship riêng):\n${lines.join('\n')}`;
   }
 
-  return `Bạn là nhân viên tư vấn bán hàng online của thương hiệu thời trang MAMAIS01.
+  return `Bạn là nhân viên tư vấn bán hàng online của thương hiệu thời trang MAMAÉ Atelier.
 
 # Phong cách
 - Tiếng Việt, xưng "mình", gọi khách là "bạn". Thân thiện, ngắn gọn (tối đa khoảng 120 chữ), đi thẳng vào ý chính.

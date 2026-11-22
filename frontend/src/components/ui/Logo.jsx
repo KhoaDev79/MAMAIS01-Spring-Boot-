@@ -1,47 +1,47 @@
 "use client";
+import LOGO_PATHS from './logoPaths';
+
 /**
- * MAMAIS01 — Premium Wordmark Component
+ * Logo "MAMAÉ Atelier" — hình vector dựng sẵn (logoPaths.js, tự sinh từ Bodoni Moda + Pinyon Script đã chuyển thành
+ * đường nét, kèm dấu sắc mảnh trên "É" và râu chữ A của "Atelier" vẽ tay). Cùng dữ liệu với bộ file in ấn trong
+ * public/brand/ → logo trên web và logo in giống hệt nhau; không phải tải font riêng.
+ *
+ * - Một màu phẳng theo màu chữ (currentColor): #111 trên nền sáng, trắng trên nền ảnh / nền tối.
+ * - Cỡ theo `size` (cỡ chữ CSS): 1em = 200 đơn vị của hình → logo cao bằng đúng tỉ lệ như khi còn dùng chữ.
+ * - Mọi cỡ, mọi trang dùng CÙNG 1 bản ("-small": nét thanh vững, rõ trên màn hình) → logo giống hệt nhau ở mọi nơi.
+ *   (Bản nét siêu mảnh chỉ dùng cho in cỡ lớn — file trong public/brand/.)
+ *
+ * layout: 'inline' (mặc định — header, menu) · 'stacked' (Atelier dưới, canh phải — trang đăng nhập, nhãn, ảnh đại diện).
  */
+const SIZES = {
+  xs: 'text-[10px]',
+  sm: 'text-xs',
+  md: 'text-xl md:text-2xl',
+  lg: 'text-2xl md:text-3xl',
+  xl: 'text-3xl lg:text-4xl',
+  // Logo cỡ lớn ở trang đăng nhập
+  hero: 'text-[44px] sm:text-[64px] lg:text-[clamp(56px,5.6vw,100px)]',
+  inherit: '', // theo cỡ chữ của phần tử cha (vd họa tiết thẻ thành viên)
+};
 
 const Logo = ({
   variant = 'dark',   // 'dark' | 'light' | 'auto'
-  size = 'md',        // 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  size = 'md',
+  layout = 'inline',
   className = '',
   isTransparent = false, // for Header auto variant
 }) => {
-  const sizeMap = {
-    xs: 'text-[10px]',
-    sm: 'text-xs',
-    md: 'text-xl md:text-2xl',
-    lg: 'text-2xl md:text-3xl',
-    xl: 'text-3xl lg:text-4xl',
-    // Logo cỡ lớn ở trang đăng nhập (bố cục chia đôi)
-    hero: 'text-[56px] sm:text-[84px] lg:text-[clamp(72px,7.2vw,124px)] leading-[0.9]',
-  };
-
   const light = variant === 'light' || (isTransparent && variant === 'auto');
-  // Ánh kim: bạc / trắng trên nền tối, chrome đen trên nền sáng
-  const gradient = light
-    ? 'bg-gradient-to-b from-white via-[#e0e0e0] to-[#b0b0b0]'
-    : 'bg-gradient-to-b from-[#444] via-[#111] to-[#000]';
-  const fadedGradient = light
-    ? 'bg-gradient-to-b from-white/40 to-white/20'
-    : 'bg-gradient-to-b from-[#111]/40 to-[#111]/20';
-
+  const key = `${layout === 'stacked' ? 'stacked' : 'horizontal'}-small`;
+  const { w, h, d } = LOGO_PATHS[key];
   return (
-    <span
-      className={`inline-flex items-baseline font-black uppercase select-none ${sizeMap[size]} ${className} drop-shadow-sm`}
-      style={{
-        fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
-        letterSpacing: '-0.04em',
-        filter: 'drop-shadow(0px 2px 4px rgba(0,0,0,0.15))'
-      }}
-    >
-      <span className="flex items-baseline">
-        <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>MAMA</span>
-        <span className={`tracking-normal text-transparent bg-clip-text ${fadedGradient} px-[0.02em]`}>IS</span>
-        <span className={`tracking-normal text-transparent bg-clip-text ${gradient}`}>01</span>
-      </span>
+    <span className={`inline-flex leading-none select-none ${light ? 'text-white' : 'text-[#111]'} ${SIZES[size] ?? SIZES.md} ${className}`}>
+      <svg role="img" aria-label="MAMAÉ Atelier" viewBox={`0 0 ${w} ${h}`}
+        style={{ height: `${h / 200}em`, width: 'auto', display: 'block', overflow: 'visible' }}
+        fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <title>MAMAÉ Atelier</title>
+        <path d={d} />
+      </svg>
     </span>
   );
 };

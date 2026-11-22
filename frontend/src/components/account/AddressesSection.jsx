@@ -130,7 +130,7 @@ export default function AddressesSection() {
   const { t } = useT();
   const close = useCallback(() => { setEditing(null); setRemoving(null); }, []);
 
-  useEffect(() => { document.title = `${t('meta.addresses')} — MAMAIS01`; }, [t]);
+  useEffect(() => { document.title = `${t('meta.addresses')} — MAMAÉ Atelier`; }, [t]);
 
   // Gửi CẢ danh sách (API thay toàn bộ). Luôn đúng 1 địa chỉ mặc định (nếu còn địa chỉ).
   const persist = async (list, message) => {

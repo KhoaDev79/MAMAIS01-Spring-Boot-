@@ -1,0 +1,31 @@
+# Reverse proxy HTTPS trước backend. Caddy tự xin / gia hạn chứng chỉ Let's Encrypt cho API_DOMAIN
+# (yêu cầu: DNS của API_DOMAIN trỏ về IP ngoài của VM, firewall GCP mở cổng 80 + 443).
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Actuator: chỉ cho phép health (dùng cho uptime monitor), chặn mọi endpoint khác
+	@actuator {
+		path /actuator/*
+		not path /actuator/health /actuator/health/*
+	}
+	respond @actuator 404
+
+	reverse_proxy backend:8080 {
+		# Chatbot trả lời dạng stream → đẩy dữ liệu ngay, không gom buffer
+		flush_interval -1
+		transport http {
+			read_timeout 130s # > spring.mvc.async.request-timeout (120s)
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

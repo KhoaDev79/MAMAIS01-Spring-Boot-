@@ -3,20 +3,60 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { formatVND } from '@/utils/formatCurrency';
 import { useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
+import useCart from '@/hooks/useCart';
 
 const SLIDE_MS = 1200; // rê chuột: mỗi ảnh hiện ~1,2 giây rồi mờ dần sang ảnh kế
 
-const ProductCard = ({ product, aiMatch = false }) => {
+/** Nền khung ảnh: mặc định xám rất nhạt; `dark` xám đậm hơn; `studio` (trang Shop) xám chuyển màu kiểu đèn studio. */
+const TONES = { light: 'bg-[#F8F8F8]', dark: 'bg-[#EBEBEB]', studio: 'bg-studio' };
+
+/** Cách đặt ảnh: mặc định phủ kín khung (phóng nhẹ); `fit="contain"` hiện trọn ảnh, không cắt (trang Shop). */
+const FITS = {
+  cover: 'object-cover mix-blend-multiply scale-[1.12]',
+  contain: 'object-contain mix-blend-multiply',
+};
+
+const SIZE_ORDER = { S: 1, M: 2, L: 3, XL: 4, XXL: 5 };
+
+/**
+ * Thẻ sản phẩm. Nút "+" dưới ảnh, cạnh tên: thêm nhanh vào giỏ —
+ * món có size → mở bảng chọn size ở đáy ảnh (size hết hàng gạch đi, không bấm được); món 1 size → thêm luôn;
+ * hết hàng → không có nút. `quickAdd={false}` để tắt.
+ */
+const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', imageSizes = '(min-width: 1024px) 33vw, 50vw', quickAdd = true }) => {
+  const bg = TONES[tone] || TONES.light;
   const { t } = useT();
   const [isHovered, setIsHovered] = useState(false);
   // slide: ảnh đang hiện (mờ dần lên ở lớp trên cùng); prev: ảnh vừa rồi, giữ nguyên bên dưới cho tới khi ảnh mới hiện hẳn
   const [{ slide, prev }, setView] = useState({ slide: 0, prev: 0 });
   const go = (next) => setView((v) => (typeof next === 'function' ? next(v) : { slide: next, prev: v.slide }));
   const [warm, setWarm] = useState(false); // đã rê chuột lần nào chưa → mới tải các ảnh sau (trang Shop tải nhanh)
+  const [sizesOpen, setSizesOpen] = useState(false); // bảng chọn size của nút "+"
+  const { addToCart } = useCart();
 
-  const SIZE_ORDER = { 'S': 1, 'M': 2, 'L': 3, 'XL': 4, 'XXL': 5 };
+  // Thêm nhanh: các size theo thứ tự S → XXL; sản phẩm 1 size (phụ kiện) thì thêm luôn khi bấm "+"
+  const variants = [...(product.variants || [])].sort((a, b) => (SIZE_ORDER[a.size] || 99) - (SIZE_ORDER[b.size] || 99));
+  const inStock = variants.some((v) => (Number(v.stock) || 0) > 0);
+  const oneSize = product.hasSizes === false || (variants.length === 1 && variants[0].size === 'ONE SIZE');
+  const add = (variant) => {
+    const ok = addToCart({
+      product: product._id,
+      name: product.name,
+      image: product.images?.[0] || '',
+      price: product.price,
+      size: variant.size,
+      qty: 1,
+      stock: Number(variant.stock) || 0,
+    }, { showToast: true, source: 'quick_add' });
+    if (ok) setSizesOpen(false);
+  };
+  const onPlus = () => {
+    if (oneSize) { const v = variants.find((x) => (Number(x.stock) || 0) > 0); if (v) add(v); return; }
+    setSizesOpen((o) => !o);
+  };
 
   const images = product.images?.length ? product.images : ['https://via.placeholder.com/400x533?text=NO+IMAGE'];
   const multi = images.length > 1;
@@ -35,6 +75,7 @@ const ProductCard = ({ product, aiMatch = false }) => {
   };
   const onLeave = () => {
     setIsHovered(false);
+    setSizesOpen(false);
     go(0);
   };
 
@@ -43,24 +84,25 @@ const ProductCard = ({ product, aiMatch = false }) => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="group h-full bg-white flex flex-col"
+      className="group relative h-full bg-white flex flex-col"
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
+      onKeyDown={(e) => { if (e.key === 'Escape') setSizesOpen(false); }}
     >
       <Link href={`/products/${product.slug || product._id}`} className="block relative h-full flex flex-col">
         {/* Khung ảnh nền xám nhạt; mix-blend-multiply: nền trắng của ảnh sản phẩm hòa vào màu khung */}
-        <div className="aspect-[4/5] w-full bg-[#F8F8F8] relative overflow-hidden flex-shrink-0">
+        <div className={`aspect-[4/5] w-full ${bg} relative overflow-hidden flex-shrink-0`}>
           {/* Mỗi ảnh 1 lớp riêng có nền xám (isolate) → mix-blend chỉ hòa với nền khung, không trộn với ảnh khác */}
           {images.map((src, i) => (i === 0 || warm) && (
             <div
               key={`${i}-${src}`}
-              className={`absolute inset-0 isolate bg-[#F8F8F8] ${
+              className={`absolute inset-0 isolate ${bg} ${
                 i === slide ? 'z-[2] opacity-100 transition-opacity duration-700 ease-in-out' : i === prev ? 'z-[1] opacity-100' : 'z-0 opacity-0'
               }`}
               aria-hidden={i !== 0}
             >
-              <SiteImage src={src} alt={i === 0 ? product.name : ''} fill sizes="(min-width: 1024px) 33vw, 50vw"
-                className="object-cover mix-blend-multiply scale-[1.12]" />
+              <SiteImage src={src} alt={i === 0 ? product.name : ''} fill sizes={imageSizes}
+                className={FITS[fit] || FITS.cover} />
             </div>
           ))}
 
@@ -84,19 +126,50 @@ const ProductCard = ({ product, aiMatch = false }) => {
 
         {/* Thông tin: căn trái dưới khung ảnh — tên, giá (xám); rê chuột hiện các size */}
         <div className="pt-3 pb-2 text-left flex-1">
-          <h3 className="text-[12px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-1">
+          <h3 className={`text-[12px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-1 ${quickAdd && inStock ? 'pr-7' : ''}`}>
             {product.name}
           </h3>
           <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
           {product.hasSizes !== false && product.variants?.length > 0 && (
             <p className={`mt-1 h-4 flex gap-2 text-[11px] text-[#6B6B6B] uppercase transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
-              {[...new Set(product.variants.map(v => v.size))]
-                .sort((a, b) => (SIZE_ORDER[a] || 99) - (SIZE_ORDER[b] || 99))
-                .map(size => <span key={size}>{size}</span>)}
+              {[...new Set(variants.map(v => v.size))].map(size => <span key={size}>{size}</span>)}
             </p>
           )}
         </div>
       </Link>
+
+      {/* Thêm nhanh vào giỏ. Lớp phủ trùng khung ảnh (nằm NGOÀI link → bấm không mở trang sản phẩm):
+          bảng chọn size ở đáy ảnh, nút "+" ngay dưới ảnh bên phải tên. */}
+      {quickAdd && inStock && (
+        <div className="absolute inset-x-0 top-0 aspect-[4/5] pointer-events-none z-20">
+          {sizesOpen && !oneSize && (
+            // Dải mỏng ở đáy ảnh: chữ "Chọn size" + các ô size nhỏ trên CÙNG 1 hàng (chiếm ít diện tích ảnh)
+            <div className="absolute inset-x-0 bottom-0 pointer-events-auto bg-white/55 backdrop-blur-md px-2 py-1.5 flex items-center gap-2"
+              role="group" aria-label={t('productCard.chooseSize')}>
+              <span className="shrink-0 text-[9px] sm:text-[10px] uppercase tracking-[0.04em] text-[#333]" aria-hidden="true">{t('productCard.chooseSize')}</span>
+              <div className="flex flex-wrap gap-1">
+                {variants.map((v) => {
+                  const out = (Number(v.stock) || 0) <= 0;
+                  return (
+                    <button key={v.size} type="button" disabled={out} onClick={() => add(v)}
+                      aria-label={out ? `${v.size} — ${t('productCard.soldOut')}` : `${t('productCard.addSize', { size: v.size })}`}
+                      className={`min-w-6 h-5 px-1 text-[9px] sm:text-[10px] leading-none uppercase border transition-colors ${out
+                        ? 'relative border-[#111]/20 bg-white/30 text-[#7A7A7A] cursor-not-allowed overflow-hidden before:absolute before:left-[-20%] before:top-1/2 before:w-[140%] before:h-px before:bg-[#C4C4C4] before:-rotate-[32deg] before:content-[\'\']'
+                        : 'border-[#111]/30 bg-white/60 text-[#111] hover:border-[#111] hover:bg-[#111] hover:text-white'}`}>
+                      {v.size}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          <button type="button" onClick={onPlus} aria-expanded={oneSize ? undefined : sizesOpen}
+            aria-label={t('productCard.add', { name: product.name })}
+            className="absolute right-0 top-full mt-2 pointer-events-auto h-7 w-7 -mr-1 flex items-center justify-center text-[#111] hover:opacity-60 transition-opacity">
+            <Plus size={18} strokeWidth={1} className={`transition-transform duration-200 ${sizesOpen ? 'rotate-45' : ''}`} />
+          </button>
+        </div>
+      )}
     </motion.div>
   );
 };

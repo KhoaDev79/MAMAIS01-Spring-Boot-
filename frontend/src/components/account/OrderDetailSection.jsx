@@ -12,8 +12,9 @@ import { StatusChip, OrderButton } from './OrderCard';
 import { useRebuy } from './orderActions';
 import { PAYMENT_LABEL, PAYMENT_STATUS_LABEL, orderCode } from './accountConfig';
 import { sizeText } from '@/utils/sizeLabel';
+import CarrierTracking from '@/components/order/CarrierTracking';
+import { customerTracking } from '@/utils/tracking';
 import SiteImage from '@/components/ui/SiteImage';
-import { carrierName } from '@/utils/shipping';
 
 const FLOW = ['pending', 'confirmed', 'shipping', 'completed'];
 
@@ -107,7 +108,7 @@ export default function OrderDetailSection() {
 
   const order = data?.order;
   useEffect(() => {
-    if (order) document.title = `${t('meta.order', { code: orderCode(order) })} — MAMAIS01`;
+    if (order) document.title = `${t('meta.order', { code: orderCode(order) })} — MAMAÉ Atelier`;
   }, [order, t]);
 
   if (isLoading && !data) return <DetailSkeleton />;
@@ -154,12 +155,11 @@ export default function OrderDetailSection() {
           <Card className="p-5 sm:p-6">
             <h3 className="text-sm font-semibold text-[#111] mb-5">{t('account.orders.statusTitle')}</h3>
             <Timeline steps={steps} />
-            {order.trackingNumber && (
-              <p className="mt-5 pt-4 border-t border-[#F0F0F0] text-[13px] text-[#6B6B6B]">
-                {t('track.trackingNumber')}: <span className="font-mono text-[#111]">{order.trackingNumber}</span> · {carrierName(order.carrier)}
-              </p>
-            )}
           </Card>
+
+          {customerTracking(order) && (
+            <Card className="p-5 sm:p-6"><CarrierTracking order={order} /></Card>
+          )}
 
           <Card className="p-5 sm:p-6">
             <h3 className="text-sm font-semibold text-[#111] mb-2">{t('account.orders.items', { n: itemCount })}</h3>

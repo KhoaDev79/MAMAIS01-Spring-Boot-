@@ -9,14 +9,14 @@
  *  - 'split' : 2 ảnh cạnh nhau (điện thoại: xếp dọc)
  */
 export const HOME_BANNERS = [
-  { id: 'banner-1', enabled: true, layout: 'full', images: [{ slot: 'home.banner1', alt: 'MAMAIS01 campaign' }] },
+  { id: 'banner-1', enabled: true, layout: 'full', images: [{ slot: 'home.banner1', alt: 'MAMAÉ Atelier campaign' }] },
   {
     id: 'banner-2', enabled: true, layout: 'split', images: [
-      { slot: 'home.banner2a', alt: 'MAMAIS01 campaign' },
-      { slot: 'home.banner2b', alt: 'MAMAIS01 campaign' },
+      { slot: 'home.banner2a', alt: 'MAMAÉ Atelier campaign' },
+      { slot: 'home.banner2b', alt: 'MAMAÉ Atelier campaign' },
     ],
   },
-  { id: 'banner-3', enabled: true, layout: 'full', images: [{ slot: 'home.banner3', alt: 'MAMAIS01 campaign' }] },
+  { id: 'banner-3', enabled: true, layout: 'full', images: [{ slot: 'home.banner3', alt: 'MAMAÉ Atelier campaign' }] },
 ];
 
 /**
@@ -29,9 +29,9 @@ export const BANNER_MOTION = { frameFrom: 1, frameTo: 0.82, imageFrom: 1.1, imag
 /** Trang Fashion Storytelling (THE NEW ở cuối trang chủ dẫn sang). */
 export const STORY_PATH = '/the-new';
 
-const img = (slot, alt = 'MAMAIS01 lookbook') => ({ slot, alt });
+const img = (slot, alt = 'MAMAÉ Atelier lookbook') => ({ slot, alt });
 /** Ảnh kèm chú thích (hiện khi rê chuột / dưới ảnh lookbook). */
-const cap = (slot, caption) => ({ slot, alt: `MAMAIS01 ${caption}`, caption });
+const cap = (slot, caption) => ({ slot, alt: `MAMAÉ Atelier ${caption}`, caption });
 
 /**
  * Fashion Storytelling (trang STORY_PATH, cuộn liên tục). Thứ tự mảng = thứ tự hiển thị.

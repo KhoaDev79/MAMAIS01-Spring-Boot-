@@ -1,10 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import useProducts from '@/hooks/useProducts';
 import FilterSidebar from '@/components/FilterSidebar';
 import SortSidebar from '@/components/SortSidebar';
-import ProductCard from '@/components/ProductCard';
 import { Sparkles } from 'lucide-react';
 import { track } from '@/lib/tracking/tracker';
 import Spinner from '@/components/ui/Spinner';
@@ -15,6 +14,11 @@ import CollectionHeader from '@/components/collection/CollectionHeader';
 import CollectionEmpty from '@/components/collection/CollectionEmpty';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
+import ShopBlock from '@/components/shop/ShopBlocks';
+
+import { buildBlocks, resolveLayout } from '@/utils/shopLayout';
+import { getShopLayoutAPI } from '@/api/shopLayoutApi';
+import { useAsyncData } from '@/hooks/useAsyncData';
 
 const ShopPage = () => {
   const { t } = useT();
@@ -50,12 +54,19 @@ const ShopPage = () => {
   }, [searchTerm, isLoading, pagination.total, aiMatchIds.length]);
 
   useEffect(() => {
-    document.title = `${t('meta.shop')} — MAMAIS01`;
+    document.title = `${t('meta.shop')} — MAMAÉ Atelier`;
   }, [t]);
   const [sortField, sortOrder] = filters.sort
     ? [filters.sort, filters.order]
     : ['position', 'asc'];
   const sortValue = `${sortField}-${sortOrder}`;
+
+  // Bố cục admin tự xếp (Admin → Product Grid): chỉ dùng ở chế độ xem mặc định — khách lọc / tìm / sắp xếp khác thì dùng
+  // bố cục tự động để đúng kết quả khách chọn. Lỗi tải / chưa xếp → bố cục tự động.
+  const loadLayout = useCallback(() => getShopLayoutAPI().then(({ data }) => data?.layout || null).catch(() => null), []);
+  const { data: adminLayout } = useAsyncData(loadLayout);
+  const defaultView = sortValue === 'position-asc' && !searchTerm && !filters.collection && !filters.category && !filters.gender
+    && !filters.availability && !filters.minPrice && !filters.maxPrice && !filters.sizes && !filters.colors;
 
   // extra: bộ lọc khác đổi cùng lúc (vd. nút "Xóa" của khung sắp xếp bỏ luôn lọc tình trạng hàng)
   const handleSortChange = (val, extra = {}) => {
@@ -199,13 +210,11 @@ const ShopPage = () => {
               onClear={clearFilters}
             />
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-2 sm:gap-x-4 lg:gap-x-5 gap-y-6 lg:gap-y-10 px-2 sm:px-4 lg:px-5 pt-5">
-              {/* 3 cột trên máy tính (ảnh lớn hơn); 12 sản phẩm / trang = đúng 4 hàng, không dư; các ô cách nhau, không kẻ viền */}
-              {products.map((product) => (
-                <div key={product._id} className="bg-white">
-                  <ProductCard product={product} aiMatch={aiSet.has(product._id)} />
-                </div>
-              ))}
+            <div className="flex flex-col gap-y-12 lg:gap-y-[15vw] px-1.5 sm:px-2 lg:px-[11vw] pt-5 lg:pt-[6vw] lg:pb-[6vw]">
+              {/* Các khối bố cục (xem utils/shopLayout): cách nhau khoảng trống lớn; trong khối 2 hàng các hàng gần hơn.
+                  Máy tính 4 cột; điện thoại 2 cột, ô ảnh lớn / thẻ lớn phủ ngang */}
+              {(defaultView && adminLayout ? resolveLayout(adminLayout, products) : buildBlocks(products, !filters.collection))
+                .map((block, b) => <ShopBlock key={`${block.type}-${b}`} block={block} img={img} aiSet={aiSet} t={t} />)}
             </div>
           )}
 

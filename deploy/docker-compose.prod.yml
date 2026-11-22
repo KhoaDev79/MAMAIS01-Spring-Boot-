@@ -1,0 +1,123 @@
+# Production trên VM (Google Compute Engine). Chạy từ thư mục gốc repo:
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+# (hoặc dùng deploy/deploy.sh). Biến cho file này (API_DOMAIN) đọc từ deploy/.env.
+# Secret của ứng dụng vẫn nằm ở backend/.env như khi phát triển.
+#
+# Khác với docker-compose.yml (dev):
+#   - Chỉ Caddy mở cổng ra Internet (80/443, tự cấp chứng chỉ HTTPS Let's Encrypt).
+#     Backend / PostgreSQL / Redis KHÔNG mở cổng công khai.
+#   - Không có Adminer và Cloudflare tunnel.
+#   - Giới hạn bộ nhớ JVM, giới hạn dung lượng log.
+name: mamais01
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    container_name: mamais01-caddy
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Chưa đặt API_DOMAIN trong deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data     # chứng chỉ HTTPS — giữ lại để không bị Let's Encrypt giới hạn khi chạy lại
+      - caddy-config:/config
+    depends_on:
+      - backend
+    networks: [app]
+    logging: *default-logging
+    restart: unless-stopped
+
+  backend:
+    build: ../backend
+    image: mamais01-backend:latest
+    container_name: mamais01-backend
+    env_file:
+      - ../backend/.env
+    environment:
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      # Request từ trình duyệt đi qua Caddy (cùng mạng Docker bên dưới) → tin X-Forwarded-For từ dải này
+      # để giới hạn tần suất tính theo IP thật của khách. Caddy ghi đè X-Forwarded-For do khách tự gửi.
+      TRUSTED_PROXIES: 172.28.0.0/16
+      SWAGGER_ENABLED: "false"
+      TZ: UTC
+      # JVM dùng tối đa ~45% RAM của VM (phần còn lại cho PostgreSQL, Redis, Caddy, hệ điều hành)
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=45 -XX:+ExitOnOutOfMemoryError}
+    expose:
+      - "8080" # chỉ trong mạng Docker, Internet đi qua Caddy
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks: [app]
+    logging: *default-logging
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16.8-alpine
+    container_name: mamais01-postgres
+    env_file:
+      - ../backend/.env
+    environment:
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      # Chỉ chính VM truy cập được. Xem dữ liệu từ máy mình bằng SSH tunnel (xem deploy/README.md)
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks: [app]
+    logging: *default-logging
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4.2-alpine
+    container_name: mamais01-redis
+    env_file:
+      - ../backend/.env
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [app]
+    logging: *default-logging
+    restart: unless-stopped
+
+networks:
+  app:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16 # cố định để TRUSTED_PROXIES ở trên luôn đúng
+
+volumes:
+  postgres-data:
+  redis-data:
+  caddy-data:
+  caddy-config:

@@ -50,7 +50,8 @@ function CardSkeleton() {
 
 /**
  * Thẻ thành viên (spec mục 4): nền đen, tên khách, tổng chi tiêu, thanh tiến độ trong khoảng hạng hiện tại → hạng kế.
- * Hạng MAMAIS01 (cao nhất): thẻ đặc biệt — viền ánh kim, chữ MAMAIS01 lớn mờ làm họa tiết, không còn thanh tiến độ.
+ * Hạng cao nhất (mã MAMAIS01, tên hiển thị MAMAÉ): thẻ đặc biệt — viền ánh kim, logo MAMAÉ Atelier lớn mờ làm họa tiết,
+ * không còn thanh tiến độ.
  */
 export default function MembershipCard() {
   const user = useAuthStore((s) => s.user);
@@ -77,12 +78,9 @@ export default function MembershipCard() {
       )}
       {/* Họa tiết */}
       {top ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-6 -bottom-6 font-black leading-none select-none"
-          style={{ fontSize: 120, letterSpacing: '-0.06em', color: 'rgba(255,255,255,0.05)' }}
-        >
-          MAMAIS01
+        <span aria-hidden="true" className="pointer-events-none absolute -right-6 -bottom-4 select-none"
+          style={{ fontSize: 88, opacity: 0.06 }}>
+          <Logo variant="light" size="inherit" />
         </span>
       ) : (
         <svg aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 opacity-[0.07]" width="220" height="220" viewBox="0 0 220 220" fill="none">

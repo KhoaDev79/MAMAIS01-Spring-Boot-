@@ -8,7 +8,7 @@ import { Card, SectionHeader } from './AccountShell';
 /** Liên hệ shop — thông tin lấy từ cấu hình chung của shop (cùng nguồn với chatbot), không ghi cứng ở đây. */
 export default function ContactSection() {
   const { t } = useT();
-  useEffect(() => { document.title = `${t('meta.contact')} — MAMAIS01`; }, [t]);
+  useEffect(() => { document.title = `${t('meta.contact')} — MAMAÉ Atelier`; }, [t]);
 
   const channels = [
     { href: SHOP_CONTACT.messenger, icon: MessageCircle, title: t('account.contact.messenger'), sub: t('account.contact.fastest'), external: true },

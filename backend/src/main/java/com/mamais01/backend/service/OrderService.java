@@ -11,8 +11,6 @@ import com.mamais01.backend.order.service.OrderPricing;
 import com.mamais01.backend.order.service.OrderStateMachine;
 import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
-import com.mamais01.backend.shipping.MockSpxProvider;
-import com.mamais01.backend.shipping.ShippingProvider;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Page;
@@ -47,14 +45,6 @@ public class OrderService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setMembership(MembershipService membership) {
         this.membership = membership;
-    }
-
-    /** Hãng vận chuyển tạo vận đơn khi đơn chuyển sang "đang giao". Mặc định SPX mô phỏng (test unit không cần gắn). */
-    private ShippingProvider shipping = new MockSpxProvider();
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    void setShippingProvider(ShippingProvider shipping) {
-        this.shipping = shipping;
     }
     private final InventoryService inventory;
 
@@ -347,10 +337,11 @@ public class OrderService {
         result.put("province", order.getShippingInfo() != null ? order.getShippingInfo().getProvince() : null);
         result.put("createdAt", order.getCreatedAt());
         result.put("deliveredAt", order.getDeliveredAt());
-        result.put("carrier", order.getCarrier());
-        result.put("trackingNumber", order.getTrackingNumber());
-        result.put("shippedAt", order.getShippedAt());
         result.put("cancelledAt", order.getCancelledAt());
+        // Link tra cứu SPX (đơn đã giao cho hãng); đơn hủy thì không hiện
+        boolean showTracking = !"cancelled".equals(order.getOrderStatus());
+        result.put("trackingUrl", showTracking ? order.getTrackingUrl() : null);
+        result.put("trackingNumber", showTracking ? order.getTrackingNumber() : null);
         return result;
     }
 
@@ -448,11 +439,6 @@ public class OrderService {
             }
         }
 
-        // Giao cho hãng vận chuyển: tạo vận đơn (sau mọi kiểm tra ở trên — đơn bị chặn thì không sinh mã)
-        if (statusChanges && "shipping".equals(orderStatus) && order.getTrackingNumber() == null) {
-            note = attachShipment(order);
-        }
-
         Order saved = orderStore.update(order, actor, note);
 
         // Báo khách khi đơn được xác nhận / đang giao / giao thành công / bị hủy (qua outbox, gửi sau khi lưu xong)
@@ -463,36 +449,70 @@ public class OrderService {
         return saved;
     }
 
+    /** Tên miền được phép cho link tra cứu vận chuyển (SPX và tên miền con) — link này được gửi cho khách qua email. */
+    static final java.util.Set<String> TRACKING_HOSTS = java.util.Set.of("spx.vn");
+    private static final java.util.regex.Pattern TRACKING_NUMBER = java.util.regex.Pattern.compile("^[A-Z0-9-]{4,40}$");
+    /** Trạng thái được gắn link tra cứu: đã xác nhận (vừa tạo vận đơn trên SPX), đang giao, đã giao (sửa lại link). */
+    private static final java.util.Set<String> TRACKING_STATUSES = java.util.Set.of("confirmed", "shipping", "completed");
+
     /**
-     * Nút "Tạo vận đơn" của admin. Đơn đã xác nhận → chuyển sang đang giao (sinh mã vận đơn, ghi lịch sử, email khách)
-     * qua đúng {@link #updateOrderStatus}. Đơn đang giao nhưng chưa có mã (đơn cũ) → chỉ bổ sung mã. Đã có mã → trả nguyên
-     * (bấm lại / gửi lại không sinh mã mới).
+     * Admin gắn link tra cứu SPX (và mã vận đơn, tùy chọn) vào đơn sau khi tạo vận đơn trên SPX. Để trống link = gỡ link.
+     * {@code notify}: đơn "Đã xác nhận" → chuyển sang "Đang giao" (khách nhận email kèm link); đơn "Đang giao" → gửi lại
+     * email "Đang giao" có link mới. Đơn đã giao không gửi email.
      */
     @Transactional
-    public Order createShipment(String id, String actor) {
+    public Order updateTracking(String id, String trackingUrl, String trackingNumber, boolean notify, String actor) {
         Order order = orderStore.findByIdForUpdate(id)
                 .orElseThrow(() -> ApiException.notFound("Order not found"));
-        if (order.getTrackingNumber() != null) return order;
-        return switch (order.getOrderStatus()) {
-            case "confirmed" -> updateOrderStatus(id, "shipping", null, actor);
-            case "shipping" -> orderStore.update(order, actor, attachShipment(order));
-            default -> throw ApiException.badRequest("Chỉ tạo vận đơn cho đơn đã xác nhận (đơn đang ở trạng thái \""
-                    + OrderStateMachine.label(order.getOrderStatus()) + "\")");
-        };
+        String status = order.getOrderStatus();
+        if (!TRACKING_STATUSES.contains(status)) {
+            throw ApiException.badRequest("Chỉ gắn link vận chuyển cho đơn đã xác nhận, đang giao hoặc đã giao (đơn đang \""
+                    + OrderStateMachine.label(status) + "\")");
+        }
+        String url = normalizeTrackingUrl(trackingUrl);
+        String number = trackingNumber == null || trackingNumber.isBlank() ? null : trackingNumber.trim().toUpperCase();
+        if (number != null && !TRACKING_NUMBER.matcher(number).matches()) {
+            throw ApiException.badRequest("Mã vận đơn chỉ gồm chữ, số, dấu gạch ngang (4–40 ký tự)");
+        }
+        if (url == null && number != null) throw ApiException.badRequest("Vui lòng nhập link tra cứu vận chuyển");
+        if (url == null && notify) throw ApiException.badRequest("Chưa có link tra cứu để gửi cho khách");
+
+        boolean changed = !java.util.Objects.equals(url, order.getTrackingUrl())
+                || !java.util.Objects.equals(number, order.getTrackingNumber());
+        order.setTrackingUrl(url);
+        order.setTrackingNumber(number);
+        Order saved = changed
+                ? orderStore.update(order, actor, url == null ? "Gỡ link vận chuyển" : "Cập nhật link vận chuyển SPX")
+                : order;
+
+        if (notify) {
+            if ("confirmed".equals(status)) {
+                // Đã giao cho SPX → "Đang giao": cùng kiểm tra + lịch sử + email như đổi trạng thái thường
+                return updateOrderStatus(id, "shipping", null, actor);
+            }
+            if ("shipping".equals(status)) notifier.statusChanged(saved.getId());
+        }
+        populateUserObj(saved);
+        return saved;
     }
 
-    /** Gắn vận đơn mới vào đơn (chưa lưu). Trả về ghi chú cho lịch sử đơn. */
-    private String attachShipment(Order order) {
-        for (int attempt = 0; attempt < 5; attempt++) {
-            String code = shipping.createTrackingNumber(order);
-            if (code == null || code.isBlank() || orderStore.trackingNumberExists(code)) continue;
-            order.setCarrier(shipping.code());
-            order.setTrackingNumber(code);
-            order.setShippedAt(Instant.now());
-            log.info("[shipment] Đơn {} → vận đơn {} {}", order.getId(), shipping.displayName(), code);
-            return "Tạo vận đơn " + shipping.displayName() + ": " + code;
+    /** Link tra cứu: https, đúng tên miền SPX, không chứa thông tin đăng nhập; trống → null. */
+    static String normalizeTrackingUrl(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String s = raw.trim();
+        if (s.length() > 500) throw ApiException.badRequest("Link tra cứu quá dài (tối đa 500 ký tự)");
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(s);
+        } catch (java.net.URISyntaxException e) {
+            throw ApiException.badRequest("Link tra cứu không hợp lệ");
         }
-        throw new IllegalStateException("Không tạo được mã vận đơn duy nhất");
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        boolean allowedHost = TRACKING_HOSTS.stream().anyMatch(h -> host.equals(h) || host.endsWith("." + h));
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getUserInfo() != null || !allowedHost) {
+            throw ApiException.badRequest("Link tra cứu phải là link https của SPX (spx.vn)");
+        }
+        return s;
     }
 
     @Transactional

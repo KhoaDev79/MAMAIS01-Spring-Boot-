@@ -23,23 +23,23 @@ export const COOKIE_TABS_EN = [
     key: 'functional',
     title: 'Functional cookies',
     status: 'Always on',
-    body: ['These make features on the website more convenient. The data stays in your browser and is never sent to MAMAIS01 servers.'],
+    body: ['These make features on the website more convenient. The data stays in your browser and is never sent to MAMAÉ Atelier servers.'],
     items: ['Your chat history with the virtual assistant (deleted after 24 hours)', 'Recently viewed products', 'Remembering that you have seen the welcome message'],
   },
   {
     key: 'analytics',
     title: 'Performance and analytics cookies',
     toggle: true,
-    body: ['These help MAMAIS01 understand how customers use the website so we can improve it and make better recommendations. Data is recorded anonymously. If you turn them off, we delete the anonymous ID from your browser and stop recording.'],
+    body: ['These help MAMAÉ Atelier understand how customers use the website so we can improve it and make better recommendations. Data is recorded anonymously. If you turn them off, we delete the anonymous ID from your browser and stop recording.'],
     items: ['Pages and products viewed', 'Adding / removing products from your bag, starting checkout, placing orders', 'How often the virtual assistant is opened and messaged (never the content)'],
   },
   {
     key: 'policy',
     title: 'Cookie policy',
     body: [
-      'MAMAIS01 only uses cookies for the purposes described in the other sections. Analytics cookies only run with your consent, and the data is recorded anonymously.',
+      'MAMAÉ Atelier only uses cookies for the purposes described in the other sections. Analytics cookies only run with your consent, and the data is recorded anonymously.',
       'You can change your choice or withdraw your consent at any time via “Cookies” at the bottom of the page. If you decline, we delete the anonymous ID from your browser and stop recording; your bag and sign-in keep working as normal.',
-      'Data is processed in accordance with Decree 13/2023/ND-CP on personal data protection: collected only with consent and only for the stated purposes. For any questions, please contact MAMAIS01 via the Contact page.',
+      'Data is processed in accordance with Decree 13/2023/ND-CP on personal data protection: collected only with consent and only for the stated purposes. For any questions, please contact MAMAÉ Atelier via the Contact page.',
     ],
     itemsTitle: 'We do NOT collect',
     items: [

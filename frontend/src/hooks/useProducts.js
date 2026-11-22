@@ -9,6 +9,9 @@ import { useAsyncData } from './useAsyncData';
  * useProducts — manages product list with server-side filter/search/pagination
  * Used by ShopPage
  */
+/** Số sản phẩm mỗi trang Shop: lấy hết trong 1 lần (API cho tối đa 100). */
+const ALL_IN_ONE_PAGE = 100;
+
 const useProducts = () => {
   const { t } = useT();
   const searchParams = useSearchParams();
@@ -36,6 +39,8 @@ const useProducts = () => {
     const params = Object.fromEntries(
       Object.entries(filters).filter(([, v]) => v !== '' && v !== null && !Number.isNaN(v))
     );
+    // Hiện tất cả sản phẩm trong 1 trang (tối đa 100 — giới hạn của API; vượt quá thì thanh phân trang tự hiện)
+    params.limit = ALL_IN_ONE_PAGE;
     const { data } = await getProductsAPI(params);
     return data;
   }, [searchParams]);

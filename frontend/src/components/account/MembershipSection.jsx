@@ -57,7 +57,7 @@ function Ladder({ tiers, current, spend }) {
 export default function MembershipSection() {
   const { membership: m, membershipLoading } = useAccount();
   const { t } = useT();
-  useEffect(() => { document.title = `${t('meta.membership')} — MAMAIS01`; }, [t]);
+  useEffect(() => { document.title = `${t('meta.membership')} — MAMAÉ Atelier`; }, [t]);
 
   const rules = [
     { icon: BadgePercent, title: t('account.member.r1t'), text: t('account.member.r1') },

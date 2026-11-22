@@ -2,7 +2,7 @@ import AdminSidebar from '@/components/admin/components/AdminSidebar';
 import RequireAdmin from '@/components/admin/components/RequireAdmin';
 
 export const metadata = {
-  title: 'MAMAIS01 Admin',
+  title: 'MAMAÉ Atelier Admin',
 };
 
 /** Trang quản trị: không có thanh điều hướng / footer của cửa hàng — chỉ thanh menu admin + nội dung. */

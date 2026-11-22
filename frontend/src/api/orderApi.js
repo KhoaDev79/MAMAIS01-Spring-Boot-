@@ -14,10 +14,8 @@ export const getAdminStatsAPI = () => axiosClient.get('/admin/orders/stats');
 export const getDetailedReportsAPI = (params) => axiosClient.get('/admin/orders/reports', { params });
 export const updateOrderStatusAPI = (id, data) => axiosClient.put(`/admin/orders/${id}/status`, data);
 export const updateOrderShippingAPI = (id, data) => axiosClient.put(`/admin/orders/${id}/shipping`, data);
+// Link tra cứu SPX: { trackingUrl, trackingNumber?, notify? } — notify: đơn đã xác nhận → Đang giao + email; đang giao → gửi lại email
+export const updateOrderTrackingAPI = (id, data) => axiosClient.put(`/admin/orders/${id}/tracking`, data);
 
 // Trang tài khoản (9.3): số đơn theo trạng thái cho các tab
 export const getMyOrderCountsAPI = () => axiosClient.get('/orders/my/counts');
-
-// Vận đơn (SPX mô phỏng): đơn đã xác nhận → tạo mã vận đơn + chuyển "đang giao"; hàng loạt trả kết quả từng đơn
-export const createShipmentAPI = (id) => axiosClient.post(`/admin/orders/${id}/shipment`);
-export const createShipmentsAPI = (ids) => axiosClient.post('/admin/orders/shipments', { ids });

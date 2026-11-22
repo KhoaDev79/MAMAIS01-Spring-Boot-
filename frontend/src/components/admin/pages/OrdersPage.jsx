@@ -1,12 +1,14 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { Eye, X, Truck, Printer } from 'lucide-react';
+import { Eye, X, Printer, Truck, ExternalLink } from 'lucide-react';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
-import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI, createShipmentAPI, createShipmentsAPI } from '@/api/orderApi';
-import { carrierName, canCreateShipment, canPrintLabel } from '@/utils/shipping';
+import { getAllOrdersAPI, updateOrderStatusAPI, updateOrderShippingAPI } from '@/api/orderApi';
+import { canPrintReceipt } from '@/utils/receipt';
+import { canEditTracking } from '@/utils/tracking';
+import TrackingLinkModal from '@/components/admin/components/TrackingLinkModal';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS } from '@/utils/constants';
 import { orderCode } from '@/utils/orderCode';
@@ -31,9 +33,9 @@ const AdminOrdersPage = () => {
   const [isEditingShipping, setIsEditingShipping] = useState(false);
   const [editShippingForm, setEditShippingForm] = useState({});
   const [isSavingShipping, setIsSavingShipping] = useState(false);
-  // Đơn đang chọn (in tem / tạo vận đơn hàng loạt). Chỉ tính các đơn của trang đang xem.
+  // Đơn đang chọn (in hóa đơn hàng loạt). Chỉ tính các đơn của trang đang xem.
   const [selectedIds, setSelectedIds] = useState(() => new Set());
-  const [isBulkShipping, setIsBulkShipping] = useState(false);
+  const [trackingOrder, setTrackingOrder] = useState(null); // đơn đang mở ô nhập link SPX
 
   const loadOrders = useCallback(async () => {
     try {
@@ -56,8 +58,7 @@ const AdminOrdersPage = () => {
 
   const selectedOrders = orders.filter((o) => selectedIds.has(o._id));
   const allSelected = orders.length > 0 && selectedOrders.length === orders.length;
-  const shippableSelected = selectedOrders.filter(canCreateShipment);
-  const printableSelected = selectedOrders.filter(canPrintLabel);
+  const printableSelected = selectedOrders.filter(canPrintReceipt);
 
   const toggleSelect = (id) => setSelectedIds((prev) => {
     const next = new Set(prev);
@@ -66,51 +67,10 @@ const AdminOrdersPage = () => {
   });
   const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(orders.map((o) => o._id)));
 
-  /** Mở trang in tem (tab mới) cho các đơn đã có mã vận đơn. */
-  const printLabels = (list) => {
+  /** Mở trang in hóa đơn bán hàng (tab mới, khổ giấy nhiệt 80 mm) cho các đơn chưa hủy. */
+  const printReceipts = (list) => {
     if (!list.length) return;
-    window.open(`/admin/orders/labels?ids=${list.map((o) => o._id).join(',')}`, '_blank', 'noopener');
-  };
-
-  /** Tạo vận đơn 1 đơn: đơn đã xác nhận → có mã SPX + chuyển "Đang giao" (khách nhận email kèm mã). */
-  const handleCreateShipment = async (order) => {
-    const unpaidTransfer = order.paymentMethod === 'bank_transfer' && order.paymentStatus !== 'paid';
-    if (unpaidTransfer && !window.confirm('Đơn chuyển khoản chưa ghi nhận thanh toán. Bạn ĐÃ NHẬN ĐƯỢC TIỀN của khách chưa?\n\nOK = đã nhận tiền, tạo vận đơn.')) return;
-    setUpdatingId(order._id);
-    try {
-      // Chuyển khoản: ghi nhận đã trả tiền cùng lúc chuyển "Đang giao" (server tạo vận đơn ở bước này)
-      const { data: res } = unpaidTransfer
-        ? await updateOrderStatusAPI(order._id, { orderStatus: 'shipping', paymentStatus: 'paid' })
-        : await createShipmentAPI(order._id);
-      toast.success(`Đã tạo vận đơn ${res.order?.trackingNumber || ''}`);
-      fetchOrders();
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Tạo vận đơn thất bại');
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  /** Tạo vận đơn hàng loạt cho các đơn đang chọn; đơn lỗi được báo riêng, không làm hỏng các đơn khác. */
-  const handleBulkShip = async () => {
-    const list = shippableSelected;
-    if (!list.length) return;
-    if (!window.confirm(`Tạo vận đơn SPX cho ${list.length} đơn và chuyển sang "Đang giao"?`)) return;
-    setIsBulkShipping(true);
-    try {
-      const { data: res } = await createShipmentsAPI(list.map((o) => o._id));
-      const failed = (res.results || []).filter((r) => !r.ok);
-      if (res.created > 0) toast.success(`Đã tạo ${res.created} vận đơn`);
-      if (failed.length) {
-        const codeOf = (id) => orderCode(list.find((o) => o._id === id) || { _id: id });
-        toast.error(failed.map((r) => `${codeOf(r.id)}: ${r.message}`).join('\n'), { duration: 8000 });
-      }
-      fetchOrders();
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Tạo vận đơn thất bại');
-    } finally {
-      setIsBulkShipping(false);
-    }
+    window.open(`/admin/orders/receipts?ids=${list.map((o) => o._id).join(',')}`, '_blank', 'noopener');
   };
 
   const handleStatusUpdate = async (order, newStatus) => {
@@ -128,15 +88,21 @@ const AdminOrdersPage = () => {
     setUpdatingId(orderId);
     try {
       const { data: res } = await updateOrderStatusAPI(orderId, body);
-      toast.success(res.order?.trackingNumber && newStatus === 'shipping'
-        ? `Đã chuyển sang Đang giao — vận đơn ${res.order.trackingNumber}`
-        : 'Cập nhật trạng thái thành công');
+      toast.success('Cập nhật trạng thái thành công');
       fetchOrders();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Cập nhật thất bại');
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  /** Lưu link SPX xong: cập nhật đơn trong bảng + modal chi tiết (trạng thái có thể đã sang "Đang giao"). */
+  const onTrackingSaved = (updated) => {
+    setTrackingOrder(null);
+    setData((prev) => prev && { ...prev, orders: prev.orders.map((o) => (o._id === updated._id ? updated : o)) });
+    setSelectedOrder((cur) => (cur && cur._id === updated._id ? updated : cur));
+    if (filterStatus && updated.orderStatus !== filterStatus) fetchOrders(); // đơn đổi trạng thái → rời tab đang lọc
   };
 
   const handleEditShippingClick = () => {
@@ -195,13 +161,9 @@ const AdminOrdersPage = () => {
           {selectedOrders.length > 0 && (
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs text-[#6B6B6B]">Đã chọn {selectedOrders.length}</span>
-              <button type="button" onClick={handleBulkShip} disabled={!shippableSelected.length || isBulkShipping}
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-normal font-medium px-4 py-2 text-white bg-black hover:bg-black/80 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors">
-                <Truck size={14} /> {isBulkShipping ? 'Đang tạo…' : `Tạo vận đơn (${shippableSelected.length})`}
-              </button>
-              <button type="button" onClick={() => printLabels(printableSelected)} disabled={!printableSelected.length}
+              <button type="button" onClick={() => printReceipts(printableSelected)} disabled={!printableSelected.length}
                 className="inline-flex items-center gap-2 text-xs uppercase tracking-normal font-medium px-4 py-2 text-[#111] border border-[#111] hover:bg-[#F5F5F5] disabled:border-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors">
-                <Printer size={14} /> In tem ({printableSelected.length})
+                <Printer size={14} /> In hóa đơn ({printableSelected.length})
               </button>
               <button type="button" onClick={() => setSelectedIds(new Set())} className="text-xs text-[#6B6B6B] hover:text-[#111] underline underline-offset-2">
                 Bỏ chọn
@@ -268,8 +230,11 @@ const AdminOrdersPage = () => {
                           <span className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[order.orderStatus]}`} />
                           {status?.label}
                         </span>
-                        {order.trackingNumber && (
-                          <p className="mt-1 font-mono text-[11px] text-[#6B6B6B]" title={carrierName(order.carrier)}>{order.trackingNumber}</p>
+                        {order.trackingUrl && order.orderStatus !== 'cancelled' && (
+                          <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer" title={order.trackingUrl}
+                            className="mt-1 flex items-center gap-1 text-[11px] text-[#6B6B6B] hover:text-[#111] underline underline-offset-2">
+                            SPX{order.trackingNumber ? ` · ${order.trackingNumber}` : ''} <ExternalLink size={10} />
+                          </a>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -291,23 +256,23 @@ const AdminOrdersPage = () => {
                           >
                             <Eye size={16} />
                           </button>
-                          {canCreateShipment(order) && (
+                          {canEditTracking(order) && (
                             <button
-                              onClick={() => handleCreateShipment(order)}
-                              disabled={updatingId === order._id}
-                              className="p-1.5 text-[#6B6B6B] hover:text-[#111] hover:bg-[#F5F5F5] rounded transition-colors disabled:opacity-40"
-                              title="Tạo vận đơn SPX"
-                              aria-label={`Tạo vận đơn cho đơn ${orderCode(order)}`}
+                              type="button"
+                              onClick={() => setTrackingOrder(order)}
+                              className={`p-1.5 rounded transition-colors hover:bg-[#F5F5F5] ${order.trackingUrl ? 'text-[#111]' : 'text-[#6B6B6B] hover:text-[#111]'}`}
+                              title={order.trackingUrl ? 'Sửa link vận chuyển SPX' : 'Thêm link vận chuyển SPX'}
+                              aria-label={`${order.trackingUrl ? 'Sửa' : 'Thêm'} link vận chuyển SPX đơn ${orderCode(order)}`}
                             >
-                              <Truck size={16} />
+                              <Truck size={16} strokeWidth={order.trackingUrl ? 2.25 : 1.75} />
                             </button>
                           )}
-                          {canPrintLabel(order) && (
+                          {canPrintReceipt(order) && (
                             <button
-                              onClick={() => printLabels([order])}
+                              onClick={() => printReceipts([order])}
                               className="p-1.5 text-[#6B6B6B] hover:text-[#111] hover:bg-[#F5F5F5] rounded transition-colors"
-                              title="In tem giao hàng"
-                              aria-label={`In tem đơn ${orderCode(order)}`}
+                              title="In hóa đơn bán hàng"
+                              aria-label={`In hóa đơn ${orderCode(order)}`}
                             >
                               <Printer size={16} />
                             </button>
@@ -346,6 +311,10 @@ const AdminOrdersPage = () => {
         )}
       </div>
 
+      {trackingOrder && (
+        <TrackingLinkModal order={trackingOrder} onClose={() => setTrackingOrder(null)} onSaved={onTrackingSaved} />
+      )}
+
       {/* Order Detail Modal */}
       {isModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 flex justify-center items-center p-4 bg-black/50 backdrop-blur-sm">
@@ -354,9 +323,17 @@ const AdminOrdersPage = () => {
               <h2 className="text-sm uppercase tracking-normal font-semibold text-[#111]">
                 Chi tiết đơn hàng {orderCode(selectedOrder)}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-[#6B6B6B] hover:text-[#111] transition-colors">
-                <X size={20} />
-              </button>
+              <div className="flex items-center gap-4">
+                {canPrintReceipt(selectedOrder) && (
+                  <button type="button" onClick={() => printReceipts([selectedOrder])}
+                    className="inline-flex items-center gap-2 text-xs uppercase tracking-normal font-medium px-3 py-1.5 text-[#111] border border-[#111] hover:bg-[#F5F5F5] transition-colors">
+                    <Printer size={14} /> In hóa đơn
+                  </button>
+                )}
+                <button onClick={() => setIsModalOpen(false)} className="text-[#6B6B6B] hover:text-[#111] transition-colors" aria-label="Đóng">
+                  <X size={20} />
+                </button>
+              </div>
             </div>
             
             <div className="p-6 space-y-8">
@@ -420,18 +397,26 @@ const AdminOrdersPage = () => {
                 )}
               </div>
 
-              {/* Vận đơn */}
-              {selectedOrder.trackingNumber && (
-                <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-[#FAFAFA]" style={{ border: '1px solid #E5E5E5' }}>
-                  <div className="text-sm text-[#111] space-y-1">
-                    <p><strong>Vận đơn:</strong> <span className="font-mono">{selectedOrder.trackingNumber}</span> · {carrierName(selectedOrder.carrier)}</p>
-                    {selectedOrder.shippedAt && <p className="text-xs text-[#6B6B6B]">Tạo lúc {formatDate(selectedOrder.shippedAt)}</p>}
+              {/* Vận chuyển SPX */}
+              {(canEditTracking(selectedOrder) || selectedOrder.trackingUrl) && (
+                <div>
+                  <div className="flex justify-between items-center mb-3">
+                    <h3 className="text-xs uppercase tracking-normal font-medium text-[#111]">Vận chuyển SPX</h3>
+                    {canEditTracking(selectedOrder) && (
+                      <button type="button" onClick={() => setTrackingOrder(selectedOrder)} className="text-[10px] uppercase font-medium text-[#6B6B6B] hover:text-[#111] underline">
+                        {selectedOrder.trackingUrl ? 'Sửa' : 'Thêm link'}
+                      </button>
+                    )}
                   </div>
-                  {canPrintLabel(selectedOrder) && (
-                    <button type="button" onClick={() => printLabels([selectedOrder])}
-                      className="inline-flex items-center gap-2 text-xs uppercase tracking-normal font-medium px-4 py-2 text-[#111] border border-[#111] hover:bg-white transition-colors">
-                      <Printer size={14} /> In tem
-                    </button>
+                  {selectedOrder.trackingUrl ? (
+                    <div className="text-sm text-[#111] space-y-1">
+                      {selectedOrder.trackingNumber && <p><strong>Mã vận đơn:</strong> <span className="font-mono">{selectedOrder.trackingNumber}</span></p>}
+                      <a href={selectedOrder.trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all text-[#111] underline underline-offset-2">
+                        {selectedOrder.trackingUrl} <ExternalLink size={12} className="shrink-0" />
+                      </a>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[#6B6B6B]">Chưa có link tra cứu. Tạo vận đơn trên SPX rồi bấm &quot;Thêm link&quot;.</p>
                   )}
                 </div>
               )}

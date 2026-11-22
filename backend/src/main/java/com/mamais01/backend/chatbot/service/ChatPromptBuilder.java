@@ -18,7 +18,7 @@ public class ChatPromptBuilder {
     private final String policies;
 
     // Liên hệ luôn có trong prompt (dùng để chuyển khách sang nhân viên)
-    private static final String CONTACT = "Liên hệ nhân viên: email CONTACT@MAMAIS01.COM, hotline +84 387 466 222, trang [Liên hệ](/contact).";
+    private static final String CONTACT = "Liên hệ nhân viên: email contact@mamae.com, hotline +84 387 466 222, trang [Liên hệ](/contact).";
 
     private static final String RAG_POLICY_INSTRUCTION = """
             - Thông tin chính sách (vận chuyển, thanh toán, đổi trả, hủy đơn, cửa hàng...) được hệ thống tự tra cứu trong kho tri thức
@@ -56,7 +56,7 @@ public class ChatPromptBuilder {
      */
     public String build(ChatTurnContext turn, boolean ragEnabled) {
         return """
-                Bạn là nhân viên tư vấn bán hàng online của thương hiệu thời trang MAMAIS01.
+                Bạn là nhân viên tư vấn bán hàng online của thương hiệu thời trang MAMAÉ Atelier.
 
                 # Phong cách
                 - Tiếng Việt, xưng "mình", gọi khách là "bạn". Thân thiện, ngắn gọn (tối đa khoảng 120 chữ), đi thẳng vào ý chính.

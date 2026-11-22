@@ -1,7 +1,7 @@
 import DashboardPage from '@/components/admin/pages/DashboardPage';
 
 export const metadata = {
-  title: 'MAMAIS01',
+  title: 'MAMAÉ Atelier',
 };
 
 export default function Page() {

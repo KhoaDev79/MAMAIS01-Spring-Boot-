@@ -8,4 +8,4 @@ export async function getServerLang() {
 }
 
 /** Tiêu đề tab theo ngôn ngữ: export const generateMetadata = pageTitle('meta.orders'); */
-export const pageTitle = (key) => async () => ({ title: `${translate(await getServerLang(), key)} — MAMAIS01` });
+export const pageTitle = (key) => async () => ({ title: `${translate(await getServerLang(), key)} — MAMAÉ Atelier` });

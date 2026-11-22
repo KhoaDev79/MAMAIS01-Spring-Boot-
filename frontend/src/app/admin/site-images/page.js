@@ -1,7 +1,7 @@
 import SiteImagesPage from '@/components/admin/pages/SiteImagesPage';
 
 export const metadata = {
-  title: 'MAMAIS01 - Hình ảnh website',
+  title: 'MAMAÉ Atelier - Hình ảnh website',
 };
 
 export default function Page() {

@@ -40,7 +40,7 @@ const AuthPage = () => {
   const afterLogin = () => (useAuthStore.getState().user?.role === 'admin' ? '/admin' : from);
 
   useEffect(() => {
-    document.title = `${t('meta.signIn')} — MAMAIS01`;
+    document.title = `${t('meta.signIn')} — MAMAÉ Atelier`;
     if (token) router.replace(useAuthStore.getState().user?.role === 'admin' ? '/admin' : from);
   }, [token, router, from, t]);
 
@@ -97,9 +97,12 @@ const AuthPage = () => {
             <ArrowLeft size={22} strokeWidth={1.5} />
           </button>
         )}
-        <Link href="/" aria-label={t('auth.homeAria')} className="w-fit">
-          <Logo variant="dark" size="hero" />
-        </Link>
+        {/* Logo căn giữa theo khối form (cùng bề rộng tối đa 552px) → thẳng trục với ô email và các nút; cách mép trên 1 đoạn */}
+        <div className="w-full max-w-[552px] flex justify-center mt-10 sm:mt-14 lg:mt-[7vh]">
+          <Link href="/" aria-label={t('auth.homeAria')} className="w-fit">
+            <Logo variant="dark" size="hero" />
+          </Link>
+        </div>
 
         <div className="w-full max-w-[552px] mt-14 lg:mt-auto lg:mb-auto lg:pt-16">
           {view === 'forgot' ? (

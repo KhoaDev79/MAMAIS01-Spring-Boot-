@@ -16,10 +16,10 @@ export async function generateMetadata() {
   const description = translate(lang, 'site.description');
   return {
     metadataBase: new URL(SITE_URL), // link tương đối trong metadata (canonical, ảnh) → link đầy đủ
-    title: 'MAMAIS01',
+    title: 'MAMAÉ Atelier',
     description,
     // khung xem trước khi chia sẻ link (Facebook, Messenger, Zalo…)
-    openGraph: { siteName: 'MAMAIS01', title: 'MAMAIS01', description, type: 'website', locale: lang === 'en' ? 'en_US' : 'vi_VN' },
+    openGraph: { siteName: 'MAMAÉ Atelier', title: 'MAMAÉ Atelier', description, type: 'website', locale: lang === 'en' ? 'en_US' : 'vi_VN' },
   };
 }
 

@@ -3,7 +3,7 @@ import { translate } from '@/i18n/translate';
 export async function generateMetadata() {
   const lang = await getServerLang();
   return {
-    title: `${translate(lang, 'metaExtra.contact')} — MAMAIS01`,
+    title: `${translate(lang, 'metaExtra.contact')} — MAMAÉ Atelier`,
   };
 }
 
@@ -21,8 +21,8 @@ export default async function ContactPage() {
             </h2>
           </div>
           <div>
-            <a href="mailto:CONTACT@MAMAIS01.COM" className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase leading-tight tracking-tight hover:text-gray-600 transition-colors">
-              CONTACT@MAMAIS01.COM
+            <a href="mailto:contact@mamae.com" className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black lowercase leading-tight tracking-tight hover:text-gray-600 transition-colors">
+              contact@mamae.com
             </a>
           </div>
         </div>
@@ -35,7 +35,7 @@ export default async function ContactPage() {
           </div>
           <div>
             <div className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase leading-tight tracking-tight">
-              MAMAIS01<br />
+              MAMAÉ Atelier<br />
               496/32/15 DƯƠNG QUẢNG HÀM<br />
               PHƯỜNG AN NHƠN, QUẬN GÒ VẤP<br />
               HCMC, VIETNAM 70000<br />

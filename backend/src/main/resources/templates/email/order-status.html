@@ -3,7 +3,7 @@
   Email cập nhật trạng thái đơn: đã xác nhận / đang giao / giao thành công / đã hủy.
   Biến: order, trackUrl, heading, message, steps (Đặt hàng → Xác nhận → Đang giao → Hoàn tất; mỗi bước {label, done}),
         cancelled (true = đơn đã hủy: không vẽ các bước), cancelReason, refundNote,
-        trackingNumber + carrierName (mã vận đơn, có khi đơn đã giao cho hãng vận chuyển).
+        carrierUrl + carrierNumber (link tra cứu / mã vận đơn SPX do admin gắn vào đơn; có thể trống).
 */-->
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
@@ -33,13 +33,20 @@
     </tr>
   </table>
 
-  <!--/* Mã vận đơn */-->
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;" th:if="${trackingNumber}">
+  <!--/* Vận chuyển SPX: nút mở thẳng trang tra cứu của SPX */-->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;" th:if="${carrierUrl}">
     <tr>
-      <td style="border:1px solid #e5e5e5;padding:12px 14px;font-size:13px;line-height:1.6;color:#555555;">
-        <span style="font-size:11px;font-weight:700;letter-spacing:1px;color:#8a8a8a;">MÃ VẬN ĐƠN</span><br>
-        <strong style="font-size:16px;letter-spacing:1px;color:#111111;font-family:Menlo,Consolas,monospace;" th:text="${trackingNumber}">SPXVN000000000000</strong>
-        <th:block th:if="${carrierName}"> · <span th:text="${carrierName}">SPX Express</span></th:block>
+      <td style="border:1px solid #e5e5e5;padding:14px;font-size:13px;line-height:1.6;color:#555555;">
+        <span style="font-size:11px;font-weight:700;letter-spacing:1px;color:#8a8a8a;">VẬN CHUYỂN · SPX EXPRESS</span><br>
+        <th:block th:if="${carrierNumber}">Mã vận đơn: <strong style="color:#111111;font-family:Menlo,Consolas,monospace;letter-spacing:0.5px;" th:text="${carrierNumber}">SPXVN000000000000</strong><br></th:block>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 0;">
+          <tr>
+            <td style="background:#111111;">
+              <a th:href="${carrierUrl}" target="_blank" rel="noopener noreferrer"
+                 style="display:inline-block;padding:12px 24px;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:1.5px;">THEO DÕI VẬN CHUYỂN</a>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>

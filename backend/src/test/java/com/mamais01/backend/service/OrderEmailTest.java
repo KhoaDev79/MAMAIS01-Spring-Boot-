@@ -93,7 +93,7 @@ class OrderEmailTest {
     void xacNhanDon_guiEmailGiaoHang_noiDungDayDu() throws Exception {
         order("u1", "khach@mail.com", "pending");
         notifier.sendConfirmation(ORDER_ID);
-        verify(email).send(eq("khach@mail.com"), eq("[MAMAIS01] Xác nhận đơn hàng #E5F6A0B1"), contains("Áo Thun"));
+        verify(email).send(eq("khach@mail.com"), eq("[MAMAÉ Atelier] Xác nhận đơn hàng #E5F6A0B1"), contains("Áo Thun"));
     }
 
     @Test
@@ -101,7 +101,7 @@ class OrderEmailTest {
         order("u1", null, "shipping");
         when(users.findEmailById("u1")).thenReturn(Optional.of("tk@mail.com"));
         notifier.sendStatusUpdate(ORDER_ID);
-        verify(email).send(eq("tk@mail.com"), eq("[MAMAIS01] Đơn hàng đang được giao #E5F6A0B1"), contains("đơn vị vận chuyển"));
+        verify(email).send(eq("tk@mail.com"), eq("[MAMAÉ Atelier] Đơn hàng đang được giao #E5F6A0B1"), contains("đơn vị vận chuyển"));
     }
 
     @Test
@@ -164,32 +164,23 @@ class OrderEmailTest {
         o.setOrderStatus("cancelled");
         o.setPaymentStatus("refunded");
         o.setCancelledReason("<b>Hết hàng</b>");
-        String html = OrderNotifier.statusHtml(o, "", "[MAMAIS01] Đơn hàng đã bị hủy DH2611210002");
+        String html = OrderNotifier.statusHtml(o, "", "[MAMAÉ Atelier] Đơn hàng đã bị hủy DH2611210002");
         org.assertj.core.api.Assertions.assertThat(html)
                 .contains("Đơn hàng đã bị hủy").contains("&lt;b&gt;Hết hàng&lt;/b&gt;").contains("đã hoàn tiền")
                 .doesNotContain("<b>Hết hàng</b>").doesNotContain("Đang giao</td>");
     }
 
     @org.junit.jupiter.api.Test
-    void emailDangGiao_coMaVanDon_donHuyThiKhong() {
+    void emailDangGiao_khongCoThongTinVanDon() {
         com.mamais01.backend.model.Order o = new com.mamais01.backend.model.Order();
         o.setId("6a1b2c3d4e5f60718293a4b6");
         o.setOrderNumber("DH2611210003");
         o.setItems(java.util.List.of());
         o.setTotalPrice(100000.0);
         o.setOrderStatus("shipping");
-        o.setCarrier("spx");
-        o.setTrackingNumber("SPXVN012345678901");
-        String html = OrderNotifier.statusHtml(o, "", "[MAMAIS01] Đơn hàng đang được giao DH2611210003");
-        org.assertj.core.api.Assertions.assertThat(html).contains("MÃ VẬN ĐƠN").contains("SPXVN012345678901").contains("SPX Express");
-
-        // Đơn cũ chưa có vận đơn → không có khối mã
-        o.setTrackingNumber(null);
-        org.assertj.core.api.Assertions.assertThat(OrderNotifier.statusHtml(o, "", "s")).doesNotContain("MÃ VẬN ĐƠN");
-        // Hủy khi đang giao → không nhắc mã vận đơn
-        o.setTrackingNumber("SPXVN012345678901");
-        o.setOrderStatus("cancelled");
-        org.assertj.core.api.Assertions.assertThat(OrderNotifier.statusHtml(o, "", "s")).doesNotContain("SPXVN012345678901");
+        String html = OrderNotifier.statusHtml(o, "", "[MAMAÉ Atelier] Đơn hàng đang được giao DH2611210003");
+        org.assertj.core.api.Assertions.assertThat(html).contains("Đơn hàng đang được giao")
+                .doesNotContain("VẬN ĐƠN").doesNotContain("SPX");
     }
 
     @org.junit.jupiter.api.Test

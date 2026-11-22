@@ -21,9 +21,9 @@ public class OpenApiConfig {
     OpenAPI mamais01OpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("MAMAIS01 API")
+                        .title("MAMAÉ Atelier API")
                         .version("v1")
-                        .description("API backend website thời trang MAMAIS01: sản phẩm, đơn hàng, mã giảm giá, tài khoản, "
+                        .description("API backend website thời trang MAMAÉ Atelier: sản phẩm, đơn hàng, mã giảm giá, tài khoản, "
                                 + "chatbot AI (Spring AI), tracking. Dữ liệu: PostgreSQL + MongoDB + Redis."))
                 .components(new Components().addSecuritySchemes(BEARER, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

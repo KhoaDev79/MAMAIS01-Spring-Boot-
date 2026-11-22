@@ -18,16 +18,16 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const lang = await getServerLang();
   const product = (await fetchBackend(`/products/slug/${encodeURIComponent(slug)}`))?.product;
-  if (!product || product.isActive === false) return { title: `${translate(lang, 'meta.product')} — MAMAIS01` };
+  if (!product || product.isActive === false) return { title: `${translate(lang, 'meta.product')} — MAMAÉ Atelier` };
 
-  const title = `${product.name} — MAMAIS01`;
+  const title = `${product.name} — MAMAÉ Atelier`;
   const description = summarize(product.description) || product.name;
   const images = (product.images || []).slice(0, 1).map((url) => ({ url, alt: product.name }));
   return {
     title,
     description,
     alternates: { canonical: `/products/${slug}` },
-    openGraph: { title, description, images, type: 'website', siteName: 'MAMAIS01' },
+    openGraph: { title, description, images, type: 'website', siteName: 'MAMAÉ Atelier' },
     twitter: { card: images.length ? 'summary_large_image' : 'summary', title, description, images: images.map((i) => i.url) },
   };
 }

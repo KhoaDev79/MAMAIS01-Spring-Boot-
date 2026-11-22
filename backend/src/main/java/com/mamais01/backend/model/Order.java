@@ -58,12 +58,11 @@ public class Order {
 
     private Instant deliveredAt;
 
-    /** Vận đơn: hãng ("spx"), mã vận đơn, lúc tạo vận đơn. Trống khi đơn chưa giao cho hãng. */
-    private String carrier;
+    /** Link tra cứu vận chuyển của SPX (admin nhập); null = chưa có. */
+    private String trackingUrl;
 
+    /** Mã vận đơn SPX (tùy chọn). */
     private String trackingNumber;
-
-    private Instant shippedAt;
 
     private Instant createdAt;
 

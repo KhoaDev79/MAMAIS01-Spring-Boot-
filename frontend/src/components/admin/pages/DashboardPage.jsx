@@ -53,7 +53,7 @@ const DashboardPage = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'Dashboard — MAMAIS01';
+    document.title = 'Dashboard — MAMAÉ Atelier';
     const fetchData = async () => {
       try {
         const [statsRes, reportsRes] = await Promise.all([

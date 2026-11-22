@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { trackOrderAPI } from '@/api/orderApi';
 import { formatVND } from '@/utils/formatCurrency';
+import CarrierTracking from '@/components/order/CarrierTracking';
 import { useT } from '@/i18n/LanguageProvider';
-import { carrierName } from '@/utils/shipping';
 
 /** Khách (kể cả chưa đăng nhập) tra cứu đơn bằng mã đơn + SĐT đặt hàng — dùng API công khai POST /orders/track. */
 export default function TrackOrderPage() {
@@ -63,9 +63,7 @@ export default function TrackOrderPage() {
             <p><strong>{t('track.payment')}:</strong> {t(`account.payment.${order.paymentMethod}`)} · {t(`account.paymentStatus.${order.paymentStatus}`)}</p>
             {order.createdAt && <p><strong>{t('track.placedAt')}:</strong> {new Date(order.createdAt).toLocaleDateString()}</p>}
             {order.province && <p><strong>{t('track.province')}:</strong> {order.province}</p>}
-            {order.trackingNumber && (
-              <p><strong>{t('track.trackingNumber')}:</strong> <span className="font-mono">{order.trackingNumber}</span> · {carrierName(order.carrier)}</p>
-            )}
+            <CarrierTracking order={order} className="pt-3 border-t border-gray-200" />
             <div className="pt-2 border-t border-gray-200">
               <p className="font-semibold mb-1">{t('track.items')}</p>
               <ul className="space-y-1">

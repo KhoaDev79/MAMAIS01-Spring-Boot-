@@ -19,7 +19,7 @@ import java.util.Map;
 public final class EmailTemplates {
 
     public static final String HOTLINE = "+84 387 466 222";
-    public static final String CONTACT_EMAIL = "CONTACT@MAMAIS01.COM";
+    public static final String CONTACT_EMAIL = "contact@mamae.com";
     private static final ZoneId VN = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private static final TemplateEngine ENGINE = build();
