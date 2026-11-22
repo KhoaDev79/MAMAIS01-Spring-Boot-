@@ -129,6 +129,10 @@ const CSS = `
 @media print {
   @page { size: 80mm 200mm; margin: 0; } /* dự phòng — bị thay bằng khổ đo được của từng hóa đơn */
   html, body { background: #fff !important; }
+  /* Chỉ in hóa đơn: ẩn mọi thứ không chứa hóa đơn (menu admin, nút chat, banner cookie…) và bỏ chiều cao tối thiểu
+     "cao bằng màn hình" của các khung bọc ngoài — nếu không, phần trắng thừa bị đẩy sang trang giấy thứ 2. */
+  :has(> .rc-sheet), :has(.rc-sheet) { min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+  :has(.rc-sheet) > :not(:has(.rc-sheet)):not(.rc-sheet), .rc-sheet > :not(.rc) { display: none !important; }
   .rc-sheet { padding: 0; background: #fff; min-height: 0; }
   .rc { margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
   .rc:last-child { break-after: auto; page-break-after: auto; }
