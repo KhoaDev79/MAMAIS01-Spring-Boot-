@@ -1,4 +1,4 @@
-# CI: tự chạy test backend và build frontend mỗi khi đẩy code lên main hoặc mở Pull Request.
+# CI: tự chạy test backend và build frontend mỗi khi đẩy code lên main hoặc mở Pull Request; đẩy lên main thì deploy backend lên VM.
 # Test backend gồm: unit test, test kiến trúc (ArchUnit), test schema PostgreSQL bằng Testcontainers
 # (runner ubuntu có sẵn Docker). Test hợp đồng API / health cần database thật nên được bỏ qua tự động.
 name: CI
@@ -51,3 +51,38 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+
+  # CD: đẩy code lên main + test backend pass → chép code lên VM (Google Compute Engine) rồi build + chạy lại.
+  # Secrets cần có (GitHub → Settings → Secrets and variables → Actions):
+  #   VM_HOST (IP ngoài của VM), VM_USER (deploy), VM_SSH_KEY (private key), VM_KNOWN_HOSTS (dòng ssh-keyscan của VM)
+  # File bí mật trên VM (backend/.env, deploy/.env) không bị ghi đè / xóa.
+  deploy:
+    name: Deploy backend lên VM
+    needs: backend
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: deploy-vm
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cấu hình SSH
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Chép code lên VM
+        env:
+          TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+        run: |
+          rsync -az --delete \
+            --exclude '.env' --exclude 'target/' \
+            backend docker deploy "$TARGET:mamais01/"
+      - name: Build + chạy lại
+        env:
+          TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+        run: ssh "$TARGET" 'cd ~/mamais01 && bash deploy/deploy.sh --no-pull'
