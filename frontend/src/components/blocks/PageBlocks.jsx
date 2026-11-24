@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import SiteImage from '@/components/ui/SiteImage';
 import ScrollScaleImage from '@/components/motion/ScrollScaleImage';
-import { getFeaturedProductsAPI, getProductsAPI } from '@/api/productApi';
+import { getFeaturedProductsAPI, getProductByIdAPI, getProductsAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
 import { useDragScroll } from '@/hooks/useDragScroll';
 import { storyMono } from '@/components/home/fonts';
@@ -111,6 +111,23 @@ function Grid({ s, type }) {
   );
 }
 
+/**
+ * 4 ảnh dọc ghép 2×2 tràn mép, tách nhau bằng 1 khe trắng ngang + 1 khe dọc bằng nhau → khoảng trắng thành hình chữ thập.
+ */
+function GridCross({ s }) {
+  return (
+    <section className="pt-3 sm:pt-5">
+      {s.title && <h2 className="sr-only">{s.title}</h2>}
+      <div className="grid grid-cols-2 gap-[6vw]">
+        {(s.media || []).slice(0, 4).map((m, i) => (
+          <Media key={i} media={m} sizes="50vw" className="aspect-[3/4]" />
+        ))}
+      </div>
+      <BlockStrip s={s} captions />
+    </section>
+  );
+}
+
 /* ───────── ảnh trong lề ───────── */
 
 /** 1 ảnh dọc lẻ thật lớn (máy tính: rộng ~86% màn hình), 2 bên để trắng; dưới ảnh 1 dòng chú thích thẳng mép ảnh. */
@@ -196,8 +213,8 @@ const CARD_BG = 'bg-studio';
 // bề rộng 1 thẻ: luôn hé 1 phần thẻ kế tiếp → khách biết vuốt được
 const CARD_W = 'w-[42vw] md:w-[29vw] lg:w-[22vw]';
 
-function ProductCard({ product, index }) {
-  const [a, b] = product.images || [];
+function ProductCard({ product, index, image }) {
+  const [a, b] = imagesOf(product, image);
   const sizes = '(min-width: 1024px) 22vw, (min-width: 768px) 29vw, 42vw';
   // mỗi ảnh 1 lớp có nền riêng (isolate) → multiply chỉ hòa với nền khung, không trộn 2 ảnh với nhau (như thẻ trang Shop)
   const layer = `absolute inset-0 isolate ${CARD_BG} transition-opacity duration-500`;
@@ -223,13 +240,9 @@ function ProductCard({ product, index }) {
   );
 }
 
-/** Sản phẩm nổi bật (API chỉ đọc); ít hơn `count` món thì thêm hàng mới về cho đủ dải. */
-function Products({ s }) {
+/** Sản phẩm nổi bật (API chỉ đọc); ít hơn `max` món thì thêm hàng mới về cho đủ. null = đang tải. */
+function useFeaturedProducts(max) {
   const [items, setItems] = useState(null);
-  const max = s.count || 12;
-  const scroller = useRef(null);
-  useDragScroll(scroller);
-
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -248,6 +261,26 @@ function Products({ s }) {
     })();
     return () => { alive = false; };
   }, [max]);
+  return items;
+}
+
+/**
+ * Dải sản phẩm vuốt ngang: các món admin chọn trước (đúng thứ tự, đúng ảnh đã chọn), rồi sản phẩm nổi bật cho đủ `count`.
+ */
+function Products({ s }) {
+  const max = s.count || 12;
+  const slots = (s.media || []).filter((m) => m.product);
+  const picked = usePickedProducts(slots.map((m) => m.product));
+  const featured = useFeaturedProducts(max);
+  let items = null;
+  if (picked && featured) {
+    const chosen = slots.filter((m) => picked[m.product]).map((m) => ({ product: picked[m.product], image: m.url || null }));
+    const used = new Set(chosen.map((c) => c.product._id));
+    const fill = featured.filter((p) => !used.has(p._id)).map((p) => ({ product: p, image: null }));
+    items = [...chosen, ...fill].slice(0, Math.max(max, chosen.length));
+  }
+  const scroller = useRef(null);
+  useDragScroll(scroller);
 
   if (items && !items.length) return null;
 
@@ -260,7 +293,7 @@ function Products({ s }) {
       <div ref={scroller} className="drag-scroll no-scrollbar overflow-x-auto overscroll-x-contain snap-x snap-mandatory scroll-pl-3 sm:scroll-pl-5">
         <div className={`flex w-max gap-3 sm:gap-4 ${PAD}`}>
           {items
-            ? items.map((p, i) => <ProductCard key={p._id} product={p} index={i} />)
+            ? items.map((it, i) => <ProductCard key={it.product._id} product={it.product} image={it.image} index={i} />)
             : Array.from({ length: 5 }, (_, i) => (
               <div key={i} className={`shrink-0 ${CARD_W}`}>
                 <div className={`aspect-[3/4] ${CARD_BG}`} />
@@ -268,6 +301,126 @@ function Products({ s }) {
               </div>
             ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ───────── sản phẩm nổi bật: 4 món lưới 2×2 trong lề ───────── */
+
+// Lề 2 bên rộng (máy tính ~13% mỗi bên), khe giữa 2 cột hẹp, khe giữa 2 hàng rộng — sản phẩm như đặt trên trang tạp chí
+const GRID_PAD = 'px-3 sm:px-[13.5vw]';
+const GRID_SIZES = '(min-width: 640px) 35vw, 50vw';
+
+/**
+ * Chữ nhỏ góc trên bên trái ô: tên (+ giá). Chữ trắng + mix-blend-difference → tự đảo màu theo ảnh bên dưới: nền studio
+ * sáng ra chữ gần đen (như thiết kế), ảnh tối admin tải lên ra chữ sáng — luôn đọc được.
+ */
+function GridLabel({ name, price }) {
+  return (
+    <div className="absolute left-3 top-3 right-3 sm:left-[4%] sm:top-[4%] z-10 text-[9px] sm:text-[10px] leading-[1.6] tracking-[0.04em] uppercase text-white mix-blend-difference">
+      {name && <p className="line-clamp-2 underline-offset-4 group-hover:underline">{name}</p>}
+      {price != null && <p className="tabular-nums opacity-60">{formatVND(price)}</p>}
+    </div>
+  );
+}
+
+/** Ảnh sản phẩm (nền trắng) hòa vào nền studio; ảnh tải lên riêng (ảnh chụp có nền, bố cục cũ) phủ kín khung. */
+const fitOf = (uploaded) => (uploaded ? 'object-cover' : 'object-contain mix-blend-multiply');
+
+/** Ảnh hiện của 1 sản phẩm: ảnh admin chọn (1 trong các ảnh sản phẩm) + 1 ảnh khác của nó để đổi khi rê chuột. */
+const imagesOf = (product, image) => {
+  const all = product.images || [];
+  const a = image || all[0];
+  return [a, all.find((u) => u !== a)];
+};
+
+/**
+ * 1 ô sản phẩm: ảnh trên nền studio, tên + giá chữ nhỏ ở góc trên bên trái; rê chuột → ảnh khác của sản phẩm.
+ * `image`: ảnh admin chọn trong các ảnh của sản phẩm (trống = ảnh đầu).
+ */
+function GridProduct({ product, image }) {
+  const [a, b] = imagesOf(product, image);
+  const layer = `absolute inset-0 isolate ${CARD_BG} transition-opacity duration-500`;
+  return (
+    <Link href={`/products/${product.slug || product._id}`} className={`group relative block ${CARD_BG} aspect-[4/5] overflow-hidden`}>
+      {a && (
+        <div className={`${layer} ${b ? 'group-hover:opacity-0' : ''}`}>
+          <SiteImage src={a} alt={product.name} fill sizes={GRID_SIZES} className={fitOf(false)} />
+        </div>
+      )}
+      {b && (
+        <div aria-hidden="true" className={`${layer} opacity-0 group-hover:opacity-100`}>
+          <SiteImage src={b} alt="" fill sizes={GRID_SIZES} className="object-contain mix-blend-multiply" />
+        </div>
+      )}
+      <GridLabel name={product.name} price={product.price} />
+    </Link>
+  );
+}
+
+/** Ô chỉ có ảnh tải lên, không gắn sản phẩm: ảnh + chú thích (không bấm được). */
+function GridImage({ src, caption }) {
+  return (
+    <div className={`group relative ${CARD_BG} aspect-[4/5] overflow-hidden`}>
+      <div className={`absolute inset-0 isolate ${CARD_BG}`}>
+        <SiteImage src={src} alt={caption || ''} fill sizes={GRID_SIZES} className={fitOf(true)} />
+      </div>
+      <GridLabel name={caption} />
+    </div>
+  );
+}
+
+/** Sản phẩm admin chọn cho các ô (theo id); sản phẩm đã xóa / đã ẩn → bỏ qua (ô đó tự lấy nổi bật). */
+function usePickedProducts(ids) {
+  const key = ids.filter(Boolean).join(',');
+  const [state, setState] = useState({ key: '', map: null });
+  useEffect(() => {
+    if (!key) return undefined;
+    let alive = true;
+    Promise.all(key.split(',').map((id) => getProductByIdAPI(id).then(({ data }) => data?.product).catch(() => null)))
+      .then((list) => {
+        if (!alive) return;
+        const map = {};
+        list.forEach((p) => { if (p && p.isActive !== false) map[p._id] = p; });
+        setState({ key, map });
+      });
+    return () => { alive = false; };
+  }, [key]);
+  if (!key) return {};
+  return state.key === key ? state.map : null; // null = đang tải
+}
+
+/**
+ * 4 ô, 2 cột × 2 hàng. Mỗi ô theo admin chọn: sản phẩm (ảnh / tên / giá, bấm mở sản phẩm), ảnh tải lên thay ảnh sản
+ * phẩm, hoặc chỉ ảnh + chú thích; ô trống → sản phẩm nổi bật (không lặp lại món đã chọn).
+ */
+function ProductsGrid({ s }) {
+  const slots = Array.from({ length: 4 }, (_, i) => s.media?.[i] || {});
+  const picked = usePickedProducts(slots.map((m) => m.product));
+  const featured = useFeaturedProducts(8);
+  let items = null;
+  if (picked && featured) {
+    const used = new Set(Object.keys(picked));
+    const spare = featured.filter((p) => !used.has(p._id));
+    items = slots.map((m) => {
+      const chosen = m.product && picked[m.product];
+      const product = chosen || (!m.url ? spare.shift() : null);
+      if (product) return { key: product._id, node: <GridProduct product={product} image={(chosen && m.url) || null} /> };
+      if (m.url) return { key: m.url, node: <GridImage src={m.url} caption={m.caption} /> };
+      return null;
+    }).filter(Boolean);
+  }
+  if (items && !items.length) return null;
+  return (
+    // data-nav-solid: ảnh sản phẩm nền sáng → thanh menu giữ nền trắng khi đi qua
+    <section data-nav-solid className="pt-10 pb-16 sm:pt-16 sm:pb-28">
+      {s.title && <h2 className="sr-only">{s.title}</h2>}
+      <BlockStrip s={s} className="sm:!px-[13.5vw] !pt-0 sm:!pb-8" />
+      <div className={`grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-[3.2vw] sm:gap-y-[12vw] ${GRID_PAD}`}>
+        {items
+          ? items.map((it, i) => <div key={`${i}-${it.key}`}>{it.node}</div>)
+          : Array.from({ length: 4 }, (_, i) => <div key={i} className={`aspect-[4/5] ${CARD_BG}`} />)}
       </div>
     </section>
   );
@@ -283,6 +436,7 @@ const RENDER = {
   grid2: Grid,
   grid3: Grid,
   grid4: Grid,
+  gridCross: GridCross,
   portrait: Portrait,
   bannerInset: BannerInset,
   pair: Pair,
@@ -290,6 +444,7 @@ const RENDER = {
   splitRight: (props) => <Split {...props} right />,
   text: TextBlock,
   products: Products,
+  productsGrid: ProductsGrid,
 };
 
 /**

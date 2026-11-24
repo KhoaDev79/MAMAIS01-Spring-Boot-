@@ -66,9 +66,11 @@ class PageLayoutRegressionTest extends FullAppTestBase {
                 block("grid2", 6, "\"notes\":[\"Dòng 1\",\"Dòng 2\"]"),
                 block("portrait", 1),
                 block("products", 0, "\"count\":12,\"hidden\":true"),
-                block("text", 0, "\"tagline\":\"Thank you\""));
+                block("text", 0, "\"tagline\":\"Thank you\""),
+                block("productsGrid", 0, "\"count\":4"),
+                block("gridCross", 4));
         JsonNode saved = call(body(auth(put("/api/admin/page-layouts/the-new"), adminToken), ok), 200).get("layout");
-        assertThat(saved.get("blocks")).hasSize(5);
+        assertThat(saved.get("blocks")).hasSize(7);
 
         JsonNode pub = call(get("/api/page-layouts/the-new"), 200).get("layout");
         JsonNode hero = pub.get("blocks").get(0);
@@ -79,6 +81,28 @@ class PageLayoutRegressionTest extends FullAppTestBase {
         assertThat(pub.get("blocks").get(1).get("media").get(0).get("caption").asText()).isEqualTo("Look 0");
         assertThat(pub.get("blocks").get(3).get("hidden").asBoolean()).isTrue();
         assertThat(pub.get("blocks").get(3).get("count").asInt()).isEqualTo(12);
+        assertThat(pub.get("blocks").get(5).get("type").asText()).isEqualTo("productsGrid");
+        assertThat(pub.get("blocks").get(6).get("media")).as("4 ảnh chữ thập").hasSize(4);
+
+        // Ô sản phẩm: chọn sản phẩm / tải ảnh thay / để trống (tự lấy nổi bật)
+        String slots = "{\"type\":\"productsGrid\",\"count\":4,\"media\":[{\"product\":\"6b05819e89a05dff5645c3c1\"},"
+                + "{\"url\":\"https://res.cloudinary.com/x/rieng.jpg\",\"caption\":\"Ảnh riêng\"},"
+                + "{\"product\":\"6b05819e89a05dff5645c3c2\",\"url\":\"https://res.cloudinary.com/x/thay.jpg\"},{\"url\":\"\"}]}";
+        JsonNode grid = call(body(auth(put("/api/admin/page-layouts/the-new"), adminToken), body(slots)), 200)
+                .get("layout").get("blocks").get(0).get("media");
+        assertThat(grid.get(0).get("product").asText()).isEqualTo("6b05819e89a05dff5645c3c1");
+        assertThat(grid.get(1).get("url").asText()).endsWith("rieng.jpg");
+        assertThat(grid.get(1).has("product")).isFalse();
+        assertThat(grid.get(3).get("url").isNull()).as("ô trống").isTrue();
+        // Dải vuốt ngang: sản phẩm tự chọn (kèm ảnh chọn của sản phẩm), tối đa 24
+        String strip = "{\"type\":\"products\",\"count\":8,\"media\":[{\"product\":\"6b05819e89a05dff5645c3c1\","
+                + "\"url\":\"https://res.cloudinary.com/x/mamais01/products/b.jpg\"},{\"product\":\"6b05819e89a05dff5645c3c2\"}]}";
+        JsonNode chosen = call(body(auth(put("/api/admin/page-layouts/the-new"), adminToken), body(strip)), 200)
+                .get("layout").get("blocks").get(0).get("media");
+        assertThat(chosen).hasSize(2);
+        assertThat(chosen.get(1).get("product").asText()).isEqualTo("6b05819e89a05dff5645c3c2");
+        String tooMany = "{\"type\":\"products\",\"count\":8,\"media\":[" + String.join(",", java.util.Collections.nCopies(25, "{\"product\":\"p1\"}")) + "]}";
+        call(body(auth(put("/api/admin/page-layouts/the-new"), adminToken), body(tooMany)), 400);
 
         // Mỗi trang 1 bố cục riêng
         assertThat(call(get("/api/page-layouts/home"), 200).get("layout").isNull()).isTrue();
@@ -105,6 +129,13 @@ class PageLayoutRegressionTest extends FullAppTestBase {
         call(body(auth(put(url), adminToken), body(block("pair", 3))), 400);
         call(body(auth(put(url), adminToken), body(block("grid2", 5))), 400);
         call(body(auth(put(url), adminToken), body(block("grid4", 14))), 400);
+        // 4 sản phẩm 2×2: 0 hoặc đúng 4 ô; mã sản phẩm sai định dạng; ảnh (nếu có) phải https
+        call(body(auth(put(url), adminToken), body("{\"type\":\"productsGrid\",\"count\":4,\"media\":[{},{}]}")), 400);
+        call(body(auth(put(url), adminToken), body("{\"type\":\"productsGrid\",\"count\":4,\"media\":[{\"product\":\"../x\"},{},{},{}]}")), 400);
+        call(body(auth(put(url), adminToken), body("{\"type\":\"productsGrid\",\"count\":4,\"media\":[{\"url\":\"http://x/a.jpg\"},{},{},{}]}")), 400);
+        // 4 ảnh chữ thập: đúng 4 ảnh
+        call(body(auth(put(url), adminToken), body(block("gridCross", 3))), 400);
+        call(body(auth(put(url), adminToken), body(block("gridCross", 6))), 400);
         // ảnh không phải https / chưa tải
         call(body(auth(put(url), adminToken), body("{\"type\":\"banner\",\"media\":[{\"url\":\"http://x/a.jpg\"}]}")), 400);
         call(body(auth(put(url), adminToken), body("{\"type\":\"banner\",\"media\":[{\"url\":\"javascript:alert(1)\"}]}")), 400);

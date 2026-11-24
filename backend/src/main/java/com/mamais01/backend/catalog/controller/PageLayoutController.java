@@ -62,6 +62,7 @@ public class PageLayoutController {
         Map<String, Object> v = new HashMap<>();
         v.put("url", m.getUrl());
         v.put("caption", m.getCaption());
+        if (m.getProduct() != null) v.put("product", m.getProduct()); // ô sản phẩm admin chọn (khối productsGrid)
         return v;
     }
 

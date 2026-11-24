@@ -7,7 +7,8 @@ import { THE_NEW_BLOCKS, HOME_BLOCKS } from '@/content/homeContent';
 /**
  * Bố cục trang nội dung do admin xếp (Admin → Product Grid): The New, Trang chủ.
  *
- * 1 khối = { type, hidden, kicker, title, tagline, notes[], items[], media: [{ url | slot, caption }], count }
+ * 1 khối = { type, hidden, kicker, title, tagline, notes[], items[], media: [{ url | slot, caption, product? }], count }
+ *  - media.product (chỉ khối có `slots`): id sản phẩm admin chọn; url = ảnh nào của sản phẩm đó (trống = ảnh đầu tiên).
  *  - media.url: ảnh / video admin tải lên · media.slot: ô ảnh mặc định ở lib/siteImages.js (bố cục mặc định trong code).
  *  - Dải chữ dưới khối: trái = danh sách đánh số (chú thích ảnh, hoặc `items`), phải = "KICKER — TITLE", tagline, notes.
  * Khớp kiểm tra ở server (PageLayoutService).
@@ -34,6 +35,8 @@ export const BLOCK_TYPES = {
     shape: { cols: 3, cells: 'III', bleed: true, gapless: true } },
   grid4: { group: 'Lưới ảnh ghép', label: 'Ảnh dọc ghép 4 cột (4–12 ảnh)', media: [4, 12, 4], text: true,
     shape: { cols: 4, cells: 'IIII', bleed: true, gapless: true } },
+  gridCross: { group: 'Lưới ảnh ghép', label: '4 ảnh ghép cách chữ thập', media: [4, 4, 1], text: true,
+    shape: { cols: 2, cells: 'IIII', bleed: true } },
   portrait: { group: 'Ảnh trong lề', label: 'Ảnh dọc lẻ thật lớn', media: [1, 1, 1], text: true,
     shape: { cols: 5, cells: [['_'], ['I', 3], ['_']], h: 'tall' } },
   bannerInset: { group: 'Ảnh trong lề', label: 'Banner ngang trong lề', media: [1, 1, 1], video: true, text: true,
@@ -46,8 +49,12 @@ export const BLOCK_TYPES = {
     shape: { cols: 2, cells: 'TI' } },
   text: { group: 'Chữ & sản phẩm', label: 'Đoạn chữ canh giữa', media: [0, 0, 1], text: true,
     shape: { cols: 1, cells: 'T' } },
-  products: { group: 'Chữ & sản phẩm', label: 'Dải sản phẩm vuốt ngang', media: [0, 0, 1], text: true, products: true,
-    shape: { cols: 5, cells: 'PPPPP' } },
+  // slots: admin tự chọn sản phẩm (+ ảnh nào của sản phẩm); chọn ít hơn `count` → phần còn lại tự lấy nổi bật
+  products: { group: 'Chữ & sản phẩm', label: 'Dải sản phẩm vuốt ngang', media: [0, 24, 1], text: true, products: true,
+    slots: true, shape: { cols: 5, cells: 'PPPPP' } },
+  // fixedCount: luôn đúng 4 ô (không có ô nhập số lượng); mỗi ô chọn 1 sản phẩm + ảnh của nó, ô trống → tự lấy nổi bật
+  productsGrid: { group: 'Chữ & sản phẩm', label: '4 sản phẩm lưới 2×2 trong lề', media: [0, 4, 4], text: true, products: true,
+    fixedCount: 4, slots: true, shape: { cols: 2, cells: 'PPPP', inset: true } },
 };
 export const BLOCK_GROUPS = ['Ảnh tràn màn hình', 'Lưới ảnh ghép', 'Ảnh trong lề', 'Ảnh + chữ', 'Chữ & sản phẩm'];
 
@@ -78,6 +85,7 @@ export const PRESETS = [
 
 /** Số ảnh mặc định khi tạo khối mới (lưới: 1 hàng, vd 2 cột → 2 ảnh, ít nhất 4 cho lưới 2 cột cho đẹp). */
 export const initialMediaCount = (type) => {
+  if (BLOCK_TYPES[type].slots) return BLOCK_TYPES[type].fixedCount || 0; // lưới 2×2: đủ 4 ô; dải: chưa chọn món nào
   const [min, , step] = BLOCK_TYPES[type].media;
   return type === 'grid2' ? 4 : Math.max(min, step > 1 ? step : min);
 };
@@ -108,8 +116,8 @@ export function blockError(b) {
   const n = b.media.length;
   if (n < min || n > max || (n && n % step)) return `Cần ${min === max ? min : `${min}–${max}`} ảnh${step > 1 ? ` (bội số của ${step})` : ''}`;
   const empty = b.media.filter((m) => !m.url).length;
-  if (empty) return `Còn ${empty} ảnh chưa tải lên`;
-  if (b.media.some((m) => !httpsUrl(m.url))) return 'Ảnh phải là link https (tải lên)';
+  if (empty && !def.slots) return `Còn ${empty} ảnh chưa tải lên`;
+  if (b.media.some((m) => m.url && !httpsUrl(m.url))) return 'Ảnh phải là link https (tải lên)';
   if (b.media.some((m) => (m.caption || '').length > LIMITS.caption)) return `Chú thích ảnh tối đa ${LIMITS.caption} ký tự`;
   if ([b.kicker, b.title, b.tagline].some((t) => (t || '').length > LIMITS.text)) return `Nhãn / tiêu đề / câu giới thiệu tối đa ${LIMITS.text} ký tự`;
   const notes = (b.notes || []).filter((t) => t.trim());
@@ -127,8 +135,11 @@ export function toPayload(b) {
   return {
     type: b.type, hidden: Boolean(b.hidden), kicker: b.kicker || '', title: b.title || '', tagline: b.tagline || '',
     notes: (b.notes || []).map((t) => t.trim()).filter(Boolean), items: (b.items || []).map((t) => t.trim()).filter(Boolean),
-    media: b.media.map((m) => ({ url: m.url, caption: m.caption || '' })),
-    ...(BLOCK_TYPES[b.type]?.products ? { count: Number(b.count) || 12 } : {}),
+    media: b.media.map((m) => ({
+      url: m.url, caption: m.caption || '',
+      ...(BLOCK_TYPES[b.type]?.slots ? { product: m.product || '' } : {}),
+    })),
+    ...(BLOCK_TYPES[b.type]?.products ? { count: BLOCK_TYPES[b.type].fixedCount || Number(b.count) || 12 } : {}),
   };
 }
 

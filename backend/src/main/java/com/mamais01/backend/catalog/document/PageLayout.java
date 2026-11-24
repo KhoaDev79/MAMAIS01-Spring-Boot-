@@ -45,10 +45,15 @@ public class PageLayout {
         private Integer count;
     }
 
-    /** Ảnh / video admin tải lên + chú thích ngắn (tùy chọn). */
+    /**
+     * Ảnh / video admin tải lên + chú thích ngắn (tùy chọn).
+     * Khối sản phẩm (products, productsGrid): mỗi ô = 1 sản phẩm admin chọn ({@code product}, id) + ảnh nào của sản phẩm
+     * đó ({@code url}, 1 trong các ảnh sản phẩm; trống = ảnh đầu); ô trống → tự lấy sản phẩm nổi bật.
+     */
     @Data
     public static class Media {
         private String url;
         private String caption;
+        private String product;
     }
 }

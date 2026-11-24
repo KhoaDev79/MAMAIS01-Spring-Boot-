@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh xem trước nhỏ trong trang quản trị */
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
   ArrowUp, ArrowDown, Trash2, Plus, X, ExternalLink, Shapes, Copy, Eye, EyeOff, ChevronLeft, ChevronRight,
@@ -11,6 +11,7 @@ import Modal from '@/components/ui/Modal';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { getPageLayoutAPI, savePageLayoutAPI, clearPageLayoutAPI } from '@/api/pageLayoutApi';
 import { getSiteImagesAPI, uploadImageAPI } from '@/api/uploadApi';
+import { getFeaturedProductsAPI, getProductByIdAPI, getProductsAPI } from '@/api/productApi';
 import { defaultSiteImage, overrideOf, isVideoUrl, videoPoster, IMAGE_TYPES, VIDEO_TYPES } from '@/lib/siteImages';
 import { formatDate } from '@/utils/formatCurrency';
 import {
@@ -38,7 +39,13 @@ function toEditable(b, slotUrl) {
     hidden: Boolean(b.hidden),
     kicker: b.kicker || '', title: b.title || '', tagline: b.tagline || '',
     notes: [...(b.notes || [])], items: [...(b.items || [])],
-    media: (b.media || []).map((m) => ({ url: m.url || slotUrl(m.slot) || '', caption: m.caption || '' })),
+    media: BLOCK_TYPES[b.type]?.slots
+      // ô sản phẩm: lưới 2×2 luôn đủ 4 ô (ô trống = tự lấy nổi bật); dải vuốt ngang: đúng các món đã chọn
+      ? Array.from({ length: BLOCK_TYPES[b.type].fixedCount || (b.media || []).length }, (_, i) => {
+        const m = b.media?.[i] || {};
+        return { url: m.url || '', caption: m.caption || '', product: m.product || '' };
+      })
+      : (b.media || []).map((m) => ({ url: m.url || slotUrl(m.slot) || '', caption: m.caption || '' })),
     ...(BLOCK_TYPES[b.type]?.products ? { count: b.count || 12 } : {}),
   });
 }
@@ -85,7 +92,12 @@ function Editor({ page, layout, overrides, onSaved }) {
         // giữ ảnh cũ trong giới hạn của kiểu mới; thiếu thì thêm ô trống cho đủ, lưới thì làm tròn theo bước
         let n = Math.min(max, Math.max(min, old.media.length));
         if (step > 1) n = Math.max(min, Math.min(max, Math.ceil(n / step) * step));
-        const media = Array.from({ length: n }, (_, i) => old.media[i] || { url: '', caption: '' });
+        // ô sản phẩm: luôn đủ ô, bắt đầu trống (ảnh lookbook của khối cũ không phải ảnh sản phẩm)
+        const keep = !def.slots || BLOCK_TYPES[old.type]?.slots;
+        if (def.slots) n = def.fixedCount || (keep ? Math.min(max, old.media.length) : 0);
+        const media = Array.from({ length: n }, (_, i) => ({
+          url: '', caption: '', ...(keep ? old.media[i] : {}), ...(def.slots ? { product: (keep && old.media[i]?.product) || '' } : {}),
+        }));
         bs[bi] = { ...old, type, media, ...(def.products ? { count: old.count || 12 } : {}) };
         return bs;
       });
@@ -106,7 +118,7 @@ function Editor({ page, layout, overrides, onSaved }) {
   const moveMedia = (bi, mi, d) => update((bs) => { const [m] = bs[bi].media.splice(mi, 1); bs[bi].media.splice(mi + d, 0, m); return bs; });
   const addMedia = (bi) => update((bs) => {
     const [, max, step] = BLOCK_TYPES[bs[bi].type].media;
-    for (let i = 0; i < step && bs[bi].media.length < max; i++) bs[bi].media.push({ url: '', caption: '' });
+    for (let i = 0; i < step && bs[bi].media.length < max; i++) bs[bi].media.push({ url: '', caption: '', product: '' });
     return bs;
   });
   const removeMedia = (bi, mi) => update((bs) => { bs[bi].media.splice(mi, 1); return bs; });
@@ -295,23 +307,41 @@ function BlockFields({ b, bi, onPatch, onMedia, onMoveMedia, onAddMedia, onRemov
     <div className="border-t border-[#E5E5E5] p-4 space-y-5">
       {max > 0 && (
         <div>
-          <p className="text-[11px] uppercase text-[#111] mb-2">
+          {def.slots && (
+            <p className="text-[11px] text-[#6B6B6B] mb-2">
+              {def.fixedCount
+                ? 'Mỗi ô: bấm "Chọn sản phẩm" → chọn sản phẩm trong shop → chọn ảnh muốn hiện. Ô để trống tự lấy sản phẩm nổi bật.'
+                : `Sản phẩm tự chọn, theo thứ tự (tối đa ${max}). Chọn ít hơn "Số sản phẩm" thì phần còn lại tự lấy sản phẩm nổi bật; không chọn món nào = tự lấy hết.`}
+            </p>
+          )}
+          {def.slots && !def.fixedCount && b.media.length === 0 && (
+            <AutoProducts count={Number(b.count) || 12}
+              onEdit={(list) => onPatch({ media: list.map((p) => ({ url: p.images?.[0] || '', caption: '', product: p._id })) })} />
+          )}
+          <p className={`text-[11px] uppercase text-[#111] mb-2 ${def.slots ? 'hidden' : ''}`}>
             Ảnh{def.video ? ' / video' : ''} ({b.media.length}{min === max ? '' : ` · ${min}–${max}${step > 1 ? `, mỗi hàng ${step}` : ''}`})
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {b.media.map((m, mi) => (
+            {b.media.map((m, mi) => def.slots ? (
+              <ProductSlot key={mi} media={m} index={mi} total={b.media.length} label={`Khối #${bi + 1} — ô ${mi + 1}`}
+                onChange={(p) => onMedia(mi, p)} onMove={(d) => onMoveMedia(mi, d)}
+                onRemove={def.fixedCount ? null : () => onRemoveMedia(mi)} />
+            ) : (
               <MediaSlot key={mi} media={m} index={mi} total={b.media.length} video={def.video} label={`Khối #${bi + 1} — ảnh ${mi + 1}`}
                 onChange={(p) => onMedia(mi, p)} onMove={(d) => onMoveMedia(mi, d)}
                 onRemove={step === 1 && b.media.length > min ? () => onRemoveMedia(mi) : null} />
             ))}
-            {b.media.length < max && (
+            {def.slots && !def.fixedCount && b.media.length < max && (
+              <AddProductButton onAdd={(product, url) => onPatch({ media: [...b.media, { url, caption: '', product: product._id }] })} />
+            )}
+            {b.media.length < max && !def.slots && (
               <button type="button" onClick={onAddMedia}
                 className="aspect-[3/4] border border-dashed border-[#D4D4D4] text-[11px] text-[#6B6B6B] hover:border-[#111]">
                 + Thêm {step > 1 ? `1 hàng (${step} ảnh)` : 'ảnh'}
               </button>
             )}
           </div>
-          {step > 1 && b.media.length - step >= min && (
+          {step > 1 && !def.slots && b.media.length - step >= min && (
             <button type="button" onClick={onRemoveRow} className="mt-2 text-[11px] text-[#B91C1C] hover:underline">− Bớt hàng ảnh cuối</button>
           )}
         </div>
@@ -334,7 +364,7 @@ function BlockFields({ b, bi, onPatch, onMedia, onMoveMedia, onAddMedia, onRemov
           <label className="text-[11px] text-[#6B6B6B]">Danh sách đánh số — cột trái (mỗi dòng 1 mục; để trống thì dùng chú thích ảnh)
             <textarea rows={3} value={b.items.join('\n')} onChange={(e) => onPatch({ items: lines(e.target.value) })} className={`${input} mt-1`} />
           </label>
-          {def.products && (
+          {def.products && !def.fixedCount && (
             <label className="text-[11px] text-[#6B6B6B]">Số sản phẩm ({LIMITS.products[0]}–{LIMITS.products[1]}, nổi bật trước rồi hàng mới)
               <input type="number" min={LIMITS.products[0]} max={LIMITS.products[1]} value={b.count}
                 onChange={(e) => onPatch({ count: Number(e.target.value) })} className={`${input} mt-1`} />
@@ -347,12 +377,10 @@ function BlockFields({ b, bi, onPatch, onMedia, onMoveMedia, onAddMedia, onRemov
   );
 }
 
-/** 1 ô ảnh / video: xem trước, tải lên (kéo thả hoặc bấm), chú thích, đổi vị trí, xóa. */
-function MediaSlot({ media, index, total, video, label, onChange, onMove, onRemove }) {
+/** Tải 1 ảnh / video lên (kiểm tra loại + dung lượng) → onUrl(url). progress: null hoặc 0–100. */
+function useUpload(video, onUrl) {
   const [progress, setProgress] = useState(null);
-  const [over, setOver] = useState(false);
   const accept = [...IMAGE_TYPES, ...(video ? VIDEO_TYPES : [])];
-
   const upload = async (file) => {
     if (!file) return;
     if (!accept.includes(file.type)) return toast.error(video ? 'Chỉ nhận ảnh JPG, PNG, WebP, GIF, AVIF hoặc video MP4, WebM, MOV' : 'Chỉ nhận ảnh JPG, PNG, WebP, GIF, AVIF');
@@ -362,13 +390,20 @@ function MediaSlot({ media, index, total, video, label, onChange, onMove, onRemo
     setProgress(0);
     try {
       const res = await uploadImageAPI(file, 'site', setProgress);
-      onChange({ url: res.url });
+      onUrl(res.url);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Tải lên thất bại');
     } finally {
       setProgress(null);
     }
   };
+  return { progress, accept, upload };
+}
+
+/** 1 ô ảnh / video: xem trước, tải lên (kéo thả hoặc bấm), chú thích, đổi vị trí, xóa. */
+function MediaSlot({ media, index, total, video, label, onChange, onMove, onRemove }) {
+  const [over, setOver] = useState(false);
+  const { progress, accept, upload } = useUpload(video, (url) => onChange({ url }));
 
   return (
     <div className="space-y-1.5">
@@ -401,6 +436,193 @@ function MediaSlot({ media, index, total, video, label, onChange, onMove, onRemo
         placeholder="Chú thích (vd Look 01)" aria-label={`${label}: chú thích`}
         className="w-full border border-[#E5E5E5] px-2 py-1 text-[11px] focus:outline-none focus:border-[#111]" />
     </div>
+  );
+}
+
+/**
+ * 1 ô sản phẩm (khối sản phẩm có `slots`): bấm "Chọn sản phẩm" → bảng sản phẩm trong shop → chọn ảnh của sản phẩm đó.
+ * Lưới 2×2: ô trống = tự lấy sản phẩm nổi bật. Dải vuốt ngang: có nút xóa ô.
+ */
+function ProductSlot({ media, index, total, label, onChange, onMove, onRemove }) {
+  const [picked, setPicked] = useState(null); // sản phẩm của ô (tên, ảnh) — tải theo id
+  const [picking, setPicking] = useState(false);
+
+  useEffect(() => {
+    if (!media.product) return undefined;
+    let alive = true;
+    getProductByIdAPI(media.product)
+      .then(({ data }) => { if (alive) setPicked(data?.product || null); })
+      .catch(() => { if (alive) setPicked(null); });
+    return () => { alive = false; };
+  }, [media.product]);
+  const current = media.product && picked?._id === media.product ? picked : null;
+  const preview = media.product ? (media.url || current?.images?.[0]) : null;
+
+  return (
+    <div className="space-y-1.5">
+      <div className={`relative aspect-[4/5] overflow-hidden ${preview ? 'bg-[#F5F5F5]' : 'border border-dashed border-[#D4D4D4]'}`}>
+        {preview
+          ? <img src={preview} alt={label} className="w-full h-full object-contain" />
+          : (
+            <p className="absolute inset-0 flex items-center justify-center p-3 text-center text-[10px] text-[#6B6B6B]">
+              {onRemove ? 'Chưa chọn sản phẩm' : 'Trống — tự lấy sản phẩm nổi bật'}
+            </p>
+          )}
+        <button type="button" onClick={() => setPicking(true)}
+          className="absolute inset-x-0 bottom-0 py-1.5 text-[10px] uppercase bg-white/90 text-[#111] hover:bg-white">
+          {media.product ? 'Đổi sản phẩm / ảnh' : 'Chọn sản phẩm'}
+        </button>
+        <div className="absolute top-1 left-1 right-1 flex justify-between">
+          <span className="bg-white/90 px-1 text-[10px] text-[#111]">{index + 1}</span>
+          <span className="flex gap-0.5">
+            {index > 0 && <button type="button" onClick={() => onMove(-1)} aria-label={`${label}: sang trái`} className="bg-white/90 p-0.5 hover:bg-white"><ChevronLeft size={12} /></button>}
+            {index < total - 1 && <button type="button" onClick={() => onMove(1)} aria-label={`${label}: sang phải`} className="bg-white/90 p-0.5 hover:bg-white"><ChevronRight size={12} /></button>}
+            {onRemove && <button type="button" onClick={onRemove} aria-label={`${label}: xóa`} className="bg-white/90 p-0.5 hover:bg-white"><X size={12} /></button>}
+          </span>
+        </div>
+      </div>
+      {media.product && (
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="truncate text-[#111]">{current?.name || 'Đang tải…'}</span>
+          {!onRemove && (
+            <button type="button" onClick={() => { setPicked(null); onChange({ product: '', url: '' }); }}
+              aria-label={`${label}: bỏ chọn sản phẩm`} className="shrink-0 text-[#B91C1C] hover:underline">Bỏ</button>
+          )}
+        </div>
+      )}
+      <ProductPicker open={picking} onClose={() => setPicking(false)} initial={current}
+        onPick={(p, url) => { setPicked(p); onChange({ product: p._id, url }); setPicking(false); }} />
+    </div>
+  );
+}
+
+/** Nút "+ Thêm sản phẩm" của dải vuốt ngang: mở ngay bảng chọn sản phẩm → ảnh; chọn xong thêm vào cuối dải. */
+function AddProductButton({ onAdd }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}
+        className="aspect-[4/5] border border-dashed border-[#D4D4D4] text-[11px] text-[#6B6B6B] hover:border-[#111] hover:text-[#111]">
+        + Thêm sản phẩm
+      </button>
+      <ProductPicker open={open} onClose={() => setOpen(false)} initial={null}
+        onPick={(p, url) => { setOpen(false); onAdd(p, url); }} />
+    </>
+  );
+}
+
+/**
+ * Dải vuốt ngang chưa chọn món nào: hiện đúng các sản phẩm ngoài trang đang tự lấy (nổi bật trước, rồi hàng mới — như
+ * PageBlocks) + nút chuyển cả danh sách thành các ô để đổi / sắp xếp / xóa từng món.
+ */
+function AutoProducts({ count, onEdit }) {
+  const [list, setList] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { data } = await getFeaturedProductsAPI();
+        let items = data?.products || [];
+        if (items.length < count) {
+          const r = await getProductsAPI({ sort: 'createdAt', order: 'desc', limit: count });
+          const seen = new Set(items.map((x) => x._id));
+          items = [...items, ...(r.data?.products || []).filter((x) => !seen.has(x._id))];
+        }
+        if (alive) setList(items.slice(0, count));
+      } catch {
+        if (alive) setList([]);
+      }
+    })();
+    return () => { alive = false; };
+  }, [count]);
+
+  return (
+    <div className="mb-4 border border-[#E5E5E5] bg-[#FAFAFA] p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <p className="text-[11px] text-[#111]">
+          Đang tự lấy {list ? list.length : '…'} sản phẩm (nổi bật trước, rồi hàng mới về):
+        </p>
+        <button type="button" disabled={!list?.length} onClick={() => onEdit(list)}
+          className="text-[11px] px-2 py-1 border border-[#111] bg-[#111] text-white hover:opacity-80 disabled:opacity-40">
+          Chỉnh danh sách này (đổi / sắp xếp / xóa từng món)
+        </button>
+      </div>
+      {list === null ? <Spinner /> : (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {list.map((p) => (
+            <div key={p._id} className="w-16 shrink-0">
+              <span className="block aspect-[4/5] bg-white overflow-hidden">
+                {p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-contain" />}
+              </span>
+              <span className="mt-0.5 block text-[9px] leading-tight text-[#6B6B6B] line-clamp-2">{p.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Bảng chọn: sản phẩm trong shop (tìm theo tên) → các ảnh của sản phẩm đó → bấm ảnh để chọn. */
+function ProductPicker({ open, onClose, initial, onPick }) {
+  const [q, setQ] = useState('');
+  const [list, setList] = useState(null);
+  const [product, setProduct] = useState(null);
+  const [browse, setBrowse] = useState(false); // đang ở bước chọn sản phẩm (kể cả khi ô đã có sản phẩm)
+  const chosen = product || (browse ? null : initial);
+
+  useEffect(() => {
+    if (!open || chosen) return undefined;
+    let alive = true;
+    const t = setTimeout(() => {
+      getProductsAPI({ limit: 100, ...(q.trim() ? { search: q.trim() } : {}) })
+        .then(({ data }) => { if (alive) setList(data?.products || []); })
+        .catch(() => { if (alive) setList([]); });
+    }, q ? 250 : 0);
+    return () => { alive = false; clearTimeout(t); };
+  }, [open, q, chosen]);
+
+  const close = () => { setProduct(null); setBrowse(false); setQ(''); onClose(); };
+  const pick = (p, url) => { setProduct(null); setBrowse(false); setQ(''); onPick(p, url); };
+  return (
+    <Modal isOpen={open} onClose={close} title={chosen ? `Chọn ảnh — ${chosen.name}` : 'Chọn sản phẩm'} size="xl">
+      {chosen ? (
+        <div className="space-y-3">
+          <button type="button" onClick={() => { setProduct(null); setBrowse(true); }}
+            className="text-[11px] text-[#6B6B6B] hover:text-[#111]">← Chọn sản phẩm khác</button>
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
+            {(chosen.images || []).map((url, i) => (
+              <button key={url} type="button" onClick={() => pick(chosen, url)} className="group text-left">
+                <span className="block aspect-[4/5] bg-[#F5F5F5] overflow-hidden border border-transparent group-hover:border-[#111]">
+                  <img src={url} alt={`${chosen.name} — ảnh ${i + 1}`} className="w-full h-full object-contain" />
+                </span>
+                <span className="mt-1 block text-[10px] text-[#6B6B6B]">Ảnh {i + 1}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm sản phẩm theo tên…" aria-label="Tìm sản phẩm"
+            className="w-full border border-[#E5E5E5] px-3 py-2 text-xs focus:outline-none focus:border-[#111]" />
+          {list === null ? <Spinner /> : list.length === 0 ? (
+            <p className="text-xs text-[#6B6B6B]">Không có sản phẩm nào.</p>
+          ) : (
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 max-h-[60vh] overflow-auto">
+              {list.map((p) => (
+                <button key={p._id} type="button" onClick={() => setProduct(p)} className="group text-left">
+                  <span className="block aspect-[4/5] bg-[#F5F5F5] overflow-hidden border border-transparent group-hover:border-[#111]">
+                    {p.images?.[0] && <img src={p.images[0]} alt="" className="w-full h-full object-contain" />}
+                  </span>
+                  <span className="mt-1 block text-[10px] text-[#111] line-clamp-2">{p.name}</span>
+                  <span className="block text-[10px] text-[#6B6B6B]">{(p.images || []).length} ảnh</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
   );
 }
 

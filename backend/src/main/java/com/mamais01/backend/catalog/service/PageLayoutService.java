@@ -23,8 +23,9 @@ import java.util.regex.Pattern;
 public class PageLayoutService {
 
     /** Quy tắc ảnh của 1 loại khối: số ảnh ít nhất / nhiều nhất, bước (vd lưới 2 cột: 2, 4, 6…), có sản phẩm không. */
-    record Spec(int min, int max, int step, boolean products) {
-        static Spec media(int min, int max, int step) { return new Spec(min, max, step, false); }
+    /** {@code slots}: ô sản phẩm — ảnh không bắt buộc, mỗi ô có thể gắn 1 sản phẩm (khối productsGrid). */
+    record Spec(int min, int max, int step, boolean products, boolean slots) {
+        static Spec media(int min, int max, int step) { return new Spec(min, max, step, false, false); }
     }
 
     /** Khối ảnh / chữ / sản phẩm — dùng cho trang The New và Trang chủ. */
@@ -39,10 +40,14 @@ public class PageLayoutService {
             Map.entry("grid2", Spec.media(2, 12, 2)),
             Map.entry("grid3", Spec.media(3, 12, 3)),
             Map.entry("grid4", Spec.media(4, 12, 4)),
+            Map.entry("gridCross", Spec.media(4, 4, 1)), // 4 ảnh ghép cách chữ thập
             Map.entry("scaleFull", Spec.media(1, 1, 1)),
             Map.entry("scaleSplit", Spec.media(2, 2, 1)),
             Map.entry("text", Spec.media(0, 0, 1)),
-            Map.entry("products", new Spec(0, 0, 1, true)));
+            // dải vuốt ngang: 0 ô (tự lấy nổi bật) hoặc tối đa 24 sản phẩm admin chọn (mỗi ô: sản phẩm + ảnh của sản phẩm)
+            Map.entry("products", new Spec(0, PageLayoutService.MAX_PRODUCTS, 1, true, true)),
+            // 4 sản phẩm lưới 2×2: 0 ô (tự lấy nổi bật) hoặc đúng 4 ô, mỗi ô chọn sản phẩm và / hoặc tải ảnh
+            Map.entry("productsGrid", new Spec(0, 4, 4, true, true)));
 
     /** Trang có bố cục admin xếp (trang Collections là lưới cố định, không xếp). */
     public static final Set<String> PAGES = Set.of("the-new", "home");
@@ -57,6 +62,7 @@ public class PageLayoutService {
     static final int MIN_PRODUCTS = 4;
     static final int MAX_PRODUCTS = 24;
     private static final Pattern HTTPS = Pattern.compile("^https://\\S+$");
+    private static final Pattern PRODUCT_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
     private final PageLayoutRepository layouts;
     private final CatalogCache cache;
@@ -165,11 +171,20 @@ public class PageLayoutService {
         List<PageLayout.Media> out = new ArrayList<>();
         for (PageLayout.Media m : list) {
             String url = m == null || m.getUrl() == null ? "" : m.getUrl().trim();
-            if (url.isEmpty()) throw ApiException.badRequest(where + ": còn ảnh chưa tải lên");
-            if (url.length() > MAX_URL || !HTTPS.matcher(url).matches()) throw ApiException.badRequest(where + ": ảnh không hợp lệ");
+            if (url.isEmpty() && !spec.slots()) throw ApiException.badRequest(where + ": còn ảnh chưa tải lên");
+            if (!url.isEmpty() && (url.length() > MAX_URL || !HTTPS.matcher(url).matches())) {
+                throw ApiException.badRequest(where + ": ảnh không hợp lệ");
+            }
             PageLayout.Media c = new PageLayout.Media();
-            c.setUrl(url);
-            c.setCaption(text(m.getCaption(), MAX_CAPTION, where, "Chú thích ảnh"));
+            c.setUrl(url.isEmpty() ? null : url);
+            c.setCaption(text(m == null ? null : m.getCaption(), MAX_CAPTION, where, "Chú thích ảnh"));
+            if (spec.slots()) {
+                String product = m == null || m.getProduct() == null ? "" : m.getProduct().trim();
+                if (!product.isEmpty() && !PRODUCT_ID.matcher(product).matches()) {
+                    throw ApiException.badRequest(where + ": sản phẩm không hợp lệ");
+                }
+                c.setProduct(product.isEmpty() ? null : product);
+            }
             out.add(c);
         }
         return out;

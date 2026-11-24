@@ -34,8 +34,23 @@ describe('kiểm tra khối (khớp server)', () => {
       expect(b.media.length).toBeGreaterThanOrEqual(min);
       expect(b.media.length).toBeLessThanOrEqual(max);
       if (b.media.length) expect(b.media.length % step).toBe(0);
-      expect(blockError(b)).toBe(b.media.length ? `Còn ${b.media.length} ảnh chưa tải lên` : null);
+      // ô sản phẩm (slots) được để trống: ngoài trang tự lấy sản phẩm nổi bật
+      const expected = b.media.length && !BLOCK_TYPES[type].slots ? `Còn ${b.media.length} ảnh chưa tải lên` : null;
+      expect(blockError(b), type).toBe(expected);
     }
+  });
+
+  it('4 sản phẩm 2×2: đủ 4 ô, mỗi ô chọn sản phẩm / tải ảnh / để trống; gửi server kèm mã sản phẩm, luôn 4 món', () => {
+    const b = emptyBlock('productsGrid');
+    expect(b.media).toHaveLength(4);
+    b.media[0] = { url: '', caption: '', product: 'p1' };
+    b.media[1] = { url: 'https://x/rieng.jpg', caption: 'Ảnh riêng', product: '' };
+    expect(blockError(b)).toBeNull();
+    expect(blockError({ ...b, media: [{ url: 'http://x/a.jpg', caption: '', product: '' }, ...b.media.slice(1)] })).toMatch(/https/);
+    const p = toPayload({ ...b, count: 12 });
+    expect(p.count).toBe(4);
+    expect(p.media.map((m) => m.product)).toEqual(['p1', '', '', '']);
+    expect(toPayload({ ...emptyBlock('grid2'), media: https(2) }).media[0]).not.toHaveProperty('product');
   });
 
   it('sai số ảnh, ảnh không https, chữ quá dài, số sản phẩm ngoài khoảng → lỗi', () => {
