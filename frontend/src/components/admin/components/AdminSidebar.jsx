@@ -11,11 +11,11 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'DASHBOARD', exact: true },
   { href: '/admin/products', label: 'PRODUCTS' },
   { href: '/admin/product-grid', label: 'PRODUCT GRID' },
+  { href: '/admin/inventory', label: 'INVENTORY' },
   { href: '/admin/orders', label: 'ORDERS' },
   { href: '/admin/customers', label: 'CUSTOMERS' },
   { href: '/admin/coupons', label: 'COUPONS' },
   { href: '/admin/collections', label: 'COLLECTIONS' },
-  { href: '/admin/site-images', label: 'SITE IMAGES' },
   { href: '/admin/reports', label: 'REPORTS' },
   { href: '/admin/analytics', label: 'ANALYTICS' },
   { href: '/admin/events', label: 'EMAIL & EVENTS' },
@@ -24,7 +24,6 @@ const NAV_ITEMS = [
 const AdminSidebar = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const user = useAuthStore((st) => st.user);
   const logout = useAuthStore((st) => st.logout);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const closeConfirm = useCallback(() => setConfirmOpen(false), []);
@@ -40,10 +39,11 @@ const AdminSidebar = () => {
       {/* Logo */}
       <div className="px-6 py-6" style={{ borderBottom: '1px solid #E5E5E5' }}>
         <div className="flex flex-col">
-          <Link href="/admin">
-            <Logo variant="dark" size="sm" />
+          {/* logo vừa bề ngang cột (~156px) */}
+          <Link href="/admin" aria-label="Về Dashboard">
+            <Logo variant="dark" size="lg" />
           </Link>
-          <span className="text-[10px] tracking-normal text-[#6B6B6B] uppercase mt-1">
+          <span className="text-[10px] tracking-normal text-[#6B6B6B] uppercase mt-2">
             Admin Panel
           </span>
         </div>
@@ -69,18 +69,12 @@ const AdminSidebar = () => {
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="px-6 py-5 space-y-4" style={{ borderTop: '1px solid #E5E5E5' }}>
-        {user && (
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium text-[#111] uppercase truncate" title={user.name}>{user.name}</p>
-            <p className="text-[10px] text-[#6B6B6B] uppercase mt-0.5">Quản trị viên</p>
-          </div>
-        )}
+      {/* Footer — tên + vai trò admin đã có ở góc phải thanh trên (AdminHeader) → ở đây chỉ còn nút đăng xuất */}
+      <div className="px-6 py-5" style={{ borderTop: '1px solid #E5E5E5' }}>
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className="w-full flex items-center justify-center gap-2 h-9 text-[11px] font-medium tracking-normal uppercase text-[#DC2626] border border-[#F3C4C4] hover:bg-[#FDEEEE] transition-colors duration-150"
+          className="w-full flex items-center justify-center gap-2 h-9 text-[11px] font-medium tracking-normal uppercase text-[#111] border border-[#111] hover:bg-[#111] hover:text-white transition-colors duration-150"
         >
           <LogOut size={14} strokeWidth={1.5} />
           Đăng xuất

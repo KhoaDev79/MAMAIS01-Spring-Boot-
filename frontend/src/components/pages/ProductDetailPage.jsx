@@ -12,12 +12,13 @@ import { track } from '@/lib/tracking/tracker';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import SizeSelector from '@/components/SizeSelector';
-import Spinner from '@/components/ui/Spinner';
+import { ProductDetailSkeleton } from '@/components/ui/Skeleton';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
 import { sizeText } from '@/utils/sizeLabel';
 import SiteImage from '@/components/ui/SiteImage';
+import ZoomImage from '@/components/product/ZoomImage';
 
 const Accordion = ({ title, children }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -190,11 +191,8 @@ const ProductDetailPage = () => {
     window.scrollTo(0, 0);
   }, [slug]);
 
-  if (!slug || isLoading) return (
-    <div className="min-h-screen pt-24 flex justify-center items-center bg-white">
-      <Spinner size="lg" />
-    </div>
-  );
+  // đang tải → khung xương đúng bố cục trang (không nhảy bố cục khi dữ liệu về)
+  if (!slug || isLoading) return <ProductDetailSkeleton />;
 
   if (!product) return (
     <div className="min-h-screen pt-24 text-center bg-white">
@@ -292,16 +290,9 @@ const ProductDetailPage = () => {
           
           {/* Left Column: Image gallery */}
           <div className="w-full lg:w-[60%] flex flex-col gap-1">
+            {/* rê chuột vào ảnh → kính lúp, phóng to theo vị trí chuột (ZoomImage) */}
             {product.images?.map((img, i) => (
-              <div key={i} className="w-full bg-[#FAFAFA]">
-                <SiteImage
-                  src={img}
-                  alt={`${product.name} - Image ${i + 1}`}
-                  width={1200} height={1500} preload={i === 0}
-                  sizes="(min-width: 1024px) 60vw, 100vw"
-                  className="w-full h-auto object-cover"
-                />
-              </div>
+              <ZoomImage key={i} src={img} alt={`${product.name} - Image ${i + 1}`} preload={i === 0} />
             ))}
           </div>
 
@@ -310,7 +301,6 @@ const ProductDetailPage = () => {
             <div className="lg:sticky lg:top-28">
               
               <div className="mb-8">
-                <p className="text-xs uppercase tracking-normal text-gray-900 mb-3">Stressmama</p>
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <h1 className="text-xl lg:text-2xl font-bold uppercase tracking-tight text-black">
                     {product.name}

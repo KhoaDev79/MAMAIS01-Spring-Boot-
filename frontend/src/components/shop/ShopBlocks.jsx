@@ -13,7 +13,7 @@ import { useDragScroll } from '@/hooks/useDragScroll';
 export const GAP_X = 'gap-x-1.5 sm:gap-x-2 lg:gap-x-[1.5vw]';
 /** Tràn hết bề ngang màn hình: âm lề đúng bằng lề của trang Shop (px-1.5 / sm:px-2 / lg:px-[11vw]). */
 const BLEED = '-mx-1.5 sm:-mx-2 lg:-mx-[11vw]';
-/** Dải 4 ảnh mặc định (bố cục tự động): ảnh admin đặt ở "Hình ảnh website" → Trang Shop. */
+/** Dải 4 ảnh mặc định (bố cục tự động): ảnh dự phòng trong code (lib/siteImages.js). */
 const LOOK_KEYS = ['shop.look1', 'shop.look2', 'shop.look3', 'shop.look4'];
 
 /**
@@ -95,7 +95,7 @@ function ShopRail({ children, prevLabel, nextLabel }) {
 /**
  * 1 khối của trang Shop.
  * @param block { type, items: sản phẩm[], images?: [{ url, link, caption }] }
- * @param img hàm lấy ảnh "Hình ảnh website" (dải 4 ảnh mặc định) · aiSet: id sản phẩm tìm được nhờ AI · t: dịch
+ * @param img hàm lấy ảnh vị trí website (dải 4 ảnh mặc định) · aiSet: id sản phẩm tìm được nhờ AI · t: dịch
  */
 export default function ShopBlock({ block, img, aiSet, t }) {
   const alt = t('shopPage.bannerAlt');
@@ -108,10 +108,10 @@ export default function ShopBlock({ block, img, aiSet, t }) {
 
   switch (block.type) {
     case 'strip': {
-      // Dải 4 ảnh sát nhau trên băng nền xám tràn màn hình (ảnh admin tải lên, hoặc ảnh "Hình ảnh website" mặc định)
+      // Dải 4 ảnh sát nhau trên băng nền xám tràn màn hình (ảnh admin tải lên, hoặc ảnh mặc định)
       const list = images.length ? images : LOOK_KEYS.map((k) => ({ url: img(k) }));
       return (
-        <div className={`${BLEED} px-1.5 sm:px-2 lg:px-[11vw] py-8 sm:py-10 lg:py-[5vw] bg-[#ECEBEB]`}>
+        <div className={`${BLEED} px-1.5 sm:px-2 lg:px-[11vw] py-14 sm:py-20 lg:py-[9vw] bg-[#F5F5F4]`}>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-0">
             {list.map((im, i) => (
               <PromoImage key={`${im.url}-${i}`} image={im} frame="aspect-[2/3]" sizes="(min-width: 1024px) 25vw, 50vw" alt={`${alt} ${i + 1}`} />
@@ -148,8 +148,11 @@ export default function ShopBlock({ block, img, aiSet, t }) {
       );
     case 'grid3':
       return (
-        <div className={`grid grid-cols-1 sm:grid-cols-3 ${GAP_X} gap-y-8`}>
-          {block.items.map((p) => card(p, { sizes: '(min-width: 640px) 33vw, 100vw' }))}
+        // Điện thoại: thẻ đầu to hết bề ngang, 2 thẻ sau chia đôi (không để 3 thẻ to xếp dọc)
+        <div className={`grid grid-cols-2 sm:grid-cols-3 ${GAP_X} gap-y-6 sm:gap-y-8`}>
+          {block.items.map((p, i) => card(p, i === 0
+            ? { className: 'col-span-2 sm:col-span-1', sizes: '(min-width: 640px) 33vw, 100vw' }
+            : { sizes: '(min-width: 640px) 33vw, 50vw' }))}
         </div>
       );
     case 'imageProduct':
@@ -180,7 +183,8 @@ export default function ShopBlock({ block, img, aiSet, t }) {
     default: {
       // grid1 / grid2 (4 cột), big (2 thẻ lớn), featureLeft / featureRight (ô ảnh lớn + 2 thẻ)
       const big = block.type === 'big';
-      const cards = block.items.map((p) => card(p, big ? { className: 'col-span-2', sizes: '(min-width: 1024px) 50vw, 100vw' } : {}));
+      // 2 thẻ lớn: máy tính mỗi thẻ nửa trang; điện thoại 2 thẻ cạnh nhau như lưới thường (không to hết màn hình)
+      const cards = block.items.map((p) => card(p, big ? { className: 'lg:col-span-2', sizes: '(min-width: 1024px) 50vw, 50vw' } : {}));
       const feature = block.type.startsWith('feature')
         ? <FeatureTile key="feature" image={images[0]} product={block.items[0]} /> : null;
       return (

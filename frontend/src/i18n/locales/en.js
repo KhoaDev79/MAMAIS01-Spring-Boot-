@@ -355,7 +355,10 @@ const en = {
   notFound: { code: '404', title: 'Page not found', text: "The page you're looking for may have been removed, moved or never existed.", home: 'Back to home', shop: 'Go to shop', help: 'Help' },
   errorPage: { title: 'Something went wrong', text: "This page couldn't be loaded. Please try again, or come back in a few minutes.", retry: 'Try again', home: 'Back to home' },
   site: { description: 'The official MAMAÉ Atelier online store: tees, shirts, hoodies, jackets, trousers and accessories.' },
-  contactPage: { follow: 'FOLLOW US', email: 'EMAIL', office: 'OFFICE &', showroom: 'SHOWROOM' },
+  contactPage: {
+    follow: 'FOLLOW US', email: 'EMAIL', office: 'OFFICE &', showroom: 'SHOWROOM',
+    kicker: 'Contact', emailLabel: 'Email', phoneLabel: 'Phone', addressLabel: 'Showroom', socialLabel: 'Social',
+  },
   socialPage: { line1: 'SOCIAL', line2: 'MEDIA' },
   metaExtra: {
     help: 'Help', helpDesc: 'Answers to questions about accounts, orders, payment, delivery and privacy at MAMAÉ Atelier.',
@@ -372,8 +375,9 @@ const en = {
   },
   chat: {
     aria: 'Help — MAMAÉ Atelier shopping assistant', title: 'Help', status: 'AI assistant · Instant replies', staff: 'Talk to our staff', newChat: 'New conversation', close: 'Close',
-    hello: "Hi! I'm the virtual assistant of", intro: 'I can help you find products, choose a size, and look up orders and coupon codes.',
-    quick: ['Find tees in stock', 'Help me choose a size', 'Best-selling products', 'Track my order', 'My membership tier', 'How much is shipping?', 'Check a coupon code'],
+    hello: 'Hellooo', intro: 'Send me whatever you need help with right away!', quickTitle: 'You can ask me',
+    quick: ['I want to know more about a product', 'I want to know about current offers', 'I want to check my order status', 'What is my current membership tier?'],
+    quickStaff: 'I need to talk to a staff member',
     suggestAria: 'Suggested follow-up questions', hideError: 'Dismiss error', placeholder: 'Message MAMAÉ Atelier...', stop: 'Stop replying', send: 'Send',
     human: 'Need a real person?', messenger: 'Message us on Messenger',
     contactTitle: 'Contact MAMAÉ Atelier staff', contactMessenger: 'Message us on Messenger', contactHotline: 'Call our hotline {n}',

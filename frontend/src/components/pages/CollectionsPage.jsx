@@ -1,42 +1,18 @@
 "use client";
 import Link from 'next/link';
 import { useCollections, useCollectionsLoaded } from '@/lib/collections';
-import CollectionSpread, { num } from '@/components/collection/CollectionSpread';
+import CollectionGrid, { num } from '@/components/collection/CollectionSpread';
 import { useT } from '@/i18n/LanguageProvider';
+import { storyMono } from '@/components/home/fonts';
 
 /**
- * Thứ tự bố cục: 9 kiểu khác nhau cho 12 bộ sưu tập đầu tiên (không lặp); nhiều hơn thì quay vòng.
- * Xen kẽ tràn ngang · nằm trong lề · dải xám để trang có nhịp.
- */
-const RHYTHM = [
-  { variant: 'split', take: 1 }, { variant: 'trio', take: 3 }, { variant: 'cinema', take: 1 },
-  { variant: 'mosaic', take: 1 }, { variant: 'pair', take: 2 }, { variant: 'poster', take: 1 },
-  { variant: 'collage', take: 1 }, { variant: 'vertical', take: 1 }, { variant: 'center', take: 1 },
-];
-
-function toSpreads(list) {
-  const out = [];
-  let i = 0; let r = 0;
-  while (i < list.length) {
-    const { variant, take } = RHYTHM[r % RHYTHM.length];
-    const items = list.slice(i, i + take);
-    // cuối danh sách không đủ món cho kiểu nhiều thẻ → khối 2 thẻ / 1 khối chia đôi cho trọn
-    const v = items.length === take ? variant : items.length === 2 ? 'pair' : 'split';
-    out.push({ variant: v, items, start: i });
-    i += items.length; r += 1;
-  }
-  return out;
-}
-
-/**
- * Tất cả bộ sưu tập — kiểu tạp chí tối giản, chỉ tông trung tính: cột mục lục dọc dính bên trái, bên phải là các phần
- * xen kẽ tràn ngang / nằm trong lề với 9 kiểu bố cục (CollectionSpread). Dữ liệu: useCollections.
+ * Tất cả bộ sưu tập: cột mục lục dọc dính bên trái; bên phải là lưới 2 cột ghép sát nhau, mỗi bộ sưu tập 1 ảnh lớn
+ * (phong cách trang The New — CollectionGrid). Dữ liệu: useCollections.
  */
 export default function CollectionsPage() {
   const collections = useCollections();
   const loaded = useCollectionsLoaded();
   const { t } = useT();
-  const spreads = toSpreads(collections);
   const navItem = 'flex items-baseline gap-2 text-[11px] sm:text-[12px] uppercase tracking-[0.06em]';
 
   return (
@@ -58,22 +34,19 @@ export default function CollectionsPage() {
         </div>
       </aside>
 
-      {/* ── Các phần: xen kẽ tràn ngang (tới sát mép phải) và nằm trong lề ── */}
-      <div className="min-w-0 pb-24">
+      {/* ── Lưới 2 cột ghép sát nhau tới mép phải: mỗi bộ sưu tập 1 ảnh lớn ── */}
+      <div className={`${storyMono.className} min-w-0 pb-24 text-[#111] antialiased`}>
         {!loaded ? (
-          <div className="grid lg:grid-cols-2">
-            <div className="h-[70vh] bg-[#F6F6F4] animate-pulse" />
-            <div className="h-[70vh] bg-[#EEEEEB] animate-pulse" />
+          <div className="grid grid-cols-2">
+            <div className="aspect-[2/3] bg-[#EFEDE9] animate-pulse" />
+            <div className="aspect-[2/3] bg-[#F4F3F0] animate-pulse" />
           </div>
         ) : collections.length === 0 ? (
           <p className="px-4 sm:px-8 lg:px-12 py-20 text-[13px] text-[#6B6B6B]">
             {t('collections.none')} <Link href="/shop" className="underline underline-offset-4 text-[#111]">{t('collections.viewAllProducts')}</Link>
           </p>
         ) : (
-          // các khối cách nhau 1 khoảng trắng → mỗi khối nền tách riêng, không dính vào nhau
-          <div className="flex flex-col gap-4 sm:gap-6 lg:gap-8">
-            {spreads.map((s) => <CollectionSpread key={s.items[0]._id} {...s} />)}
-          </div>
+          <CollectionGrid collections={collections} />
         )}
       </div>
     </div>

@@ -8,10 +8,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** Ảnh các vị trí trên website do admin thay (không cần sửa code). Đổi / khôi phục → xóa cache cửa hàng. */
+/** Ảnh các vị trí trên website do admin thay (không cần sửa code). Đổi / khôi phục → xóa cache cửa hàng + dọn ảnh cũ. */
 @Service
 public class SiteImageService {
 
@@ -21,10 +22,12 @@ public class SiteImageService {
 
     private final SiteImageRepository images;
     private final CatalogCache cache;
+    private final SiteMediaCleaner cleaner;
 
-    public SiteImageService(SiteImageRepository images, CatalogCache cache) {
+    public SiteImageService(SiteImageRepository images, CatalogCache cache, SiteMediaCleaner cleaner) {
         this.images = images;
         this.cache = cache;
+        this.cleaner = cleaner;
     }
 
     /** Vị trí → URL của các ảnh đã thay. */
@@ -39,6 +42,7 @@ public class SiteImageService {
         if (url == null || url.isBlank() || url.length() > MAX_URL || !url.startsWith("https://")) {
             throw ApiException.badRequest("Ảnh không hợp lệ (cần đường dẫn https)");
         }
+        String previous = images.findById(key).map(SiteImage::getUrl).orElse(null);
         SiteImage image = new SiteImage();
         image.setKey(key);
         image.setUrl(url.trim());
@@ -47,14 +51,18 @@ public class SiteImageService {
         image.setUpdatedBy(adminId);
         SiteImage saved = images.save(image);
         cache.invalidate();
+        // ảnh cũ của vị trí này không còn dùng → xóa trên Cloudinary (nếu không nơi nào khác dùng)
+        if (previous != null && !previous.equals(saved.getUrl())) cleaner.cleanup(List.of(previous));
         return saved;
     }
 
     /** Bỏ ảnh đã thay → vị trí dùng lại ảnh mặc định. */
     public void reset(String key) {
         checkKey(key);
+        String previous = images.findById(key).map(SiteImage::getUrl).orElse(null);
         images.deleteById(key);
         cache.invalidate();
+        if (previous != null) cleaner.cleanup(List.of(previous));
     }
 
     private static void checkKey(String key) {

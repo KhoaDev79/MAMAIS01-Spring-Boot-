@@ -1,11 +1,12 @@
 package com.mamais01.backend.controller;
 
-import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import com.cloudinary.Transformation;
+import com.mamais01.backend.common.media.CloudinaryMedia;
+import com.mamais01.backend.common.media.CloudinaryWarmer;
 import com.mamais01.backend.exception.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -41,20 +42,15 @@ public class UploadController {
     private static final Set<String> TYPES = Set.of("image/jpeg", "image/png", "image/webp", "image/gif", "image/avif");
     private static final Set<String> VIDEO_TYPES = Set.of("video/mp4", "video/webm", "video/quicktime");
 
-    private final Cloudinary cloudinary;
-    private final boolean configured;
+    /** Ảnh gốc lưu trên Cloudinary tối đa 2400px (ảnh máy ảnh ~3500px, 4 MB) → tạo bản thu nhỏ nhanh hơn, tốn ít dung lượng. */
+    static final int MAX_STORED_WIDTH = 2400;
 
-    public UploadController(
-            @Value("${cloudinary.cloud-name:}") String cloudName,
-            @Value("${cloudinary.api-key:}") String apiKey,
-            @Value("${cloudinary.api-secret:}") String apiSecret) {
-        this.configured = !cloudName.isBlank() && !apiKey.isBlank() && !apiSecret.isBlank();
-        this.cloudinary = new Cloudinary(ObjectUtils.asMap(
-                "cloud_name", cloudName,
-                "api_key", apiKey,
-                "api_secret", apiSecret,
-                "secure", true
-        ));
+    private final CloudinaryMedia cloudinary;
+    private final CloudinaryWarmer warmer;
+
+    public UploadController(CloudinaryMedia cloudinary, CloudinaryWarmer warmer) {
+        this.cloudinary = cloudinary;
+        this.warmer = warmer;
     }
 
     // POST /api/admin/upload?folder=products  (multipart: file)
@@ -62,7 +58,7 @@ public class UploadController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> uploadImage(@RequestParam("file") MultipartFile file,
                                                            @RequestParam(defaultValue = "products") String folder) {
-        if (!configured) {
+        if (!cloudinary.configured()) {
             throw new ApiException("Chưa cấu hình Cloudinary (CLOUDINARY_CLOUD_NAME / API_KEY / API_SECRET trong backend/.env)",
                     org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE);
         }
@@ -88,14 +84,20 @@ public class UploadController {
         }
 
         try {
-            Map<?, ?> result = cloudinary.uploader().upload(bytes, ObjectUtils.asMap(
+            Map<String, Object> options = ObjectUtils.asMap(
                     "folder", "mamais01/" + folder,
                     "use_filename", false,
                     "unique_filename", true,
                     "overwrite", false,
-                    "resource_type", video ? "video" : "image"));
+                    "resource_type", video ? "video" : "image");
+            // ảnh: thu nhỏ ngay lúc lưu (giữ tỉ lệ, không phóng to ảnh nhỏ)
+            if (!video) options.put("transformation", new Transformation().width(MAX_STORED_WIDTH).crop("limit"));
+            Map<?, ?> result = cloudinary.client().uploader().upload(bytes, options);
+            String url = optimized((String) result.get("secure_url"));
+            // tạo sẵn các cỡ ảnh website sẽ dùng (chạy nền) → khách xem lần đầu không phải chờ
+            if (!video) warmer.warm(url, "products".equals(folder));
             Map<String, Object> body = new LinkedHashMap<>();
-            body.put("url", optimized((String) result.get("secure_url")));
+            body.put("url", url);
             body.put("publicId", result.get("public_id"));
             body.put("width", result.get("width"));
             body.put("height", result.get("height"));

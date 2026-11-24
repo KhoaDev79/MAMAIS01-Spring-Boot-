@@ -19,7 +19,7 @@ const LINKS = [
 
 /** Menu SHOP (máy tính): cùng kiểu với menu COLLECTIONS — trái: loại sản phẩm · phải: 3 ảnh, tên nằm trên ảnh. */
 export default function ShopMenu({ open, glass = false, onClose }) {
-  const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
+  const img = useSiteImages(); // ảnh do admin thay ở Product Grid
   const tone = menuTone(glass);
   const { t } = useT();
   const cards = [

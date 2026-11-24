@@ -8,11 +8,11 @@ import { describe, it, expect } from 'vitest';
 describe('middleware (khách vãng lai)', () => {
   const run = async (path, cookie) => {
     const { NextRequest } = await import('next/server');
-    const { middleware } = await import('@/middleware');
+    const { proxy } = await import('@/proxy'); // Next 16: middleware → proxy
     const req = new NextRequest(new URL(path, 'http://localhost:3000'), {
       headers: cookie ? { cookie } : {},
     });
-    return middleware(req);
+    return proxy(req);
   };
   const redirectedTo = (res) => res.headers.get('location');
 
@@ -32,3 +32,28 @@ describe('middleware (khách vãng lai)', () => {
   });
 });
 
+// ------------------------------------------------------------------ Content Security Policy
+describe('proxy: Content Security Policy', () => {
+  const csp = async (path) => {
+    const { NextRequest } = await import('next/server');
+    const { proxy } = await import('@/proxy');
+    const res = await proxy(new NextRequest(new URL(path, 'http://localhost:3000')));
+    return res.headers.get('content-security-policy') || '';
+  };
+
+  it('mỗi lần tải trang có nonce mới; chặn nhúng trang, plugin, script lạ', async () => {
+    const a = await csp('/shop');
+    const b = await csp('/shop');
+    const nonce = (h) => h.match(/'nonce-([^']+)'/)?.[1];
+    expect(nonce(a)).toBeTruthy();
+    expect(nonce(a)).not.toBe(nonce(b));
+    expect(a).toContain("'strict-dynamic'");
+    expect(a).toContain("frame-ancestors 'none'");
+    expect(a).toContain("object-src 'none'");
+    expect(a).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+  });
+
+  it('API không gắn CSP (không phải trang HTML)', async () => {
+    expect(await csp('/api/chat')).toBe('');
+  });
+});

@@ -25,7 +25,7 @@ const readGuestCookie = () => document.cookie.includes('guestMode=true');
 
 const Header = () => {
   const { t } = useT();
-  const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
+  const img = useSiteImages(); // ảnh do admin thay ở Product Grid
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isFullMenuOpen, setIsFullMenuOpen] = useState(false); // menu trắng toàn màn hình (trang Trợ giúp)
   const closeFullMenu = useCallback(() => setIsFullMenuOpen(false), []);
@@ -52,6 +52,7 @@ const Header = () => {
   const router = useRouter();
   const searchRef = useRef(null);
   const [windowHeight, setWindowHeight] = useState(800);
+  const [windowWidth, setWindowWidth] = useState(1440);
   const [introDone, setIntroDone] = useState(false);
 
   // Lần đầu chạy trên trình duyệt: đo chiều cao màn hình 1 lần, và chào khách 1 lần mỗi phiên
@@ -59,6 +60,7 @@ const Header = () => {
   if (isMounted && !initializedOnClient) {
     setInitializedOnClient(true);
     setWindowHeight(window.innerHeight);
+    setWindowWidth(window.innerWidth);
     if (isGuestMode && !sessionStorage.getItem('guestWelcomeShown')) {
       setShowGuestModal(true);
     }
@@ -123,6 +125,21 @@ const Header = () => {
   // Check if we are on the homepage
   const isHomePage = location === '/';
 
+  // Quay lại trang chủ (đang ở đầu trang) → logo lớn lại hiện giữa màn hình như lúc mới vào
+  const [introPage, setIntroPage] = useState(location);
+  if (introPage !== location) {
+    setIntroPage(location);
+    if (location === '/') setIntroDone(false);
+  }
+
+  // Đổi cỡ cửa sổ → đo lại (logo lớn đầu trang chủ luôn nằm đúng giữa màn hình)
+  useEffect(() => {
+    const onResize = () => { setWindowHeight(window.innerHeight); setWindowWidth(window.innerWidth); };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+
   // Transform values for Logo are now handled via Framer Motion's animate prop
 
   // Handle scroll to change nav appearance and auto-hide
@@ -146,6 +163,34 @@ const Header = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [introDone]);
 
+  // Trang chủ và /the-new: thanh menu trong suốt mỗi khi nó đang nằm trên ảnh / video (không chỉ ở đầu trang).
+  // Dò 3 điểm (trái / giữa / phải) ngay dưới thanh menu: cả 3 đều có ảnh / video → trong suốt; chạm nền trắng → nền trắng.
+  // Vùng gắn data-nav-solid (vd dải ảnh sản phẩm nền sáng) không tính là ảnh.
+  const mediaAware = isHomePage || location === '/the-new';
+  const [mediaUnder, setMediaUnder] = useState(false);
+  useEffect(() => {
+    if (!mediaAware) return undefined;
+    let raf = 0;
+    const isMedia = (el) => (el.tagName === 'IMG' || el.tagName === 'VIDEO') && !el.closest('header, [data-nav-solid]');
+    const check = () => {
+      raf = 0;
+      const w = window.innerWidth;
+      const y = 16; // giữa thanh menu (cao 32px)
+      setMediaUnder([24, w / 2, w - 24].every((x) => document.elementsFromPoint(x, y).some(isMedia)));
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(check); };
+    schedule();
+    const late = setTimeout(schedule, 800); // ảnh / video tải xong sau lần dò đầu
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(late);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [mediaAware, location]);
+
   // Lock body scroll when mobile menu is open
   useEffect(() => {
     if (isMobileMenuOpen) {
@@ -168,6 +213,20 @@ const Header = () => {
   // rê sang mục khác / SEARCH, bấm Esc hoặc chọn 1 link
   const [isCollectionsOpen, setIsCollectionsOpen] = useState(false);
   const megaOpen = isShopHovered || isCollectionsOpen;
+
+  /**
+   * Logo lớn đầu trang chủ: vừa vào trang → logo nằm GIỮA màn hình, phóng to; cuộn xuống → bay nhanh lên giữa thanh menu.
+   * Thanh menu cao 32px → tâm logo ở 16px; dời xuống (cao màn hình / 2 − 16) là đúng tâm màn hình.
+   * Cỡ: máy tính ×5 (~620px), điện thoại theo bề ngang (~80% màn hình); không quá rộng ở cửa sổ hẹp.
+   * Chưa đo được màn hình (lúc tải trang) → ẩn logo lớn để không thấy logo trượt từ chỗ sai về giữa.
+   */
+  const heroLogo = isHomePage && !introDone && !megaOpen; // mở menu lớn → logo về thanh menu
+  const heroY = windowHeight / 2 - 16;
+  const LOGO_W_DESKTOP = 125; // bề ngang logo cỡ md trên máy tính (24px × 5.2)
+  const LOGO_W_MOBILE = 104;  // cỡ md trên điện thoại (20px × 5.2)
+  const desktopScale = Math.min(5, (windowWidth * 0.55) / LOGO_W_DESKTOP);
+  const mobileScale = Math.min(4, (windowWidth * 0.8) / LOGO_W_MOBILE);
+  const logoTransition = { duration: 0.35, ease: [0.33, 1, 0.68, 1] }; // nhanh, êm cuối đường
   const closeMega = () => { setIsShopHovered(false); setIsCollectionsOpen(false); };
   useEffect(() => {
     if (!megaOpen) return undefined;
@@ -187,7 +246,7 @@ const Header = () => {
   // Trang chủ và trang Shop có ảnh banner lớn phía trên: thanh menu trong suốt khi đang ở đầu trang
   const hasHeroBanner = isHomePage || location === '/shop';
   // Thanh menu đang nằm trên ảnh / video đầu trang (chưa cuộn xuống phần nền trắng)
-  const overMedia = hasHeroBanner && !isScrolled;
+  const overMedia = (hasHeroBanner && !isScrolled) || (mediaAware && mediaUnder);
   // Menu SHOP / COLLECTIONS: trên ảnh / video → nền mờ trong suốt, chữ trắng; trên nền trắng → nền trắng như SEARCH
   const isTransparent = megaOpen ? overMedia : (overMedia && !isSearchOpen);
   // Trang Trợ giúp: ảnh đầu trang phủ trắng mờ → thanh menu trong suốt nhưng giữ chữ đen (khi chưa cuộn, không mở menu / tìm kiếm)
@@ -295,13 +354,14 @@ const Header = () => {
               <motion.div
                 initial={false}
                 animate={{
-                  y: isHomePage && !introDone && !megaOpen ? windowHeight * 0.35 : 0,
-                  scale: isHomePage && !introDone && !megaOpen ? 3.5 : 1
+                  y: heroLogo ? heroY : 0,
+                  scale: heroLogo ? desktopScale : 1,
+                  opacity: heroLogo && !initializedOnClient ? 0 : 1,
                 }}
-                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                transition={logoTransition}
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-auto"
               >
-                <Link href={isGuestMode ? "/shop" : "/"} onClick={() => setIsMobileMenuOpen(false)}>
+                <Link href={isGuestMode ? "/shop" : "/"} onClick={() => setIsMobileMenuOpen(false)} className="flex">
                   <Logo variant="auto" isTransparent={isTransparent} size="md" />
                 </Link>
               </motion.div>
@@ -311,13 +371,14 @@ const Header = () => {
             <motion.div
               initial={false}
               animate={{
-                y: isHomePage && !introDone ? windowHeight * 0.35 : 0,
-                scale: isHomePage && !introDone ? 3.5 : 1
+                y: isHomePage && !introDone ? heroY : 0,
+                scale: isHomePage && !introDone ? mobileScale : 1,
+                opacity: isHomePage && !introDone && !initializedOnClient ? 0 : 1,
               }}
-              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              transition={logoTransition}
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center lg:hidden pointer-events-auto"
             >
-              <Link href={isGuestMode ? "/shop" : "/"} onClick={() => setIsMobileMenuOpen(false)}>
+              <Link href={isGuestMode ? "/shop" : "/"} onClick={() => setIsMobileMenuOpen(false)} className="flex">
                 <Logo variant="auto" isTransparent={isTransparent} size="md" />
               </Link>
             </motion.div>

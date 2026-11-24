@@ -1,4 +1,4 @@
-# CI: tự chạy test backend và build frontend mỗi khi đẩy code lên main hoặc mở Pull Request; đẩy lên main thì deploy backend lên VM.
+# CI: tự chạy test backend + kiểm tra frontend (lint, test, build) mỗi khi đẩy code lên main hoặc mở Pull Request; đẩy lên main thì deploy backend lên VM.
 # Test backend gồm: unit test, test kiến trúc (ArchUnit), test schema PostgreSQL bằng Testcontainers
 # (runner ubuntu có sẵn Docker). Test hợp đồng API / health cần database thật nên được bỏ qua tự động.
 name: CI
@@ -33,8 +33,10 @@ jobs:
       - name: Build và chạy test
         run: ./mvnw -B -ntp verify
 
+  # Frontend: lint (lỗi code / luật React) → test (Vitest) → build. Bước nào lỗi thì dừng, PR hiện dấu đỏ.
+  # Cảnh báo lint (warning) không làm hỏng CI; chỉ lỗi (error) mới chặn.
   frontend:
-    name: Frontend (Next.js build)
+    name: Frontend (lint, test, build)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -49,16 +51,21 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Cài thư viện
         run: npm ci
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Test (Vitest)
+        run: npm test
       - name: Build
         run: npm run build
 
-  # CD: đẩy code lên main + test backend pass → chép code lên VM (Google Compute Engine) rồi build + chạy lại.
+  # CD: đẩy code lên main + test backend VÀ frontend pass → chép code lên VM (Google Compute Engine) rồi build + chạy lại.
   # Secrets cần có (GitHub → Settings → Secrets and variables → Actions):
   #   VM_HOST (IP ngoài của VM), VM_USER (deploy), VM_SSH_KEY (private key), VM_KNOWN_HOSTS (dòng ssh-keyscan của VM)
   # File bí mật trên VM (backend/.env, deploy/.env) không bị ghi đè / xóa.
   deploy:
     name: Deploy backend lên VM
-    needs: backend
+    # chờ cả frontend: API backend mới phải khớp giao diện đã qua test (không deploy nửa vời khi frontend đang lỗi)
+    needs: [backend, frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20

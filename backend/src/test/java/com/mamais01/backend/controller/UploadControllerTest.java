@@ -1,5 +1,7 @@
 package com.mamais01.backend.controller;
 
+import com.mamais01.backend.common.media.CloudinaryMedia;
+import com.mamais01.backend.common.media.CloudinaryWarmer;
 import com.mamais01.backend.exception.ApiException;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
@@ -10,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Upload ảnh: chỉ nhận ảnh thật (kiểm tra chữ ký file), đúng thư mục, URL trả về được tối ưu. */
 class UploadControllerTest {
 
-    private final UploadController configured = new UploadController("demo", "key", "secret");
+    private final UploadController configured = new UploadController(new CloudinaryMedia("demo", "key", "secret"), new CloudinaryWarmer());
 
     @Test
     void chuKyFileAnh() {
@@ -54,6 +56,6 @@ class UploadControllerTest {
         MockMultipartFile html = new MockMultipartFile("file", "a.png", "image/png", "<html>hack</html>".getBytes());
         assertThatThrownBy(() -> configured.uploadImage(html, "products")).isInstanceOf(ApiException.class).hasMessageContaining("Chỉ nhận ảnh");
         assertThatThrownBy(() -> configured.uploadImage(html, "../etc")).hasMessageContaining("Thư mục");
-        assertThatThrownBy(() -> new UploadController("", "", "").uploadImage(html, "products")).hasMessageContaining("Chưa cấu hình Cloudinary");
+        assertThatThrownBy(() -> new UploadController(new CloudinaryMedia("", "", ""), new CloudinaryWarmer()).uploadImage(html, "products")).hasMessageContaining("Chưa cấu hình Cloudinary");
     }
 }

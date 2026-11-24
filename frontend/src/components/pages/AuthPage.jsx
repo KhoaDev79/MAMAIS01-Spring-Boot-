@@ -15,7 +15,7 @@ import SiteImage from '@/components/ui/SiteImage';
 
 /**
  * Trang đăng nhập — bố cục chia đôi: trái nền trắng (logo lớn + form tối giản), phải ảnh lớn trọn chiều cao
- * (ảnh "Ảnh nền trang đăng nhập", admin đổi ở trang Hình ảnh website). Điện thoại: chỉ còn cột trái.
+ * (ảnh "Ảnh nền trang đăng nhập", admin đổi ở Product Grid). Điện thoại: chỉ còn cột trái.
  *
  * Màn hình: 'code' = cách chính (email + mã 6 số, Google) · 'password' = email + mật khẩu (tài khoản cũ, admin)
  * · 'forgot' = quên mật khẩu. Không có form đăng ký riêng: email mới tự tạo tài khoản khi nhập đúng mã.
@@ -93,18 +93,18 @@ const AuthPage = () => {
       <div className="flex flex-col px-6 sm:px-12 lg:px-[9.5%] pt-8 lg:pt-10 pb-12">
         {view === 'code' && back && (
           <button type="button" onClick={back} aria-label={t('auth.back')}
-            className="-ml-2 mb-3 w-fit p-2 text-[#111] transition-opacity hover:opacity-60">
+            className="-ml-2 mb-3 w-fit p-2 lg:ml-[max(-0.5rem,calc((100%_-_552px)/2_-_0.5rem))] text-[#111] transition-opacity hover:opacity-60">
             <ArrowLeft size={22} strokeWidth={1.5} />
           </button>
         )}
         {/* Logo căn giữa theo khối form (cùng bề rộng tối đa 552px) → thẳng trục với ô email và các nút; cách mép trên 1 đoạn */}
-        <div className="w-full max-w-[552px] flex justify-center mt-10 sm:mt-14 lg:mt-[7vh]">
-          <Link href="/" aria-label={t('auth.homeAria')} className="w-fit">
+        <div className="w-full max-w-[552px] lg:mx-auto flex justify-center mt-10 sm:mt-14 lg:mt-[7vh]">
+          <Link href="/" aria-label={t('auth.homeAria')} className="flex w-fit">
             <Logo variant="dark" size="hero" />
           </Link>
         </div>
 
-        <div className="w-full max-w-[552px] mt-14 lg:mt-auto lg:mb-auto lg:pt-16">
+        <div className="w-full max-w-[552px] lg:mx-auto mt-14 lg:mt-auto lg:mb-auto lg:pt-16">
           {view === 'forgot' ? (
             <ForgotPasswordPanel
               initialEmail={form.email}

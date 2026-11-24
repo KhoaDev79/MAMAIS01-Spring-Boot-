@@ -2,12 +2,8 @@
 import Link from 'next/link';
 import { OPEN_COOKIE_SETTINGS } from '@/components/tracking/CookieConsent';
 import { useT } from '@/i18n/LanguageProvider';
+import { SOCIAL_LINKS as SOCIAL } from '@/lib/storeInfo';
 
-const SOCIAL = [
-  { label: 'TikTok', href: 'https://www.tiktok.com/@_oow.kah?_r=1&_t=ZS-97hxiIRSJ76' },
-  { label: 'Instagram', href: 'https://www.instagram.com/_oow.kah?igsh=MzlwYXp3YjRhejZo&utm_source=qr' },
-  { label: 'Facebook', href: 'https://www.facebook.com/minh.khoa.908020/' },
-];
 export const linkCls = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:text-[#6B6B6B] transition-colors';
 
 /** Bản tin + mạng xã hội + link pháp lý — phần dưới của màn THE NEW (giống màn kết của các web thời trang lớn). */

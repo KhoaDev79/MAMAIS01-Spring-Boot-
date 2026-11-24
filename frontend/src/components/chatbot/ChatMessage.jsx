@@ -11,10 +11,10 @@ export default function ChatMessage({ message, onNavigate }) {
     <div data-chat-message className={`flex flex-col gap-2 ${isUser ? 'items-end' : 'items-start'}`}>
       {message.content && (
         <div
-          className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap break-words ${
+          className={`max-w-[85%] rounded-[20px] px-4 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap break-words ${
             isUser
-              ? 'bg-[#111] text-white rounded-br-none'
-              : 'bg-white text-black border border-[#E5E5E5] rounded-bl-none shadow-sm'
+              ? 'bg-[#111] text-white rounded-br-md'
+              : 'bg-[#F4F4F4] text-[#111] rounded-bl-md'
           }`}
         >
           {isUser ? message.content : renderMarkdown(message.content, onNavigate)}

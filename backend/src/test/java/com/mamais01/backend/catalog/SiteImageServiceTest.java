@@ -3,6 +3,7 @@ package com.mamais01.backend.catalog;
 import com.mamais01.backend.catalog.document.SiteImage;
 import com.mamais01.backend.catalog.repository.SiteImageRepository;
 import com.mamais01.backend.catalog.service.SiteImageService;
+import com.mamais01.backend.catalog.service.SiteMediaCleaner;
 import com.mamais01.backend.common.cache.CatalogCache;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,8 @@ class SiteImageServiceTest {
 
     private final SiteImageRepository repo = mock(SiteImageRepository.class);
     private final CatalogCache cache = mock(CatalogCache.class);
-    private final SiteImageService service = new SiteImageService(repo, cache);
+    private final SiteMediaCleaner cleaner = mock(SiteMediaCleaner.class);
+    private final SiteImageService service = new SiteImageService(repo, cache, cleaner);
 
     @Test
     void doiAnh_luu_vaXoaCache() {
@@ -39,5 +41,19 @@ class SiteImageServiceTest {
         service.reset("shop.banner");
         verify(repo).deleteById("shop.banner");
         verify(cache).invalidate();
+    }
+
+    @Test
+    void doiAnh_donAnhCuCuaViTri() {
+        SiteImage old = new SiteImage();
+        old.setKey("menu.men");
+        old.setUrl("https://res.cloudinary.com/x/image/upload/mamais01/site/old.jpg");
+        when(repo.findById("menu.men")).thenReturn(java.util.Optional.of(old));
+        when(repo.save(any(SiteImage.class))).thenAnswer(i -> i.getArgument(0));
+        service.replace("menu.men", "https://res.cloudinary.com/x/image/upload/mamais01/site/new.jpg", null, "a");
+        verify(cleaner).cleanup(java.util.List.of(old.getUrl()));
+
+        service.reset("menu.men");
+        verify(cleaner, times(2)).cleanup(java.util.List.of(old.getUrl()));
     }
 }

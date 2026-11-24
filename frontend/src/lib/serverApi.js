@@ -24,3 +24,16 @@ export async function fetchBackendResult(path, revalidate = 300) {
 export async function fetchBackend(path, revalidate = 300) {
   return (await fetchBackendResult(path, revalidate)).data;
 }
+
+/**
+ * GET JSON mới nhất (không lưu đệm ở Next — backend đã có cache Redis) cho dữ liệu admin đổi là phải thấy ngay:
+ * ảnh website, bố cục trang. Chờ tối đa `timeoutMs`; backend chậm / lỗi → null (trang tự tải lại ở trình duyệt).
+ */
+export async function fetchBackendFresh(path, timeoutMs = 3000) {
+  try {
+    const res = await fetch(`${BACKEND_URL}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}

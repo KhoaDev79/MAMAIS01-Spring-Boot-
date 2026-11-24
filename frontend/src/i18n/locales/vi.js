@@ -355,7 +355,10 @@ const vi = {
   notFound: { code: '404', title: 'Không tìm thấy trang', text: 'Trang bạn tìm có thể đã bị xóa, đổi địa chỉ hoặc chưa từng tồn tại.', home: 'Về trang chủ', shop: 'Xem cửa hàng', help: 'Trợ giúp' },
   errorPage: { title: 'Đã có lỗi xảy ra', text: 'Trang chưa tải được. Bạn thử lại, nếu vẫn lỗi hãy quay lại sau ít phút.', retry: 'Thử lại', home: 'Về trang chủ' },
   site: { description: 'Cửa hàng trực tuyến chính thức của MAMAÉ Atelier: áo thun, áo sơ mi, hoodie, áo khoác, quần và phụ kiện.' },
-  contactPage: { follow: 'THEO DÕI', email: 'EMAIL', office: 'VĂN PHÒNG &', showroom: 'SHOWROOM' },
+  contactPage: {
+    follow: 'THEO DÕI', email: 'EMAIL', office: 'VĂN PHÒNG &', showroom: 'SHOWROOM',
+    kicker: 'Liên hệ', emailLabel: 'Email', phoneLabel: 'Điện thoại', addressLabel: 'Showroom', socialLabel: 'Mạng xã hội',
+  },
   socialPage: { line1: 'MẠNG', line2: 'XÃ HỘI' },
   metaExtra: {
     help: 'Trợ giúp', helpDesc: 'Câu trả lời cho các thắc mắc về tài khoản, đơn hàng, thanh toán, vận chuyển và quyền riêng tư tại MAMAÉ Atelier.',
@@ -372,8 +375,9 @@ const vi = {
   },
   chat: {
     aria: 'Trợ giúp — trợ lý mua sắm MAMAÉ Atelier', title: 'Trợ giúp', status: 'Trợ lý AI · Trả lời ngay', staff: 'Gặp nhân viên', newChat: 'Cuộc trò chuyện mới', close: 'Đóng',
-    hello: 'Xin chào! Mình là trợ lý ảo của', intro: 'Mình có thể giúp bạn tìm sản phẩm, tư vấn size, tra cứu đơn hàng và mã giảm giá.',
-    quick: ['Tìm áo thun còn hàng', 'Tư vấn size cho mình', 'Sản phẩm bán chạy nhất', 'Tra cứu đơn hàng', 'Hạng thành viên của tôi', 'Phí ship thế nào?', 'Kiểm tra mã giảm giá'],
+    hello: 'Xin chàooo', intro: 'Hãy gửi ngay cho mình thông tin mà bạn cần hỗ trợ nha!', quickTitle: 'Bạn có thể hỏi mình',
+    quick: ['Mình muốn hỏi thêm thông tin về sản phẩm', 'Mình muốn biết về thông tin ưu đãi', 'Mình muốn kiểm tra tình trạng đơn hàng', 'Hạng thành viên hiện tại của mình là'],
+    quickStaff: 'Mình cần gặp Nhân viên tư vấn',
     suggestAria: 'Gợi ý câu hỏi tiếp theo', hideError: 'Ẩn lỗi', placeholder: 'Nhắn tin cho MAMAÉ Atelier...', stop: 'Dừng trả lời', send: 'Gửi',
     human: 'Cần người thật hỗ trợ?', messenger: 'Nhắn qua Messenger',
     contactTitle: 'Liên hệ nhân viên MAMAÉ Atelier', contactMessenger: 'Nhắn tin qua Messenger', contactHotline: 'Gọi hotline {n}',

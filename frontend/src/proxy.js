@@ -1,11 +1,63 @@
 import { NextResponse } from 'next/server';
 
+/**
+ * Proxy (Next 16 — trước đây là middleware): chế độ khách vãng lai + Content Security Policy (CSP).
+ *
+ * CSP: mỗi lần tải trang tạo 1 `nonce` ngẫu nhiên; chỉ script có đúng nonce (script của Next.js) và script do chúng nạp
+ * ('strict-dynamic', vd nút đăng nhập Google) mới chạy → mã độc chèn vào trang (XSS) không chạy được, không lấy được
+ * phiên đăng nhập. Next tự gắn nonce vào script của nó khi thấy header CSP trong request (trang render động).
+ */
+const isDev = process.env.NODE_ENV === 'development';
+
+/** Gốc (origin) của backend API để trình duyệt được phép gọi; '/api' tương đối → cùng gốc ('self'). */
+function apiOrigin() {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_API_URL || '').origin;
+  } catch {
+    return '';
+  }
+}
+
+function contentSecurityPolicy(nonce) {
+  const google = 'https://accounts.google.com';
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${google}${isDev ? " 'unsafe-eval'" : ''}`,
+    // thuộc tính style="" (bố cục, hiệu ứng) cần 'unsafe-inline'; style không chạy được mã nên rủi ro thấp
+    `style-src 'self' 'unsafe-inline' ${google}`,
+    // ảnh: Cloudinary, ảnh mặc định ở web ngoài, mã QR chuyển khoản…
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' blob: https:",
+    "font-src 'self' data:",
+    `connect-src 'self' ${apiOrigin()} ${google}${isDev ? ' ws: http://localhost:*' : ''}`.replace(/\s+/g, ' '),
+    // popup / khung đăng nhập Google, bản đồ cửa hàng
+    `frame-src ${google} https://maps.google.com https://www.google.com`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'", // không cho web khác nhúng trang (chống clickjacking)
+    ...(isDev ? [] : ['upgrade-insecure-requests']),
+  ].join('; ');
+}
+
+/** Trả về trang kèm CSP (header cho trình duyệt + header request để Next gắn nonce vào script). */
+function withCsp(request) {
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const csp = contentSecurityPolicy(nonce);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', csp);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('Content-Security-Policy', csp);
+  return response;
+}
+
 
 // Các route cần bảo vệ
 const protectedRoutes = ['/api/auth/me', '/api/auth/change-password', '/api/orders', '/api/auth/wishlist'];
 const adminRoutes = ['/api/auth/users', '/api/admin']; // Ví dụ các route admin
 
-export async function middleware(request) {
+export async function proxy(request) {
   const { pathname, searchParams } = request.nextUrl;
   
   // 1. Logic Guest Mode
@@ -54,7 +106,7 @@ export async function middleware(request) {
     return NextResponse.next();
   }
 
-  return NextResponse.next();
+  return withCsp(request);
 }
 
 export const config = {

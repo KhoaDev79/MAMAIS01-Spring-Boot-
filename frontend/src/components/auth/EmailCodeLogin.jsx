@@ -243,7 +243,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
       {GOOGLE_ENABLED && (
         <p className="text-[13px] leading-relaxed text-[#5A5A5A] mb-6">
           {t('auth.googleConsent')}{' '}
-          <Link href="/privacy" className="underline underline-offset-4 text-[#111] hover:text-[#5A5A5A]">{t('auth.privacy')}</Link>.
+          <Link href="/privacy" className="whitespace-nowrap underline underline-offset-4 text-[#111] hover:text-[#5A5A5A]">{t('auth.privacy')}</Link>.
         </p>
       )}
       <div className="grid gap-3">

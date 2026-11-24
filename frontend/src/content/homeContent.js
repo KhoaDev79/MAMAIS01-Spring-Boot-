@@ -1,91 +1,66 @@
 /**
- * Dữ liệu giao diện trang chủ (chỉ phần hiển thị — không phải dữ liệu nghiệp vụ).
+ * Bố cục MẶC ĐỊNH của trang chủ và trang The New (chỉ phần hiển thị).
  *
- * Mỗi ảnh trỏ tới 1 "ô ảnh" (`slot`) khai báo ở lib/siteImages.js → admin thay ảnh ở trang
- * Admin → Hình ảnh website, không cần sửa code. Muốn thêm / bớt / đổi thứ tự / tắt 1 cụm: sửa mảng dưới đây.
+ * Admin xếp lại được ở Admin → Product Grid (lưu ở server). Khi admin chưa xếp (hoặc bấm "Về mặc định") thì trang
+ * dùng các mảng dưới đây. Các kiểu khối: lib/pageBlocks.js (BLOCK_TYPES).
  *
- * Kiểu bố cục cụm banner (`layout`):
- *  - 'full'  : 1 ảnh tràn ngang
- *  - 'split' : 2 ảnh cạnh nhau (điện thoại: xếp dọc)
+ * Ảnh mặc định trỏ tới "ô ảnh" (`slot`) ở lib/siteImages.js; admin đổi ảnh ở Admin → Product Grid.
+ * Khối: { type, kicker, title, tagline, notes[], items[], media: [{ slot | url, caption }], count }
+ *  - Dải chữ dưới khối: trái = danh sách đánh số (chú thích ảnh, hoặc items), phải = "KICKER — TITLE", tagline, notes.
+ *    Mẹo cân đối: số dòng cột phải (tiêu đề + tagline + notes) nên bằng số dòng danh sách bên trái.
  */
-export const HOME_BANNERS = [
-  { id: 'banner-1', enabled: true, layout: 'full', images: [{ slot: 'home.banner1', alt: 'MAMAÉ Atelier campaign' }] },
-  {
-    id: 'banner-2', enabled: true, layout: 'split', images: [
-      { slot: 'home.banner2a', alt: 'MAMAÉ Atelier campaign' },
-      { slot: 'home.banner2b', alt: 'MAMAÉ Atelier campaign' },
-    ],
-  },
-  { id: 'banner-3', enabled: true, layout: 'full', images: [{ slot: 'home.banner3', alt: 'MAMAÉ Atelier campaign' }] },
-];
 
 /**
- * Hiệu ứng banner theo vị trí cuộn (gắn trực tiếp với vị trí cuộn → cuộn ngược lên là phóng lại ngay):
+ * Hiệu ứng banner "thu nhỏ khi cuộn" (khối scaleFull / scaleSplit — gắn với vị trí cuộn):
  *  - frameFrom → frameTo: cả khung ảnh thu lại khi banner đi từ giữa màn hình lên khỏi đỉnh (lộ nền trắng);
  *  - imageFrom → imageTo: ảnh trong khung lùi nhẹ suốt quãng banner đi qua màn hình.
  */
-export const BANNER_MOTION = { frameFrom: 1, frameTo: 0.82, imageFrom: 1.1, imageTo: 1 };
+export const BANNER_MOTION = {
+  frameFrom: 1, frameTo: 0.5, imageFrom: 1.1, imageTo: 1,
+  // khung thu nhỏ LIÊN TỤC từ lúc banner ở giữa màn hình (0.5) cho tới khi rời hẳn đỉnh màn hình (1): cuộn tới đâu nhỏ tới đó
+  frameRange: [0.5, 1],
+};
 
 /** Trang Fashion Storytelling (THE NEW ở cuối trang chủ dẫn sang). */
 export const STORY_PATH = '/the-new';
 
-const img = (slot, alt = 'MAMAÉ Atelier lookbook') => ({ slot, alt });
-/** Ảnh kèm chú thích (hiện khi rê chuột / dưới ảnh lookbook). */
-const cap = (slot, caption) => ({ slot, alt: `MAMAÉ Atelier ${caption}`, caption });
+const slot = (key, caption) => ({ slot: key, ...(caption ? { caption } : {}) });
 
-/**
- * Fashion Storytelling (trang STORY_PATH, cuộn liên tục). Thứ tự mảng = thứ tự hiển thị.
- *  - type ảnh tĩnh: 'editorial' | 'fullscreen' | 'split' | 'asymmetric' | 'fullwidth' | 'collage' | 'overlap'
- *  - type động: 'intro' (ảnh mở rộng khi cuộn) | 'marquee' (items: chữ chạy) | 'horizontal' (lookbook kéo / vuốt ngang)
- *    | 'products' (sản phẩm nổi bật kéo ngang; min / max số món) | 'quad' (items: 4 ảnh vuông chia 4 góc)
- *    | 'stack' (items: banner toàn màn hình xếp tầng; align 'center' để chữ ở giữa)
- *  - image.caption: chú thích ảnh (collage: hiện khi rê chuột; lookbook: dưới ảnh)
- *  - enabled: false để tắt · surface: 'white' | 'stone' | 'ink' (nền) · images: ô ảnh (lib/siteImages.js, nhóm Trang chủ)
- *  - title / tagline / kicker / link { href, label } · split: ratio 'equal' | 'wide-left' | 'wide-right'
- *  - asymmetric: side 'left' | 'right' (phía ảnh lớn)
- */
-export const HOME_STORY = [
-  // Mỗi tiêu đề chỉ xuất hiện 1 lần trên trang. Chữ hiển thị trên /the-new đồng nhất tiếng Anh.
-  // mở đầu: ảnh trong "cửa sổ" mở rộng tràn màn hình khi cuộn
-  { id: 'intro', type: 'intro', kicker: 'Issue 01 — Spring / Summer 26', title: 'Nouvelle Vague',
-    tagline: 'A new season starts here.', images: [img('story.summer')] },
-  // 1 hàng chữ chạy theo tốc độ cuộn
-  { id: 'words', type: 'marquee', items: ['New arrivals', 'Spring / Summer 26', 'Limited pieces', 'Lookbook'] },
-  { id: 'ch1', type: 'editorial', surface: 'white', kicker: 'Chapter 01', title: 'Mamafia',
-    tagline: 'Quiet power, worn loud.', images: [img('story.mamafia')] },
-  // lookbook ngang: kéo bằng chuột / vuốt
-  { id: 'lookbook', type: 'horizontal', surface: 'stone', kicker: 'Chapter 02 — Lookbook', title: 'Mama is 01',
-    tagline: 'Six looks, one attitude.',
-    images: [
-      cap('story.split1', 'Look 01'), cap('story.look1', 'Look 02'), cap('story.split2', 'Look 03'),
-      cap('story.look2', 'Look 04'), cap('story.look3', 'Look 05'), cap('story.look4', 'Look 06'),
-    ] },
-  // sản phẩm nổi bật kéo / vuốt ngang (API sản phẩm nổi bật; ít hơn `min` món thì thêm hàng mới về)
-  { id: 'featured', type: 'products', surface: 'white', kicker: 'Selected pieces', title: 'Featured', min: 8, max: 12 },
-  { id: 'ch3', type: 'asymmetric', surface: 'white', side: 'left', kicker: 'Chapter 03', title: 'Hôtel Mama',
-    tagline: 'Check in. Never check out.', images: [img('story.hotel1'), img('story.hotel2')] },
-  { id: 'ch4', type: 'collage', surface: 'stone', title: 'Archive', tagline: 'Pieces that outlive the season.',
-    images: [
-      cap('story.collage1', 'Archive — 01'), cap('story.collage2', 'Archive — 02'),
-      cap('story.collage3', 'Archive — 03'), cap('story.collage4', 'Archive — 04'),
-    ] },
-  { id: 'ch5', type: 'overlap', surface: 'ink', title: 'Summer 26', tagline: 'Light that stays after dark.',
-    images: [img('story.overlap1'), img('story.overlap2')] },
-  // 4 ảnh vuông chia 4 góc → 4 danh mục ở trang Shop
-  { id: 'categories', type: 'quad', surface: 'white', kicker: 'Shop by category', title: 'The Wardrobe',
-    items: [
-      { slot: 'story.panel1', title: 'Tee', caption: 'Everyday', href: '/shop?category=TEE' },
-      { slot: 'story.panel2', title: 'Hoodie', caption: 'Layer up', href: '/shop?category=HOODIE' },
-      { slot: 'story.panel3', title: 'Jacket', caption: 'Outerwear', href: '/shop?category=JACKET' },
-      { slot: 'story.panel4', title: 'Accessories', caption: 'Finishing touch', href: '/shop?category=ACCESSORIES' },
-    ] },
-  // banner xếp tầng kết trang: cuộn xuống thì banner sau phủ lên banner trước
-  { id: 'finale', type: 'stack',
-    items: [
-      { slot: 'story.stack1', kicker: 'Spring / Summer 26', title: 'New Season', tagline: 'Every piece, a statement.',
-        href: '/shop', label: 'Shop now' },
-      { slot: 'story.stack2', kicker: 'Everyday', title: 'Street Uniform', tagline: 'Made in the city, worn everywhere.', align: 'center' },
-      { slot: 'story.stack3', kicker: 'Issue 01 — Fin', title: 'Until next drop', tagline: 'Thank you for reading.',
-        href: '/shop', label: 'Explore the store' },
-    ] },
+/** Trang chủ: video bìa → 1 banner ngang tràn màn hình, cao theo tỷ lệ ảnh (sau đó là màn THE NEW cố định). */
+export const HOME_BLOCKS = [
+  { type: 'hero', media: [slot('home.hero')] },
+  { type: 'banner', media: [slot('home.banner1')] },
 ];
+
+/** Trang The New (Fashion Storytelling). Chữ hiển thị đồng nhất tiếng Anh. */
+export const THE_NEW_BLOCKS = [
+  { type: 'hero', kicker: 'Issue 01 — Spring / Summer 26', title: 'Nouvelle Vague', tagline: 'A new season starts here.',
+    notes: ['Six looks, five chapters, one attitude.', 'Read the season chapter by chapter.', 'New arrivals and limited pieces.'],
+    items: ['Nouvelle Vague', 'Lookbook', 'Mamafia', 'Hôtel Mama', 'Archive'], media: [slot('story.summer')] },
+  // 6 ảnh = 2 cột × 3 hàng; cột phải 6 dòng (tiêu đề + tagline + 4 notes) cho cân với danh sách 6 look
+  { type: 'grid2', kicker: 'Chapter 01', title: 'Mama is 01', tagline: 'Six looks, one attitude.',
+    notes: ['Six looks from the new season.', 'Each one built around a single piece.', 'Shot as a series, worn as a whole.', 'Look 01 to Look 06.'],
+    media: [
+      slot('story.split1', 'Look 01'), slot('story.look1', 'Look 02'), slot('story.split2', 'Look 03'),
+      slot('story.look2', 'Look 04'), slot('story.look3', 'Look 05'), slot('story.look4', 'Look 06'),
+    ] },
+  { type: 'portrait', kicker: 'Chapter 02', title: 'Mamafia', tagline: 'Quiet power, worn loud.',
+    media: [slot('story.mamafia', 'Mamafia — Quiet power, worn loud')] },
+  { type: 'grid2', kicker: 'Chapter 03', title: 'Hôtel Mama', tagline: 'Check in. Never check out.',
+    media: [slot('story.hotel1', 'Hôtel Mama 01'), slot('story.hotel2', 'Hôtel Mama 02')] },
+  { type: 'banner', kicker: 'Spring / Summer 26', title: 'New Season', tagline: 'Every piece, a statement.',
+    media: [slot('story.stack1')] },
+  // sản phẩm nổi bật (API sản phẩm nổi bật; chưa đủ `count` món thì thêm hàng mới về)
+  { type: 'products', kicker: 'Selected pieces', title: 'Featured', count: 12 },
+  { type: 'grid2', kicker: 'Chapter 04', title: 'Archive', tagline: 'Pieces that outlive the season.',
+    notes: ['Four pieces from past seasons.', 'Kept, worn and worn again.'],
+    media: [
+      slot('story.collage1', 'Archive 01'), slot('story.collage2', 'Archive 02'),
+      slot('story.collage3', 'Archive 03'), slot('story.collage4', 'Archive 04'),
+    ] },
+  { type: 'portrait', kicker: 'Chapter 05', title: 'Summer 26', tagline: 'Light that stays after dark.',
+    media: [slot('story.overlap1', 'Summer 26 — Light that stays after dark')] },
+  { type: 'banner', kicker: 'Issue 01 — Fin', title: 'Until next drop', tagline: 'Thank you for reading.',
+    media: [slot('story.stack3')] },
+];
+

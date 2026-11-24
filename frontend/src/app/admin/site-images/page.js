@@ -1,9 +1,6 @@
-import SiteImagesPage from '@/components/admin/pages/SiteImagesPage';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'MAMAÉ Atelier - Hình ảnh website',
-};
-
+// Trang "Hình ảnh website" đã gộp vào Admin → Product Grid (link cũ / bookmark vẫn dùng được)
 export default function Page() {
-  return <SiteImagesPage />;
+  redirect('/admin/product-grid');
 }

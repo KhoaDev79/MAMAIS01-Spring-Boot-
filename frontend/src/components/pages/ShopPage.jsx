@@ -6,7 +6,7 @@ import FilterSidebar from '@/components/FilterSidebar';
 import SortSidebar from '@/components/SortSidebar';
 import { Sparkles } from 'lucide-react';
 import { track } from '@/lib/tracking/tracker';
-import Spinner from '@/components/ui/Spinner';
+import { ShopGridSkeleton } from '@/components/ui/Skeleton';
 import { SORT_OPTIONS } from '@/utils/constants';
 import { useSiteImages } from '@/lib/siteImages';
 import { useCollections } from '@/lib/collections';
@@ -22,7 +22,7 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 
 const ShopPage = () => {
   const { t } = useT();
-  const img = useSiteImages(); // ảnh do admin thay ở trang "Hình ảnh website"
+  const img = useSiteImages(); // ảnh do admin thay ở Product Grid
   const [showFilter, setShowFilter] = useState(false);
   const [showSort, setShowSort] = useState(false);
   const { products, pagination, aiMatchIds, isLoading, error, filters, setFilter: applyFilter, setFilters: applyFilters, setPage: goToPage, clearFilters: resetFilters } = useProducts();
@@ -91,12 +91,12 @@ const ShopPage = () => {
       ) : (
       <div className="w-full relative mb-4">
         <div className="w-full">
-          {/* Không cố định chiều cao: banner tự cao theo tỉ lệ ảnh admin tải lên, ảnh kích thước nào cũng hiện đủ, không bị cắt */}
+          {/* Banner full 1 màn hình (tràn ngang, cao đúng chiều cao màn hình); ảnh khác tỉ lệ thì cắt đều quanh giữa ảnh */}
           <SiteImage
             src={img('shop.banner')}
             alt={t('shopPage.bannerAlt')}
             width={2400} height={1000} sizes="100vw" preload
-            className="w-full h-auto block"
+            className="w-full h-[100svh] min-h-[480px] object-cover object-center block"
           />
         </div>
         <div className="absolute inset-0 bg-black/10 pointer-events-none" />
@@ -196,9 +196,7 @@ const ShopPage = () => {
         <div className="w-full">
           {/* Products grid */}
           {isLoading ? (
-            <div className="flex justify-center py-32">
-              <Spinner size="lg" />
-            </div>
+            <ShopGridSkeleton />
           ) : error ? (
             <div className="text-center py-32 text-red-500 text-xs font-bold uppercase tracking-normal">{error}</div>
           ) : products.length === 0 ? (

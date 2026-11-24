@@ -1,18 +1,20 @@
 "use client";
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import HeroVideo from '@/components/home/HeroVideo';
-import BannerSequence from '@/components/home/BannerSequence';
+import PageBlocks from '@/components/blocks/PageBlocks';
 import TheNewSection from '@/components/home/TheNewSection';
-import { HOME_BANNERS, BANNER_MOTION, STORY_PATH } from '@/content/homeContent';
+import { usePageLayout } from '@/lib/pageBlocks';
+import { STORY_PATH } from '@/content/homeContent';
 import useScrollPastEnd from '@/components/motion/useScrollPastEnd';
 
 /**
- * Trang chủ: video bìa → chuỗi banner (content/homeContent.js) → THE NEW (kèm bản tin, mạng xã hội, link pháp lý)
- * là KẾT THÚC. Khách đã ở cuối trang mà kéo tiếp xuống (hoặc bấm THE NEW) → sang trang Storytelling (STORY_PATH).
+ * Trang chủ: các khối (mặc định: video bìa → 1 banner ngang tràn màn hình, cao theo tỷ lệ ảnh — HOME_BLOCKS; admin xếp lại ở
+ * Admin → Product Grid → "Bố cục Trang chủ") → THE NEW (kèm bản tin, mạng xã hội, link pháp lý) là KẾT THÚC.
+ * Khách đã ở cuối trang mà kéo tiếp xuống (hoặc bấm THE NEW) → sang trang Storytelling (STORY_PATH).
  */
-const HomePage = () => {
+const HomePage = ({ initialLayout }) => {
   const router = useRouter();
+  const { ready, blocks } = usePageLayout('home', initialLayout);
 
   useEffect(() => {
     document.title = 'MAMAÉ Atelier';
@@ -25,8 +27,8 @@ const HomePage = () => {
 
   return (
     <div className="bg-white">
-      <HeroVideo />
-      <BannerSequence banners={HOME_BANNERS} motion={BANNER_MOTION} />
+      {/* đang tải bố cục → nền tối 1 màn hình (như video bìa) thay vì nháy bố cục mặc định */}
+      {ready ? <PageBlocks label="MAMAÉ Atelier" blocks={blocks} naturalBanner /> : <div className="h-[100svh] bg-[#111]" />}
       <TheNewSection href={STORY_PATH} />
     </div>
   );

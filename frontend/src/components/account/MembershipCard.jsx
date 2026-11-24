@@ -93,11 +93,16 @@ export default function MembershipCard() {
       <div className="relative p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-baseline gap-1.5">
-              <Logo variant="light" size="sm" />
-              <span className="text-xs font-semibold uppercase tracking-[0.04em] text-white/70">Member</span>
+            {/*
+              Logo cỡ 16px: chữ hoa "MAMAÉ" cao ~8.9px, chân chữ cách đáy hình ~1px.
+              MEMBER 12px (chữ hoa cao ~8.8px — bằng chữ hoa của logo) đặt cùng đường chân chữ: canh theo baseline
+              (baseline của logo = đáy hình) rồi nâng 1px cho khớp chân chữ "MAMAÉ".
+            */}
+            <p className="flex items-baseline gap-2">
+              <Logo variant="light" size="inherit" className="text-[16px]" />
+              <span className="text-[12px] leading-none font-semibold uppercase tracking-[0.06em] text-white/70 -translate-y-px">Member</span>
             </p>
-            <p className="mt-1.5 text-lg font-semibold truncate" title={user?.name}>{user?.name || t('account.member.guest')}</p>
+            <p className="mt-2 text-lg font-semibold truncate" title={user?.name}>{user?.name || t('account.member.guest')}</p>
           </div>
           <TierBadge tier={tier} />
         </div>

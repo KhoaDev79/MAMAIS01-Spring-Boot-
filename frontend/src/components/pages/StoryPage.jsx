@@ -1,30 +1,23 @@
 "use client";
 import { useEffect } from 'react';
-import { motion, useScroll } from 'framer-motion';
-import useReducedMotionSafe from '@/components/motion/useReducedMotionSafe';
-import FashionStorytelling from '@/components/home/story/FashionStorytelling';
-import { HOME_STORY } from '@/content/homeContent';
+import PageBlocks from '@/components/blocks/PageBlocks';
+import { usePageLayout } from '@/lib/pageBlocks';
 
 /**
  * Trang Fashion Storytelling (/the-new) — trang chủ dẫn sang khi khách kéo qua màn THE NEW.
- * Cuộn liên tục, mượt (không chia trang); các hiệu ứng chạy theo tiến độ cuộn. Thanh mảnh trên cùng = đã đọc bao nhiêu.
- * Sau section cuối là footer chung.
+ * Bố cục: admin xếp ở Admin → Product Grid → "Bố cục The New"; chưa xếp thì dùng bố cục mặc định (THE_NEW_BLOCKS).
+ * Tĩnh, không hiệu ứng cuộn. Sau khối cuối là footer chung.
  */
-export default function StoryPage() {
-  const reduce = useReducedMotionSafe();
-  const { scrollYProgress } = useScroll();
+export default function StoryPage({ initialLayout }) {
+  const { ready, blocks } = usePageLayout('the-new', initialLayout);
 
   useEffect(() => {
     document.title = 'The New — MAMAÉ Atelier';
     window.scrollTo(0, 0);
   }, []);
 
-  return (
-    <>
-      {!reduce && (
-        <motion.div aria-hidden className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-[#111]" style={{ scaleX: scrollYProgress }} />
-      )}
-      <FashionStorytelling id="fashion-story" sections={HOME_STORY} />
-    </>
-  );
+  // đang tải bố cục → khung trống 1 màn hình (không nháy bố cục mặc định rồi đổi)
+  if (!ready) return <div className="h-[100svh] bg-white" />;
+  // ảnh bìa đầu trang + banner ngang hiện trọn theo tỷ lệ gốc (không khóa 1 màn hình, không cắt)
+  return <PageBlocks id="fashion-story" label="Fashion Storytelling" blocks={blocks} naturalHero naturalBanner />;
 }

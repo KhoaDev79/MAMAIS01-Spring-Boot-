@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { OPEN_COOKIE_SETTINGS } from '@/components/tracking/CookieConsent';
 import { useT } from '@/i18n/LanguageProvider';
+import LogoHomeLink from '@/components/layout/LogoHomeLink';
 import { H2, P, UL } from '@/components/privacy/parts';
 import PrivacyEn, { SECTIONS_EN } from '@/components/privacy/PrivacyEn';
 
@@ -32,11 +33,13 @@ export default function PrivacyPage() {
   const { t, lang } = useT();
   const en = lang === 'en';
   return (
-    <div className="min-h-screen bg-white pt-28 pb-24">
+    // trang không có thanh menu / footer (SiteChrome) → logo nhỏ ở góc để về trang chủ
+    <div className="min-h-screen bg-white pb-24">
+      <LogoHomeLink className="mx-auto max-w-[1100px] px-6 sm:px-10 mb-12 sm:mb-16" />
       <div className="mx-auto max-w-[1100px] px-6 sm:px-10 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
         {/* Mục lục (máy tính) */}
         <nav aria-label={t('privacy.toc')} className="hidden lg:block">
-          <div className="sticky top-28">
+          <div className="sticky top-10">
             <p className="text-[11px] uppercase tracking-[0.06em] text-[#8A8A8A] mb-4">{t('privacy.toc')}</p>
             <ol className="space-y-2.5">
               {(en ? SECTIONS_EN : SECTIONS).map(([id, title]) => (

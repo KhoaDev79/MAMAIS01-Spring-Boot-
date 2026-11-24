@@ -14,12 +14,14 @@ import SiteImage from '@/components/ui/SiteImage';
 export default function ScrollScaleImage({
   src, alt = '', className = '', priority = false, sizes = '100vw',
   frameFrom = 1, frameTo = 0.82, imageFrom = 1.1, imageTo = 1,
+  // quãng cuộn khung thu nhỏ: [bắt đầu, xong] theo tiến độ 0–1 (0.5 ≈ ô giữa màn hình, 1 = ô rời đỉnh). Ngắn hơn = thu nhanh hơn
+  frameRange = [0.5, 1],
 }) {
   const box = useRef(null);
   const reduce = useReducedMotionSafe();
   const { scrollYProgress } = useScroll({ target: box, offset: ['start end', 'end start'] });
   // 0 = ô vừa chạm đáy màn hình · 0.5 ≈ ô nằm giữa màn hình · 1 = ô vừa rời đỉnh màn hình
-  const frameScale = useTransform(scrollYProgress, [0.5, 1], [frameFrom, frameTo]);
+  const frameScale = useTransform(scrollYProgress, frameRange, [frameFrom, frameTo]);
   const imageScale = useTransform(scrollYProgress, [0, 1], [imageFrom, imageTo]);
 
   return (

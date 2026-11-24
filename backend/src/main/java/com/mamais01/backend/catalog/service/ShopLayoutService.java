@@ -48,11 +48,13 @@ public class ShopLayoutService {
     private final ShopLayoutRepository layouts;
     private final ProductRepository products;
     private final CatalogCache cache;
+    private final SiteMediaCleaner cleaner;
 
-    public ShopLayoutService(ShopLayoutRepository layouts, ProductRepository products, CatalogCache cache) {
+    public ShopLayoutService(ShopLayoutRepository layouts, ProductRepository products, CatalogCache cache, SiteMediaCleaner cleaner) {
         this.layouts = layouts;
         this.products = products;
         this.cache = cache;
+        this.cleaner = cleaner;
     }
 
     public Optional<ShopLayout> get() {
@@ -103,12 +105,16 @@ public class ShopLayoutService {
         missing.removeAll(live);
         if (!missing.isEmpty()) throw ApiException.badRequest("Có sản phẩm không còn tồn tại: " + String.join(", ", missing));
 
+        Set<String> before = SiteMediaCleaner.urlsOf(layouts.findById(ShopLayout.ID).orElse(null));
         ShopLayout layout = new ShopLayout();
         layout.setBlocks(clean);
         layout.setUpdatedAt(Instant.now());
         layout.setUpdatedBy(adminId);
         ShopLayout saved = layouts.save(layout);
         cache.invalidate();
+        // ảnh bị bỏ khỏi bố cục → dọn trên Cloudinary (nếu không nơi nào khác dùng)
+        before.removeAll(SiteMediaCleaner.urlsOf(saved));
+        cleaner.cleanup(before);
         return saved;
     }
 
@@ -132,7 +138,9 @@ public class ShopLayoutService {
 
     /** Bỏ bố cục tự xếp → trang Shop về bố cục tự động. */
     public void clear() {
+        Set<String> before = SiteMediaCleaner.urlsOf(layouts.findById(ShopLayout.ID).orElse(null));
         layouts.deleteById(ShopLayout.ID);
         cache.invalidate();
+        cleaner.cleanup(before);
     }
 }

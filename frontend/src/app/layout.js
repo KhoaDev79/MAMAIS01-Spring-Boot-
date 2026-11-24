@@ -1,4 +1,5 @@
 import { Inter } from 'next/font/google';
+import { preconnect } from 'react-dom';
 import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import GoogleProvider from '@/components/GoogleProvider';
@@ -7,7 +8,8 @@ import { cookies } from 'next/headers';
 import { LanguageProvider } from '@/i18n/LanguageProvider';
 import { LANG_COOKIE, normalizeLocale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
-import { SITE_URL } from '@/lib/serverApi';
+import { SITE_URL, fetchBackendFresh } from '@/lib/serverApi';
+import { SiteImagesProvider } from '@/lib/siteImages';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -26,6 +28,10 @@ export async function generateMetadata() {
 export default async function RootLayout({ children }) {
   // ngôn ngữ khách đã chọn (cookie) → trang tải lên đúng ngôn ngữ ngay từ đầu, không nhấp nháy
   const lang = normalizeLocale((await cookies()).get(LANG_COOKIE)?.value);
+  // mở sẵn kết nối tới CDN ảnh (DNS + TLS) ngay khi trang bắt đầu tải → ảnh đầu tiên về sớm hơn ~0,1–0,3 giây
+  preconnect('https://res.cloudinary.com');
+  // ảnh admin đã thay (ảnh vị trí website) tải sẵn ở server → trang hiện đúng ảnh ngay, không nháy ảnh gốc rồi mới đổi
+  const siteImages = (await fetchBackendFresh('/site-images'))?.images;
   return (
     <html lang={lang} suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={`${inter.className} min-h-screen bg-white flex flex-col`}>
@@ -41,7 +47,9 @@ export default async function RootLayout({ children }) {
         />
         <LanguageProvider initialLang={lang}>
           <GoogleProvider>
-            <SiteChrome>{children}</SiteChrome>
+            <SiteImagesProvider images={siteImages}>
+              <SiteChrome>{children}</SiteChrome>
+            </SiteImagesProvider>
           </GoogleProvider>
         </LanguageProvider>
       </body>

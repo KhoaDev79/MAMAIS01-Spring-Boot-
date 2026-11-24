@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { formatVND } from '@/utils/formatCurrency';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
@@ -19,6 +19,15 @@ const FITS = {
   contain: 'object-contain mix-blend-multiply',
 };
 
+/** Ảnh kế tiếp ĐÃ TẢI XONG sau ảnh đang hiện (ảnh chưa xong thì bỏ qua, lượt sau thử lại). */
+const nextReady = (v, count) => {
+  for (let k = 1; k <= count; k++) {
+    const i = (v.slide + k) % count;
+    if (v.ready.has(i)) return i;
+  }
+  return v.slide;
+};
+
 const SIZE_ORDER = { S: 1, M: 2, L: 3, XL: 4, XXL: 5 };
 
 /**
@@ -30,10 +39,14 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
   const bg = TONES[tone] || TONES.light;
   const { t } = useT();
   const [isHovered, setIsHovered] = useState(false);
-  // slide: ảnh đang hiện (mờ dần lên ở lớp trên cùng); prev: ảnh vừa rồi, giữ nguyên bên dưới cho tới khi ảnh mới hiện hẳn
-  const [{ slide, prev }, setView] = useState({ slide: 0, prev: 0 });
-  const go = (next) => setView((v) => (typeof next === 'function' ? next(v) : { slide: next, prev: v.slide }));
-  const [warm, setWarm] = useState(false); // đã rê chuột lần nào chưa → mới tải các ảnh sau (trang Shop tải nhanh)
+  // slide: ảnh đang hiện (mờ dần lên ở lớp trên cùng); prev: ảnh vừa rồi, giữ nguyên bên dưới cho tới khi ảnh mới hiện hẳn;
+  // ready: các ảnh đã tải xong — chỉ chuyển sang ảnh đã sẵn sàng (không chớp nền trống)
+  const [{ slide, prev, ready }, setView] = useState(() => ({ slide: 0, prev: 0, ready: new Set([0]) }));
+  const show = (v, next) => (next === v.slide ? v : { ...v, slide: next, prev: v.slide });
+  const [warm, setWarm] = useState(false); // đã rê chuột lần nào chưa → tải hết các ảnh sau
+  // thẻ đã ở gần màn hình → tải sẵn (ưu tiên thấp) ảnh thứ 2 — ảnh hiện đầu tiên khi rê chuột → đổi ảnh tức thì
+  const [near, setNear] = useState(false);
+  const cardRef = useRef(null);
   const [sizesOpen, setSizesOpen] = useState(false); // bảng chọn size của nút "+"
   const { addToCart } = useCart();
 
@@ -61,22 +74,38 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
   const images = product.images?.length ? product.images : ['https://via.placeholder.com/400x533?text=NO+IMAGE'];
   const multi = images.length > 1;
 
+  // Thẻ cách màn hình ~1 màn → đánh dấu "gần" (1 lần) để tải sẵn ảnh thứ 2
+  useEffect(() => {
+    if (!multi || near || !cardRef.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '100% 0px' });
+    io.observe(cardRef.current);
+    return () => io.disconnect();
+  }, [multi, near]);
+  const shown = ready.has(slide) ? slide : prev;
+  // ảnh i tải xong; đang rê chuột mà vẫn ở ảnh đầu và đây là ảnh 2 → đổi sang ngay
+  const markReady = (i, hovering) => setView((v) => {
+    if (v.ready.has(i)) return v;
+    const next = { ...v, ready: new Set(v.ready).add(i) };
+    return hovering && i === 1 && v.slide === 0 ? show(next, 1) : next;
+  });
+
   // Đang rê chuột: chuyển ngay sang ảnh 2 rồi lần lượt qua tất cả ảnh (lặp lại); rời chuột → về ảnh đầu
   useEffect(() => {
     if (!isHovered || !multi) return undefined;
-    const t = setInterval(() => go((v) => ({ slide: (v.slide + 1) % images.length, prev: v.slide })), SLIDE_MS);
+    const t = setInterval(() => setView((v) => show(v, nextReady(v, images.length))), SLIDE_MS);
     return () => clearInterval(t);
   }, [isHovered, multi, images.length]);
 
   const onEnter = () => {
     setIsHovered(true);
     setWarm(true);
-    if (multi) go(1);
+    // ảnh 2 đã tải sẵn → đổi ngay; chưa xong → đổi ngay khi tải xong (markReady)
+    if (multi) setView((v) => (v.ready.has(1) ? show(v, 1) : v));
   };
   const onLeave = () => {
     setIsHovered(false);
     setSizesOpen(false);
-    go(0);
+    setView((v) => show(v, 0));
   };
 
   return (
@@ -84,6 +113,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
+      ref={cardRef}
       className="group relative h-full bg-white flex flex-col"
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
@@ -93,15 +123,18 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
         {/* Khung ảnh nền xám nhạt; mix-blend-multiply: nền trắng của ảnh sản phẩm hòa vào màu khung */}
         <div className={`aspect-[4/5] w-full ${bg} relative overflow-hidden flex-shrink-0`}>
           {/* Mỗi ảnh 1 lớp riêng có nền xám (isolate) → mix-blend chỉ hòa với nền khung, không trộn với ảnh khác */}
-          {images.map((src, i) => (i === 0 || warm) && (
+          {images.map((src, i) => (i === 0 || warm || (i === 1 && near)) && (
             <div
               key={`${i}-${src}`}
               className={`absolute inset-0 isolate ${bg} ${
-                i === slide ? 'z-[2] opacity-100 transition-opacity duration-700 ease-in-out' : i === prev ? 'z-[1] opacity-100' : 'z-0 opacity-0'
+                i === shown ? 'z-[2] opacity-100 transition-opacity duration-700 ease-in-out' : i === prev ? 'z-[1] opacity-100' : 'z-0 opacity-0'
               }`}
               aria-hidden={i !== 0}
             >
               <SiteImage src={src} alt={i === 0 ? product.name : ''} fill sizes={imageSizes}
+                // ảnh sau: tải ngay khi được gắn (không chờ lazy), ưu tiên thấp để không giành băng thông với ảnh chính
+                {...(i > 0 ? { loading: 'eager', fetchPriority: 'low' } : {})}
+                onLoad={() => markReady(i, isHovered)}
                 className={FITS[fit] || FITS.cover} />
             </div>
           ))}
@@ -126,12 +159,13 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
 
         {/* Thông tin: căn trái dưới khung ảnh — tên, giá (xám); rê chuột hiện các size */}
         <div className="pt-3 pb-2 text-left flex-1">
-          <h3 className={`text-[12px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-1 ${quickAdd && inStock ? 'pr-7' : ''}`}>
+          <h3 className={`text-[12px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-2 sm:line-clamp-1 ${quickAdd && inStock ? 'pr-7' : ''}`}>
             {product.name}
           </h3>
           <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
           {product.hasSizes !== false && product.variants?.length > 0 && (
-            <p className={`mt-1 h-4 flex gap-2 text-[11px] text-[#6B6B6B] uppercase transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
+            // size chỉ hiện khi rê chuột → điện thoại / máy tính bảng (không rê chuột) không chừa dòng trống
+            <p className={`mt-1 h-4 hidden lg:flex gap-2 text-[11px] text-[#6B6B6B] uppercase transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
               {[...new Set(variants.map(v => v.size))].map(size => <span key={size}>{size}</span>)}
             </p>
           )}

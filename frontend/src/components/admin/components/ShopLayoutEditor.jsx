@@ -7,10 +7,12 @@ import { ArrowUp, ArrowDown, Trash2, Plus, X, ExternalLink, Shapes } from 'lucid
 import Spinner from '@/components/ui/Spinner';
 import Modal from '@/components/ui/Modal';
 import ImageUploader from '@/components/admin/components/ImageUploader';
+import SiteImageCard from '@/components/admin/components/SiteImageCard';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { getProductsAPI } from '@/api/productApi';
 import { getShopLayoutAPI, saveShopLayoutAPI, clearShopLayoutAPI } from '@/api/shopLayoutApi';
-import { useSiteImages } from '@/lib/siteImages';
+import { getSiteImagesAPI } from '@/api/uploadApi';
+import { useSiteImages, siteImageSlot } from '@/lib/siteImages';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { BLOCK_TYPES, PAGE_PRESETS, emptyBlock, layoutFromAuto, layoutFromPreset, validImage } from '@/utils/shopLayout';
 
@@ -54,7 +56,26 @@ export default function ShopLayoutEditor() {
   if (isLoading && !data) return <div className="flex justify-center py-20"><Spinner size="lg" /></div>;
   if (error && !data) return <p className="py-20 text-center text-sm text-red-500">Không tải được dữ liệu bố cục.</p>;
   // key: tải lại (sau khi lưu / bỏ) → khởi tạo lại trình xếp từ dữ liệu mới
-  return <Editor key={data.layout?.updatedAt || 'auto'} products={data.products} layout={data.layout} onSaved={reload} />;
+  return (
+    <div className="space-y-10">
+      <ShopBanner />
+      <Editor key={data.layout?.updatedAt || 'auto'} products={data.products} layout={data.layout} onSaved={reload} />
+    </div>
+  );
+}
+
+/** Banner đầu trang Shop (lưu ngay khi đổi, không cần "Lưu bố cục"). Ảnh lưu ở kho ảnh vị trí website (shop.banner). */
+function ShopBanner() {
+  const slot = siteImageSlot('shop.banner');
+  const load = useCallback(() => getSiteImagesAPI().then(({ data }) => data.images?.['shop.banner'] || null), []);
+  const { data: custom, setData } = useAsyncData(load);
+  return (
+    <section>
+      <p className="text-xs uppercase tracking-normal font-medium text-[#111] mb-1">Banner đầu trang Shop</p>
+      <p className="text-xs text-[#6B6B6B] mb-3">Ảnh lớn trên cùng trang Shop. Đổi ảnh là lưu ngay, không cần bấm &quot;Lưu bố cục&quot;.</p>
+      <div className="max-w-md"><SiteImageCard slot={slot} custom={custom} onChange={setData} previewClass="aspect-[16/9]" /></div>
+    </section>
+  );
 }
 
 function Editor({ products, layout, onSaved }) {
@@ -87,7 +108,7 @@ function Editor({ products, layout, onSaved }) {
   const errors = blocks.map(blockError);
   const valid = blocks.length > 0 && errors.every((e) => !e);
 
-  /** Dải 4 ảnh mới: điền sẵn 4 ảnh đang dùng ở "Hình ảnh website" (đổi được). */
+  /** Dải 4 ảnh mới: điền sẵn 4 ảnh mặc định (đổi được). */
   const prefill = (b) => (b.type === 'strip' ? { ...b, images: b.images.map((im, i) => (im.url ? im : { ...im, url: img(LOOK_KEYS[i]) || '' })) } : b);
 
   const pickType = (type) => {
