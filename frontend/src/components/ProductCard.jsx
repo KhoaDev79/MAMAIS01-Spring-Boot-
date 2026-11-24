@@ -7,6 +7,7 @@ import { Plus } from 'lucide-react';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
 import useCart from '@/hooks/useCart';
+import { preloadDetailImage, rememberPreview } from '@/lib/productPreview';
 
 const SLIDE_MS = 1200; // rê chuột: mỗi ảnh hiện ~1,2 giây rồi mờ dần sang ảnh kế
 
@@ -96,13 +97,34 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
     return () => clearInterval(t);
   }, [isHovered, multi, images.length]);
 
+  // Rê chuột dừng trên thẻ ~80ms (không tính lướt qua lưới) / chạm vào thẻ → tải trước ảnh lớn của trang sản phẩm
+  const href = `/products/${product.slug || product._id}`;
+  const intent = useRef(null);
+  const warmDetail = () => preloadDetailImage(product.images?.[0]);
+  useEffect(() => () => clearTimeout(intent.current), []);
+  // Bấm mở sản phẩm: nhớ tên, giá + đúng ảnh thẻ đang hiện (đã có trong cache) → trang sản phẩm hiện ngay, không khung xám
+  const onOpen = () => {
+    const img = cardRef.current?.querySelector('img');
+    rememberPreview(product.slug || product._id, {
+      name: product.name,
+      price: product.price,
+      originalPrice: product.originalPrice,
+      image: product.images?.[0],
+      imageCount: product.images?.length || 1,
+      cardSrc: img?.complete && img.naturalWidth ? img.currentSrc : null,
+    });
+  };
+
   const onEnter = () => {
+    clearTimeout(intent.current);
+    intent.current = setTimeout(warmDetail, 80);
     setIsHovered(true);
     setWarm(true);
     // ảnh 2 đã tải sẵn → đổi ngay; chưa xong → đổi ngay khi tải xong (markReady)
     if (multi) setView((v) => (v.ready.has(1) ? show(v, 1) : v));
   };
   const onLeave = () => {
+    clearTimeout(intent.current);
     setIsHovered(false);
     setSizesOpen(false);
     setView((v) => show(v, 0));
@@ -119,7 +141,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
       onMouseLeave={onLeave}
       onKeyDown={(e) => { if (e.key === 'Escape') setSizesOpen(false); }}
     >
-      <Link href={`/products/${product.slug || product._id}`} className="block relative h-full flex flex-col">
+      <Link href={href} onClick={onOpen} onPointerDown={warmDetail} className="block relative h-full flex flex-col">
         {/* Khung ảnh nền xám nhạt; mix-blend-multiply: nền trắng của ảnh sản phẩm hòa vào màu khung */}
         <div className={`aspect-[4/5] w-full ${bg} relative overflow-hidden flex-shrink-0`}>
           {/* Mỗi ảnh 1 lớp riêng có nền xám (isolate) → mix-blend chỉ hòa với nền khung, không trộn với ảnh khác */}

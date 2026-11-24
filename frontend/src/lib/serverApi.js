@@ -30,10 +30,15 @@ export async function fetchBackend(path, revalidate = 300) {
  * ảnh website, bố cục trang. Chờ tối đa `timeoutMs`; backend chậm / lỗi → null (trang tự tải lại ở trình duyệt).
  */
 export async function fetchBackendFresh(path, timeoutMs = 3000) {
+  return (await fetchBackendFreshResult(path, timeoutMs)).data;
+}
+
+/** Như fetchBackendFresh nhưng kèm mã HTTP → { status, data } (vd phân biệt 404 với backend lỗi / chậm: status 0). */
+export async function fetchBackendFreshResult(path, timeoutMs = 3000) {
   try {
     const res = await fetch(`${BACKEND_URL}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
-    return res.ok ? await res.json() : null;
+    return { status: res.status, data: res.ok ? await res.json() : null };
   } catch {
-    return null;
+    return { status: 0, data: null };
   }
 }

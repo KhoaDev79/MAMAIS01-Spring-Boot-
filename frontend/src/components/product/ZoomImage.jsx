@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from 'react';
 import SiteImage from '@/components/ui/SiteImage';
+import { DETAIL_IMAGE } from '@/lib/productPreview';
 
 /** Các nấc phóng: mỗi lần bấm lên 1 nấc; đang ở nấc cuối mà bấm → về ảnh thường. (Ảnh gốc ~1900px → tối đa ×2.5 vẫn nét.) */
 const LEVELS = [1.5, 2, 2.5];
@@ -15,8 +16,9 @@ const LEVELS = [1.5, 2, 2.5];
  * - Bàn phím: Tab tới ảnh rồi Enter / Space để lên nấc (hết nấc → về thường).
  * - Điện thoại / máy tính bảng: giữ nguyên như cũ (không phóng, vuốt cuộn trang bình thường).
  * - Vị trí phóng cập nhật thẳng vào style (không render lại React) → mượt khi rê chuột.
+ * - `placeholder`: link ảnh thẻ sản phẩm vừa bấm (đã có trong cache) → hiện ngay bên dưới, bản nét tải xong vẽ đè lên.
  */
-export default function ZoomImage({ src, alt, preload = false }) {
+export default function ZoomImage({ src, alt, preload = false, placeholder = null }) {
   const layer = useRef(null);
   const [hiRes, setHiRes] = useState(false); // đã rê chuột lần đầu → gắn bản ảnh nét
   const [level, setLevel] = useState(0); // 0 = ảnh thường, 1..LEVELS.length = nấc phóng
@@ -53,8 +55,12 @@ export default function ZoomImage({ src, alt, preload = false }) {
       }}
     >
       {/* ảnh thường: giữ chiều cao khung (bố cục không đổi) */}
-      <SiteImage src={src} alt={alt} width={1200} height={1500} preload={preload}
-        sizes="(min-width: 1024px) 60vw, 100vw" className="w-full h-auto object-cover" />
+      {placeholder && (
+        // eslint-disable-next-line @next/next/no-img-element -- ảnh thẻ đã tải sẵn, chỉ làm nền tạm
+        <img src={placeholder} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+      )}
+      <SiteImage src={src} alt={alt} width={DETAIL_IMAGE.width} height={DETAIL_IMAGE.height} preload={preload}
+        sizes={DETAIL_IMAGE.sizes} className="relative w-full h-auto object-cover" />
       {/* lớp phóng: đè đúng lên ảnh, chỉ hiện khi đang phóng */}
       <div ref={layer} aria-hidden="true"
         className={`absolute inset-0 pointer-events-none transition-[opacity,transform] duration-300 ease-out ${zoomed ? 'opacity-100' : 'opacity-0'}`}

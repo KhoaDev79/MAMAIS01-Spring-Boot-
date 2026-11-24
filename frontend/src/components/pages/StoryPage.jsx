@@ -13,7 +13,7 @@ export default function StoryPage({ initialLayout }) {
 
   useEffect(() => {
     document.title = 'The New — MAMAÉ Atelier';
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' }); // nhảy thẳng lên đầu, không trượt (html đang scroll-behavior: smooth)
   }, []);
 
   // đang tải bố cục → khung trống 1 màn hình (không nháy bố cục mặc định rồi đổi)

@@ -19,7 +19,7 @@ const HomePage = ({ initialLayout }) => {
   useEffect(() => {
     document.title = 'MAMAÉ Atelier';
     window.history.scrollRestoration = 'manual';
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: 'instant' }); // nhảy thẳng lên đầu, không trượt (html đang scroll-behavior: smooth)
     router.prefetch(STORY_PATH);
   }, [router]);
 

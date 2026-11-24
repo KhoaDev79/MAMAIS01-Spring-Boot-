@@ -12,7 +12,8 @@ import { track } from '@/lib/tracking/tracker';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import SizeSelector from '@/components/SizeSelector';
-import { ProductDetailSkeleton } from '@/components/ui/Skeleton';
+import ProductLoading from '@/components/product/ProductLoading';
+import { getPreview } from '@/lib/productPreview';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
@@ -140,13 +141,21 @@ const rememberRecentlyViewed = (product) => {
   }
 };
 
-const ProductDetailPage = () => {
+/**
+ * `initialProduct`: sản phẩm server đã lấy sẵn (page.js) → vẽ ngay, không hỏi lại backend. null (backend lỗi / chậm)
+ * → tự tải ở trình duyệt như cũ.
+ */
+const ProductDetailPage = ({ initialProduct = null }) => {
   const { t } = useT();
   const { slug } = useParams();
   const router = useRouter();
-  const [product, setProduct] = useState(null);
+  const [product, setProduct] = useState(initialProduct);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!initialProduct);
+  // Ảnh thẻ sản phẩm vừa bấm (đã có trong cache) → nền tạm cho ảnh đầu tiên tới khi bản nét tải xong
+  const [preview] = useState(() => getPreview(slug));
+  // Đã chạy trên trình duyệt chưa: trên server + lần vẽ đầu (hydrate) chưa biết danh sách yêu thích (lưu ở localStorage)
+  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [selectedSize, setSelectedSize] = useState('');
   const [qty, setQty] = useState(1);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
@@ -167,20 +176,24 @@ const ProductDetailPage = () => {
   const [wishBusy, setWishBusy] = useState(false);
 
   useEffect(() => {
+    const opened = (p) => {
+      setRecentlyViewed(rememberRecentlyViewed(p));
+      document.title = `${p.name} — MAMAÉ Atelier`;
+      track('view_product', { productId: p._id, name: p.name, category: p.category, price: p.price });
+    };
     const fetchProduct = async () => {
       if (!slug) return;
+      // server đã gửi kèm sản phẩm → dùng luôn
+      if (initialProduct) {
+        setProduct(initialProduct);
+        opened(initialProduct);
+        setIsLoading(false);
+        return;
+      }
       try {
         const { data } = await getProductBySlugAPI(slug);
         setProduct(data.product);
-        setRecentlyViewed(rememberRecentlyViewed(data.product));
-        document.title = `${data.product.name} — MAMAÉ Atelier`;
-        track('view_product', {
-          productId: data.product._id,
-          name: data.product.name,
-          category: data.product.category,
-          price: data.product.price,
-        });
-
+        opened(data.product);
       } catch {
         toast.error(t('product.notFound'));
       } finally {
@@ -188,11 +201,11 @@ const ProductDetailPage = () => {
       }
     };
     fetchProduct();
-    window.scrollTo(0, 0);
-  }, [slug]);
+    window.scrollTo({ top: 0, behavior: 'instant' }); // nhảy thẳng lên đầu, không trượt (html đang scroll-behavior: smooth)
+  }, [slug, initialProduct]);
 
   // đang tải → khung xương đúng bố cục trang (không nhảy bố cục khi dữ liệu về)
-  if (!slug || isLoading) return <ProductDetailSkeleton />;
+  if (!slug || isLoading) return <ProductLoading />;
 
   if (!product) return (
     <div className="min-h-screen pt-24 text-center bg-white">
@@ -213,7 +226,7 @@ const ProductDetailPage = () => {
   const isVariantInStock = selectedVariant ? selectedVariant.stock > 0 : false;
   const isProductInStock = product.variants.reduce((sum, v) => sum + (v.stock || 0), 0) > 0;
   const discount = calcDiscount(product.price, product.originalPrice);
-  const inWishlist = isInWishlist(product._id);
+  const inWishlist = hydrated && isInWishlist(product._id);
 
   const handleIncrease = () => {
     if (!selectedVariant) {
@@ -292,7 +305,8 @@ const ProductDetailPage = () => {
           <div className="w-full lg:w-[60%] flex flex-col gap-1">
             {/* rê chuột vào ảnh → kính lúp, phóng to theo vị trí chuột (ZoomImage) */}
             {product.images?.map((img, i) => (
-              <ZoomImage key={i} src={img} alt={`${product.name} - Image ${i + 1}`} preload={i === 0} />
+              <ZoomImage key={i} src={img} alt={`${product.name} - Image ${i + 1}`} preload={i === 0}
+                placeholder={i === 0 && preview?.image === img ? preview.cardSrc : null} />
             ))}
           </div>
 

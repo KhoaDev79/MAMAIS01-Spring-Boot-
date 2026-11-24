@@ -1,6 +1,12 @@
-import { ProductDetailSkeleton } from '@/components/ui/Skeleton';
+import ProductLoading from '@/components/product/ProductLoading';
+import ScrollToTop from '@/components/ui/ScrollToTop';
 
-// Server đang hỏi backend sản phẩm có tồn tại không → hiện khung xương ngay khi bấm vào sản phẩm
+// Server đang lấy sản phẩm → hiện ngay ở ĐẦU trang: ảnh + tên + giá từ thẻ vừa bấm (nếu có), không thì khung xương
 export default function Loading() {
-  return <ProductDetailSkeleton />;
+  return (
+    <>
+      <ScrollToTop />
+      <ProductLoading />
+    </>
+  );
 }
