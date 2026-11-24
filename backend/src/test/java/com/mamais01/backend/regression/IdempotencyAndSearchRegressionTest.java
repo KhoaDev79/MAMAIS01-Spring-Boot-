@@ -206,6 +206,10 @@ class IdempotencyAndSearchRegressionTest extends FullAppTestBase {
         }
         assertThat(call(auth(get("/api/admin/orders").param("search", name).param("status", "cancelled"), adminToken), 200).get("orders"))
                 .as("kết hợp lọc trạng thái").isEmpty();
+        // Chữ số nằm trong tên / email KHÔNG được so như SĐT (lỗi cũ: "khách" + 6 số cuối SĐT vẫn ra đơn này)
+        assertThat(call(auth(get("/api/admin/orders").param("search", "khach" + phone.substring(phone.length() - 6)).param("limit", "100"),
+                adminToken), 200).get("orders"))
+                .as("chữ + số không phải SĐT").noneSatisfy(x -> assertThat(x.get("_id").asText()).isEqualTo(id));
         assertThat(call(auth(get("/api/admin/orders").param("search", "%_%"), adminToken), 200).get("orders"))
                 .as("ký tự đặc biệt không thành wildcard").isEmpty();
     }

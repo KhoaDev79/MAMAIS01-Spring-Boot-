@@ -279,7 +279,9 @@ public class OrderStore {
         String text = query == null ? "" : query.trim().replace("#", "").toLowerCase();
         if (!text.isEmpty()) {
             String like = "%" + escapeLike(text) + "%";
-            String digits = text.replaceAll("\\D", "");
+            // Chỉ so SĐT khi ô tìm TRÔNG NHƯ SĐT (chỉ số và + - . ( ) khoảng trắng). Trước đây lấy mọi chữ số trong ô tìm:
+            // tìm "nguyen2024@gmail.com" ra cả các đơn có SĐT chứa "2024".
+            String digits = text.matches("[\\d\\s+().-]+") ? text.replaceAll("\\D", "") : "";
             String phone = digits.startsWith("84") && digits.length() >= 11 ? "0" + digits.substring(2) : digits;
             spec = spec.and((root, q, cb) -> {
                 List<jakarta.persistence.criteria.Predicate> any = new java.util.ArrayList<>(List.of(
