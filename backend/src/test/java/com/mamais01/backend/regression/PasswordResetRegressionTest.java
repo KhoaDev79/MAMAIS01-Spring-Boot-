@@ -41,11 +41,19 @@ class PasswordResetRegressionTest extends FullAppTestBase {
                 "{\"email\":\"" + email + "\",\"code\":\"" + code + "\",\"newPassword\":\"" + pw + "\"}"), status);
     }
 
-    /** Mã 6 số trong tiêu đề email vừa gửi (mailer chạy nền → chờ tối đa 5 giây). */
+    private static final String RESET_SUBJECT = "Mã đặt lại mật khẩu";
+
+    /**
+     * Mã 6 số trong tiêu đề email ĐẶT LẠI MẬT KHẨU vừa gửi (mailer chạy nền → chờ tối đa 5 giây).
+     * Phải lọc đúng loại email: lúc đăng ký, cùng địa chỉ cũng nhận email "Mã xác nhận đăng ký" (cũng có 6 số) — chờ
+     * "email bất kỳ" rồi lấy mã sẽ lấy nhầm mã đăng ký nếu email đặt lại mật khẩu tới sau (test chập chờn trên CI).
+     */
     private String sentCode(String to) throws Exception {
+        verify(email, timeout(5000).atLeastOnce()).send(eq(to), contains(RESET_SUBJECT), anyString());
         ArgumentCaptor<String> subject = ArgumentCaptor.forClass(String.class);
-        verify(email, timeout(5000).atLeastOnce()).send(eq(to), subject.capture(), anyString());
-        Matcher m = CODE.matcher(subject.getValue());
+        verify(email, atLeastOnce()).send(eq(to), subject.capture(), anyString());
+        String last = subject.getAllValues().stream().filter(x -> x.contains(RESET_SUBJECT)).reduce((x, y) -> y).orElseThrow();
+        Matcher m = CODE.matcher(last);
         assertThat(m.find()).as("tiêu đề có mã 6 số").isTrue();
         return m.group(1);
     }
