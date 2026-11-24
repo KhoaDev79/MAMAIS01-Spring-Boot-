@@ -100,7 +100,7 @@ abstract class FullAppTestBase {
         JsonNode res = call(body(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/email-code/verify"),
                 "{\"email\":\"" + to + "\",\"code\":\"" + m.group(1) + "\"}"), 200);
         try { // bỏ thời gian chờ gửi lại mã của email này (kịch bản sau có thể gửi mã tiếp cho cùng email)
-            var keys = baseRedis.keys("rl:login-code-email:*" + to);
+            var keys = baseRedis.keys("rl2:login-code-email:*" + to);
             if (keys != null && !keys.isEmpty()) baseRedis.delete(keys);
         } catch (RuntimeException ignored) { /* Redis tắt trong vài kịch bản */ }
         return res;

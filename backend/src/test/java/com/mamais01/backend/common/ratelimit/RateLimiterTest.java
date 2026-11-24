@@ -86,6 +86,22 @@ class RateLimiterTest {
     }
 
     @Test
+    void choi60Giay_tinhTuLanGuiDau_khongPhaiTheoPhutDongHo() {
+        // Lỗi cũ: cửa sổ chia theo phút đồng hồ → 03:00:59.9 rồi 03:01:00.1 là 2 phút khác nhau → gửi lại được sau 0,2 giây
+        AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-11-14T03:00:59.900Z"));
+        RateLimiter rl = new RateLimiter(template(up), new MutableClock(now));
+        List<RateLimiter.Limit> cooldown = List.of(new RateLimiter.Limit("cooldown", Duration.ofSeconds(60), 1));
+        String email = ip();
+        assertThat(rl.check("pwd", email, cooldown).allowed()).isTrue();
+        now.set(Instant.parse("2026-11-14T03:01:00.100Z"));
+        assertThat(rl.check("pwd", email, cooldown).exceeded()).as("qua phút mới nhưng mới 0,2 giây").isEqualTo("cooldown");
+        now.set(Instant.parse("2026-11-14T03:01:59.800Z"));
+        assertThat(rl.check("pwd", email, cooldown).allowed()).as("59,9 giây: vẫn phải chờ").isFalse();
+        now.set(Instant.parse("2026-11-14T03:01:59.900Z"));
+        assertThat(rl.check("pwd", email, cooldown).allowed()).as("đủ 60 giây").isTrue();
+    }
+
+    @Test
     void ngayMoiTinhTheoGioVietNam() {
         // 16:59 UTC = 23:59 giờ VN ngày 14; 17:00 UTC = 00:00 giờ VN ngày 15 → lượt trong ngày được làm mới
         AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-11-14T16:55:00Z"));

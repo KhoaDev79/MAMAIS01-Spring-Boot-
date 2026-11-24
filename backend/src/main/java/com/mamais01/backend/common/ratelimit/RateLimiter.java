@@ -19,7 +19,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * mất lượt đã dùng (trước đây đếm trong RAM: restart là reset, 2 máy chủ là gấp đôi lượt).
  *
  * <ul>
- *   <li>Cửa sổ cố định (phút / ngày...): khóa {@code rl:<nhóm>:<tên mức>:<số thứ tự cửa sổ>:<khách>}, tự hết hạn.</li>
+ *   <li>Cửa sổ NGẮN (&lt; 1 giờ: chờ 60 giây, mỗi phút, mỗi 10 phút): tính từ LẦN GỌI ĐẦU TIÊN của khách — khóa
+ *       {@code rl2:<nhóm>:<tên mức>:<khách>} lưu số lần + thời điểm bắt đầu. Trước đây cửa sổ ngắn cũng chia theo phút
+ *       trên đồng hồ → gọi lúc 10:00:59.9 rồi 10:01:00.1 là 2 phút khác nhau: "chờ 60 giây" chỉ còn 0,2 giây.</li>
+ *   <li>Cửa sổ DÀI (giờ / ngày): theo lịch, khóa {@code rl2:<nhóm>:<tên mức>:<số thứ tự cửa sổ>:<khách>} — "mỗi ngày"
+ *       làm mới lúc 0h giờ Việt Nam.</li>
+ *   <li>Thời điểm "bây giờ" do ứng dụng gửi vào script (không dùng đồng hồ Redis) → test đổi giờ được; Redis tự xóa
+ *       khóa khi hết hạn.</li>
  *   <li>Kiểm tra MỌI mức rồi mới cộng, trong 1 script Lua nguyên tử: vượt bất kỳ mức nào → từ chối và KHÔNG trừ lượt
  *       (khách bị chặn phút này không mất lượt trong ngày); nhiều request song song không vượt quá giới hạn.</li>
  *   <li>Redis lỗi → tạm đếm trong RAM của máy chủ này (vẫn chống spam, không chặn nhầm ai), bỏ qua Redis 30 giây.</li>
@@ -40,15 +46,31 @@ public class RateLimiter {
     private static final Logger log = LoggerFactory.getLogger(RateLimiter.class);
     private static final long BACKOFF_MS = 30_000;
 
-    /** KEYS = khóa từng mức; ARGV = [max1, ttl1, max2, ttl2...]. Trả 0 nếu được phép, i (1-based) nếu vượt mức thứ i. */
+    /** Cửa sổ ngắn hơn mức này tính từ lần gọi đầu tiên; dài hơn (giờ, ngày) tính theo lịch. */
+    static final Duration ROLLING_BELOW = Duration.ofHours(1);
+
+    /**
+     * KEYS = khóa từng mức (hash: c = số lần, s = thời điểm bắt đầu, ms).
+     * ARGV = [bây giờ, max1, ttl1, cửaSổ1, max2, ttl2, cửaSổ2...]; cửaSổ = 0 với cửa sổ theo lịch (khóa đã chứa số thứ tự
+     * cửa sổ). Trả 0 nếu được phép, i (1-based) nếu vượt mức thứ i.
+     */
     private static final DefaultRedisScript<Long> SCRIPT = new DefaultRedisScript<>("""
-            for i, key in ipairs(KEYS) do
-              local count = tonumber(redis.call('GET', key) or '0')
-              if count >= tonumber(ARGV[i * 2 - 1]) then return i end
+            local now = tonumber(ARGV[1])
+            local function current(key, w)
+              local c = tonumber(redis.call('HGET', key, 'c') or '0')
+              if c > 0 and w > 0 and now - tonumber(redis.call('HGET', key, 's') or '0') >= w then return 0 end
+              return c
             end
             for i, key in ipairs(KEYS) do
-              local c = redis.call('INCR', key)
-              if c == 1 then redis.call('PEXPIRE', key, ARGV[i * 2]) end
+              if current(key, tonumber(ARGV[i * 3 + 1])) >= tonumber(ARGV[i * 3 - 1]) then return i end
+            end
+            for i, key in ipairs(KEYS) do
+              if current(key, tonumber(ARGV[i * 3 + 1])) == 0 then
+                redis.call('HSET', key, 'c', 1, 's', now)
+                redis.call('PEXPIRE', key, ARGV[i * 3])
+              else
+                redis.call('HINCRBY', key, 'c', 1)
+              end
             end
             return 0
             """, Long.class);
@@ -75,12 +97,18 @@ public class RateLimiter {
         long now = clock.millis();
         List<String> keys = new ArrayList<>();
         List<String> args = new ArrayList<>();
-        for (Limit l : limits) {
+        long[] expires = new long[limits.size()]; // ms tới khi khóa hết hạn (bộ đếm dự phòng trong RAM dùng)
+        args.add(String.valueOf(now));
+        for (int i = 0; i < limits.size(); i++) {
+            Limit l = limits.get(i);
             long w = l.window().toMillis();
+            boolean rolling = l.window().compareTo(ROLLING_BELOW) < 0;
             long local = now + VN_OFFSET_MS;
-            keys.add("rl:" + group + ":" + l.name() + ":" + (local / w) + ":" + client);
+            keys.add("rl2:" + group + ":" + l.name() + ":" + (rolling ? "" : (local / w) + ":") + client);
+            expires[i] = rolling ? w : w - (local % w); // ngắn: từ lần đầu; theo lịch: tới hết cửa sổ
             args.add(String.valueOf(l.max()));
-            args.add(String.valueOf(w - (local % w) + 1000)); // hết hạn khi cửa sổ kết thúc (+1 giây cho chắc)
+            args.add(String.valueOf(expires[i] + 1000)); // Redis tự xóa khóa (+1 giây cho chắc)
+            args.add(String.valueOf(rolling ? w : 0));
         }
         if (now >= skipRedisUntil) {
             try {
@@ -91,16 +119,16 @@ public class RateLimiter {
                 log.warn("Giới hạn tần suất: Redis lỗi ({}), tạm đếm trong bộ nhớ 30 giây", e.getClass().getSimpleName());
             }
         }
-        return inMemory(keys, args, limits, now);
+        return inMemory(keys, expires, limits, now);
     }
 
-    private synchronized Decision inMemory(List<String> keys, List<String> args, List<Limit> limits, long now) {
+    private synchronized Decision inMemory(List<String> keys, long[] ttl, List<Limit> limits, long now) {
         for (int i = 0; i < keys.size(); i++) {
             long[] e = memory.get(keys.get(i));
             if (e != null && e[1] > now && e[0] >= limits.get(i).max()) return new Decision(false, limits.get(i).name());
         }
         for (int i = 0; i < keys.size(); i++) {
-            long expires = now + Long.parseLong(args.get(i * 2 + 1));
+            long expires = now + ttl[i];
             memory.compute(keys.get(i), (k, e) -> e == null || e[1] <= now ? new long[]{1, expires} : new long[]{e[0] + 1, e[1]});
         }
         return Decision.OK;

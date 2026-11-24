@@ -420,7 +420,7 @@ class BugHuntTest extends FullAppTestBase {
         assertThat(status(body(post("/api/auth/login"), "{\"email\":\"" + mail + "\",\"password\":\"KeGian#123\"}"))).isEqualTo(401);
         // chủ email đăng nhập bằng mã thường → mật khẩu tạm của kẻ gian bị bỏ, tài khoản không có mật khẩu đó
         jdbc.update("DELETE FROM login_codes WHERE email = ?", mail);
-        baseRedis.delete(baseRedis.keys("rl:login-code-email:*" + mail)); // bỏ thời gian chờ 60 giây gửi lại mã
+        baseRedis.delete(baseRedis.keys("rl2:login-code-email:*" + mail)); // bỏ thời gian chờ 60 giây gửi lại mã
         call(body(post("/api/auth/email-code"), "{\"email\":\"" + mail + "\"}"), 200);
         assertThat(jdbc.queryForObject("SELECT password_hash IS NULL FROM login_codes WHERE email = ?", Boolean.class, mail)).isTrue();
     }

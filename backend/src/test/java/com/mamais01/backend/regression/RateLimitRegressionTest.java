@@ -31,7 +31,7 @@ class RateLimitRegressionTest extends FullAppTestBase {
     @Test
     void tracking_60LanMoiPhut_doiHeaderIpKhongVuotDuoc_khachKhacKhongBiAnhHuong() throws Exception {
         String ip = "198.51.100." + (1 + (int) (Math.random() * 200));
-        redis.delete(redis.keys("rl:events:*:" + ip));
+        redis.delete(redis.keys("rl2:events:*:" + ip));
         int accepted = 0, limited = 0;
         for (int i = 0; i < 65; i++) {
             int s = mvc.perform(event(ip, i)).andReturn().getResponse().getStatus();
@@ -40,7 +40,7 @@ class RateLimitRegressionTest extends FullAppTestBase {
         }
         assertThat(accepted).isEqualTo(60);
         assertThat(limited).isEqualTo(5);
-        assertThat(redis.keys("rl:events:minute:*:" + ip)).as("bộ đếm nằm trên Redis").hasSize(1);
+        assertThat(redis.keys("rl2:events:minute:" + ip)).as("bộ đếm nằm trên Redis").hasSize(1);
         assertThat(mvc.perform(event("203.0.113." + (1 + (int) (Math.random() * 200)), 0)).andReturn().getResponse().getStatus())
                 .as("khách khác vẫn gửi được").isEqualTo(202);
     }
@@ -50,8 +50,8 @@ class RateLimitRegressionTest extends FullAppTestBase {
         String ip = "chat-" + UUID.randomUUID();
         for (int i = 0; i < 10; i++) assertThat(chat.check(ip)).isEmpty();
         assertThat(chat.check(ip)).contains("Bạn đang nhắn hơi nhanh, vui lòng đợi 1 phút rồi thử lại nhé!");
-        assertThat(redis.keys("rl:chat:*:" + ip)).as("2 bộ đếm: phút + ngày").hasSize(2);
-        assertThat(redis.opsForValue().get(redis.keys("rl:chat:day:*:" + ip).iterator().next()))
+        assertThat(redis.keys("rl2:chat:*:" + ip)).as("2 bộ đếm: phút + ngày").hasSize(2);
+        assertThat(redis.opsForHash().get(redis.keys("rl2:chat:day:*:" + ip).iterator().next(), "c"))
                 .as("lần bị chặn không trừ lượt trong ngày").isEqualTo("10");
     }
 }
