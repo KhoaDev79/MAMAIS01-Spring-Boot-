@@ -11,8 +11,8 @@ import cloudinaryLoader from '../src/lib/cloudinaryLoader.js';
 import { ALL_WIDTHS, DEVICE_WIDTHS } from '../src/lib/imageWidths.mjs';
 
 const API = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api').replace(/\/$/, '');
-// f_auto: Cloudinary tạo riêng bản AVIF / WebP theo trình duyệt → làm nóng cả 2 loại phổ biến
-const ACCEPTS = ['image/avif,image/webp,image/*,*/*;q=0.8', 'image/webp,image/*,*/*;q=0.8'];
+// định dạng cố định (f_webp) → 1 bản dùng chung cho mọi trình duyệt, chỉ cần tải 1 lần
+const ACCEPTS = ['image/webp,image/*,*/*;q=0.8'];
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const CONCURRENCY = 6;
 

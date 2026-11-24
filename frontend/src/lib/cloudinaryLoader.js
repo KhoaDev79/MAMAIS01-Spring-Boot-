@@ -7,7 +7,10 @@
  * Trước: Cloudinary đã nén (f_auto,q_auto) → server Next tải về, nén LẦN 2 (chất lượng 75) → ảnh mờ hơn, server tốn CPU,
  * ảnh đầu tiên chậm (phải chờ server xử lý). Giờ: trình duyệt lấy thẳng từ CDN gần nhất, nén 1 lần, đúng bề ngang cần.
  *
- * - f_auto: AVIF / WebP tùy trình duyệt (nhẹ nhất mà vẫn nét).
+ * - f_webp (định dạng CỐ ĐỊNH, không dùng f_auto): với f_auto Cloudinary trả `Cache-Control: private, max-age=300` +
+ *   `Vary: Accept, User-Agent` → trình duyệt chỉ nhớ ảnh 5 phút và CDN lưu riêng cho từng phiên bản trình duyệt (bản đã
+ *   tạo sẵn không dùng được, ảnh JPEG XL mới tạo mất ~2 giây). Định dạng cố định → `public, immutable, max-age=30 ngày`,
+ *   1 bản dùng chung cho mọi trình duyệt. WebP: mọi trình duyệt đang dùng đều hỗ trợ, nhẹ hơn JPEG ~25%.
  * - q_auto:good (mặc định) — cân bằng nét / nhẹ; quality ≥ 90 → q_auto:best (ảnh phóng to ở trang sản phẩm).
  * - w_{width},c_limit: đúng bề ngang next/image chọn theo `sizes`; c_limit = không phóng to quá ảnh gốc (không vỡ).
  * - Tối đa 2000px: khách không bao giờ nhận ảnh gốc độ phân giải cao (ảnh chụp ~3500px) — đủ nét để xem (kể cả phóng
@@ -33,5 +36,5 @@ export default function cloudinaryLoader({ src, width, quality }) {
   const m = CLOUDINARY.exec(src);
   if (!m) return src;
   const q = quality && quality >= 90 ? 'q_auto:best' : 'q_auto:good';
-  return `${m[1]}f_auto,${q},w_${Math.min(width, MAX_WIDTH)},c_limit/${stripTransforms(m[2])}`;
+  return `${m[1]}f_webp,${q},w_${Math.min(width, MAX_WIDTH)},c_limit/${stripTransforms(m[2])}`;
 }

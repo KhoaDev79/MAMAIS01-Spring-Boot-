@@ -13,8 +13,8 @@ class CloudinaryWarmerTest {
                 "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v17/mamais01/products/a.jpg", true);
         assertThat(v).hasSize(CloudinaryWarmer.WIDTHS.length + CloudinaryWarmer.ZOOM_WIDTHS.length);
         assertThat(v).contains(
-                "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:good,w_640,c_limit/v17/mamais01/products/a.jpg",
-                "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto:best,w_2000,c_limit/v17/mamais01/products/a.jpg");
+                "https://res.cloudinary.com/demo/image/upload/f_webp,q_auto:good,w_640,c_limit/v17/mamais01/products/a.jpg",
+                "https://res.cloudinary.com/demo/image/upload/f_webp,q_auto:best,w_2000,c_limit/v17/mamais01/products/a.jpg");
     }
 
     @Test

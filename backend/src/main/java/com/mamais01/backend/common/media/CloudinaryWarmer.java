@@ -31,8 +31,8 @@ public class CloudinaryWarmer {
     static final int[] WIDTHS = {128, 256, 384, 640, 828, 1200, 1600, 2000};
     /** Bản nét nhất cho ảnh phóng to ở trang sản phẩm (2 cỡ lớn nhất). */
     static final int[] ZOOM_WIDTHS = {1600, 2000};
-    /** f_auto tạo riêng AVIF / WebP theo trình duyệt → làm nóng cả 2. */
-    private static final String[] ACCEPTS = {"image/avif,image/webp,image/*,*/*;q=0.8", "image/webp,image/*,*/*;q=0.8"};
+    /** Định dạng cố định (f_webp) → 1 bản dùng chung cho mọi trình duyệt, tải 1 lần là đủ. */
+    private static final String[] ACCEPTS = {"image/webp,image/*,*/*;q=0.8"};
     private static final String UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
     private static final Pattern IMAGE = Pattern.compile("^(https://res\\.cloudinary\\.com/[^/]+/image/upload/)(.+)$");
     private static final Pattern VERSION = Pattern.compile("^v\\d+$");
@@ -48,8 +48,8 @@ public class CloudinaryWarmer {
         int start = 0;
         for (int i = 0; i < parts.length; i++) if (VERSION.matcher(parts[i]).matches()) { start = i; break; }
         String path = String.join("/", java.util.Arrays.copyOfRange(parts, start, parts.length));
-        for (int w : WIDTHS) out.add(m.group(1) + "f_auto,q_auto:good,w_" + w + ",c_limit/" + path);
-        if (zoom) for (int w : ZOOM_WIDTHS) out.add(m.group(1) + "f_auto,q_auto:best,w_" + w + ",c_limit/" + path);
+        for (int w : WIDTHS) out.add(m.group(1) + "f_webp,q_auto:good,w_" + w + ",c_limit/" + path);
+        if (zoom) for (int w : ZOOM_WIDTHS) out.add(m.group(1) + "f_webp,q_auto:best,w_" + w + ",c_limit/" + path);
         return out;
     }
 
