@@ -61,8 +61,8 @@ export default function Sheet({ open, onClose, title, description, children, foo
             </div>
             <div className="flex items-start justify-between gap-4 px-6 pt-4 sm:pt-6">
               <div>
-                <h2 id={titleId} className="text-base font-semibold text-[#111]">{title}</h2>
-                {description && <p className="text-[13px] text-[#6B6B6B] mt-1 leading-relaxed">{description}</p>}
+                <h2 id={titleId} className="text-[12px] sm:text-base font-semibold text-[#111]">{title}</h2>
+                {description && <p className="text-[12px] sm:text-[13px] text-[#6B6B6B] mt-1 leading-relaxed">{description}</p>}
               </div>
               <button
                 type="button"
@@ -95,7 +95,7 @@ export function SheetButton({ variant = 'primary', className = '', ...props }) {
   return (
     <button
       type="button"
-      className={`flex-1 h-12 rounded-xl text-sm font-semibold transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      className={`flex-1 h-12 rounded-xl text-[12px] sm:text-sm font-semibold transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
       {...props}
     />
   );

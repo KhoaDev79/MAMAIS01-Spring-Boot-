@@ -108,28 +108,28 @@ export default function Chatbot() {
             exit={{ opacity: 0, y: 24, scale: 0.97 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             // máy tính: hộp cao gần trọn màn hình (tối đa 900px, chừa 40px trên dưới), bo góc 28px
-            className="relative bg-white w-full h-[100dvh] sm:w-[640px] sm:h-[min(900px,calc(100dvh-80px))] shadow-[0_24px_80px_rgba(0,0,0,0.25)] flex flex-col overflow-hidden sm:rounded-[28px]"
+            className="relative bg-white w-full h-[100dvh] sm:w-[640px] sm:h-[min(900px,calc(100dvh-80px))] shadow-[0_24px_80px_rgba(0,0,0,0.25)] flex flex-col overflow-hidden sm:rounded-[12px]"
             role="dialog"
             aria-modal="true"
             aria-label={t('chat.aria')}
           >
-            {/* Đầu hộp: trắng, gọn — giữa: logo (khi đang trò chuyện); phải: các nút */}
+            {/* Đầu hộp: nền tối như mảng màn chào (bg-studio-dark) — giữa: logo trắng (khi đang trò chuyện); phải: các nút trắng */}
             {/* chưa trò chuyện: các nút nổi ở góc phải (absolute) → logo màn chào nằm sát phía trên, không bị đẩy xuống */}
-            <div className={`px-4 sm:px-5 h-14 shrink-0 flex items-center justify-end ${messages.length ? 'relative border-b border-[#F0F0F0]' : 'absolute top-0 right-0 z-10'}`}>
+            <div className={`px-4 sm:px-5 h-[72px] sm:h-20 shrink-0 flex items-center justify-end ${messages.length ? 'relative bg-studio-dark' : 'absolute top-0 right-0 z-10'}`}>
               {messages.length > 0 && (
-                <span className="absolute left-1/2 -translate-x-1/2"><Logo variant="dark" size="sm" /></span>
+                <span className="absolute left-1/2 -translate-x-1/2"><Logo variant="light" size="inherit" className="text-[30px] sm:text-[36px]" /></span>
               )}
-              {/* màn chào: nút nằm trên mảng nền tối → màu trắng */}
-              <div className={`flex items-center gap-0.5 ${messages.length ? 'text-[#111]' : 'text-white'}`}>
-                <button onClick={showContact} title={t('chat.staff')} aria-label={t('chat.staff')} className={`p-2 rounded-full transition-colors ${messages.length ? 'hover:bg-[#F2F2F2]' : 'hover:bg-white/15'}`}>
+              {/* cả 2 màn đều nằm trên nền tối → nút màu trắng */}
+              <div className="flex items-center gap-0.5 text-white">
+                <button onClick={showContact} title={t('chat.staff')} aria-label={t('chat.staff')} className="p-2 rounded-full transition-colors hover:bg-white/15">
                   <Headset size={17} strokeWidth={1.6} />
                 </button>
                 {messages.length > 0 && (
-                  <button onClick={reset} title={t('chat.newChat')} aria-label={t('chat.newChat')} className={`p-2 rounded-full transition-colors ${messages.length ? 'hover:bg-[#F2F2F2]' : 'hover:bg-white/15'}`}>
+                  <button onClick={reset} title={t('chat.newChat')} aria-label={t('chat.newChat')} className="p-2 rounded-full transition-colors hover:bg-white/15">
                     <RotateCcw size={16} strokeWidth={1.6} />
                   </button>
                 )}
-                <button onClick={closeChat} title={t('chat.close')} aria-label={t('chat.close')} className={`p-2 rounded-full transition-colors ${messages.length ? 'hover:bg-[#F2F2F2]' : 'hover:bg-white/15'}`}>
+                <button onClick={closeChat} title={t('chat.close')} aria-label={t('chat.close')} className="p-2 rounded-full transition-colors hover:bg-white/15">
                   <X size={19} strokeWidth={1.6} />
                 </button>
               </div>
@@ -144,7 +144,7 @@ export default function Chatbot() {
                   <div className="-mx-4 sm:-mx-5 -mt-3 flex flex-col items-center text-center px-6 pt-6 sm:pt-7 pb-7 sm:pb-8 rounded-b-[24px] bg-studio-dark">
                     <Logo variant="light" size="xl" className="sm:!text-[46px]" />
                     <p className={`${display.className} mt-1.5 sm:mt-2 text-[24px] sm:text-[30px] leading-tight italic font-normal tracking-[-0.005em] text-white`}>{t('chat.hello')}</p>
-                    <p className="mt-1 text-[14px] sm:text-[15px] leading-relaxed text-balance text-white/70 sm:whitespace-nowrap">{t('chat.intro')}</p>
+                    <p className="mt-1 text-[13px] sm:text-[15px] leading-relaxed text-balance text-white/70 sm:whitespace-nowrap">{t('chat.intro')}</p>
                   </div>
                   {/* Câu gợi ý: danh sách dọc, mỗi dòng 1 thẻ (chữ + emoji bên trái, nút mũi tên bên phải).
                       Dòng cuối "gặp nhân viên" mở thẻ liên hệ ngay (như nút tai nghe), không hỏi qua AI. */}
@@ -159,7 +159,7 @@ export default function Chatbot() {
                             className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-studio-dark text-white flex items-center justify-center group-hover:brightness-150 transition-[filter]">
                             <Icon size={17} strokeWidth={1.6} />
                           </span>
-                          <span className="flex-1 text-[14px] sm:text-[15px] leading-snug text-[#111]">{q}</span>
+                          <span className="flex-1 text-[13px] sm:text-[15px] leading-snug text-[#111]">{q}</span>
                           <span aria-hidden="true"
                             className="shrink-0 w-7 h-7 rounded-full bg-[#E5E5E5] text-white flex items-center justify-center group-hover:bg-[#111] transition-colors">
                             <ArrowRight size={15} strokeWidth={2} />
@@ -184,7 +184,7 @@ export default function Chatbot() {
                     <button
                       key={q}
                       onClick={() => submit(q, { quickReply: true })}
-                      className="text-[12px] text-left px-3.5 py-2 bg-white border border-[#E5E5E5] text-[#111] rounded-full hover:border-[#111] transition-colors"
+                      className="text-[11px] sm:text-[12px] text-left px-3.5 py-2 bg-white border border-[#E5E5E5] text-[#111] rounded-full hover:border-[#111] transition-colors"
                     >
                       {q}
                     </button>
@@ -203,7 +203,7 @@ export default function Chatbot() {
               )}
 
               {error && (
-                <div className="text-red-600 text-xs text-center px-3 py-2 bg-red-50 rounded-full flex items-center justify-center gap-2">
+                <div className="text-red-600 text-[11px] sm:text-xs text-center px-3 py-2 bg-red-50 rounded-full flex items-center justify-center gap-2">
                   <span>{error}</span>
                   <button onClick={() => setError(null)} aria-label={t('chat.hideError')} className="text-red-400 hover:text-red-600">
                     <X size={12} />
@@ -220,7 +220,7 @@ export default function Chatbot() {
                 <input
                   ref={inputRef}
                   name="prompt"
-                  className="flex-1 min-w-0 bg-transparent text-[14px] text-[#111] placeholder:text-[#9A9A9A] outline-none"
+                  className="flex-1 min-w-0 bg-transparent text-[13px] sm:text-[14px] text-[#111] placeholder:text-[#9A9A9A] outline-none"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={t('chat.placeholder')}
@@ -251,7 +251,7 @@ export default function Chatbot() {
               </form>
 
               {/* Gặp người thật qua Messenger: chữ xám + link có icon (không nền) */}
-              <div className="mt-3 flex items-center justify-center gap-2 text-[11px] text-[#9A9A9A]">
+              <div className="mt-3 flex items-center justify-center gap-2 text-[10px] sm:text-[11px] text-[#9A9A9A]">
                 <span>{t('chat.human')}</span>
                 <a href={MESSENGER_URL} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-[#111] hover:opacity-60 transition-opacity">

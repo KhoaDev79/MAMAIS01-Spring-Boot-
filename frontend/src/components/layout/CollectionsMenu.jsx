@@ -36,7 +36,7 @@ export default function CollectionsMenu({ open, glass = false, onClose }) {
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
               onClick={onClose}
-              className={`w-fit text-[13px] uppercase tracking-normal transition-colors ${
+              className={`w-fit text-[12px] sm:text-[13px] uppercase tracking-normal transition-colors ${
                 c === first ? `${tone.on} underline underline-offset-4` : tone.off
               }`}
             >
@@ -59,7 +59,7 @@ export default function CollectionsMenu({ open, glass = false, onClose }) {
               <SiteImage src={c.imageUrl} alt={c.title} fill sizes="320px"
                 className="object-cover transition-transform duration-700 group-hover/col:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
-              <p className="absolute bottom-6 inset-x-0 px-3 text-center text-[13px] uppercase tracking-normal text-white">{c.title}</p>
+              <p className="absolute bottom-6 inset-x-0 px-3 text-center text-[12px] sm:text-[13px] uppercase tracking-normal text-white">{c.title}</p>
             </Link>
           ))}
         </div>

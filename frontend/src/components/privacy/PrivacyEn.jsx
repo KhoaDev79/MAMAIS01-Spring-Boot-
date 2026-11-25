@@ -23,7 +23,7 @@ export const SECTIONS_EN = [
 export default function PrivacyEn() {
   return (
     <>
-      <p className="mt-8 text-[14px] leading-[1.75] text-[#3A3A3A]">
+      <p className="mt-8 text-[12px] sm:text-[14px] leading-[1.75] text-[#3A3A3A]">
         MAMAÉ Atelier respects your privacy. This page explains what personal data we collect, what we use it for, where it is
         stored, who we share it with and what rights you have over your data, in accordance with Decree 13/2023/ND-CP on
         personal data protection.

@@ -33,9 +33,9 @@ export default function ProductLoading() {
             <div className="lg:sticky lg:top-28">
               <div className="mb-8">
                 <div className="flex items-start justify-between gap-4 mb-3">
-                  <h1 className="text-xl lg:text-2xl font-bold uppercase tracking-tight text-black">{p.name}</h1>
+                  <h1 className="text-[16px] sm:text-xl lg:text-2xl font-bold uppercase tracking-tight text-black">{p.name}</h1>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-gray-700 font-medium">
+                <div className="flex items-center gap-4 text-[12px] sm:text-sm text-gray-700 font-medium">
                   <span>{formatVND(p.price)}</span>
                   {p.originalPrice > p.price && <span className="line-through text-gray-400">{formatVND(p.originalPrice)}</span>}
                 </div>

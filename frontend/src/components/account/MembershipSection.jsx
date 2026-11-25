@@ -31,15 +31,15 @@ function Ladder({ tiers, current, spend }) {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[15px] font-semibold tracking-tight">{t.name}</p>
+                <p className="text-[12px] sm:text-[15px] font-semibold tracking-tight">{t.name}</p>
                 {isCurrent && <span className="h-5 px-2 rounded-full bg-white text-[#111] text-[11px] font-semibold leading-5">{tr('account.member.yours')}</span>}
               </div>
-              <p className={`mt-0.5 text-[13px] ${isCurrent ? 'text-white/70' : 'text-[#6B6B6B]'}`}>
+              <p className={`mt-0.5 text-[12px] sm:text-[13px] ${isCurrent ? 'text-white/70' : 'text-[#6B6B6B]'}`}>
                 {tr('account.member.from')} <span className="tabular-nums">{formatVND(t.minSpend)}</span>
               </p>
             </div>
             <div className="text-right shrink-0">
-              <p className={`text-xl font-semibold tabular-nums ${isCurrent ? 'text-white' : 'text-[#111]'}`}>−{pct(t.discountPercent)}</p>
+              <p className={`text-[14px] sm:text-xl font-semibold tabular-nums ${isCurrent ? 'text-white' : 'text-[#111]'}`}>−{pct(t.discountPercent)}</p>
               <p className={`text-[11px] ${isCurrent ? 'text-white/60' : 'text-[#9E9E9E]'}`}>{tr('account.member.everyOrder')}</p>
             </div>
             {reached && !isCurrent && (
@@ -72,14 +72,14 @@ export default function MembershipSection() {
 
       <div className="lg:hidden mb-6"><MembershipCard /></div>
 
-      <h3 className="text-sm font-semibold text-[#111] mb-3">{t('account.member.tiers')}</h3>
+      <h3 className="text-[12px] sm:text-sm font-semibold text-[#111] mb-3">{t('account.member.tiers')}</h3>
       {membershipLoading || !m ? (
         <div className="space-y-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-[76px] rounded-2xl bg-white border border-[#EDEDED] animate-pulse" />)}</div>
       ) : (
         <Ladder tiers={m.tiers} current={m.tier} spend={m.spend} />
       )}
 
-      <h3 className="mt-8 text-sm font-semibold text-[#111] mb-3">{t('account.member.perks')}</h3>
+      <h3 className="mt-8 text-[12px] sm:text-sm font-semibold text-[#111] mb-3">{t('account.member.perks')}</h3>
       <Card className="divide-y divide-[#EFEFEF]">
         {rules.map(({ icon: Icon, title, text }) => (
           <div key={title} className="flex gap-4 p-5">
@@ -87,8 +87,8 @@ export default function MembershipSection() {
               <Icon size={18} strokeWidth={1.5} className="text-[#111]" />
             </span>
             <div>
-              <p className="text-sm font-medium text-[#111]">{title}</p>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-[#6B6B6B]">{text}</p>
+              <p className="text-[12px] sm:text-sm font-medium text-[#111]">{title}</p>
+              <p className="mt-0.5 text-[12px] sm:text-[13px] leading-relaxed text-[#6B6B6B]">{text}</p>
             </div>
           </div>
         ))}

@@ -25,13 +25,13 @@ export default function ChatOrderCard({ order, onNavigate }) {
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold">#{order.code}</span>
+          <span className="text-[11px] sm:text-xs font-bold">#{order.code}</span>
           <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${status.className}`}>{statusLabel}</span>
         </div>
-        <p className="text-[11px] text-gray-500 mt-1 line-clamp-1">{order.firstItem}{more}</p>
+        <p className="text-[10px] sm:text-[11px] text-gray-500 mt-1 line-clamp-1">{order.firstItem}{more}</p>
         <div className="flex items-center justify-between mt-1">
-          <span className="text-[11px] text-gray-400">{formatDateOnly(order.createdAt)}</span>
-          <span className="text-xs font-semibold">{formatVND(order.totalPrice)}</span>
+          <span className="text-[10px] sm:text-[11px] text-gray-400">{formatDateOnly(order.createdAt)}</span>
+          <span className="text-[11px] sm:text-xs font-semibold">{formatVND(order.totalPrice)}</span>
         </div>
       </div>
     </div>

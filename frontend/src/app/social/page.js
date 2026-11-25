@@ -22,12 +22,12 @@ export default async function SocialPage() {
         
         <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-8 md:gap-16 items-start">
           <div>
-            <h2 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase leading-tight tracking-tight">
+            <h2 className="text-[15px] sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase leading-tight tracking-tight">
               {t('socialPage.line1')}<br />{t('socialPage.line2')}
             </h2>
           </div>
           <div className="flex flex-col">
-            <div className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase leading-tight tracking-tight">
+            <div className="text-[15px] sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase leading-tight tracking-tight">
               <a href="https://www.instagram.com/_oow.kah?igsh=MzlwYXp3YjRhejZo&utm_source=qr" target="_blank" rel="noopener noreferrer" className="hover:text-gray-600 transition-colors">
                 INSTAGRAM | @_OOW.KAH
               </a>

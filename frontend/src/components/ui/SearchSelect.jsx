@@ -84,13 +84,13 @@ export default function SearchSelect({
         <ul id={listId} ref={listRef} role="listbox"
           className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto border border-[#E5E5E5] bg-white py-1 shadow-lg">
           {filtered.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-[#6B6B6B]">{emptyText}</li>
+            <li className="px-3 py-2 text-[12px] sm:text-sm text-[#6B6B6B]">{emptyText}</li>
           ) : filtered.map((o, i) => (
             <li key={o} role="option" aria-selected={o === value}
               // mousedown + preventDefault: chọn trước khi ô nhập bị blur (blur sẽ đóng danh sách)
               onMouseDown={(e) => { e.preventDefault(); pick(o); }}
               onMouseEnter={() => setActive(i)}
-              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-[#F5F5F5]' : ''} ${o === value ? 'font-medium text-[#111]' : 'text-[#333]'}`}>
+              className={`cursor-pointer px-3 py-2 text-[12px] sm:text-sm ${i === active ? 'bg-[#F5F5F5]' : ''} ${o === value ? 'font-medium text-[#111]' : 'text-[#333]'}`}>
               {o}
             </li>
           ))}

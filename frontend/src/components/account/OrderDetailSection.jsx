@@ -66,7 +66,7 @@ function Timeline({ steps }) {
               {s.state === 'current' && <span className="h-2 w-2 rounded-full bg-[#111] animate-pulse" />}
             </span>
             <div className="pt-0.5 min-w-0">
-              <p className={`text-sm ${s.state === 'todo' ? 'text-[#9E9E9E]' : s.state === 'cancelled' ? 'text-[#DC2626] font-semibold' : 'text-[#111] font-medium'}`}>
+              <p className={`text-[12px] sm:text-sm ${s.state === 'todo' ? 'text-[#9E9E9E]' : s.state === 'cancelled' ? 'text-[#DC2626] font-semibold' : 'text-[#111] font-medium'}`}>
                 {t(`account.orders.step.${s.label}`)}
               </p>
               {s.at && <p className="text-xs text-[#6B6B6B] mt-0.5">{formatDate(s.at)}</p>}
@@ -83,8 +83,8 @@ function Timeline({ steps }) {
 function Row({ label, value, strong, accent }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5">
-      <span className={`text-[13px] ${strong ? 'text-[#111] font-medium' : 'text-[#6B6B6B]'}`}>{label}</span>
-      <span className={`tabular-nums text-right ${strong ? 'text-lg font-semibold text-[#111]' : accent ? 'text-sm text-[#16A34A]' : 'text-sm text-[#111]'}`}>{value}</span>
+      <span className={`text-[12px] sm:text-[13px] ${strong ? 'text-[#111] font-medium' : 'text-[#6B6B6B]'}`}>{label}</span>
+      <span className={`tabular-nums text-right ${strong ? 'text-[12px] sm:text-lg font-semibold text-[#111]' : accent ? 'text-[12px] sm:text-sm text-[#16A34A]' : 'text-[12px] sm:text-sm text-[#111]'}`}>{value}</span>
     </div>
   );
 }
@@ -116,12 +116,12 @@ export default function OrderDetailSection() {
     const notFound = error?.response?.status === 404 || error?.response?.status === 403;
     return (
       <Card className="px-6 py-14 text-center">
-        <p className="text-[15px] font-medium text-[#111]">{notFound ? t('account.orders.notFound') : t('account.orders.loadFail')}</p>
-        <p className="mt-1 text-[13px] text-[#6B6B6B]">{notFound ? t('account.orders.notFoundHint') : t('account.orders.checkConn')}</p>
+        <p className="text-[12px] sm:text-[15px] font-medium text-[#111]">{notFound ? t('account.orders.notFound') : t('account.orders.loadFail')}</p>
+        <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{notFound ? t('account.orders.notFoundHint') : t('account.orders.checkConn')}</p>
         <div className="mt-6 flex justify-center gap-2">
-          <Link href="/account/orders" className="inline-flex items-center h-11 px-6 rounded-full border border-[#D4D4D4] text-[13px] font-semibold text-[#111] hover:border-[#111]">{t('account.orders.backToList')}</Link>
+          <Link href="/account/orders" className="inline-flex items-center h-11 px-6 rounded-full border border-[#D4D4D4] text-[12px] sm:text-[13px] font-semibold text-[#111] hover:border-[#111]">{t('account.orders.backToList')}</Link>
           {!notFound && (
-            <button type="button" onClick={reload} className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#111] text-white text-[13px] font-semibold">
+            <button type="button" onClick={reload} className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#111] text-white text-[12px] sm:text-[13px] font-semibold">
               <RotateCw size={15} /> {t('account.orders.retry')}
             </button>
           )}
@@ -139,13 +139,13 @@ export default function OrderDetailSection() {
 
   return (
     <div>
-      <Link href="/account/orders" className="hidden lg:inline-flex items-center text-[13px] text-[#6B6B6B] hover:text-[#111] mb-3">
+      <Link href="/account/orders" className="hidden lg:inline-flex items-center text-[12px] sm:text-[13px] text-[#6B6B6B] hover:text-[#111] mb-3">
         ← {t('account.orders.title')}
       </Link>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight text-[#111]">{t('account.orders.order', { code: orderCode(order) })}</h2>
-          <p className="mt-1 text-[13px] text-[#6B6B6B]">{t('account.orders.placedAt', { d: formatDate(order.createdAt) })}</p>
+          <h2 className="text-[14px] sm:text-xl font-semibold tracking-tight text-[#111]">{t('account.orders.order', { code: orderCode(order) })}</h2>
+          <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{t('account.orders.placedAt', { d: formatDate(order.createdAt) })}</p>
         </div>
         <StatusChip status={order.orderStatus} />
       </div>
@@ -153,7 +153,7 @@ export default function OrderDetailSection() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px] items-start">
         <div className="space-y-4 min-w-0">
           <Card className="p-5 sm:p-6">
-            <h3 className="text-sm font-semibold text-[#111] mb-5">{t('account.orders.statusTitle')}</h3>
+            <h3 className="text-[12px] sm:text-sm font-semibold text-[#111] mb-5">{t('account.orders.statusTitle')}</h3>
             <Timeline steps={steps} />
           </Card>
 
@@ -162,7 +162,7 @@ export default function OrderDetailSection() {
           )}
 
           <Card className="p-5 sm:p-6">
-            <h3 className="text-sm font-semibold text-[#111] mb-2">{t('account.orders.items', { n: itemCount })}</h3>
+            <h3 className="text-[12px] sm:text-sm font-semibold text-[#111] mb-2">{t('account.orders.items', { n: itemCount })}</h3>
             <ul className="divide-y divide-[#F0F0F0]">
               {order.items.map((item, i) => (
                 <li key={i} className="flex gap-4 py-4 last:pb-0">
@@ -170,14 +170,14 @@ export default function OrderDetailSection() {
                     {item.image && <SiteImage src={item.image} alt={item.name} width={72} height={72} className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-[#111] line-clamp-2">{item.name}</p>
-                    <p className="mt-1 text-[13px] text-[#6B6B6B]">
+                    <p className="text-[12px] sm:text-sm font-medium text-[#111] line-clamp-2">{item.name}</p>
+                    <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">
                       {[sizeText(item.size), item.colorName, t('account.orders.qty', { n: item.qty })].filter(Boolean).join(' · ')}
                     </p>
-                    <p className="mt-1 text-[13px] text-[#6B6B6B] sm:hidden">{t('account.orders.perItem', { p: formatVND(item.price) })}</p>
+                    <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B] sm:hidden">{t('account.orders.perItem', { p: formatVND(item.price) })}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-sm font-semibold text-[#111] tabular-nums">{formatVND(item.price * item.qty)}</p>
+                    <p className="text-[12px] sm:text-sm font-semibold text-[#111] tabular-nums">{formatVND(item.price * item.qty)}</p>
                     <p className="hidden sm:block mt-1 text-xs text-[#6B6B6B] tabular-nums">{t('account.orders.perItem', { p: formatVND(item.price) })}</p>
                   </div>
                 </li>
@@ -188,14 +188,14 @@ export default function OrderDetailSection() {
 
         <div className="space-y-4 xl:sticky xl:top-24">
           <Card className="p-5 sm:p-6">
-            <h3 className="text-sm font-semibold text-[#111] mb-3">{t('account.orders.payment')}</h3>
+            <h3 className="text-[12px] sm:text-sm font-semibold text-[#111] mb-3">{t('account.orders.payment')}</h3>
             <Row label={t('account.orders.subtotal')} value={formatVND(order.itemsPrice)} />
             {couponDiscount > 0 && <Row label={`${t('account.orders.coupon')}${order.couponCode ? ` (${order.couponCode})` : ''}`} value={`−${formatVND(couponDiscount)}`} accent />}
             {memberDiscount > 0 && <Row label={t('account.orders.memberDiscount')} value={`−${formatVND(memberDiscount)}`} accent />}
             <Row label={t('account.orders.shipping')} value={order.shippingPrice > 0 ? formatVND(order.shippingPrice) : t('account.orders.contactFee')} />
             <div className="my-2 border-t border-[#F0F0F0]" />
             <Row label={t('account.orders.grandTotal')} value={formatVND(order.totalPrice)} strong />
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#EDEDED] bg-white px-3 py-2.5 text-[13px] text-[#333]">
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#EDEDED] bg-white px-3 py-2.5 text-[12px] sm:text-[13px] text-[#333]">
               <CreditCard size={16} strokeWidth={1.5} className="text-[#6B6B6B]" />
               {PAYMENT_LABEL[order.paymentMethod] ? t(`account.payment.${order.paymentMethod}`) : order.paymentMethod}
               <span className={`ml-auto ${order.paymentStatus === 'paid' ? 'text-[#16A34A]' : 'text-[#6B6B6B]'}`}>
@@ -205,11 +205,11 @@ export default function OrderDetailSection() {
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <h3 className="text-sm font-semibold text-[#111] mb-3">{t('account.orders.shipTo')}</h3>
+            <h3 className="text-[12px] sm:text-sm font-semibold text-[#111] mb-3">{t('account.orders.shipTo')}</h3>
             <div className="flex gap-3">
               <MapPin size={18} strokeWidth={1.5} className="text-[#6B6B6B] mt-0.5 shrink-0" />
-              <div className="min-w-0 text-[13px] leading-relaxed">
-                <p className="text-sm font-medium text-[#111]">{info.fullName}</p>
+              <div className="min-w-0 text-[12px] sm:text-[13px] leading-relaxed">
+                <p className="text-[12px] sm:text-sm font-medium text-[#111]">{info.fullName}</p>
                 <p className="text-[#6B6B6B]">{info.phone}</p>
                 <p className="text-[#6B6B6B]">{[info.street, info.ward, info.district, info.province].filter(Boolean).join(', ')}</p>
                 {info.note && <p className="mt-2 text-[#6B6B6B] italic">{t('account.orders.note', { n: info.note })}</p>}
@@ -223,7 +223,7 @@ export default function OrderDetailSection() {
             </OrderButton>
           )}
           {order.orderStatus === 'shipping' && (
-            <p className="text-[13px] text-[#6B6B6B] px-1">
+            <p className="text-[12px] sm:text-[13px] text-[#6B6B6B] px-1">
               {t('account.orders.onTheWay')} <Link href="/account/contact" className="text-[#111] underline underline-offset-2">{t('account.orders.contactShop')}</Link>
             </p>
           )}

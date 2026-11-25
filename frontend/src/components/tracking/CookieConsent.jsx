@@ -98,7 +98,7 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
   }, [onClose]);
 
   const save = (value) => { setConsent(value ? 'granted' : 'denied'); onClose(); };
-  const footerBtn = 'h-11 sm:h-12 px-4 sm:px-6 rounded-[5px] border border-[#111] text-[11px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] bg-white hover:bg-[#111] hover:text-white transition-colors';
+  const footerBtn = 'h-11 sm:h-12 px-4 sm:px-6 rounded-[5px] border border-[#111] text-[10px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] bg-white hover:bg-[#111] hover:text-white transition-colors';
 
   return (
     <div className="fixed inset-0 z-[10002] flex items-center justify-center sm:p-6">
@@ -107,7 +107,7 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
         className="relative w-full h-full sm:h-[min(820px,92vh)] sm:max-w-[1000px] flex flex-col bg-white text-[#111]">
         {/* Tiêu đề */}
         <div className="relative flex items-center justify-center h-16 sm:h-[72px] px-12 border-b border-[#111]">
-          <h2 id="cookie-settings-title" className="text-[15px] sm:text-lg text-center">{tr('cookie.centerTitle')}</h2>
+          <h2 id="cookie-settings-title" className="text-[11px] sm:text-lg text-center uppercase tracking-[0.02em]">{tr('cookie.centerTitle')}</h2>
           <button type="button" onClick={onClose} aria-label={tr('cookie.close')} className="absolute right-4 sm:right-6 p-1 text-[#444] hover:text-[#111]">
             <X size={24} strokeWidth={2} />
           </button>
@@ -120,7 +120,7 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
               const on = t.key === active;
               return (
                 <button key={t.key} type="button" onClick={() => setActive(t.key)} aria-current={on ? 'true' : undefined}
-                  className={`relative shrink-0 sm:w-full text-left whitespace-nowrap sm:whitespace-normal px-5 sm:px-10 h-12 sm:h-[80px] text-[13px] sm:text-[15px] border-r sm:border-r-0 sm:border-b border-[#111] transition-colors ${
+                  className={`relative shrink-0 sm:w-full text-left whitespace-nowrap sm:whitespace-normal px-5 sm:px-10 h-12 sm:h-[80px] text-[11px] sm:text-[15px] uppercase tracking-[0.02em] border-r sm:border-r-0 sm:border-b border-[#111] transition-colors ${
                     on ? 'bg-white' : 'bg-white hover:bg-[#F5F5F5]'
                   }`}>
                   {on && <span className="absolute left-0 bottom-0 sm:bottom-auto sm:top-1 sm:left-1 h-[3px] w-full sm:h-[calc(100%-8px)] sm:w-[22px] bg-[#111]" />}
@@ -134,24 +134,24 @@ function SettingsDialog({ initialAnalytics, initialTab = 'privacy', onClose }) {
           {/* Nội dung mục đang chọn */}
           <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-11 py-6 sm:py-12">
             <div className="flex items-start justify-between gap-6">
-              <h3 className="text-base sm:text-[17px]">{tab.title}</h3>
-              {tab.status && <span className="shrink-0 text-[13px] sm:text-sm font-medium text-[#111]">{tab.status}</span>}
+              <h3 className="text-[12px] sm:text-[17px] uppercase tracking-[0.02em]">{tab.title}</h3>
+              {tab.status && <span className="shrink-0 text-[11px] sm:text-sm font-medium text-[#111]">{tab.status}</span>}
               {tab.toggle && <Toggle label={tab.title} checked={analytics} onChange={setAnalytics} />}
             </div>
-            <div className="mt-5 sm:mt-7 space-y-4 text-[14px] sm:text-[16px] leading-[1.6] text-[#111]">
+            <div className="mt-5 sm:mt-7 space-y-4 text-[11px] sm:text-[16px] leading-[1.6] text-[#111]">
               {tab.body.map((p) => <p key={p}>{p}</p>)}
             </div>
             {tab.items && (
               <>
-                {tab.itemsTitle && <p className="mt-6 text-[14px] sm:text-[16px] font-medium">{tab.itemsTitle}</p>}
-                <ul className={`${tab.itemsTitle ? 'mt-3' : 'mt-5'} space-y-2 text-[13px] sm:text-[15px] text-[#444] list-disc pl-5`}>
+                {tab.itemsTitle && <p className="mt-6 text-[11px] sm:text-[16px] font-medium">{tab.itemsTitle}</p>}
+                <ul className={`${tab.itemsTitle ? 'mt-3' : 'mt-5'} space-y-2 text-[11px] sm:text-[15px] text-[#444] list-disc pl-5`}>
                   {tab.items.map((it) => <li key={it}>{it}</li>)}
                 </ul>
               </>
             )}
             {tab.more && (
               <button type="button" onClick={() => setActive(tab.more)}
-                className="mt-6 text-[15px] sm:text-[16px] underline underline-offset-4 hover:text-[#6B6B6B]">
+                className="mt-6 text-[11px] sm:text-[16px] underline underline-offset-4 hover:text-[#6B6B6B]">
                 {tr('cookie.more')}
               </button>
             )}
@@ -190,24 +190,32 @@ export default function CookieConsent({ showBanner, consent }) {
       {showBanner && !settingsOpen && (
         <div role="region" aria-label={t('cookie.bannerAria')}
           className="fixed inset-x-0 bottom-0 z-[10001] bg-white text-[#111] shadow-[0_-4px_24px_rgba(0,0,0,0.08)]">
-          <div className="px-4 sm:px-5 pt-5 pb-4 sm:pb-5">
-            <div className="max-w-[1180px] space-y-2.5 sm:space-y-3 text-[13px] sm:text-sm leading-[1.6] max-h-[45vh] overflow-y-auto">
-              <p>{t('cookie.banner1')}</p>
-              <p className="hidden sm:block">{t('cookie.banner2')}</p>
+          {/* X: đóng = từ chối cookie không bắt buộc (chỉ dùng cookie cần thiết), không hỏi lại — đúng NĐ 13/2023 / GDPR */}
+          {/* hàng riêng trên cùng: X ở góc phải banner (không nằm ngang hàng nội dung) */}
+          <div className="flex justify-end px-2 sm:px-3 pt-2 sm:pt-3">
+            <button type="button" onClick={() => setConsent('denied')} aria-label={t('cookie.bannerClose')} title={t('cookie.bannerClose')}
+              className="p-2 text-[#111] hover:opacity-60 transition-opacity">
+              <X className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} />
+            </button>
+          </div>
+          <div className="px-4 sm:px-5 pt-1 pb-4 sm:pb-5">
+            <div className="max-w-[1180px] space-y-2.5 sm:space-y-3 text-[11px] sm:text-sm leading-[1.6] max-h-[45vh] overflow-y-auto">
+              {/* 1 đoạn ngắn: mục đích + link chính sách */}
               <p>
+                {t('cookie.banner1')}{' '}
                 {t('cookie.banner3')}{' '}
                 <button type="button" onClick={() => setSettingsOpen('policy')} className="underline underline-offset-2 hover:text-[#6B6B6B]">
                   {t('cookie.policy')}
-                </button>.
+                </button>{t('cookie.bannerEnd')}.
               </p>
             </div>
             <div className="mt-5 flex items-center justify-end gap-6 sm:gap-8">
               <button type="button" onClick={() => setSettingsOpen('privacy')}
-                className="text-[13px] sm:text-sm uppercase tracking-[0.02em] hover:text-[#6B6B6B] transition-colors">
+                className="text-[10px] sm:text-sm uppercase tracking-[0.02em] hover:text-[#6B6B6B] transition-colors">
                 {t('cookie.settings')}
               </button>
               <button type="button" onClick={() => setConsent('granted')}
-                className="h-11 sm:h-12 px-5 sm:px-7 rounded-[5px] bg-[#111] text-white text-[13px] sm:text-sm uppercase tracking-[0.02em] hover:bg-[#333] transition-colors">
+                className="h-11 sm:h-12 px-5 sm:px-7 rounded-[5px] bg-[#111] text-white text-[10px] sm:text-sm uppercase tracking-[0.02em] hover:bg-[#333] transition-colors">
                 {t('cookie.acceptAll')}
               </button>
             </div>

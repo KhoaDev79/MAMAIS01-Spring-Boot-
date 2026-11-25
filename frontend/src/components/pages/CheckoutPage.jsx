@@ -231,15 +231,15 @@ const CheckoutContent = () => {
   return (
     <div className="pt-24 pb-16 md:pb-24 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="text-xl font-semibold tracking-tight text-[#111] mb-10 text-center">{t('checkout.title')}</h1>
+        <h1 className="text-[14px] sm:text-xl font-semibold tracking-tight text-[#111] mb-8 sm:mb-10 text-center">{t('checkout.title')}</h1>
 
         <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 sm:gap-12">
             {/* ─── Left: Shipping + Payment ─── */}
             <div className="lg:col-span-2 space-y-0">
               {/* Shipping info */}
               <div className="pb-8 mb-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.address')}</h2>
+                <h2 className="text-[11px] sm:text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.address')}</h2>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-5">
                   <div>
                     <label className={labelClass}>{t('checkout.fullName')} <span className="text-[#DC2626]">*</span></label>
@@ -260,7 +260,7 @@ const CheckoutContent = () => {
 
                   <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
                     {savedAddressOutdated && !wardValue && (
-                      <p className="sm:col-span-2 text-xs text-[#92400E] bg-[#FEF6E7] px-3 py-2">
+                      <p className="sm:col-span-2 text-[11px] sm:text-xs text-[#92400E] bg-[#FEF6E7] px-3 py-2">
                         {t('checkout.outdatedAddress')}
                       </p>
                     )}
@@ -287,7 +287,7 @@ const CheckoutContent = () => {
 
               {/* Payment method */}
               <div className="pb-8">
-                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.payment')}</h2>
+                <h2 className="text-[11px] sm:text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.payment')}</h2>
                 <div className="space-y-3">
                   {PAYMENT_METHODS.map((method) => {
                     const isSelected = form.paymentMethod === method.value;
@@ -312,7 +312,7 @@ const CheckoutContent = () => {
                             onChange={handleChange}
                             className="hidden"
                           />
-                          <span className="text-sm text-[#111]">{t(`checkout.methods.${method.value}`)}</span>
+                          <span className="text-[11px] sm:text-sm text-[#111]">{t(`checkout.methods.${method.value}`)}</span>
                         </label>
 
                         {isSelected && method.value === 'bank_transfer' && (
@@ -331,7 +331,7 @@ const CheckoutContent = () => {
                                     className="w-32 h-32 object-contain"
                                   />
                                 </div>
-                                <div className="text-[13px] text-[#111] space-y-2 w-full">
+                                <div className="text-[11px] sm:text-[13px] text-[#111] space-y-2 w-full">
                                   <p className="flex justify-start gap-2">
                                     <span className="text-[#6B6B6B] min-w-[75px]">{t('checkout.bank')}</span>
                                     <span className="font-medium">Vietcombank</span>
@@ -367,7 +367,7 @@ const CheckoutContent = () => {
                                     className="w-32 h-32 object-contain"
                                   />
                                 </div>
-                                <div className="text-[13px] text-[#111] space-y-2 leading-relaxed">
+                                <div className="text-[11px] sm:text-[13px] text-[#111] space-y-2 leading-relaxed">
                                   <p><span className="font-bold">{t('checkout.step', { n: 1 })}</span> {t('checkout.step1')}</p>
                                   <p><span className="font-bold">{t('checkout.step', { n: 2 })}</span> {t('checkout.step2')} <span className="whitespace-nowrap">Zalo<img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span>.</p>
                                   <p><span className="font-bold">{t('checkout.step', { n: 3 })}</span> {t('checkout.step3')}</p>
@@ -382,8 +382,8 @@ const CheckoutContent = () => {
                                 {t('checkout.transferWarning')}
                               </p>
                               <div className="flex items-center gap-2 opacity-80">
-                                <Logo variant="dark" size="sm" />
-                                <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">{t('checkout.thanks')}</span>
+                                <Logo variant="dark" size="inherit" className="text-[16px] sm:text-[18px]" />
+                                <span className="text-[10px] sm:text-[11px] uppercase tracking-normal font-semibold text-[#6B6B6B] translate-y-[2px] sm:translate-y-[2.5px]">{t('checkout.thanks')}</span>
                               </div>
                             </div>
                           </div>
@@ -397,8 +397,8 @@ const CheckoutContent = () => {
 
             {/* ─── Right: Order summary ─── */}
             <div>
-              <div className="sticky top-24 p-6" style={{ border: '1px solid #E5E5E5' }}>
-                <h2 className="text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.yourOrder')}</h2>
+              <div className="sticky top-24 p-4 sm:p-6" style={{ border: '1px solid #E5E5E5' }}>
+                <h2 className="text-[11px] sm:text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.yourOrder')}</h2>
 
                 {/* Items */}
                 <div className="space-y-0 mb-6">
@@ -406,10 +406,10 @@ const CheckoutContent = () => {
                     <div key={`${item.product}-${item.size}`} className="flex gap-3 py-4" style={{ borderBottom: '1px solid #F0F0F0' }}>
                       <SiteImage src={item.image} alt={item.name} width={56} height={56} className="w-14 h-14 object-cover bg-[#F5F5F5] flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold uppercase text-[#111] truncate">{item.name}</p>
-                        {sizeText(item.size) && <p className="text-xs text-[#6B6B6B] mt-0.5">{sizeText(item.size, 'Size: ')}</p>}
+                        <p className="text-[11px] sm:text-xs font-semibold uppercase text-[#111] truncate">{item.name}</p>
+                        {sizeText(item.size) && <p className="text-[11px] sm:text-xs text-[#6B6B6B] mt-0.5">{sizeText(item.size, 'Size: ')}</p>}
                         <div className="flex items-center justify-between mt-2">
-                          <p className="text-xs font-semibold text-[#111]">{formatVND(item.price)}</p>
+                          <p className="text-[11px] sm:text-xs font-semibold text-[#111]">{formatVND(item.price)}</p>
                           <div className="flex items-center gap-2">
                             {/* Quantity */}
                             <div className="flex items-center">
@@ -417,12 +417,12 @@ const CheckoutContent = () => {
                                 type="button"
                                 onClick={() => updateQuantity(item.product, item.size, item.color, item.qty - 1)}
                                 disabled={item.qty <= 1}
-                                className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
+                                className="w-6 h-6 flex items-center justify-center text-[11px] sm:text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
                                 style={{ border: '1px solid #E5E5E5' }}
                               >
                                 −
                               </button>
-                              <span className="w-6 h-6 flex items-center justify-center text-xs font-medium text-[#111]" style={{ borderTop: '1px solid #E5E5E5', borderBottom: '1px solid #E5E5E5' }}>
+                              <span className="w-6 h-6 flex items-center justify-center text-[11px] sm:text-xs font-medium text-[#111]" style={{ borderTop: '1px solid #E5E5E5', borderBottom: '1px solid #E5E5E5' }}>
                                 {item.qty}
                               </span>
                               <button
@@ -435,7 +435,7 @@ const CheckoutContent = () => {
                                   updateQuantity(item.product, item.size, item.color, item.qty + 1);
                                 }}
                                 disabled={item.qty >= (item.stock ?? 99)}
-                                className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
+                                className="w-6 h-6 flex items-center justify-center text-[11px] sm:text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
                                 style={{ border: '1px solid #E5E5E5' }}
                               >
                                 +
@@ -462,33 +462,33 @@ const CheckoutContent = () => {
                 </div>
 
                 {/* Price breakdown */}
-                <div className="space-y-3 text-sm pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
+                <div className="space-y-3 text-[11px] sm:text-sm pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <div className="flex justify-between">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.subtotal')}</span>
-                    <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
+                    <span className="text-[10px] sm:text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.subtotal')}</span>
+                    <span className="text-[11px] sm:text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
                   <DiscountRows pricing={pricing} coupon={coupon} />
                   <div className="flex justify-between pb-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.shipping')}</span>
-                    <span className="text-xs font-medium text-[#111]">{shippingPrice === 0 ? t('checkout.shippingContact') : formatVND(shippingPrice)}</span>
+                    <span className="text-[10px] sm:text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.shipping')}</span>
+                    <span className="text-[11px] sm:text-xs font-medium text-[#111]">{shippingPrice === 0 ? t('checkout.shippingContact') : formatVND(shippingPrice)}</span>
                   </div>
                   <div className="flex justify-between pt-1">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.total')}</span>
-                    <span className="text-base font-bold text-[#111]">{formatVND(totalPrice)}</span>
+                    <span className="text-[10px] sm:text-xs uppercase tracking-normal text-[#6B6B6B]">{t('checkout.total')}</span>
+                    <span className="text-[12px] sm:text-base font-bold text-[#111]">{formatVND(totalPrice)}</span>
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-4 bg-[#111] text-white text-xs uppercase tracking-normal font-medium hover:bg-[#333] disabled:opacity-50 transition-colors duration-150 mt-6"
+                  className="w-full py-3.5 sm:py-4 bg-[#111] text-white text-[10px] sm:text-xs uppercase tracking-normal font-medium hover:bg-[#333] disabled:opacity-50 transition-colors duration-150 mt-6"
                 >
                   {isLoading ? t('checkout.processing') : t('checkout.placeOrder')}
                 </button>
 
                 <Link
                   href="/shop"
-                  className="flex items-center justify-center gap-2 w-full py-3 text-xs uppercase tracking-normal text-[#111] hover:bg-[#F5F5F5] transition-colors duration-150 mt-3"
+                  className="flex items-center justify-center gap-2 w-full py-3 text-[10px] sm:text-xs uppercase tracking-normal text-[#111] hover:bg-[#F5F5F5] transition-colors duration-150 mt-3"
                   style={{ border: '1px solid #111' }}
                 >
                   <ArrowLeft size={14} strokeWidth={1.5} />
@@ -517,22 +517,22 @@ const CheckoutContent = () => {
               >
                 <div className="flex justify-center mb-2 text-[#111]">
                 </div>
-                <h3 className="text-xs uppercase tracking-normal font-bold text-[#111] mb-3">
+                <h3 className="text-[11px] sm:text-xs uppercase tracking-normal font-bold text-[#111] mb-3">
                   {t('checkout.noteTitle')}
                 </h3>
-                <p className="text-sm text-[#6B6B6B] mb-6 leading-[1.8] max-w-[280px] mx-auto text-center px-2">
+                <p className="text-[11px] sm:text-sm text-[#6B6B6B] mb-6 leading-[1.8] max-w-[280px] mx-auto text-center px-2">
                   {form.paymentMethod === 'cod' && t('checkout.noteCod')}
                   {t('checkout.noteZaloBefore')} <span className="whitespace-nowrap">Zalo
                   <img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span> {t('checkout.noteZaloAfter')}
                 </p>
                 <div className="flex items-center justify-center gap-2 opacity-80 mb-6 pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
-                  <Logo variant="dark" size="sm" />
-                  <span className="text-[10px] uppercase tracking-normal font-bold text-[#6B6B6B] mt-1">{t('checkout.thanks')}</span>
+                  <Logo variant="dark" size="inherit" className="text-[16px] sm:text-[18px]" />
+                  <span className="text-[10px] sm:text-[11px] uppercase tracking-normal font-semibold text-[#6B6B6B] translate-y-[2px] sm:translate-y-[2.5px]">{t('checkout.thanks')}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowCodModal(false)}
-                  className="w-full py-3 bg-[#111] text-white text-xs uppercase tracking-normal font-bold hover:bg-[#333] transition-colors"
+                  className="w-full py-3 bg-[#111] text-white text-[10px] sm:text-[11px] uppercase tracking-normal font-medium hover:bg-[#333] transition-colors"
                 >
                   {t('checkout.gotIt')}
                 </button>
@@ -548,26 +548,26 @@ const CheckoutContent = () => {
               <div className="flex justify-center mb-5 sm:mb-6">
                 <Logo variant="dark" size="lg" />
               </div>
-              <h2 className="text-lg sm:text-xl font-bold uppercase tracking-normal text-[#111] mb-2">{t('checkout.thankYou')}</h2>
-              <p className="text-[#666] text-xs sm:text-sm mb-2">{t('checkout.orderCode')} <strong className="text-black">{guestOrderSuccess.orderCode}</strong></p>
+              <h2 className="text-[11px] sm:text-xl font-bold uppercase tracking-normal text-[#111] mb-2">{t('checkout.thankYou')}</h2>
+              <p className="text-[#666] text-[11px] sm:text-sm mb-2">{t('checkout.orderCode')} <strong className="text-black">{guestOrderSuccess.orderCode}</strong></p>
               {/* Khách vãng lai không có trang tài khoản → chỉ cách tra cứu lại đơn bằng mã + SĐT */}
-              <p className="text-[#666] text-xs mb-5 sm:mb-6">
+              <p className="text-[#666] text-[11px] sm:text-xs mb-5 sm:mb-6">
                 {t('track.save')}{' '}
                 <Link href={`/track-order?code=${encodeURIComponent(guestOrderSuccess.orderCode)}`} className="underline text-black">{t('track.link')}</Link>
               </p>
               
               <div className="bg-gray-50 p-3 sm:p-4 rounded-lg text-left mb-5 sm:mb-6 space-y-4">
                 <div>
-                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">{t('checkout.shippingInfo')}</h3>
-                  <p className="text-sm"><strong>{t('checkout.recipient')}</strong> {guestOrderSuccess.shippingInfo.fullName}</p>
-                  <p className="text-sm"><strong>{t('checkout.phoneLabel')}</strong> {guestOrderSuccess.shippingInfo.phone}</p>
-                  <p className="text-sm"><strong>{t('checkout.addressLabel')}</strong> {guestOrderSuccess.shippingInfo.address}</p>
+                  <h3 className="font-bold text-[11px] sm:text-xs uppercase text-gray-500 mb-2">{t('checkout.shippingInfo')}</h3>
+                  <p className="text-[11px] sm:text-sm"><strong>{t('checkout.recipient')}</strong> {guestOrderSuccess.shippingInfo.fullName}</p>
+                  <p className="text-[11px] sm:text-sm"><strong>{t('checkout.phoneLabel')}</strong> {guestOrderSuccess.shippingInfo.phone}</p>
+                  <p className="text-[11px] sm:text-sm"><strong>{t('checkout.addressLabel')}</strong> {guestOrderSuccess.shippingInfo.address}</p>
                   {guestOrderSuccess.shippingInfo.note && (
-                    <p className="text-sm"><strong>{t('checkout.noteLabel')}</strong> {guestOrderSuccess.shippingInfo.note}</p>
+                    <p className="text-[11px] sm:text-sm"><strong>{t('checkout.noteLabel')}</strong> {guestOrderSuccess.shippingInfo.note}</p>
                   )}
                 </div>
                 <div className="border-t border-gray-200 pt-4">
-                  <h3 className="font-bold text-xs uppercase text-gray-500 mb-2">{t('checkout.orderedItems', { n: guestOrderSuccess.items.length })}</h3>
+                  <h3 className="font-bold text-[11px] sm:text-xs uppercase text-gray-500 mb-2">{t('checkout.orderedItems', { n: guestOrderSuccess.items.length })}</h3>
                   <div className="space-y-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar">
                     {guestOrderSuccess.items.map((item, idx) => (
                       <div key={idx} className="flex items-center gap-2.5 sm:gap-3 bg-white p-2.5 rounded-lg border border-gray-100 shadow-sm">
@@ -575,14 +575,14 @@ const CheckoutContent = () => {
                           <SiteImage src={item.image || '/placeholder.png'} alt={item.name} width={56} height={64} className="w-full h-full object-cover object-top" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-gray-900 text-[12px] sm:text-[13px] leading-snug pr-1">{item.name}</h4>
+                          <h4 className="font-semibold text-gray-900 text-[11px] sm:text-[13px] leading-snug pr-1">{item.name}</h4>
                           <div className="flex flex-wrap items-center justify-between gap-y-1 mt-1.5 sm:mt-2">
                             <div className="flex items-center gap-2.5 sm:gap-3">
                               {sizeText(item.size) && <p className="text-gray-500 text-[10px] sm:text-[11px]">Size: <span className="font-medium text-gray-900">{item.size}</span></p>}
                               <p className="text-gray-500 text-[10px] sm:text-[11px]">SL: <span className="font-medium text-gray-900">{item.qty}</span></p>
                             </div>
                             <div className="text-right">
-                              <span className="font-bold text-gray-900 text-[12px] sm:text-[13px]">{formatVND(item.price * item.qty)}</span>
+                              <span className="font-bold text-gray-900 text-[11px] sm:text-[13px]">{formatVND(item.price * item.qty)}</span>
                               {item.qty > 1 && (
                                 <span className="text-[10px] text-gray-400 font-medium block">{formatVND(item.price)}{t('checkout.perUnit')}</span>
                               )}
@@ -598,7 +598,7 @@ const CheckoutContent = () => {
 
               <button
                 onClick={() => router.push('/shop')}
-                className="w-full bg-black text-white py-3 rounded-md text-sm font-bold uppercase tracking-normal hover:bg-gray-800 transition-colors"
+                className="w-full bg-black text-white py-3 rounded-md text-[11px] sm:text-sm font-bold uppercase tracking-normal hover:bg-gray-800 transition-colors"
               >
                 {t('checkout.continueShopping')}
               </button>

@@ -99,17 +99,17 @@ export default function MembershipCard() {
               (baseline của logo = đáy hình) rồi nâng 1px cho khớp chân chữ "MAMAÉ".
             */}
             <p className="flex items-baseline gap-2">
-              <Logo variant="light" size="inherit" className="text-[16px]" />
+              <Logo variant="light" size="inherit" className="text-[12px] sm:text-[16px]" />
               <span className="text-[12px] leading-none font-semibold uppercase tracking-[0.06em] text-white/70 -translate-y-px">Member</span>
             </p>
-            <p className="mt-2 text-lg font-semibold truncate" title={user?.name}>{user?.name || t('account.member.guest')}</p>
+            <p className="mt-2 text-[12px] sm:text-lg font-semibold truncate" title={user?.name}>{user?.name || t('account.member.guest')}</p>
           </div>
           <TierBadge tier={tier} />
         </div>
 
         <div className="mt-4 rounded-xl p-4 backdrop-blur-[2px]" style={{ background: tier && !top ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}>
           <p className="text-xs text-white/60">{t('account.member.spend')}</p>
-          <p className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight">
+          <p className="mt-0.5 text-[14px] sm:text-xl font-semibold tabular-nums tracking-tight">
             {membershipError && !m ? '—' : formatVND(m?.spend ?? 0)}
           </p>
 
@@ -118,7 +118,7 @@ export default function MembershipCard() {
               {t('account.member.loadFail')}
             </button>
           ) : top ? (
-            <p className="mt-3 text-[13px] leading-relaxed text-white/80">
+            <p className="mt-3 text-[12px] sm:text-[13px] leading-relaxed text-white/80">
               {t('account.member.top')}
             </p>
           ) : (
@@ -136,7 +136,7 @@ export default function MembershipCard() {
                 </div>
                 {next && <TierBadge tier={next} size={22} />}
               </div>
-              <p className="mt-3 text-[13px] leading-relaxed text-white/75">
+              <p className="mt-3 text-[12px] sm:text-[13px] leading-relaxed text-white/75">
                 {next && <>{t('account.member.remainPre')} <b className="text-white tabular-nums">{formatVND(m.remaining)}</b> {t('account.member.remainMid')} <b className="text-white">{next.name}</b></>}
               </p>
             </>

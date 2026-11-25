@@ -31,8 +31,8 @@ export default function ContactSection() {
               <Icon size={20} strokeWidth={1.5} className="text-[#111]" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium text-[#111]">{title}</span>
-              <span className="block text-[13px] text-[#6B6B6B] truncate">{sub}</span>
+              <span className="block text-[12px] sm:text-sm font-medium text-[#111]">{title}</span>
+              <span className="block text-[12px] sm:text-[13px] text-[#6B6B6B] truncate">{sub}</span>
             </span>
             <ChevronRight size={18} strokeWidth={1.5} className="text-[#BDBDBD]" />
           </a>

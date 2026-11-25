@@ -171,7 +171,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
           {/* Sold Out Overlay */}
           {product.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) === 0 && isHovered && (
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center z-10 transition-all duration-300 pointer-events-none">
-              <span className="text-black font-black text-sm tracking-normal uppercase">
+              <span className="text-black font-black text-[12px] sm:text-sm tracking-normal uppercase">
                 {t('productCard.soldOut')}
               </span>
             </div>
@@ -180,11 +180,11 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
         </div>
 
         {/* Thông tin: căn trái dưới khung ảnh — tên, giá (xám); rê chuột hiện các size */}
-        <div className="pt-3 pb-2 text-left flex-1">
-          <h3 className={`text-[12px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-2 sm:line-clamp-1 ${quickAdd && inStock ? 'pr-7' : ''}`}>
+        <div className="pt-2 sm:pt-3 pb-2 text-left flex-1">
+          <h3 className={`text-[11px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-2 sm:line-clamp-1 ${quickAdd && inStock ? 'pr-7' : ''}`}>
             {product.name}
           </h3>
-          <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
+          <p className="mt-1 text-[10px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
           {product.hasSizes !== false && product.variants?.length > 0 && (
             // size chỉ hiện khi rê chuột → điện thoại / máy tính bảng (không rê chuột) không chừa dòng trống
             <p className={`mt-1 h-4 hidden lg:flex gap-2 text-[11px] text-[#6B6B6B] uppercase transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
@@ -222,7 +222,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
           <button type="button" onClick={onPlus} aria-expanded={oneSize ? undefined : sizesOpen}
             aria-label={t('productCard.add', { name: product.name })}
             className="absolute right-0 top-full mt-2 pointer-events-auto h-7 w-7 -mr-1 flex items-center justify-center text-[#111] hover:opacity-60 transition-opacity">
-            <Plus size={18} strokeWidth={1} className={`transition-transform duration-200 ${sizesOpen ? 'rotate-45' : ''}`} />
+            <Plus size={18} strokeWidth={1} className={`w-4 h-4 sm:w-[18px] sm:h-[18px] transition-transform duration-200 ${sizesOpen ? 'rotate-45' : ''}`} />
           </button>
         </div>
       )}

@@ -10,6 +10,9 @@ import { getImageProps } from 'next/image';
  * Chỉ lưu trong bộ nhớ của tab (mở thẳng link → không có, trang hiện khung chờ tải như thường).
  */
 
+/** Cùng điều kiện với SiteImage: chỉ ảnh Cloudinary mới đi qua next/image (loader thu nhỏ trên CDN). */
+const CLOUDINARY = /^https:\/\/res\.cloudinary\.com\//;
+
 /** Ảnh chính trang sản phẩm (ZoomImage) — preloadDetailImage phải xin ĐÚNG cỡ này thì trang mới dùng lại được ảnh. */
 export const DETAIL_IMAGE = { width: 1200, height: 1500, sizes: '(min-width: 1024px) 60vw, 100vw' };
 
@@ -36,6 +39,12 @@ export function preloadDetailImage(src) {
   const c = navigator.connection;
   if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
   preloaded.add(src);
+  // Ảnh ngoài Cloudinary (vd pos.nvncdn.com): trang hiện bằng <img src> thường (SiteImage) → tải trước đúng link gốc.
+  // Không đưa qua getImageProps: loader chỉ thu nhỏ ảnh Cloudinary nên Next cảnh báo "loader does not implement width".
+  if (!CLOUDINARY.test(src)) {
+    preload(src, { as: 'image', fetchPriority: 'low' });
+    return;
+  }
   const { props } = getImageProps({ src, alt: '', ...DETAIL_IMAGE });
   preload(props.src, { as: 'image', imageSrcSet: props.srcSet, imageSizes: props.sizes, fetchPriority: 'low' });
 }

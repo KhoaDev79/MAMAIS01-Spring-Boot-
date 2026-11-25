@@ -15,12 +15,12 @@ const RESEND_SECONDS = 60;
  * tiêu đề in hoa nét mảnh, ô nhập gạch chân, nút đen chữ in hoa, nút phụ viền mảnh.
  */
 export const authUi = {
-  title: 'text-[15px] sm:text-base font-normal uppercase tracking-[0.02em] text-[#111] mb-10',
-  sub: 'text-[13px] leading-relaxed text-[#5A5A5A] -mt-6 mb-10',
+  title: 'text-[12px] sm:text-base font-normal uppercase tracking-[0.02em] text-[#111] mb-10',
+  sub: 'text-[12px] sm:text-[13px] leading-relaxed text-[#5A5A5A] -mt-6 mb-10',
   input: 'w-full bg-transparent border-0 border-b border-[#8A8A8A] focus:border-[#111] outline-none pb-2 pt-1 text-sm text-[#111] placeholder:text-[#8A8A8A] placeholder:uppercase placeholder:text-[13px] transition-colors',
-  primary: 'w-full h-12 bg-[#111] text-white text-[13px] uppercase tracking-[0.02em] hover:bg-[#2A2A2A] disabled:bg-[#9E9E9E] transition-colors flex items-center justify-center gap-2',
-  outline: 'w-full h-12 bg-white border border-[#111] text-[#111] text-[13px] uppercase tracking-[0.02em] hover:bg-[#F5F5F5] transition-colors flex items-center justify-center gap-3',
-  link: 'text-[13px] text-[#111] underline underline-offset-4 hover:text-[#5A5A5A] transition-colors',
+  primary: 'w-full h-12 bg-[#111] text-white text-[12px] sm:text-[13px] uppercase tracking-[0.02em] hover:bg-[#2A2A2A] disabled:bg-[#9E9E9E] transition-colors flex items-center justify-center gap-2',
+  outline: 'w-full h-12 bg-white border border-[#111] text-[#111] text-[12px] sm:text-[13px] uppercase tracking-[0.02em] hover:bg-[#F5F5F5] transition-colors flex items-center justify-center gap-3',
+  link: 'text-[12px] sm:text-[13px] text-[#111] underline underline-offset-4 hover:text-[#5A5A5A] transition-colors',
   back: 'mb-8 inline-flex items-center gap-1.5 text-xs text-[#5A5A5A] hover:text-[#111] transition-colors',
   error: 'mb-8 p-3 bg-red-50 text-red-600 text-xs border border-red-100',
 };
@@ -166,7 +166,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
           </button>
         </form>
 
-        <p className="mt-6 text-[13px] text-[#5A5A5A]">
+        <p className="mt-6 text-[12px] sm:text-[13px] text-[#5A5A5A]">
           {t('auth.noCode')}{' '}
           {wait > 0
             ? <span>{t('auth.resendIn', { n: wait })}</span>
@@ -192,7 +192,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
           {/* Email (hiển thị, không sửa được) */}
           <div className="mb-8">
             <label htmlFor="reg-email" className="block text-[11px] uppercase tracking-wider text-[#8A8A8A] mb-1">Email</label>
-            <p id="reg-email" className="text-sm text-[#111] pb-2 border-b border-[#8A8A8A]">{email.trim()}</p>
+            <p id="reg-email" className="text-[12px] sm:text-sm text-[#111] pb-2 border-b border-[#8A8A8A]">{email.trim()}</p>
           </div>
 
           {/* Tên */}
@@ -241,7 +241,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
 
       <h2 className={`${authUi.title} mt-16 !mb-5`}>{t('auth.accessWith')}</h2>
       {GOOGLE_ENABLED && (
-        <p className="text-[13px] leading-relaxed text-[#5A5A5A] mb-6">
+        <p className="text-[12px] sm:text-[13px] leading-relaxed text-[#5A5A5A] mb-6">
           {t('auth.googleConsent')}{' '}
           <Link href="/privacy" className="whitespace-nowrap underline underline-offset-4 text-[#111] hover:text-[#5A5A5A]">{t('auth.privacy')}</Link>.
         </p>

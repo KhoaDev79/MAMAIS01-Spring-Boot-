@@ -30,7 +30,7 @@ export function LogoutButton({ variant = 'menu' }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="w-full flex items-center gap-3 px-4 min-h-[48px] rounded-xl text-sm text-[#6B6B6B] hover:bg-[#F5F5F5] hover:text-[#111] transition-colors"
+          className="w-full flex items-center gap-3 px-4 min-h-[48px] rounded-xl text-[12px] sm:text-sm text-[#6B6B6B] hover:bg-[#F5F5F5] hover:text-[#111] transition-colors"
         >
           <LogOut size={18} strokeWidth={1.5} />
           {t('account.logout')}
@@ -39,7 +39,7 @@ export function LogoutButton({ variant = 'menu' }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="w-full h-12 rounded-xl bg-[#F0F0F0] text-sm font-semibold text-[#111] hover:bg-[#E5E5E5] transition-colors"
+          className="w-full h-12 rounded-xl bg-[#F0F0F0] text-[12px] sm:text-sm font-semibold text-[#111] hover:bg-[#E5E5E5] transition-colors"
         >
           {t('account.logout')}
         </button>
@@ -71,7 +71,7 @@ function AccountNav() {
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className={`group flex items-center gap-3 px-4 min-h-[48px] rounded-xl text-sm transition-colors ${
+                className={`group flex items-center gap-3 px-4 min-h-[48px] rounded-xl text-[12px] sm:text-sm transition-colors ${
                   active ? 'bg-[#F5F5F5] text-[#111] font-semibold' : 'text-[#333] hover:bg-[#FAFAFA] hover:text-[#111]'
                 }`}
               >
@@ -119,7 +119,7 @@ export default function AccountShell({ children }) {
               {!isRoot && (
                 <Link
                   href="/account"
-                  className="lg:hidden -ml-2 mb-3 inline-flex items-center gap-1 h-11 px-2 text-sm text-[#6B6B6B] hover:text-[#111]"
+                  className="lg:hidden -ml-2 mb-3 inline-flex items-center gap-1 h-11 px-2 text-[12px] sm:text-sm text-[#6B6B6B] hover:text-[#111]"
                 >
                   <ChevronLeft size={18} strokeWidth={1.5} />
                   {t('account.back')}
@@ -139,8 +139,8 @@ export function SectionHeader({ title, description, action }) {
   return (
     <div className="mb-5 flex items-end justify-between gap-4">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-[#111]">{title}</h2>
-        {description && <p className="mt-1 text-[13px] text-[#6B6B6B]">{description}</p>}
+        <h2 className="text-[14px] sm:text-xl font-semibold tracking-tight text-[#111]">{title}</h2>
+        {description && <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{description}</p>}
       </div>
       {action}
     </div>

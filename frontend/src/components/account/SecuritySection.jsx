@@ -14,7 +14,7 @@ function PasswordInput({ id, label, value, onChange, autoComplete, error }) {
   const { t } = useT();
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-medium text-[#111] mb-1.5">{label}</label>
+      <label htmlFor={id} className="block text-[12px] sm:text-[13px] font-medium text-[#111] mb-1.5">{label}</label>
       <div className="relative">
         <input
           id={id}
@@ -42,7 +42,7 @@ function PasswordInput({ id, label, value, onChange, autoComplete, error }) {
 
 function Rule({ ok, children }) {
   return (
-    <li className={`flex items-center gap-2 text-[13px] ${ok ? 'text-[#16A34A]' : 'text-[#6B6B6B]'}`}>
+    <li className={`flex items-center gap-2 text-[12px] sm:text-[13px] ${ok ? 'text-[#16A34A]' : 'text-[#6B6B6B]'}`}>
       <span className={`h-4 w-4 rounded-full flex items-center justify-center ${ok ? 'bg-[#16A34A] text-white' : 'border border-[#D4D4D4]'}`}>
         {ok && <Check size={11} strokeWidth={3} />}
       </span>
@@ -96,8 +96,8 @@ export default function SecuritySection() {
           <span className="h-11 w-11 shrink-0 rounded-full bg-[#F5F5F5] flex items-center justify-center">
             <ShieldCheck size={22} strokeWidth={1.5} className="text-[#111]" />
           </span>
-          <div className="text-[13px] leading-relaxed text-[#6B6B6B]">
-            <p className="text-sm font-medium text-[#111]">{t('account.security.emailTitle')}</p>
+          <div className="text-[12px] sm:text-[13px] leading-relaxed text-[#6B6B6B]">
+            <p className="text-[12px] sm:text-sm font-medium text-[#111]">{t('account.security.emailTitle')}</p>
             <p className="mt-1">{t('account.security.emailText', { email: user.email })}</p>
             <p className="mt-2">{t('account.security.emailMorePre')} <b className="text-[#111] font-medium">{t('account.security.emailMoreSteps')}</b> {t('account.security.emailMorePost')}</p>
           </div>
@@ -114,10 +114,10 @@ export default function SecuritySection() {
           <span className="h-11 w-11 shrink-0 rounded-full bg-[#F5F5F5] flex items-center justify-center">
             <ShieldCheck size={22} strokeWidth={1.5} className="text-[#111]" />
           </span>
-          <div className="text-[13px] leading-relaxed text-[#6B6B6B]">
-            <p className="text-sm font-medium text-[#111]">{t('account.security.googleTitle')}</p>
+          <div className="text-[12px] sm:text-[13px] leading-relaxed text-[#6B6B6B]">
+            <p className="text-[12px] sm:text-sm font-medium text-[#111]">{t('account.security.googleTitle')}</p>
             <p className="mt-1">{t('account.security.googleText')}</p>
-            <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center h-10 px-4 rounded-full border border-[#D4D4D4] text-[13px] font-medium text-[#111] hover:border-[#111]">
+            <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center h-10 px-4 rounded-full border border-[#D4D4D4] text-[12px] sm:text-[13px] font-medium text-[#111] hover:border-[#111]">
               {t('account.security.googleLink')}
             </a>
           </div>
@@ -148,7 +148,7 @@ export default function SecuritySection() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full h-12 rounded-xl bg-[#111] text-white text-sm font-semibold hover:bg-[#333] disabled:bg-[#9E9E9E] transition-colors"
+            className="w-full h-12 rounded-xl bg-[#111] text-white text-[12px] sm:text-sm font-semibold hover:bg-[#333] disabled:bg-[#9E9E9E] transition-colors"
           >
             {saving ? t('account.saving') : t('account.security.submit')}
           </button>

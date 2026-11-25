@@ -19,6 +19,7 @@ const vi = {
   },
   search: {
     placeholder: 'Bạn đang tìm gì?',
+    close: 'Đóng tìm kiếm',
     aria: 'Tìm sản phẩm (gõ tên hoặc mô tả, ví dụ: áo khoác đen đi chơi tối)',
     searching: 'Đang tìm kiếm…',
     viewAll: 'Xem tất cả',
@@ -94,6 +95,7 @@ const vi = {
     cookies: 'Cài đặt cookie',
     ai: 'Sử dụng AI',
     privacy: 'Chính sách về quyền riêng tư và cookie',
+    privacyShort: 'Quyền riêng tư và cookie',
     help: 'Trợ giúp',
     contact: 'Liên hệ',
   },
@@ -367,10 +369,9 @@ const vi = {
   },
   cookie: {
     centerTitle: 'Trung tâm tùy chọn quyền riêng tư', close: 'Đóng', typesAria: 'Loại cookie', more: 'Thêm thông tin',
-    confirm: 'Xác nhận lựa chọn', necessaryOnly: 'Chỉ dùng cookie cần thiết', allowAll: 'Cho phép tất cả', bannerAria: 'Thông báo cookie',
-    banner1: 'Ngoài các cookie cần thiết để website hoạt động (đăng nhập, giỏ hàng, thanh toán), MAMAÉ Atelier sử dụng cookie phân tích để ghi nhận ẩn danh trang bạn xem và sản phẩm bạn quan tâm, nhằm đo lường hiệu quả website, hiểu rõ hơn sở thích của bạn và gợi ý sản phẩm phù hợp. Chúng tôi không thu thập nội dung tin nhắn, thông tin giao hàng hay thanh toán.',
-    banner2: 'Bạn có thể chọn “Chấp nhận tất cả” để đồng ý hoặc “Cài đặt cookie” để tùy chỉnh lựa chọn. Bạn có thể thay đổi lựa chọn, đặc biệt là rút lại sự đồng ý, trên website của chúng tôi bất cứ lúc nào.',
-    banner3: 'Để biết thêm về các công nghệ này và cách chúng được sử dụng trên website, vui lòng xem', policy: 'Chính sách cookie',
+    confirm: 'Xác nhận lựa chọn', necessaryOnly: 'Chỉ dùng cookie cần thiết', allowAll: 'Cho phép tất cả', bannerClose: 'Đóng (chỉ dùng cookie cần thiết)', bannerAria: 'Thông báo cookie',
+    banner1: 'Mình sử dụng cookie của MAMAÉ và của bên thứ ba cho mục đích phân tích và để hiển thị quảng cáo phù hợp với sở thích của bạn, dựa trên thói quen và lịch sử duyệt web của bạn.',
+    banner3: 'Để biết thêm thông tin, bạn tham khảo', bannerEnd: '', policy: 'Chính sách cookie',
     settings: 'Cài đặt cookie', acceptAll: 'Chấp nhận tất cả',
   },
   chat: {

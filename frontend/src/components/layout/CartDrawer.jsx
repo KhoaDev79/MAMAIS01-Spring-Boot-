@@ -46,8 +46,8 @@ const CartDrawer = () => {
             style={{ borderLeft: '1px solid #E5E5E5' }}
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-5" style={{ borderBottom: '1px solid #E5E5E5' }}>
-              <h2 className="text-sm font-semibold tracking-normal text-[#111] uppercase">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 sm:py-5" style={{ borderBottom: '1px solid #E5E5E5' }}>
+              <h2 className="text-[11px] sm:text-sm font-semibold tracking-normal text-[#111] uppercase">
                 {t('cart.title')}
                 {items.length > 0 && (
                   <span className="text-[#6B6B6B] font-normal ml-2">({items.length})</span>
@@ -57,7 +57,7 @@ const CartDrawer = () => {
                 onClick={closeCart}
                 className="text-[#111] hover:opacity-60 transition-opacity"
               >
-                <X size={18} strokeWidth={1.5} />
+                <X size={18} strokeWidth={1.5} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               </button>
             </div>
 
@@ -66,12 +66,12 @@ const CartDrawer = () => {
               {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full">
                   <ShoppingBag size={32} strokeWidth={1.5} className="text-[#D4D4D4]" />
-                  <p className="text-sm uppercase tracking-normal text-[#6B6B6B] mt-4">{t('cart.empty')}</p>
-                  <p className="text-xs text-[#6B6B6B] mt-1">{t('cart.emptyText')}</p>
+                  <p className="text-[11px] sm:text-sm uppercase tracking-normal text-[#6B6B6B] mt-4">{t('cart.empty')}</p>
+                  <p className="text-[10px] sm:text-xs text-[#6B6B6B] mt-1">{t('cart.emptyText')}</p>
                   <Link
                     href="/shop"
                     onClick={closeCart}
-                    className="text-xs uppercase tracking-normal text-[#111] px-8 py-3 mt-6 hover:bg-[#F5F5F5] transition-colors duration-150"
+                    className="text-[10px] sm:text-xs uppercase tracking-normal text-[#111] px-8 py-3 mt-6 hover:bg-[#F5F5F5] transition-colors duration-150"
                     style={{ border: '1px solid #111' }}
                   >
                     {t('cart.continue')}
@@ -91,24 +91,24 @@ const CartDrawer = () => {
 
             {/* Footer */}
             {items.length > 0 && (
-              <div className="p-6 bg-white" style={{ borderTop: '1px solid #E5E5E5' }}>
+              <div className="p-4 sm:p-6 bg-white" style={{ borderTop: '1px solid #E5E5E5' }}>
                 {/* Coupon */}
                 <CouponInput />
 
                 {/* Price summary */}
-                <div className="space-y-3 pt-5 mt-4 text-sm" style={{ borderTop: '1px solid #E5E5E5' }}>
+                <div className="space-y-3 pt-5 mt-4 text-[11px] sm:text-sm" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <div className="flex justify-between">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.subtotal')}</span>
-                    <span className="text-xs text-[#111]">{formatVND(itemsPrice)}</span>
+                    <span className="text-[10px] sm:text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.subtotal')}</span>
+                    <span className="text-[11px] sm:text-xs text-[#111]">{formatVND(itemsPrice)}</span>
                   </div>
                   <DiscountRows pricing={pricing} coupon={coupon} />
                   <div className="flex justify-between pb-3" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.shipping')}</span>
-                    <span className="text-xs text-[#111] font-medium">{shippingPrice === 0 ? t('cart.shippingContact') : formatVND(shippingPrice)}</span>
+                    <span className="text-[10px] sm:text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.shipping')}</span>
+                    <span className="text-[11px] sm:text-xs text-[#111] font-medium">{shippingPrice === 0 ? t('cart.shippingContact') : formatVND(shippingPrice)}</span>
                   </div>
                   <div className="flex justify-between pt-1 pb-2">
-                    <span className="text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.total')}</span>
-                    <span className="text-lg font-semibold text-[#111]">{formatVND(totalPrice)}</span>
+                    <span className="text-[10px] sm:text-xs uppercase tracking-normal text-[#6B6B6B]">{t('cart.total')}</span>
+                    <span className="text-[12px] sm:text-lg font-semibold text-[#111]">{formatVND(totalPrice)}</span>
                   </div>
                 </div>
 
@@ -117,7 +117,7 @@ const CartDrawer = () => {
                 <Link
                   href="/checkout"
                   onClick={closeCart}
-                  className="block w-full py-4 bg-[#111] text-white text-center text-xs uppercase tracking-normal font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
+                  className="block w-full py-3.5 sm:py-4 bg-[#111] text-white text-center text-[10px] sm:text-xs uppercase tracking-normal font-medium hover:bg-[#333] transition-colors duration-150 mt-4"
                 >
                   {t('cart.checkout')}
                 </Link>
@@ -125,7 +125,7 @@ const CartDrawer = () => {
                   <Link
                     href="/auth?from=/checkout"
                     onClick={closeCart}
-                    className="block w-full py-4 mt-2 border border-[#111] text-[#111] text-center text-xs uppercase tracking-normal font-medium hover:bg-[#F5F5F5] transition-colors duration-150"
+                    className="block w-full py-3.5 sm:py-4 mt-2 border border-[#111] text-[#111] text-center text-[10px] sm:text-xs uppercase tracking-normal font-medium hover:bg-[#F5F5F5] transition-colors duration-150"
                   >
                     {t('cart.signInToCheckout')}
                   </Link>
@@ -142,7 +142,7 @@ const CartDrawer = () => {
 const CartItem = ({ item, onRemove, onQtyChange }) => {
   const { t } = useT();
   return (
-  <div className="flex gap-4 px-6 py-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
+  <div className="flex gap-3 sm:gap-4 px-4 sm:px-6 py-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
     <SiteImage
       src={item.image}
       alt={item.name}
@@ -150,23 +150,23 @@ const CartItem = ({ item, onRemove, onQtyChange }) => {
       className="w-16 h-16 object-cover flex-shrink-0 bg-[#F5F5F5]"
     />
     <div className="flex-1 min-w-0">
-      <p className="text-xs font-semibold uppercase tracking-normal text-[#111]">{item.name}</p>
-      <p className="text-xs text-[#6B6B6B] mt-0.5">
+      <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-normal text-[#111]">{item.name}</p>
+      <p className="text-[10px] sm:text-xs text-[#6B6B6B] mt-0.5">
         {sizeText(item.size)}
       </p>
-      <p className="text-xs font-semibold text-[#111] mt-1">{formatVND(item.price)}</p>
+      <p className="text-[11px] sm:text-xs font-semibold text-[#111] mt-1">{formatVND(item.price)}</p>
 
       {/* Qty controls */}
       <div className="flex items-center gap-3 mt-2">
         <div className="flex items-center">
           <button
             onClick={() => onQtyChange(item.product, item.size, item.color, item.qty - 1)}
-            className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors"
+            className="w-6 h-6 flex items-center justify-center text-[11px] sm:text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors"
             style={{ border: '1px solid #E5E5E5' }}
           >
             −
           </button>
-          <span className="w-6 h-6 flex items-center justify-center text-xs font-medium text-[#111]" style={{ borderTop: '1px solid #E5E5E5', borderBottom: '1px solid #E5E5E5' }}>
+          <span className="w-6 h-6 flex items-center justify-center text-[11px] sm:text-xs font-medium text-[#111]" style={{ borderTop: '1px solid #E5E5E5', borderBottom: '1px solid #E5E5E5' }}>
             {item.qty}
           </span>
           <button
@@ -178,7 +178,7 @@ const CartItem = ({ item, onRemove, onQtyChange }) => {
               onQtyChange(item.product, item.size, item.color, item.qty + 1);
             }}
             disabled={item.qty >= (item.stock ?? 99)}
-            className="w-6 h-6 flex items-center justify-center text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
+            className="w-6 h-6 flex items-center justify-center text-[11px] sm:text-xs text-[#111] hover:bg-[#F5F5F5] transition-colors disabled:opacity-30"
             style={{ border: '1px solid #E5E5E5' }}
           >
             +

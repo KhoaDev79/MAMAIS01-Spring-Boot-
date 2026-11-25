@@ -43,7 +43,7 @@ const CodeInput = forwardRef(function CodeInput({ id, value, onChange, disabled,
               } ${isActive ? 'border-b-2' : ''}`}
             >
               {filled ? (
-                <span className="text-2xl font-medium text-[#111] leading-none">{digits[i]}</span>
+                <span className="text-[16px] sm:text-2xl font-medium text-[#111] leading-none">{digits[i]}</span>
               ) : isActive ? (
                 <span className="w-px h-6 bg-[#111] animate-pulse" />
               ) : null}

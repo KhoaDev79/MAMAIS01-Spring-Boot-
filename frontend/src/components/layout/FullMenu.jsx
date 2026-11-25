@@ -14,8 +14,8 @@ import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
 
 const CATEGORY_CODES = ['TEE', 'SHIRT', 'HOODIE', 'JACKET', 'PANT', 'SHORT', 'ACCESSORIES'];
-const SIDE = 'text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity';
-const LINK = 'lg:whitespace-nowrap text-[12px] sm:text-[13px] uppercase tracking-[0.03em] text-[#111] hover:underline underline-offset-4 decoration-1';
+const SIDE = 'text-[10px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity';
+const LINK = 'lg:whitespace-nowrap text-[11px] sm:text-[13px] uppercase tracking-[0.03em] text-[#111] hover:underline underline-offset-4 decoration-1';
 
 /**
  * Menu toàn màn hình nền trắng (kiểu tạp chí): X đóng · logo lớn · TÌM KIẾM. Trái: mục chính (SHOP / COLLECTIONS /
@@ -97,11 +97,11 @@ export default function FullMenu({ open, onClose, onSearch }) {
   };
   const current = SECTIONS[active];
 
-  const side = (layout) => (
+  const side = (layout, withTrack = true) => (
     <nav aria-label={t('side.navAria')} className={`flex flex-col ${layout}`}>
       <button type="button" onClick={() => { onClose(); toggleCart(); }} className={`${SIDE} flex items-center gap-2`}>
         {t('side.bag')}
-        <span className="inline-flex min-w-[22px] h-[17px] items-center justify-center border border-t-0 border-[#111] px-1 text-[11px] leading-none tabular-nums">
+        <span className="inline-flex min-w-[22px] h-[17px] items-center justify-center border border-t-0 border-[#111] px-1 text-[10px] sm:text-[11px] leading-none tabular-nums">
           {mounted ? totalQty : 0}
         </span>
       </button>
@@ -109,7 +109,7 @@ export default function FullMenu({ open, onClose, onSearch }) {
         ? <Link href={user?.role === 'admin' ? '/admin' : '/account'} onClick={onClose} className={SIDE}>{user?.role === 'admin' ? t('side.admin') : t('side.account')}</Link>
         : <Link href="/auth" onClick={onClose} className={SIDE}>{t('side.login')}</Link>}
       <Link href="/help" onClick={onClose} className={SIDE}>{t('side.help')}</Link>
-      <Link href="/track-order" onClick={onClose} className={SIDE}>{t('side.track')}</Link>
+      {withTrack && <Link href="/track-order" onClick={onClose} className={SIDE}>{t('side.track')}</Link>}
     </nav>
   );
 
@@ -137,34 +137,39 @@ export default function FullMenu({ open, onClose, onSearch }) {
           <div className="relative min-h-full px-4 sm:px-6 lg:px-12 pt-4 pb-16">
             {/* hàng trên: X · TÌM KIẾM */}
             <div className="flex items-start justify-between">
-              <button type="button" onClick={onClose} aria-label={t('nav.closeMenu')} className="relative h-12 w-12 sm:h-[72px] sm:w-[72px] -ml-1 text-[#111] hover:opacity-60 transition-opacity">
+              <button type="button" onClick={onClose} aria-label={t('nav.closeMenu')} className="relative h-9 w-9 sm:h-[72px] sm:w-[72px] -ml-1 text-[#111] hover:opacity-60 transition-opacity">
                 <span className="absolute left-0 top-1/2 h-px w-full bg-current rotate-45" />
                 <span className="absolute left-0 top-1/2 h-px w-full bg-current -rotate-45" />
               </button>
-              <button type="button" onClick={onSearch}
-                className="w-40 sm:w-52 border-b border-[#111] pb-2 text-right text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
-                {t('side.search')}
-              </button>
+              <div className="flex flex-col items-end">
+                <button type="button" onClick={onSearch}
+                  className="w-32 sm:w-52 border-b border-[#111] pb-2 text-right text-[10px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
+                  {t('side.search')}
+                </button>
+                {/* GIỎ / TÀI KHOẢN / TRỢ GIÚP / TRA CỨU — điện thoại + máy tính bảng: ngay dưới TÌM KIẾM, canh phải */}
+                <div className="lg:hidden mt-4 sm:mt-6">{side('items-end gap-2.5 sm:gap-3', false)}</div>
+              </div>
             </div>
 
             {/* GIỎ / ĐĂNG NHẬP / TRỢ GIÚP — máy tính: góc phải */}
             <div className="hidden lg:block absolute right-12 top-[26vh]">{side('items-end gap-4')}</div>
 
             <div className="lg:pl-[15%] lg:pr-[14%] lg:-mt-6">
-              <Link href="/" onClick={onClose} aria-label={t('nav.home')} className="inline-block mt-6 lg:mt-0">
-                <Logo variant="dark" size="hero" />
+              <Link href="/" onClick={onClose} aria-label={t('nav.home')} className="inline-block mt-2 sm:mt-6 lg:mt-0">
+                {/* điện thoại: logo nhỏ hơn; từ sm giữ cỡ "hero" như cũ */}
+                <Logo variant="dark" size="inherit" className="text-[30px] sm:text-[64px] lg:text-[clamp(56px,5.6vw,100px)]" />
               </Link>
 
-              <div className="mt-10 lg:mt-24 grid gap-10 lg:grid-cols-[minmax(200px,0.9fr)_minmax(0,2fr)] xl:grid-cols-[minmax(380px,1fr)_minmax(0,1.6fr)] lg:gap-x-16">
+              <div className="mt-6 sm:mt-10 lg:mt-24 grid gap-7 sm:gap-10 lg:grid-cols-[minmax(200px,0.9fr)_minmax(0,2fr)] xl:grid-cols-[minmax(380px,1fr)_minmax(0,1.6fr)] lg:gap-x-16">
                 {/* mục chính */}
                 <div>
-                <ul className="flex flex-wrap gap-x-6 gap-y-2 lg:flex-col lg:gap-1">
+                <ul className="flex flex-wrap gap-x-5 sm:gap-x-6 gap-y-2 lg:flex-col lg:gap-1">
                   {Object.entries(SECTIONS).map(([key, sec]) => (
                     <li key={key} className="relative">
                       {active === key && <span aria-hidden className="absolute -left-5 top-1/2 -translate-y-1/2 h-1.5 w-1.5 rounded-full bg-[#111] hidden lg:block" />}
                       <button type="button" onMouseEnter={() => setActive(key)} onFocus={() => setActive(key)} onClick={() => setActive(key)}
                         aria-pressed={active === key}
-                        className={`${display.className} uppercase leading-[1.15] text-[26px] sm:text-[34px] lg:text-[40px] transition-colors
+                        className={`${display.className} uppercase leading-[1.15] text-[15px] sm:text-[34px] lg:text-[40px] transition-colors
                           ${active === key ? 'text-[#111] underline lg:no-underline underline-offset-8 decoration-1' : 'text-[#111]/45 hover:text-[#111]'}`}>
                         {sec.label}
                       </button>
@@ -177,13 +182,13 @@ export default function FullMenu({ open, onClose, onSearch }) {
                 {/* nhóm link + ảnh của mục đang chọn */}
                 <motion.div key={active} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
                   className="lg:pt-3">
-                  <div className="flex flex-col gap-10">
+                  <div className="flex flex-col gap-7 sm:gap-10">
                     {current.groups.map((g) => (
-                      <div key={g.num} className="grid grid-cols-[110px_minmax(0,1fr)] sm:grid-cols-[150px_minmax(200px,1fr)] xl:grid-cols-[130px_minmax(200px,1fr)] gap-x-6">
-                        <p className="text-[12px] sm:text-[13px] uppercase tracking-[0.03em] text-[#111]">
+                      <div key={g.num} className="grid grid-cols-[110px_minmax(0,1fr)] sm:grid-cols-[150px_minmax(200px,1fr)] xl:grid-cols-[130px_minmax(200px,1fr)] gap-x-6 items-baseline">
+                        <p className="text-[11px] sm:text-[13px] uppercase tracking-[0.03em] text-[#111]">
                           <span className="font-light">|{g.num}|</span>&nbsp; {g.title}
                         </p>
-                        <ul className="flex flex-col gap-4">
+                        <ul className="flex flex-col gap-3 sm:gap-4">
                           {g.links.map((l) => (
                             <li key={l.label}>
                               {l.href
@@ -199,8 +204,6 @@ export default function FullMenu({ open, onClose, onSearch }) {
               </div>
             </div>
 
-            {/* điện thoại: cuối menu */}
-            <div className="lg:hidden mt-14 pt-8 border-t border-[#E5E5E5]">{side('items-start gap-3')}</div>
           </div>
         </motion.div>
       )}

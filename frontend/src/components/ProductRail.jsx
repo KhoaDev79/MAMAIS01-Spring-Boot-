@@ -37,10 +37,10 @@ export default function ProductRail({ title, note, products }) {
   const hasMore = !(edge.start && edge.end);
 
   return (
-    <section className="mt-16 pt-16">
-      <div className="relative mb-6 lg:mb-8 min-h-9 flex items-center">
-        <h2 className="text-xs font-normal uppercase tracking-normal">{title}</h2>
-        {note && <p className="mt-2 text-[11px] text-[#6B6B6B]">{note}</p>}
+    <section className="mt-10 pt-6 sm:mt-16 sm:pt-16">
+      <div className="relative mb-4 sm:mb-6 lg:mb-8 min-h-9 flex items-center">
+        <h2 className="text-[11px] sm:text-xs font-normal uppercase tracking-normal">{title}</h2>
+        {note && <p className="mt-2 text-[10px] sm:text-[11px] text-[#6B6B6B]">{note}</p>}
         {hasMore && (
           <div className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 items-center gap-1">
             <button type="button" aria-label={t('rail.prev')} onClick={() => scrollBy(-1)} disabled={edge.start} className={arrow}>
@@ -60,7 +60,8 @@ export default function ProductRail({ title, note, products }) {
         >
           {products.map((p) => (
             <div key={p._id} className="snap-start shrink-0 w-[calc((100%-16px)/2)] lg:w-[calc((100%-96px)/4)]">
-              <ProductCard product={p} />
+              {/* hiện trọn ảnh như trang Shop (không phóng + cắt viền) */}
+              <ProductCard product={p} fit="contain" />
             </div>
           ))}
         </div>

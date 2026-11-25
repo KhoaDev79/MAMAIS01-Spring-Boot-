@@ -13,7 +13,7 @@ const MAX_ADDRESSES = 20;
 const EMPTY = { fullName: '', phone: '', street: '', province: '', district: '', ward: '', isDefault: false };
 
 const inputCls = 'w-full h-12 rounded-xl border border-[#E5E5E5] px-4 text-sm text-[#111] outline-none focus:border-[#111] transition-colors bg-white disabled:bg-[#FAFAFA] disabled:text-[#9E9E9E]';
-const labelCls = 'block text-[13px] font-medium text-[#111] mb-1.5';
+const labelCls = 'block text-[12px] sm:text-[13px] font-medium text-[#111] mb-1.5';
 
 const fullAddress = (a) => [a.street, a.ward, a.district, a.province].filter(Boolean).join(', ');
 const PHONE_RE = /^0[35789]\d{8}$/;
@@ -84,7 +84,7 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
           </div>
         </div>
         {outdated && !wardValue && (
-          <p className="rounded-xl bg-[#FEF6E7] px-3.5 py-3 text-[13px] text-[#92400E]">
+          <p className="rounded-xl bg-[#FEF6E7] px-3.5 py-3 text-[12px] sm:text-[13px] text-[#92400E]">
             {t('account.addr.outdated')}
           </p>
         )}
@@ -111,7 +111,7 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
           {err('street')}
         </div>
         {!forceDefault && (
-          <label className="flex items-center gap-3 min-h-[44px] cursor-pointer text-sm text-[#111]">
+          <label className="flex items-center gap-3 min-h-[44px] cursor-pointer text-[12px] sm:text-sm text-[#111]">
             <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm((f) => ({ ...f, isDefault: e.target.checked }))} className="h-4 w-4 accent-[#111]" />
             {t('account.addr.makeDefault')}
           </label>
@@ -175,7 +175,7 @@ export default function AddressesSection() {
        
         action={addresses.length > 0 && canAdd && (
           <button type="button" onClick={openNew}
-            className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#111] text-white text-[13px] font-semibold hover:bg-[#333] transition-colors">
+            className="hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-[#111] text-white text-[12px] sm:text-[13px] font-semibold hover:bg-[#333] transition-colors">
             <Plus size={16} strokeWidth={2} /> {t('account.addr.add')}
           </button>
         )}
@@ -186,9 +186,9 @@ export default function AddressesSection() {
           <div className="mx-auto h-20 w-20 rounded-full bg-[#F5F5F5] flex items-center justify-center">
             <MapPin size={32} strokeWidth={1.25} className="text-[#9E9E9E]" />
           </div>
-          <p className="mt-5 text-[15px] font-medium text-[#111]">{t('account.addr.emptyTitle')}</p>
-          <p className="mt-1 text-[13px] text-[#6B6B6B]">{t('account.addr.emptyText')}</p>
-          <button type="button" onClick={openNew} className="mt-6 inline-flex items-center gap-1.5 h-11 px-6 rounded-full bg-[#111] text-white text-[13px] font-semibold hover:bg-[#333]">
+          <p className="mt-5 text-[12px] sm:text-[15px] font-medium text-[#111]">{t('account.addr.emptyTitle')}</p>
+          <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{t('account.addr.emptyText')}</p>
+          <button type="button" onClick={openNew} className="mt-6 inline-flex items-center gap-1.5 h-11 px-6 rounded-full bg-[#111] text-white text-[12px] sm:text-[13px] font-semibold hover:bg-[#333]">
             <Plus size={16} strokeWidth={2} /> {t('account.addr.add')}
           </button>
         </Card>
@@ -199,14 +199,14 @@ export default function AddressesSection() {
               <div className="flex items-start gap-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="text-sm font-semibold text-[#111]">{a.fullName}</p>
+                    <p className="text-[12px] sm:text-sm font-semibold text-[#111]">{a.fullName}</p>
                     <span className="text-[#D4D4D4]">|</span>
-                    <p className="text-sm text-[#6B6B6B]">{a.phone}</p>
+                    <p className="text-[12px] sm:text-sm text-[#6B6B6B]">{a.phone}</p>
                     {a.isDefault && (
                       <span className="ml-1 h-6 px-2 rounded-full bg-[#111] text-white text-[11px] font-semibold leading-6">{t('account.addr.default')}</span>
                     )}
                   </div>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6B6B]">{fullAddress(a)}</p>
+                  <p className="mt-1.5 text-[12px] sm:text-[13px] leading-relaxed text-[#6B6B6B]">{fullAddress(a)}</p>
                 </div>
                 <div className="flex shrink-0 -mr-2 -mt-2">
                   <button type="button" onClick={() => setEditing({ index: i, data: { ...EMPTY, ...a } })} aria-label={t('account.addr.edit')}
@@ -220,7 +220,7 @@ export default function AddressesSection() {
                 </div>
               </div>
               {!a.isDefault && (
-                <button type="button" onClick={() => setDefault(i)} className="mt-3 h-9 px-3.5 rounded-full border border-[#D4D4D4] text-[13px] text-[#111] hover:border-[#111] transition-colors">
+                <button type="button" onClick={() => setDefault(i)} className="mt-3 h-9 px-3.5 rounded-full border border-[#D4D4D4] text-[12px] sm:text-[13px] text-[#111] hover:border-[#111] transition-colors">
                   {t('account.addr.setDefault')}
                 </button>
               )}
@@ -228,7 +228,7 @@ export default function AddressesSection() {
           ))}
           {canAdd ? (
             <button type="button" onClick={openNew}
-              className="sm:hidden w-full h-12 rounded-xl border border-dashed border-[#BDBDBD] text-sm font-medium text-[#111] inline-flex items-center justify-center gap-1.5">
+              className="sm:hidden w-full h-12 rounded-xl border border-dashed border-[#BDBDBD] text-[12px] sm:text-sm font-medium text-[#111] inline-flex items-center justify-center gap-1.5">
               <Plus size={16} strokeWidth={2} /> {t('account.addr.addNew')}
             </button>
           ) : (

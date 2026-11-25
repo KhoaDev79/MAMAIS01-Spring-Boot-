@@ -38,8 +38,8 @@ export default function TrackOrderPage() {
   return (
     <div className="min-h-screen pt-28 pb-24 bg-white text-[#111]">
       <div className="max-w-lg mx-auto px-4">
-        <h1 className="text-xl font-bold uppercase mb-2">{t('track.title')}</h1>
-        <p className="text-sm text-[#6B6B6B] mb-8">{t('track.intro')}</p>
+        <h1 className="text-[14px] sm:text-xl font-bold uppercase mb-2">{t('track.title')}</h1>
+        <p className="text-[12px] sm:text-sm text-[#6B6B6B] mb-8">{t('track.intro')}</p>
 
         <form onSubmit={submit} className="space-y-6" noValidate>
           <div>
@@ -50,15 +50,15 @@ export default function TrackOrderPage() {
             <label htmlFor="track-phone" className={label}>{t('track.phone')}</label>
             <input id="track-phone" name="phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} autoComplete="tel" />
           </div>
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full bg-black text-white py-3 rounded-md text-sm font-bold uppercase disabled:opacity-60">
+          {error && <p role="alert" className="text-[12px] sm:text-sm text-red-600">{error}</p>}
+          <button type="submit" disabled={loading} className="w-full bg-black text-white py-3 rounded-md text-[12px] sm:text-sm font-bold uppercase disabled:opacity-60">
             {loading ? t('track.searching') : t('track.submit')}
           </button>
         </form>
 
         {order && (
-          <section className="mt-10 bg-gray-50 rounded-lg p-4 space-y-2 text-sm" aria-live="polite">
-            <p className="font-bold text-base">{order.code}</p>
+          <section className="mt-10 bg-gray-50 rounded-lg p-4 space-y-2 text-[12px] sm:text-sm" aria-live="polite">
+            <p className="font-bold text-[12px] sm:text-base">{order.code}</p>
             <p><strong>{t('track.status')}:</strong> {t(`account.status.${order.orderStatus}`)}</p>
             <p><strong>{t('track.payment')}:</strong> {t(`account.payment.${order.paymentMethod}`)} · {t(`account.paymentStatus.${order.paymentStatus}`)}</p>
             {order.createdAt && <p><strong>{t('track.placedAt')}:</strong> {new Date(order.createdAt).toLocaleDateString()}</p>}

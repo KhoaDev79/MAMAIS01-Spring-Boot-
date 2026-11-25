@@ -59,8 +59,8 @@ function InfoRow({ label, value, locked, onClick, last }) {
       onClick={onClick}
       className={`w-full flex items-center gap-3 px-5 min-h-[64px] text-left transition-colors hover:bg-[#FAFAFA] focus-visible:bg-[#FAFAFA] outline-none ${last ? '' : 'border-b border-[#EFEFEF]'}`}
     >
-      <span className="text-sm text-[#111] shrink-0">{label}</span>
-      <span className={`ml-auto min-w-0 truncate text-sm text-right ${value ? 'text-[#6B6B6B]' : 'text-[#BDBDBD] italic'}`}>
+      <span className="text-[12px] sm:text-sm text-[#111] shrink-0">{label}</span>
+      <span className={`ml-auto min-w-0 truncate text-[12px] sm:text-sm text-right ${value ? 'text-[#6B6B6B]' : 'text-[#BDBDBD] italic'}`}>
         {value || t('account.notSet')}
       </span>
       {locked
@@ -155,7 +155,7 @@ function EditSheet({ field, user, onClose, save }) {
                 role="radio"
                 aria-checked={gender === g.value}
                 onClick={() => setGender(g.value)}
-                className={`h-12 rounded-xl border text-sm transition-colors ${gender === g.value ? 'border-[#111] bg-[#111] text-white font-medium' : 'border-[#E5E5E5] text-[#111] hover:border-[#BDBDBD]'}`}
+                className={`h-12 rounded-xl border text-[12px] sm:text-sm transition-colors ${gender === g.value ? 'border-[#111] bg-[#111] text-white font-medium' : 'border-[#E5E5E5] text-[#111] hover:border-[#BDBDBD]'}`}
               >
                 {t(`account.gender.${g.value}`)}
               </button>
@@ -178,11 +178,11 @@ function EditSheet({ field, user, onClose, save }) {
             </select>
           </div>
         )}
-        <p className="mt-2 min-h-[20px] text-[13px] text-[#DC2626]" role={showError ? 'alert' : undefined}>
+        <p className="mt-2 min-h-[20px] text-[12px] sm:text-[13px] text-[#DC2626]" role={showError ? 'alert' : undefined}>
           {showError ? t(error) : ''}
         </p>
         {field === 'birthDate' && (
-          <div className="flex gap-2 rounded-xl bg-[#FFF8E6] px-3.5 py-3 text-[13px] text-[#7A5B00]">
+          <div className="flex gap-2 rounded-xl bg-[#FFF8E6] px-3.5 py-3 text-[12px] sm:text-[13px] text-[#7A5B00]">
             <Info size={16} strokeWidth={1.5} className="shrink-0 mt-0.5" />
             {t('account.profile.birthWarn')}
           </div>
@@ -201,8 +201,8 @@ function LockedSheet({ info, onClose }) {
       title={info.title}
       footer={<SheetButton onClick={onClose}>{t('account.gotIt')}</SheetButton>}
     >
-      {info.value && <p className="rounded-xl border border-[#EDEDED] bg-white px-4 py-3 text-sm text-[#111] break-all">{info.value}</p>}
-      <p className="mt-3 text-[13px] leading-relaxed text-[#6B6B6B]">{info.message}</p>
+      {info.value && <p className="rounded-xl border border-[#EDEDED] bg-white px-4 py-3 text-[12px] sm:text-sm text-[#111] break-all">{info.value}</p>}
+      <p className="mt-3 text-[12px] sm:text-[13px] leading-relaxed text-[#6B6B6B]">{info.message}</p>
     </Sheet>
   );
 }

@@ -18,7 +18,7 @@ export default function CarrierTracking({ order, className = '' }) {
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-[0.06em] text-[#6B6B6B]">{t('track.carrier')}</p>
           {tracking.number && (
-            <p className="text-sm text-[#111] truncate">{t('track.trackingNumber')}: <span className="font-mono font-semibold">{tracking.number}</span></p>
+            <p className="text-[12px] sm:text-sm text-[#111] truncate">{t('track.trackingNumber')}: <span className="font-mono font-semibold">{tracking.number}</span></p>
           )}
         </div>
       </div>

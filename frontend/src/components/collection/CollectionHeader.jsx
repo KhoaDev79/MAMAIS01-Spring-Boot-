@@ -45,7 +45,7 @@ export default function CollectionHeader({ collection, collections = [], total, 
 
         <motion.h1
           key={title}
-          className={`${display.className} mt-3 uppercase leading-[0.9] tracking-[-0.01em] text-[44px] sm:text-[80px] lg:text-[112px] break-words`}
+          className={`${display.className} mt-3 uppercase leading-[0.9] tracking-[-0.01em] text-[29px] sm:text-[80px] lg:text-[112px] break-words`}
           initial={reduce ? false : { opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}

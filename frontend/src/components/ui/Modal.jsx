@@ -49,18 +49,18 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
           >
             {/* Header */}
             {title && (
-              <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
-                <h2 className="text-sm font-semibold text-[#111]">{title}</h2>
+              <div className="flex items-center justify-between px-5 sm:px-6 py-3 sm:py-4" style={{ borderBottom: '1px solid #E5E5E5' }}>
+                <h2 className="text-[11px] sm:text-sm font-semibold text-[#111]">{title}</h2>
                 <button
                   onClick={onClose}
-                  className="text-[#6B6B6B] hover:text-[#111] transition-colors p-1 text-sm"
+                  className="text-[#6B6B6B] hover:text-[#111] transition-colors p-1 text-[12px] sm:text-sm"
                 >
                   ✕
                 </button>
               </div>
             )}
             {/* Content */}
-            <div className="px-6 py-5 max-h-[80vh] overflow-y-auto">{children}</div>
+            <div className="px-5 sm:px-6 py-4 sm:py-5 max-h-[80vh] overflow-y-auto">{children}</div>
           </motion.div>
         </div>
       )}

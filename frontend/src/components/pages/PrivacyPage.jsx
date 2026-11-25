@@ -44,7 +44,7 @@ export default function PrivacyPage() {
             <ol className="space-y-2.5">
               {(en ? SECTIONS_EN : SECTIONS).map(([id, title]) => (
                 <li key={id}>
-                  <a href={`#${id}`} className="text-[13px] text-[#5A5A5A] hover:text-[#111] transition-colors">{title}</a>
+                  <a href={`#${id}`} className="text-[12px] sm:text-[13px] text-[#5A5A5A] hover:text-[#111] transition-colors">{title}</a>
                 </li>
               ))}
             </ol>
@@ -52,12 +52,12 @@ export default function PrivacyPage() {
         </nav>
 
         <article className="max-w-[680px]">
-          <h1 className="text-[22px] sm:text-[26px] uppercase tracking-[0.01em] text-[#111]">{t('privacy.title')}</h1>
-          <p className="mt-3 text-[13px] text-[#8A8A8A]">{t('privacy.updated', { d: UPDATED })}</p>
+          <h1 className="text-[15px] sm:text-[26px] uppercase tracking-[0.01em] text-[#111]">{t('privacy.title')}</h1>
+          <p className="mt-3 text-[12px] sm:text-[13px] text-[#8A8A8A]">{t('privacy.updated', { d: UPDATED })}</p>
 
           {en ? <PrivacyEn /> : (<>
 
-          <p className="mt-8 text-[14px] leading-[1.75] text-[#3A3A3A]">
+          <p className="mt-8 text-[12px] sm:text-[14px] leading-[1.75] text-[#3A3A3A]">
             MAMAÉ Atelier tôn trọng quyền riêng tư của bạn. Trang này giải thích chúng tôi thu thập dữ liệu cá nhân nào, dùng để
             làm gì, lưu ở đâu, chia sẻ với ai và bạn có những quyền gì đối với dữ liệu của mình, phù hợp với Nghị định
             13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.

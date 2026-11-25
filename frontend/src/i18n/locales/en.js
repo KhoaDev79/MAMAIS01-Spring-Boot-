@@ -19,6 +19,7 @@ const en = {
   },
   search: {
     placeholder: 'What are you looking for?',
+    close: 'Close search',
     aria: 'Search products (type a name or a description, e.g. black jacket for a night out)',
     searching: 'Searching…',
     viewAll: 'View all',
@@ -94,6 +95,7 @@ const en = {
     cookies: 'Cookie settings',
     ai: 'Use of AI',
     privacy: 'Privacy & cookie policy',
+    privacyShort: 'Privacy & cookies',
     help: 'Help',
     contact: 'Contact',
   },
@@ -367,10 +369,9 @@ const en = {
   },
   cookie: {
     centerTitle: 'Privacy preference centre', close: 'Close', typesAria: 'Cookie categories', more: 'More information',
-    confirm: 'Confirm my choices', necessaryOnly: 'Necessary cookies only', allowAll: 'Allow all', bannerAria: 'Cookie notice',
-    banner1: 'In addition to the cookies needed for the website to work (sign-in, bag, checkout), MAMAÉ Atelier uses analytics cookies to anonymously record the pages you view and the products you are interested in, so we can measure how the website performs, better understand your preferences and recommend suitable products. We do not collect message content, delivery or payment details.',
-    banner2: 'Choose “Accept all” to agree or “Cookie settings” to customise your choice. You can change your choice, including withdrawing your consent, on our website at any time.',
-    banner3: 'To learn more about these technologies and how they are used on the website, please see our', policy: 'Cookie policy',
+    confirm: 'Confirm my choices', necessaryOnly: 'Necessary cookies only', allowAll: 'Allow all', bannerClose: 'Close (necessary cookies only)', bannerAria: 'Cookie notice',
+    banner1: 'We use first-party and third-party cookies for analytics and to show ads that match your interests, based on your browsing habits and history.',
+    banner3: 'For more information, please see our', bannerEnd: '', policy: 'Cookie policy',
     settings: 'Cookie settings', acceptAll: 'Accept all',
   },
   chat: {

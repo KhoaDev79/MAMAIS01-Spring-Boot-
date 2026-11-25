@@ -11,7 +11,7 @@ import { useSiteImages, isVideoUrl, videoPoster } from '@/lib/siteImages';
 /** Lề chữ 2 bên. */
 export const PAD = 'px-3 sm:px-5';
 /** Cỡ chữ duy nhất. */
-export const TEXT = 'text-[11px] sm:text-[12px] leading-[1.75] tracking-[0.02em]';
+export const TEXT = 'text-[10px] sm:text-[12px] leading-[1.75] tracking-[0.02em]';
 
 /** Số thứ tự 3 chữ số: 001, 002… */
 export const pad3 = (n) => String(n).padStart(3, '0');
@@ -44,9 +44,9 @@ export function Strip({ left = [], right = [], className = '' }) {
   const notes = right.filter(Boolean);
   if (!rows.length && !notes.length) return null;
   return (
-    <div className={`${PAD} ${TEXT} py-4 sm:py-5 grid gap-4 md:grid-cols-2 md:gap-10 text-[#111] ${className}`}>
+    <div className={`${PAD} ${TEXT} py-4 sm:py-5 grid grid-cols-[auto_1fr] md:grid-cols-2 gap-4 md:gap-10 text-[#111] ${className}`}>
       <ul className="uppercase">{rows.map((r, i) => <li key={i}>{r}</li>)}</ul>
-      {notes.length > 0 && <div className="md:text-right text-[#3A3A3A]">{notes.map((t, i) => <p key={i}>{t}</p>)}</div>}
+      {notes.length > 0 && <div className="text-right text-[#3A3A3A]">{notes.map((t, i) => <p key={i}>{t}</p>)}</div>}
     </div>
   );
 }

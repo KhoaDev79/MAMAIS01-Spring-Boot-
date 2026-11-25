@@ -27,17 +27,20 @@ const Footer = () => {
   if (isGuestMode) return null;
 
   return (
-    <footer className="bg-white px-4 pt-14 sm:pt-20 pb-0">
-      <nav aria-label={t('footer.aria')} className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-center">
+    <footer className="bg-white px-4 pt-8 sm:pt-20 pb-0">
+      {/* Điện thoại: 1 hàng duy nhất, không vừa thì vuốt ngang (vừa màn hình thì căn giữa). Máy tính: căn giữa, xuống dòng nếu cần. */}
+      <div className="-mx-4 overflow-x-auto no-scrollbar sm:mx-0 sm:overflow-visible">
+      <nav aria-label={t('footer.aria')} className="flex w-max mx-auto px-4 gap-x-5 whitespace-nowrap sm:w-auto sm:px-0 sm:flex-wrap sm:justify-center sm:gap-x-6 sm:gap-y-3 sm:whitespace-normal text-center">
         <Link href="/help" className={linkCls}>{t('footer.help')}</Link>
         <Link href="/track-order" className={linkCls}>{t('footer.track')}</Link>
         <Link href="/contact" className={linkCls}>{t('footer.contact')}</Link>
-        <Link href="/privacy#chatbot" className={linkCls}>{t('footer.ai')}</Link>
+        <Link href="/privacy#chatbot" className={`${linkCls} hidden sm:inline`}>{t('footer.ai')}</Link>
         <Link href="/privacy" className={linkCls}>{t('footer.privacy')}</Link>
         <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_SETTINGS))} className={linkCls}>
           {t('footer.cookies')}
         </button>
       </nav>
+      </div>
     </footer>
   );
 };

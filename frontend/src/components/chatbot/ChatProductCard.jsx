@@ -44,14 +44,14 @@ export default function ChatProductCard({ product, onNavigate }) {
       </Link>
 
       <div className="p-2 flex flex-col gap-1.5 flex-1">
-        <Link href={href} onClick={onNavigate} className="text-xs font-semibold leading-snug line-clamp-2 hover:underline">
+        <Link href={href} onClick={onNavigate} className="text-[11px] sm:text-xs font-semibold leading-snug line-clamp-2 hover:underline">
           {product.name}
         </Link>
 
         <div className="flex items-baseline gap-1.5 flex-wrap">
-          <span className="text-[13px] font-bold">{formatVND(product.price)}</span>
+          <span className="text-[11px] sm:text-[13px] font-bold">{formatVND(product.price)}</span>
           {product.originalPrice > product.price && (
-            <span className="text-[11px] text-gray-400 line-through">{formatVND(product.originalPrice)}</span>
+            <span className="text-[10px] sm:text-[11px] text-gray-400 line-through">{formatVND(product.originalPrice)}</span>
           )}
         </div>
 
@@ -66,7 +66,7 @@ export default function ChatProductCard({ product, onNavigate }) {
                   disabled={s.stock <= 0}
                   onClick={() => setSize(s.size)}
                   title={s.stock > 0 ? t('chat.left', { n: s.stock }) : t('chat.soldOut')}
-                  className={`min-w-[30px] px-1.5 py-1 text-[11px] border rounded transition-colors ${
+                  className={`min-w-[30px] px-1.5 py-1 text-[10px] sm:text-[11px] border rounded transition-colors ${
                     size === s.size
                       ? 'bg-[#111] text-white border-[#111]'
                       : 'border-[#E5E5E5] hover:border-[#111]'
@@ -85,7 +85,7 @@ export default function ChatProductCard({ product, onNavigate }) {
             </button>
           </>
         ) : (
-          <p className="mt-auto text-[11px] text-red-500 font-medium">{t('chat.outOfStock')}</p>
+          <p className="mt-auto text-[10px] sm:text-[11px] text-red-500 font-medium">{t('chat.outOfStock')}</p>
         )}
       </div>
     </div>

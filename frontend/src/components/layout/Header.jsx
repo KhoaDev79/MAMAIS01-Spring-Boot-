@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';;
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Hand, Settings, ShoppingCart } from 'lucide-react';
+import { Search, Hand, Settings, ShoppingCart, X } from 'lucide-react';
 import useAuthStore from '@/store/useAuthStore';
 import useCart from '@/hooks/useCart';
 import UserMenu from '@/components/layout/UserMenu';
@@ -30,6 +30,9 @@ const Header = () => {
   const [isFullMenuOpen, setIsFullMenuOpen] = useState(false); // menu trắng toàn màn hình (trang Trợ giúp)
   const closeFullMenu = useCallback(() => setIsFullMenuOpen(false), []);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  // Điện thoại / máy tính bảng (< lg): ô tìm kiếm mở bằng bấm thì CỐ ĐỊNH — không đóng khi chạm ra ngoài hay cuộn trang;
+  // chỉ đóng bằng nút X hoặc bấm lại icon kính lúp. Máy tính (chuột) giữ cách cũ.
+  const [searchPinned, setSearchPinned] = useState(false);
   const [isShopHovered, setIsShopHovered] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   // Kết quả tìm nhanh, kèm từ khóa mà kết quả đó thuộc về
@@ -70,14 +73,16 @@ const Header = () => {
   }, [showGuestModal]);
 
   useEffect(() => {
+    // chỉ CHUỘT bấm ra ngoài mới đóng (chạm trên màn hình cảm ứng không đóng — ô tìm kiếm cố định trên điện thoại)
     const handleClickOutside = (event) => {
+      if (event.pointerType !== 'mouse') return;
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setIsSearchOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
     };
   }, []);
 
@@ -256,7 +261,6 @@ const Header = () => {
   const textColor = isTransparent ? 'text-white' : 'text-black';
   const iconColor = isTransparent ? 'text-white' : 'text-black';
   const hoverColor = isTransparent ? 'hover:text-gray-300' : 'hover:text-black';
-  const badgeBg = isTransparent ? 'bg-white' : 'bg-black';
 
   return (
     <>
@@ -291,7 +295,7 @@ const Header = () => {
       <header ref={searchRef}
         onPointerLeave={(e) => { if (e.pointerType === 'mouse') { closeSearchOnLeave(); closeMega(); } }}
         onPointerEnter={cancelCloseSearch}
-        className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible || megaOpen ? 'translate-y-0' : '-translate-y-full'}`}>
+        className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible || megaOpen || (isSearchOpen && searchPinned) ? 'translate-y-0' : '-translate-y-full'}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
         {isTransparent && !megaOpen && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
 
@@ -303,12 +307,12 @@ const Header = () => {
              (GIỎ / ĐĂNG NHẬP / TRỢ GIÚP nằm trong ảnh đầu trang, xem HelpPage) */
           <div className="relative z-10 px-4 sm:px-6 lg:px-12 pt-4 pb-3 flex items-start justify-between">
             <button type="button" aria-label={t('nav.openMenu')} onClick={() => { closeMega(); setIsSearchOpen(false); setIsFullMenuOpen(true); }}
-              className="group flex w-16 sm:w-24 flex-col gap-[9px] py-2 text-[#111]">
+              className="group flex w-12 sm:w-24 flex-col gap-[7px] sm:gap-[9px] py-2 text-[#111]">
               <span className="h-px w-full bg-current transition-transform duration-300 group-hover:scale-x-75 origin-left" />
               <span className="h-px w-full bg-current" />
             </button>
-            <button type="button" onClick={() => { closeMega(); setIsSearchOpen((v) => !v); }}
-              className="w-40 sm:w-52 border-b border-[#111] pb-2 text-right text-[12px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
+            <button type="button" onClick={() => { closeMega(); setSearchPinned(window.innerWidth < 1024); setIsSearchOpen((v) => !v); }}
+              className="w-32 sm:w-52 border-b border-[#111] pb-2 text-right text-[10px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
               {t('side.search')}
             </button>
           </div>
@@ -326,10 +330,10 @@ const Header = () => {
                 onClick={() => setIsMobileMenuOpen(true)}
                 className={`lg:hidden transition-colors duration-300 ${iconColor} ${hoverColor} p-2 -ml-2`}
               >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="3" y1="12" x2="21" y2="12"></line>
-                  <line x1="3" y1="6" x2="21" y2="6"></line>
-                  <line x1="3" y1="18" x2="21" y2="18"></line>
+                {/* icon nét mảnh tối giản: 1 gạch dài + 1 gạch ngắn */}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true">
+                  <line x1="3" y1="9" x2="21" y2="9" />
+                  <line x1="3" y1="15" x2="13" y2="15" />
                 </svg>
               </button>
 
@@ -384,31 +388,32 @@ const Header = () => {
             </motion.div>
 
             {/* Right: Actions */}
-            <div className="flex items-center justify-end gap-3 sm:gap-6">
+            <div className="flex items-center justify-end gap-1.5 sm:gap-6">
 
               {/* Search Trigger */}
               <button
-                onClick={() => { closeMega(); setIsSearchOpen(!isSearchOpen); }}
+                onClick={() => { closeMega(); setSearchPinned(window.innerWidth < 1024); setIsSearchOpen(!isSearchOpen); }}
                 onPointerEnter={(e) => { if (e.pointerType === 'mouse') { closeMega(); openSearchOnHover(); } }}
-                className={`transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
+                className={`order-2 lg:order-none transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
               >
                 <span className="hidden lg:inline">{t('nav.search')}</span>
-                <Search size={24} strokeWidth={1} className="lg:hidden" />
+                {/* kính lúp nét mảnh, cán ngắn */}
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" className="lg:hidden w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6" />
+                  <line x1="15.5" y1="15.5" x2="19" y2="19" />
+                </svg>
+                <span className="sr-only lg:hidden">{t('nav.search')}</span>
               </button>
 
               {/* User Icon or Dropdown */}
               {!isGuestMode && isMounted && token ? (
-                <UserMenu iconColor={iconColor} hoverColor={hoverColor} />
+                <UserMenu iconColor={iconColor} hoverColor={hoverColor} className="hidden lg:flex" />
               ) : !isGuestMode ? (
                 <Link
                   href="/auth"
-                  className={`hidden sm:flex items-center transition-colors duration-300 ${iconColor} ${hoverColor} p-1 text-[11px] font-normal uppercase tracking-normal`}
+                  className={`hidden lg:flex items-center transition-colors duration-300 ${iconColor} ${hoverColor} p-1 text-[11px] font-normal uppercase tracking-normal`}
                 >
-                  <span className="hidden lg:inline">{t('nav.account')}</span>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="lg:hidden">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
+                  <span>{t('nav.account')}</span>
                 </Link>
               ) : null}
               {/* Cart button — khách vãng lai / chế độ khách cũng cần giỏ hàng để mua */}
@@ -416,22 +421,21 @@ const Header = () => {
                   id="cart-toggle-btn"
                   onClick={toggleCart}
                   suppressHydrationWarning
-                  className={`relative transition-colors duration-300 ${iconColor} ${hoverColor} p-1 flex items-center text-[11px] font-normal uppercase tracking-normal`}
+                  className={`order-3 lg:order-none relative transition-colors duration-300 ${iconColor} ${hoverColor} p-1 flex items-center text-[11px] font-normal uppercase tracking-normal`}
                 >
                   <span className="hidden lg:inline">
                     {t('nav.bag')} {isMounted && totalQty > 0 ? `(${totalQty})` : ''}
                   </span>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" className="lg:hidden">
-                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <path d="M16 10a4 4 0 0 1-8 0"></path>
-                  </svg>
-                  {/* Mobile badge */}
-                  {isMounted && totalQty > 0 && (
-                    <span className={`absolute lg:hidden top-[2px] right-[2px] w-3 h-3 rounded-full ${badgeBg} flex items-center justify-center text-[7px] text-white font-bold`}>
-                      {totalQty}
-                    </span>
-                  )}
+                  {/* giỏ: khung hở miệng nét mảnh, số lượng nằm bên trong */}
+                  <span className="relative lg:hidden inline-flex">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true">
+                      <path d="M3 7v12.5h18V7" />
+                    </svg>
+                    {isMounted && totalQty > 0 && (
+                      <span className="absolute inset-x-0 top-[30%] text-center text-[9px] sm:text-[10px] leading-none tabular-nums">{totalQty}</span>
+                    )}
+                    <span className="sr-only">{t('nav.bag')}</span>
+                  </span>
                 </button>
             </div>
           </div>
@@ -459,6 +463,12 @@ const Header = () => {
                     className="w-full bg-transparent border-none outline-none text-black text-[13px] placeholder:uppercase placeholder:text-[11px] placeholder:text-[#8A8A8A] placeholder:tracking-[0.02em]"
                     autoFocus
                   />
+                  {/* điện thoại / máy tính bảng: nút X căn phải để đóng ô tìm kiếm */}
+                  <button type="button" onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
+                    aria-label={t('search.close')}
+                    className="lg:hidden shrink-0 -mr-2 ml-2 p-2 text-black hover:opacity-60 transition-opacity">
+                    <X className="w-4 h-4" strokeWidth={1.25} />
+                  </button>
                 </form>
 
                 {/* Dropdown Results */}
@@ -471,7 +481,7 @@ const Header = () => {
                       className="absolute top-full left-4 sm:left-6 lg:left-12 mt-2 w-[calc(100%-2rem)] sm:w-[calc(100%-3rem)] lg:w-[calc(100%-6rem)] max-w-3xl bg-white border border-[#E5E5E5] shadow-2xl overflow-hidden z-50 rounded-b-md"
                     >
                       {isSearching ? (
-                        <div className="p-4 text-center text-xs text-gray-500">{t('search.searching')}</div>
+                        <div className="p-4 text-center text-[10px] sm:text-xs text-gray-500">{t('search.searching')}</div>
                       ) : searchResults.length > 0 ? (
                         <div className="flex flex-col max-h-[350px] overflow-y-auto custom-scrollbar">
                           {searchResults.map(product => (
@@ -482,28 +492,28 @@ const Header = () => {
                                 track('search', { query: trimmedQuery, results: searchResults.length, via: 'live' });
                                 setIsSearchOpen(false); setSearchQuery('');
                               }}
-                              className="flex items-center gap-4 p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
+                              className="flex items-center gap-3 sm:gap-4 px-4 py-3 sm:p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
                             >
-                              <SiteImage src={product.images[0]} alt={product.name} width={48} height={56} className="w-12 h-14 object-cover rounded-sm" />
+                              <SiteImage src={product.images[0]} alt={product.name} width={48} height={56} className="w-10 h-12 sm:w-12 sm:h-14 object-cover rounded-sm" />
                               <div className="flex flex-col">
-                                <span className="text-sm font-medium text-black line-clamp-1">{product.name}</span>
+                                <span className="text-[11px] sm:text-sm font-medium text-black line-clamp-1">{product.name}</span>
                                 {searchState.aiIds.includes(product._id) && (
                                   <span className="mt-0.5 text-[10px] font-semibold uppercase text-[#6B6B6B]" title={t('search.aiTitle')}>✦ {t('search.aiBadge')}</span>
                                 )}
-                                <span className="text-xs text-gray-600 mt-1">{formatVND(product.price)}</span>
+                                <span className="text-[10px] sm:text-xs text-gray-600 mt-1">{formatVND(product.price)}</span>
                               </div>
                             </Link>
                           ))}
                           <Link
                             href={`/shop?search=${encodeURIComponent(searchQuery)}`}
                             onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
-                            className="p-4 text-center bg-gray-50 text-black text-xs hover:bg-gray-100 transition-colors font-semibold uppercase tracking-widest"
+                            className="p-3.5 sm:p-4 text-center bg-gray-50 text-black text-[10px] sm:text-xs hover:bg-gray-100 transition-colors font-semibold uppercase tracking-widest"
                           >
                             {t('search.viewAll')}
                           </Link>
                         </div>
                       ) : (
-                        <div className="p-4 text-center text-xs text-gray-500">{t('search.empty')}</div>
+                        <div className="p-4 text-center text-[10px] sm:text-xs text-gray-500">{t('search.empty')}</div>
                       )}
                     </motion.div>
                   )}
@@ -515,7 +525,7 @@ const Header = () => {
       </header>
 
       <FullMenu open={isFullMenuOpen} onClose={closeFullMenu}
-        onSearch={() => { setIsFullMenuOpen(false); setIsSearchOpen(true); }} />
+        onSearch={() => { setIsFullMenuOpen(false); setSearchPinned(window.innerWidth < 1024); setIsSearchOpen(true); }} />
 
       {/* Mobile nav (Full screen overlay) */}
       <AnimatePresence>
@@ -578,15 +588,6 @@ const Header = () => {
                   >
                     {user?.role === 'admin' ? t('nav.dashboard') : t('nav.account')}
                   </Link>
-                  {user?.role !== 'admin' && (
-                    <Link
-                      href="/account/orders"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="text-white/80 text-lg font-medium uppercase tracking-normal hover:text-white active:scale-95 transition-all duration-200"
-                    >
-                      {t('nav.myOrders')}
-                    </Link>
-                  )}
                   <button
                     onClick={() => {
                       setIsMobileMenuOpen(false);

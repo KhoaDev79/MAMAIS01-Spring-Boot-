@@ -12,10 +12,10 @@ export default function CollectionEmpty({ inCollection, searchTerm, others = [],
   const link = 'text-[12px] uppercase tracking-[0.08em] text-[#111] underline underline-offset-4 hover:text-[#6B6B6B] transition-colors';
   return (
     <div className="px-4 sm:px-8 lg:px-12 py-24 sm:py-32 text-center">
-      <p className="text-[13px] sm:text-[14px] uppercase tracking-[0.06em] text-[#111]">
+      <p className="text-[12px] sm:text-[14px] uppercase tracking-[0.06em] text-[#111]">
         {inCollection ? t('collections.emptyTitle') : t('collections.noResultsTitle')}
       </p>
-      <p className="mt-3 text-[13px] text-[#6B6B6B] max-w-[52ch] mx-auto">
+      <p className="mt-3 text-[12px] sm:text-[13px] text-[#6B6B6B] max-w-[52ch] mx-auto">
         {inCollection
           ? t('collections.emptyText')
           : searchTerm

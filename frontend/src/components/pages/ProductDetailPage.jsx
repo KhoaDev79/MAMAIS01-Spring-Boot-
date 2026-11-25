@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useSyncExternalStore } from 'react';
+import { useState, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import { useT } from '@/i18n/LanguageProvider';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -19,7 +19,7 @@ import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
 import { sizeText } from '@/utils/sizeLabel';
 import SiteImage from '@/components/ui/SiteImage';
-import ZoomImage from '@/components/product/ZoomImage';
+import ProductGallery from '@/components/product/ProductGallery';
 
 const Accordion = ({ title, children }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -27,16 +27,16 @@ const Accordion = ({ title, children }) => {
     <div className="">
       <button 
         onClick={() => setIsOpen(!isOpen)} 
-        className="w-full py-3 flex items-center gap-2 text-[13px] tracking-normal uppercase text-black font-normal"
+        className="w-full py-2.5 sm:py-3 flex items-center gap-2 text-[11px] sm:text-[13px] tracking-normal uppercase text-black font-normal"
       >
         <span>{title}</span>
-        <span className="text-base font-light">{isOpen ? '-' : '+'}</span>
+        <span className="text-[11px] sm:text-base font-light">{isOpen ? '-' : '+'}</span>
       </button>
       <AnimatePresence>
         {isOpen && (
            <motion.div initial={{height:0}} animate={{height:'auto'}} exit={{height:0}} className="overflow-hidden">
              {/* Mọi nội dung accordion: cùng cỡ / màu / viết hoa / khoảng cách đoạn */}
-             <div className="pb-4 text-[13px] text-[#333] leading-relaxed uppercase space-y-3">
+             <div className="pb-4 text-[11px] sm:text-[13px] text-[#333] leading-relaxed uppercase space-y-3">
                {children}
              </div>
            </motion.div>
@@ -54,7 +54,7 @@ const CustomSizeSelector = ({ variants, selectedSize, onChange }) => {
     <div className="relative w-full h-full">
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full h-full border border-gray-200 p-4 flex justify-between items-center bg-white"
+        className="w-full h-full border border-gray-200 p-3 sm:p-4 flex justify-between items-center bg-white"
       >
         <span className="text-[10px] uppercase tracking-normal text-gray-700">
           {selectedSize || t('product.selectSize')}
@@ -175,6 +175,10 @@ const ProductDetailPage = ({ initialProduct = null }) => {
   const { toggleWishlist, isInWishlist, token } = useAuthStore();
   const [wishBusy, setWishBusy] = useState(false);
 
+  // Báo lỗi bằng ngôn ngữ hiện tại; là Effect Event → đổi ngôn ngữ KHÔNG làm effect tải sản phẩm chạy lại
+  // (tránh tải lại, cuộn lên đầu và ghi trùng sự kiện view_product)
+  const notifyNotFound = useEffectEvent(() => toast.error(t('product.notFound')));
+
   useEffect(() => {
     const opened = (p) => {
       setRecentlyViewed(rememberRecentlyViewed(p));
@@ -195,7 +199,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
         setProduct(data.product);
         opened(data.product);
       } catch {
-        toast.error(t('product.notFound'));
+        notifyNotFound();
       } finally {
         setIsLoading(false);
       }
@@ -209,7 +213,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
 
   if (!product) return (
     <div className="min-h-screen pt-24 text-center bg-white">
-      <p className="text-black text-xl uppercase tracking-normal">{t('product.notFound')}</p>
+      <p className="text-black text-[14px] sm:text-xl uppercase tracking-normal">{t('product.notFound')}</p>
       <Link href="/shop" className="btn-outline mt-8 inline-block">{t('product.backToShop')}</Link>
     </div>
   );
@@ -295,20 +299,15 @@ const ProductDetailPage = ({ initialProduct = null }) => {
   };
 
   return (
-    <div className="min-h-screen pt-24 pb-32 bg-white text-black">
+    <div className="min-h-screen pt-24 pb-10 sm:pb-32 bg-white text-black">
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Main product section */}
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-16 relative">
           
-          {/* Left Column: Image gallery */}
-          <div className="w-full lg:w-[60%] flex flex-col gap-1">
-            {/* rê chuột vào ảnh → kính lúp, phóng to theo vị trí chuột (ZoomImage) */}
-            {product.images?.map((img, i) => (
-              <ZoomImage key={i} src={img} alt={`${product.name} - Image ${i + 1}`} preload={i === 0}
-                placeholder={i === 0 && preview?.image === img ? preview.cardSrc : null} />
-            ))}
-          </div>
+          {/* Left Column: Image gallery — mobile vuốt ngang, desktop xếp dọc + kính lúp */}
+          <ProductGallery images={product.images || []} name={product.name}
+            placeholder={preview?.cardSrc} placeholderFor={preview?.image} />
 
           {/* Right Column: Product info */}
           <div className="w-full lg:w-[40%]">
@@ -316,7 +315,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
               
               <div className="mb-8">
                 <div className="flex items-start justify-between gap-4 mb-3">
-                  <h1 className="text-xl lg:text-2xl font-bold uppercase tracking-tight text-black">
+                  <h1 className="text-[16px] sm:text-xl lg:text-2xl font-bold uppercase tracking-tight text-black">
                     {product.name}
                   </h1>
                   {!isGuestMode && (
@@ -327,15 +326,15 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                       aria-pressed={inWishlist}
                       aria-label={inWishlist ? t('product.wishRemove') : t('product.wishAdd')}
                       title={inWishlist ? t('product.wishRemove') : t('product.wishAdd')}
-                      className="-mr-2 -mt-1 shrink-0 p-2 text-[#111] hover:opacity-60 transition-opacity disabled:opacity-40"
+                      className="-mr-2 -mt-[6px] sm:-mt-[5px] lg:-mt-1 shrink-0 p-2 text-[#111] hover:opacity-60 transition-opacity disabled:opacity-40"
                     >
-                      <Heart size={22} strokeWidth={1.25} fill={inWishlist ? 'currentColor' : 'none'} />
+                      <Heart size={22} strokeWidth={1.25} className="w-5 h-5 sm:w-[22px] sm:h-[22px]" fill={inWishlist ? 'currentColor' : 'none'} />
                     </button>
                   )}
                 </div>
 
                 {/* Price */}
-                <div className="flex items-center gap-4 text-sm text-gray-700 font-medium">
+                <div className="flex items-center gap-4 text-[11px] sm:text-sm text-gray-700 font-medium">
                   <span>{formatVND(product.price)}</span>
                   {product.originalPrice > product.price && (
                     <span className="line-through text-gray-400">{formatVND(product.originalPrice)}</span>
@@ -344,7 +343,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
               </div>
 
               {/* Size (trái) và Quantity (phải) */}
-              <div className="flex gap-4 mb-2 h-14">
+              <div className="flex gap-3 sm:gap-4 mb-2 h-12 sm:h-14">
                 {/* Size Selector (ẩn với sản phẩm không chia size) */}
                 {!noSize && (
                   <div className="w-1/2 relative h-full">
@@ -357,9 +356,9 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                 )}
 
                 {/* Quantity */}
-                <div className={`${noSize ? 'w-full' : 'w-1/2'} border border-gray-200 p-4 flex justify-between items-center bg-white h-full`}>
+                <div className={`${noSize ? 'w-full' : 'w-1/2'} border border-gray-200 p-3 sm:p-4 flex justify-between items-center bg-white h-full`}>
                   <span className="text-[10px] text-gray-500 uppercase tracking-normal">{t('product.quantity')}</span>
-                  <div className="flex items-center gap-4 text-sm">
+                  <div className="flex items-center gap-4 text-[11px] sm:text-sm">
                     <button onClick={handleDecrease} className="hover:text-gray-400 transition-colors">-</button>
                     <span>{qty}</span>
                     <button onClick={handleIncrease} className="hover:text-gray-400 transition-colors">+</button>
@@ -377,7 +376,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                       aria-disabled={!size}
                       title={size ? undefined : t('product.selectSizeFirst')}
                       // Chưa chọn size: xám mờ (bấm vẫn nhắc chọn size); đã chọn size: đen rõ
-                      className={`w-full py-5 text-xs tracking-normal uppercase text-white transition-colors ${
+                      className={`w-full py-4 sm:py-5 text-[10px] sm:text-xs tracking-normal uppercase text-white transition-colors ${
                         size ? 'bg-[#111] hover:bg-[#333] font-semibold' : 'bg-[#757575] font-normal cursor-not-allowed'
                       }`}
                     >
@@ -387,13 +386,13 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                       onClick={handleBuyNow}
                       aria-disabled={!size}
                       title={size ? undefined : t('product.selectSizeFirst')}
-                      className="w-full py-5 text-xs tracking-normal uppercase font-semibold border border-[#111] text-[#111] bg-white hover:bg-[#F5F5F5] transition-colors"
+                      className="w-full py-4 sm:py-5 text-[10px] sm:text-xs tracking-normal uppercase font-semibold border border-[#111] text-[#111] bg-white hover:bg-[#F5F5F5] transition-colors"
                     >
                       {t('product.buyNow')}
                     </button>
                   </>
                 ) : (
-                  <button disabled className="w-full bg-gray-200 text-gray-500 py-5 text-xs font-normal tracking-normal uppercase cursor-not-allowed">
+                  <button disabled className="w-full bg-gray-200 text-gray-500 py-4 sm:py-5 text-[10px] sm:text-xs font-normal tracking-normal uppercase cursor-not-allowed">
                     {t('product.soldOut')}
                   </button>
                 )}
@@ -401,7 +400,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
 
 
               {/* Accordions and See More */}
-              <div className="mt-12 flex flex-col">
+              <div className="mt-8 sm:mt-12 flex flex-col">
                 <Accordion title={t('product.description')}>
                   <p className="whitespace-pre-line">{product.description}</p>
                   {product.tags && product.tags.length > 0 && <p>{t('product.tags')}: {product.tags.join(', ')}</p>}
@@ -431,7 +430,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                 {/* See More Link */}
                 <Link 
                   href={`/shop?category=${product.category || 'all'}`}
-                  className="flex items-center gap-2 py-3 text-[13px] font-normal uppercase tracking-normal text-black hover:text-gray-500 transition-colors"
+                  className="flex items-center gap-2 py-2.5 sm:py-3 text-[11px] sm:text-[13px] font-normal uppercase tracking-normal text-black hover:text-gray-500 transition-colors"
                 >
                   <span>{t('product.seeMore', {
                     // tên danh mục đã dịch; chưa có bản dịch → giữ tên gốc
@@ -472,7 +471,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
             >
               {/* Header */}
               <div className="relative flex items-center justify-center p-4">
-                <h3 className="text-sm font-bold uppercase tracking-normal text-black">{t('product.sizeGuide')}</h3>
+                <h3 className="text-[12px] sm:text-sm font-bold uppercase tracking-normal text-black">{t('product.sizeGuide')}</h3>
                 <button
                   onClick={() => setShowSizeGuide(false)}
                   className="absolute right-4 text-black hover:text-black transition-colors"
@@ -516,9 +515,9 @@ const ProductDetailPage = ({ initialProduct = null }) => {
       {/* Added to Cart Modal */}
       <Modal isOpen={showCartModal} onClose={() => setShowCartModal(false)} title={t('product.addedTitle')} size="md">
         {addedItemInfo && (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5 sm:gap-6">
             <div className="flex gap-4">
-              <SiteImage src={addedItemInfo.image} alt={addedItemInfo.name} width={80} height={96} className="w-20 h-24 object-cover" />
+              <SiteImage src={addedItemInfo.image} alt={addedItemInfo.name} width={80} height={96} className="w-16 h-20 sm:w-20 sm:h-24 object-cover" />
               <div className="flex flex-col gap-1 flex-1">
                 <h4 className="text-[11px] font-bold uppercase tracking-normal text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
                 {sizeText(addedItemInfo.size) && <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal mt-1">{sizeText(addedItemInfo.size, 'SIZE: ')}</p>}
@@ -526,7 +525,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                 <p className="text-[11px] font-bold mt-auto text-[#111]">{formatVND(addedItemInfo.price * addedItemInfo.qty)}</p>
               </div>
             </div>
-            <div className="flex flex-col gap-3 pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
+            <div className="flex flex-col gap-3 pt-4 sm:pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
               <Button 
                 onClick={() => {
                   setShowCartModal(false);

@@ -9,7 +9,8 @@ export default function LogoHomeLink({ className = '' }) {
   return (
     <div className={`pt-6 sm:pt-8 ${className}`}>
       <Link href="/" aria-label="MAMAÉ Atelier — Trang chủ" className="inline-flex hover:opacity-60 transition-opacity">
-        <Logo variant="dark" size="md" />
+        {/* điện thoại: logo lớn hơn 1 nấc; từ sm giữ cỡ "md" như cũ (text-xl md:text-2xl) */}
+        <Logo variant="dark" size="inherit" className="text-[24px] sm:text-xl md:text-2xl" />
       </Link>
     </div>
   );

@@ -6,7 +6,7 @@ import { useT } from '@/i18n/LanguageProvider';
  * Bấm ngôn ngữ → toàn website đổi ngay (LanguageProvider), lựa chọn được lưu (cookie).
  * Ngôn ngữ đang chọn: chữ đen; còn lại: xám, rê chuột → đậm dần.
  */
-const ITEM = 'text-[11px] sm:text-[12px] lg:text-[13px] uppercase tracking-[0.04em] whitespace-nowrap';
+const ITEM = 'text-[10px] sm:text-[12px] lg:text-[13px] uppercase tracking-[0.02em] sm:tracking-[0.04em] whitespace-nowrap'; // điện thoại: cùng cỡ + giãn chữ với link footer (linkCls); từ sm giữ như cũ
 
 export default function BottomBar() {
   const { t, lang, setLang } = useT();
@@ -18,15 +18,15 @@ export default function BottomBar() {
   );
 
   return (
-    <div className="bg-white px-4 sm:px-8 lg:px-14 py-5 sm:py-0 sm:h-[88px] flex flex-col sm:flex-row items-center justify-center sm:justify-between gap-3">
+    <div className="bg-white px-4 sm:px-8 lg:px-14 py-5 sm:py-0 sm:h-[88px] flex items-center justify-between gap-3">
       <span className={`${ITEM} text-[#111]`}>{t('bottom.country')}</span>
-      <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 sm:gap-x-4 gap-y-2">
         <div role="group" aria-label={t('bottom.langAria')} className="flex items-center gap-x-3 sm:gap-x-4">
           {option('vi')}
           <span aria-hidden className={`${ITEM} text-[#C8C8C8]`}>|</span>
           {option('en')}
         </div>
-        <span className={`${ITEM} text-[#111] sm:ml-4`}>{t('bottom.rights')}</span>
+        <span className={`${ITEM} text-[#111] ml-1 sm:ml-4`}>{t('bottom.rights')}</span>
       </div>
     </div>
   );

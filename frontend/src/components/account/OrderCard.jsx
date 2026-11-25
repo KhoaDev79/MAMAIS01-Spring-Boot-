@@ -26,7 +26,7 @@ export function OrderButton({ variant = 'outline', className = '', ...props }) {
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center h-10 px-4 rounded-full text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-wait ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center h-10 px-4 rounded-full text-[12px] sm:text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-wait ${styles[variant]} ${className}`}
       {...props}
     />
   );
@@ -50,7 +50,7 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
       className="group cursor-pointer rounded-2xl bg-white border border-[#EDEDED] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-[#D4D4D4] hover:shadow-[0_4px_16px_rgba(0,0,0,0.05)] transition-all"
     >
       <header className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-[#F0F0F0]">
-        <div className="min-w-0 text-[13px] flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
+        <div className="min-w-0 text-[12px] sm:text-[13px] flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
           <span className="font-semibold text-[#111] tracking-tight">{orderCode(order)}</span>
           <span className="text-[#6B6B6B] text-xs sm:text-[13px]"><span className="hidden sm:inline">· </span>{formatDate(order.createdAt)}</span>
         </div>
@@ -67,14 +67,14 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
             </div>
           ))}
           {extra > 0 && (
-            <div className="h-14 w-14 rounded-xl bg-[#F0F0F0] ring-2 ring-white flex items-center justify-center text-[13px] font-semibold text-[#333]">
+            <div className="h-14 w-14 rounded-xl bg-[#F0F0F0] ring-2 ring-white flex items-center justify-center text-[12px] sm:text-[13px] font-semibold text-[#333]">
               +{extra}
             </div>
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-[#111] line-clamp-2 sm:truncate">{first?.name}</p>
-          <p className="mt-0.5 text-[13px] text-[#6B6B6B]">
+          <p className="text-[12px] sm:text-sm font-medium text-[#111] line-clamp-2 sm:truncate">{first?.name}</p>
+          <p className="mt-0.5 text-[12px] sm:text-[13px] text-[#6B6B6B]">
             {items.length > 1 ? t('account.orders.andMore', { n: items.length - 1 }) : [sizeText(first?.size), t('account.orders.qty', { n: first?.qty || 1 })].filter(Boolean).join(' · ')}
           </p>
         </div>
@@ -82,8 +82,8 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
 
       <footer className="px-4 sm:px-5 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="text-[13px] text-[#6B6B6B]">
-            {t('account.orders.total')} <span className="ml-1 text-base font-semibold text-[#111] tabular-nums">{formatVND(order.totalPrice)}</span>
+          <p className="text-[12px] sm:text-[13px] text-[#6B6B6B]">
+            {t('account.orders.total')} <span className="ml-1 text-[12px] sm:text-base font-semibold text-[#111] tabular-nums">{formatVND(order.totalPrice)}</span>
             <span className="ml-1">({PAYMENT_LABEL[order.paymentMethod] ? t(`account.payment.${order.paymentMethod}`) : order.paymentMethod})</span>
           </p>
           {order.discountAmount > 0 && (
@@ -94,7 +94,7 @@ export default function OrderCard({ order, onRebuy, rebuying }) {
           <Link
             href={href}
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center justify-center h-10 px-4 rounded-full text-[13px] font-medium border border-[#D4D4D4] text-[#111] hover:border-[#111] bg-white transition-colors"
+            className="inline-flex items-center justify-center h-10 px-4 rounded-full text-[12px] sm:text-[13px] font-medium border border-[#D4D4D4] text-[#111] hover:border-[#111] bg-white transition-colors"
           >
             {t('account.orders.view')}
           </Link>

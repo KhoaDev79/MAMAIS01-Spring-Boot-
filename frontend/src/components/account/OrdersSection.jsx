@@ -53,7 +53,7 @@ function StatusTabs({ value, counts, onChange }) {
               aria-selected={active}
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(t.value)}
-              className={`relative shrink-0 inline-flex items-center gap-1.5 h-12 px-3 text-sm whitespace-nowrap transition-colors ${
+              className={`relative shrink-0 inline-flex items-center gap-1.5 h-12 px-3 text-[12px] sm:text-sm whitespace-nowrap transition-colors ${
                 active ? 'text-[#111] font-semibold' : 'text-[#6B6B6B] hover:text-[#111]'
               }`}
             >
@@ -83,17 +83,17 @@ function EmptyState({ query, status, onClear }) {
       </div>
       {query ? (
         <>
-          <p className="mt-5 text-[15px] font-medium text-[#111] break-words">{t('account.orders.noMatch', { q: query })}</p>
-          <p className="mt-1 text-[13px] text-[#6B6B6B]">{t('account.orders.noMatchHint')}</p>
-          <button type="button" onClick={onClear} className="mt-6 h-11 px-6 rounded-full border border-[#111] text-[13px] font-semibold text-[#111] hover:bg-[#111] hover:text-white transition-colors">
+          <p className="mt-5 text-[12px] sm:text-[15px] font-medium text-[#111] break-words">{t('account.orders.noMatch', { q: query })}</p>
+          <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{t('account.orders.noMatchHint')}</p>
+          <button type="button" onClick={onClear} className="mt-6 h-11 px-6 rounded-full border border-[#111] text-[12px] sm:text-[13px] font-semibold text-[#111] hover:bg-[#111] hover:text-white transition-colors">
             {t('account.orders.clearSearch')}
           </button>
         </>
       ) : (
         <>
-          <p className="mt-5 text-[15px] font-medium text-[#111]">{status ? t('account.orders.emptyTab') : t('account.orders.empty')}</p>
-          <p className="mt-1 text-[13px] text-[#6B6B6B]">{t('account.orders.emptyHint')}</p>
-          <Link href="/shop" className="mt-6 inline-flex items-center h-11 px-7 rounded-full border border-[#111] text-[13px] font-semibold text-[#111] hover:bg-[#111] hover:text-white transition-colors">
+          <p className="mt-5 text-[12px] sm:text-[15px] font-medium text-[#111]">{status ? t('account.orders.emptyTab') : t('account.orders.empty')}</p>
+          <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{t('account.orders.emptyHint')}</p>
+          <Link href="/shop" className="mt-6 inline-flex items-center h-11 px-7 rounded-full border border-[#111] text-[12px] sm:text-[13px] font-semibold text-[#111] hover:bg-[#111] hover:text-white transition-colors">
             {t('account.orders.shopNow')}
           </Link>
         </>
@@ -200,7 +200,7 @@ function OrdersContent() {
 
       <div className="mt-5" aria-live="polite" aria-busy={isLoading}>
         {error && data && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#F3D0D0] bg-[#FDF4F4] px-4 py-3 text-[13px] text-[#991B1B]">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#F3D0D0] bg-[#FDF4F4] px-4 py-3 text-[12px] sm:text-[13px] text-[#991B1B]">
             {tr('account.orders.loadFail')}
             <button type="button" onClick={reload} className="font-semibold underline underline-offset-2">{tr('account.orders.retry')}</button>
           </div>
@@ -210,9 +210,9 @@ function OrdersContent() {
           <div className="space-y-3">{[0, 1, 2].map((i) => <OrderCardSkeleton key={i} />)}</div>
         ) : error && !data ? (
           <div className="rounded-2xl bg-white border border-[#EDEDED] px-6 py-14 text-center">
-            <p className="text-[15px] font-medium text-[#111]">{tr('account.orders.loadFail')}</p>
-            <p className="mt-1 text-[13px] text-[#6B6B6B]">{tr('account.orders.checkNet')}</p>
-            <button type="button" onClick={reload} className="mt-6 inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#111] text-white text-[13px] font-semibold hover:bg-[#333]">
+            <p className="text-[12px] sm:text-[15px] font-medium text-[#111]">{tr('account.orders.loadFail')}</p>
+            <p className="mt-1 text-[12px] sm:text-[13px] text-[#6B6B6B]">{tr('account.orders.checkNet')}</p>
+            <button type="button" onClick={reload} className="mt-6 inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#111] text-white text-[12px] sm:text-[13px] font-semibold hover:bg-[#333]">
               <RotateCw size={15} strokeWidth={1.75} /> {tr('account.orders.retry')}
             </button>
           </div>
@@ -221,7 +221,7 @@ function OrdersContent() {
         ) : (
           <>
             {query && (
-              <p className="mb-3 text-[13px] text-[#6B6B6B]">
+              <p className="mb-3 text-[12px] sm:text-[13px] text-[#6B6B6B]">
                 {tr('account.orders.matches', { n: total })} “<span className="text-[#111]">{query}</span>”
               </p>
             )}
@@ -236,7 +236,7 @@ function OrdersContent() {
                   type="button"
                   onClick={loadMore}
                   disabled={extra.loading}
-                  className="h-11 px-7 rounded-full border border-[#D4D4D4] bg-white text-[13px] font-semibold text-[#111] hover:border-[#111] disabled:opacity-60 transition-colors"
+                  className="h-11 px-7 rounded-full border border-[#D4D4D4] bg-white text-[12px] sm:text-[13px] font-semibold text-[#111] hover:border-[#111] disabled:opacity-60 transition-colors"
                 >
                   {extra.loading ? tr('account.orders.loading') : extra.error ? tr('account.orders.loadMoreFail') : tr('account.orders.more', { n: total - orders.length })}
                 </button>
