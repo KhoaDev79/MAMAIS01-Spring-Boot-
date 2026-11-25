@@ -370,6 +370,7 @@ public class OrderStore {
         m.setColor(i.getColor());
         m.setColorName(i.getColorName());
         m.setQty(i.getQty());
+        m.setPromotionId(i.getPromotionId());
         return m;
     }
 
@@ -383,6 +384,7 @@ public class OrderStore {
         e.setPrice(money(it.getPrice()));
         e.setSize(size);
         e.setQty(it.getQty());
+        e.setPromotionId(it.getPromotionId());
         // P3: không dùng màu — giữ null (màu nằm trong tên sản phẩm)
         Optional<ProductVariantEntity> v = size == null ? Optional.empty() : inventory.getVariant(it.getProduct(), size);
         v.ifPresent(x -> {

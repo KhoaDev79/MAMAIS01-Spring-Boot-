@@ -10,6 +10,7 @@ import { LANG_COOKIE, normalizeLocale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
 import { SITE_URL, fetchBackendFresh } from '@/lib/serverApi';
 import { SiteImagesProvider } from '@/lib/siteImages';
+import { PromotionsProvider } from '@/lib/promotions';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -31,7 +32,13 @@ export default async function RootLayout({ children }) {
   // mở sẵn kết nối tới CDN ảnh (DNS + TLS) ngay khi trang bắt đầu tải → ảnh đầu tiên về sớm hơn ~0,1–0,3 giây
   preconnect('https://res.cloudinary.com');
   // ảnh admin đã thay (ảnh vị trí website) tải sẵn ở server → trang hiện đúng ảnh ngay, không nháy ảnh gốc rồi mới đổi
-  const siteImages = (await fetchBackendFresh('/site-images'))?.images;
+  // + chương trình khuyến mãi đang chạy (Navbar, thanh chữ chạy) — tải SONG SONG, không làm trang chậm thêm.
+  //   null (backend lỗi / chậm) → undefined: trình duyệt tự tải lại
+  const [siteImagesData, promotions] = await Promise.all([
+    fetchBackendFresh('/site-images'),
+    fetchBackendFresh('/promotions/active'),
+  ]);
+  const siteImages = siteImagesData?.images;
   return (
     <html lang={lang} suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={`${inter.className} min-h-screen bg-white flex flex-col`}>
@@ -48,7 +55,9 @@ export default async function RootLayout({ children }) {
         <LanguageProvider initialLang={lang}>
           <GoogleProvider>
             <SiteImagesProvider images={siteImages}>
-              <SiteChrome>{children}</SiteChrome>
+              <PromotionsProvider initial={promotions ?? undefined}>
+                <SiteChrome>{children}</SiteChrome>
+              </PromotionsProvider>
             </SiteImagesProvider>
           </GoogleProvider>
         </LanguageProvider>

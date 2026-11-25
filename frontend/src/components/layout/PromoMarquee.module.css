@@ -1,0 +1,22 @@
+/* Thanh chữ chạy chương trình khuyến mãi (trên cùng, phía trên thanh menu).
+   1 dải liên tục gồm đoạn nền đen + đoạn nền đỏ (như đoàn tàu), nhân đôi: chạy hết đúng 1 nửa (-50%) là quay về điểm
+   đầu → vòng lặp liền mạch; màu đổi theo chính dòng chữ trôi qua → không chớp. Chỉ dùng transform (GPU) → mượt. */
+@keyframes scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.track {
+  animation: scroll var(--promo-marquee-duration, 40s) linear infinite;
+  will-change: transform;
+}
+.root:hover .track,
+.root:focus-visible .track {
+  animation-play-state: paused;
+}
+
+.static { display: none; }
+/* Người dùng bật "giảm chuyển động": không chạy chữ — 1 dòng đứng yên ở giữa, nền đen */
+@media (prefers-reduced-motion: reduce) {
+  .track { display: none; }
+  .static { display: flex; }
+}

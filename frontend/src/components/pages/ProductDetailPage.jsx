@@ -17,6 +17,7 @@ import { getPreview } from '@/lib/productPreview';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
+import { cartPromoFields } from '@/utils/cartPricing';
 import { sizeText } from '@/utils/sizeLabel';
 import SiteImage from '@/components/ui/SiteImage';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -269,6 +270,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
       name: product.name,
       image: product.images?.[0] || '',
       price: product.price,
+      ...cartPromoFields(product),
       size,
       qty,
       stock: selectedVariant?.stock || 0,
@@ -289,6 +291,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
       name: product.name,
       image: product.images?.[0] || '',
       price: product.price,
+      ...cartPromoFields(product),
       size,
       qty,
       stock: selectedVariant?.stock || 0,
@@ -335,11 +338,23 @@ const ProductDetailPage = ({ initialProduct = null }) => {
 
                 {/* Price */}
                 <div className="flex items-center gap-4 text-[11px] sm:text-sm text-gray-700 font-medium">
-                  <span>{formatVND(product.price)}</span>
-                  {product.originalPrice > product.price && (
+                  {/* Đang khuyến mãi: giá gốc gạch ngang đứng TRƯỚC, giá sau giảm sau (sản phẩm khác giữ cách hiển thị cũ) */}
+                  {product.promotion && product.originalPrice > product.price && (
                     <span className="line-through text-gray-400">{formatVND(product.originalPrice)}</span>
                   )}
+                  <span className={product.promotion ? 'text-[#111]' : ''}>{formatVND(product.price)}</span>
+                  {!product.promotion && product.originalPrice > product.price && (
+                    <span className="line-through text-gray-400">{formatVND(product.originalPrice)}</span>
+                  )}
+                  {product.promotion && discount > 0 && <span className="inline-flex items-center bg-[#D0021B] px-1.5 py-[3px] text-[10px] sm:text-[11px] font-medium leading-none text-white tabular-nums">-{discount}%</span>}
                 </div>
+                {/* Đang trong chương trình khuyến mãi: tên chương trình (bấm → trang chương trình) */}
+                {product.promotion && (
+                  <Link href={`/promotions/${product.promotion.slug}`}
+                    className="mt-2 inline-block text-[10px] sm:text-[11px] uppercase tracking-[0.06em] text-[#111] underline underline-offset-4 hover:opacity-60 transition-opacity">
+                    {product.promotion.name}
+                  </Link>
+                )}
               </div>
 
               {/* Size (trái) và Quantity (phải) */}

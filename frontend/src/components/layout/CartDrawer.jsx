@@ -8,6 +8,7 @@ import { formatVND } from '@/utils/formatCurrency';
 import CouponInput from '@/components/CouponInput';
 import useAuthStore from '@/store/useAuthStore';
 import useMemberPricing from '@/hooks/useMemberPricing';
+import useCartPriceSync from '@/hooks/useCartPriceSync';
 import DiscountRows from '@/components/DiscountRows';
 import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
@@ -22,6 +23,7 @@ const CartDrawer = () => {
   const pricing = useMemberPricing();
   const { shippingPrice, totalPrice } = pricing;
   const token = useAuthStore((s) => s.token);
+  useCartPriceSync(isOpen); // mở giỏ → cập nhật giá nếu chương trình khuyến mãi vừa bắt đầu / kết thúc
 
   return (
     <AnimatePresence>
@@ -154,7 +156,13 @@ const CartItem = ({ item, onRemove, onQtyChange }) => {
       <p className="text-[10px] sm:text-xs text-[#6B6B6B] mt-0.5">
         {sizeText(item.size)}
       </p>
-      <p className="text-[11px] sm:text-xs font-semibold text-[#111] mt-1">{formatVND(item.price)}</p>
+      <p className="text-[11px] sm:text-xs font-semibold text-[#111] mt-1">
+        {item.promotionId != null && item.listPrice > item.price && (
+          <span className="mr-2 font-normal text-[#9E9E9E] line-through">{formatVND(item.listPrice)}</span>
+        )}
+        {formatVND(item.price)}
+      </p>
+      {item.promotionName && <p className="text-[10px] uppercase tracking-normal text-[#6B6B6B] mt-0.5">{item.promotionName}</p>}
 
       {/* Qty controls */}
       <div className="flex items-center gap-3 mt-2">

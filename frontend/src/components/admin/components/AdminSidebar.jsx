@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { href: '/admin/orders', label: 'ORDERS' },
   { href: '/admin/customers', label: 'CUSTOMERS' },
   { href: '/admin/coupons', label: 'COUPONS' },
+  { href: '/admin/promotions', label: 'PROMOTIONS' },
   { href: '/admin/collections', label: 'COLLECTIONS' },
   { href: '/admin/reports', label: 'REPORTS' },
   { href: '/admin/analytics', label: 'ANALYTICS' },

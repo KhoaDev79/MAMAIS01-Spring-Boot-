@@ -10,6 +10,8 @@ import com.mamais01.backend.order.service.MembershipService;
 import com.mamais01.backend.order.service.OrderPricing;
 import com.mamais01.backend.order.service.OrderStateMachine;
 import com.mamais01.backend.order.service.OrderStore;
+import com.mamais01.backend.promotion.service.PriceRules;
+import com.mamais01.backend.promotion.service.PromotionPricing;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.bson.types.ObjectId;
@@ -41,6 +43,12 @@ public class OrderService {
     private final UserAccountService accounts;
     private final OrderNotifier notifier;
     private MembershipService membership; // 9.2 — gắn qua setter (test unit cũ không cần)
+    private PromotionPricing promotions;   // chương trình khuyến mãi — gắn qua setter (test unit cũ không cần)
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setPromotions(PromotionPricing promotions) {
+        this.promotions = promotions;
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setMembership(MembershipService membership) {
@@ -102,19 +110,39 @@ public class OrderService {
         Map<String, Integer> requested = new java.util.TreeMap<>(); // "productId|SIZE" → tổng số lượng
         BigDecimal itemsPrice = BigDecimal.ZERO;
         for (OrderItem item : orderRequest.getItems()) {
-            Product product = products.computeIfAbsent(item.getProduct(), pid -> productRepository.findById(pid)
+            products.computeIfAbsent(item.getProduct(), pid -> productRepository.findById(pid)
                     .orElseThrow(() -> ApiException.badRequest("Không tìm thấy sản phẩm " + item.getName())));
+        }
+        // Giá áp dụng = giá CSDL + chương trình khuyến mãi đang chạy ĐÚNG LÚC NÀY (đọc thẳng CSDL, không dùng bộ nhớ đệm).
+        // Không có module khuyến mãi (test đơn vị cũ) → giá thường như trước.
+        Map<String, PriceRules.Quote> quotes = promotions == null ? Map.of() : promotions.quotesForOrder(
+                products.values().stream().collect(Collectors.toMap(Product::getId,
+                        p -> new PromotionPricing.PriceInput(p.getPrice(), p.getOriginalPrice()))), Instant.now());
+        BigDecimal regularItems = BigDecimal.ZERO; // tiền hàng GIÁ THƯỜNG: phần duy nhất được áp mã giảm giá
+        List<MembershipService.SaleLine> saleLines = new java.util.ArrayList<>();
+        for (OrderItem item : orderRequest.getItems()) {
+            Product product = products.get(item.getProduct());
             if (!product.isActive()) {
                 throw ApiException.badRequest("Sản phẩm " + product.getName() + " đã ngừng bán, vui lòng xóa khỏi giỏ hàng");
             }
-            // E1: giá lấy từ CSDL. Giá trong giỏ khác giá hiện tại (admin vừa đổi giá / giỏ cũ / sửa request) → từ chối,
-            // không tự lấy giá mới để khách không bị tính số tiền khác với số đã thấy khi bấm Đặt hàng.
-            if (!OrderPricing.samePrice(item.getPrice(), product.getPrice())) {
+            PriceRules.Quote quote = quotes.get(product.getId());
+            double unitPrice = quote == null ? product.getPrice() : quote.price().doubleValue();
+            // E1: giá lấy từ CSDL. Giá trong giỏ khác giá hiện tại (admin vừa đổi giá / chương trình khuyến mãi vừa bắt
+            // đầu hoặc kết thúc / giỏ cũ / sửa request) → từ chối, không tự lấy giá mới để khách không bị tính số tiền
+            // khác với số đã thấy khi bấm Đặt hàng.
+            if (!OrderPricing.samePrice(item.getPrice(), unitPrice)) {
                 throw ApiException.badRequest("Giá sản phẩm " + product.getName() + " đã thay đổi (giá hiện tại "
-                        + formatCurrency(product.getPrice()) + "). Vui lòng xóa sản phẩm khỏi giỏ và thêm lại");
+                        + formatCurrency(unitPrice) + "). Vui lòng xóa sản phẩm khỏi giỏ và thêm lại");
             }
-            // Ảnh chụp lúc mua lấy từ CSDL (không tin tên / ảnh do trình duyệt gửi)
-            item.setPrice(product.getPrice());
+            // Ảnh chụp lúc mua lấy từ CSDL (không tin tên / ảnh / chương trình do trình duyệt gửi)
+            item.setPrice(unitPrice);
+            item.setPromotionId(quote != null && quote.onPromotion() ? quote.promotion().id() : null);
+            BigDecimal line = OrderPricing.lineTotal(OrderPricing.money(unitPrice), item.getQty());
+            if (quote != null && quote.onPromotion()) {
+                saleLines.add(new MembershipService.SaleLine(quote.listPrice(), quote.price(), item.getQty()));
+            } else {
+                regularItems = regularItems.add(line);
+            }
             item.setName(product.getName());
             if (product.getImages() != null && !product.getImages().isEmpty()) item.setImage(product.getImages().get(0));
             String size = item.getSize().trim().toUpperCase();
@@ -125,7 +153,7 @@ public class OrderService {
             if (stock < totalQty) {
                 throw ApiException.badRequest("Sản phẩm " + product.getName() + " (Size " + item.getSize() + ") không đủ hàng trong kho (Còn: " + stock + ")");
             }
-            itemsPrice = itemsPrice.add(OrderPricing.lineTotal(OrderPricing.money(product.getPrice()), item.getQty()));
+            itemsPrice = itemsPrice.add(line);
         }
 
         // 2) Mã giảm giá (PostgreSQL, cùng giao dịch với việc tạo đơn): giành lượt nguyên tử, kiểm tra mỗi khách 1 lần.
@@ -134,17 +162,25 @@ public class OrderService {
         //    Mã chỉ được giành lượt khi thực sự được áp → mã thua ưu đãi thành viên KHÔNG bị trừ lượt, khách giữ lại.
         BigDecimal discountAmount = BigDecimal.ZERO;
         String userId = currentUser == null ? null : currentUser.getId();
-        MembershipService.Quote member = membership == null ? MembershipService.Quote.NONE : membership.quote(userId, itemsPrice);
+        //    Hàng KHUYẾN MÃI: không áp mã giảm giá (mã chỉ tính trên tiền hàng giá thường); ưu đãi thành viên chỉ áp phần
+        //    chênh khi hạng có lợi hơn giá khuyến mãi — mỗi món chỉ hưởng 1 mức giảm cao nhất, không cộng dồn.
+        //    Đơn không có hàng khuyến mãi → tính y hệt trước đây.
+        MembershipService.Quote member = membership == null ? MembershipService.Quote.NONE
+                : saleLines.isEmpty() ? membership.quote(userId, itemsPrice) : membership.quote(userId, regularItems, saleLines);
         String couponCode = orderRequest.getCouponCode() == null ? "" : orderRequest.getCouponCode().trim();
         boolean useCoupon = !couponCode.isEmpty();
+        double couponBase = regularItems.doubleValue();
+        if (useCoupon && regularItems.signum() == 0) {
+            throw ApiException.badRequest("Mã giảm giá không áp dụng cho sản phẩm đang khuyến mãi. Vui lòng bỏ mã để đặt hàng");
+        }
         if (useCoupon && member.tier() != null) {
             // Báo giá mã (không giữ lượt); mã không hợp lệ vẫn báo lỗi như trước để khách biết
             long couponQuote = couponService.calculateDiscount(
-                    couponService.validateCoupon(couponCode, itemsPrice.doubleValue(), userId), itemsPrice.doubleValue());
+                    couponService.validateCoupon(couponCode, couponBase, userId), couponBase);
             useCoupon = BigDecimal.valueOf(couponQuote).compareTo(member.amount()) > 0;
         }
         if (useCoupon) {
-            AppliedCoupon applied = couponService.applyToOrder(couponCode, itemsPrice.doubleValue(),
+            AppliedCoupon applied = couponService.applyToOrder(couponCode, couponBase,
                     userId, orderRequest.getShippingInfo().getPhone(), orderRequest.getId());
             discountAmount = BigDecimal.valueOf(applied.discountAmount());
             couponCode = applied.code();

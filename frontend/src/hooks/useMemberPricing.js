@@ -5,6 +5,7 @@ import { getMembershipAPI } from '@/api/membershipApi';
 import useAuthStore from '@/store/useAuthStore';
 import useCart from '@/hooks/useCart';
 import { useAsyncData } from '@/hooks/useAsyncData';
+import { memberAmount as memberAmountFor } from '@/utils/cartPricing';
 
 // Hạng thành viên nạp 1 lần cho mỗi phiên đăng nhập (giỏ hàng + thanh toán dùng chung)
 let cache = { token: null, promise: null };
@@ -35,7 +36,8 @@ export default function useMemberPricing() {
 
   const itemsPrice = cart.itemsPrice;
   const couponAmount = cart.coupon ? cart.discountAmount : 0;
-  const memberAmount = tier ? Math.min(itemsPrice, Math.round((itemsPrice * tier.discountPercent) / 100)) : 0;
+  // Hàng khuyến mãi: chỉ giảm thêm phần chênh khi hạng có lợi hơn (không cộng dồn) — xem utils/cartPricing
+  const memberAmount = tier ? Math.min(itemsPrice, memberAmountFor(tier.discountPercent, cart.items)) : 0;
   const useMember = memberAmount > 0 && memberAmount >= couponAmount;
   const discount = useMember ? memberAmount : couponAmount;
   const shippingPrice = 0;

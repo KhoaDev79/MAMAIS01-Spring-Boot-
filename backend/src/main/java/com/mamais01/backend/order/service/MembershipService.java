@@ -74,6 +74,40 @@ public class MembershipService {
                 .orElse(Quote.NONE);
     }
 
+    /** 1 dòng hàng đang khuyến mãi: giá niêm yết, giá khuyến mãi khách trả, số lượng. */
+    public record SaleLine(BigDecimal listPrice, BigDecimal salePrice, int qty) {
+    }
+
+    /**
+     * Ưu đãi thành viên khi đơn có hàng khuyến mãi — KHÔNG cộng dồn, mỗi món chỉ hưởng mức giảm CAO NHẤT:
+     * <ul>
+     *   <li>Món giá thường ({@code regularItems}): giảm % hạng như trước.</li>
+     *   <li>Món khuyến mãi: khách trả min(giá khuyến mãi, giá niêm yết × (1 − % hạng)). Phần giảm thành viên của món
+     *       = max(0, giá khuyến mãi − giá niêm yết × (1 − % hạng)) — chỉ phần CHÊNH khi hạng có lợi hơn.</li>
+     * </ul>
+     * Không có món khuyến mãi → kết quả y hệt {@link #quote(String, BigDecimal)}.
+     */
+    @Transactional(readOnly = true)
+    public Quote quote(String userId, BigDecimal regularItems, List<SaleLine> saleLines) {
+        if (userId == null) return Quote.NONE;
+        Optional<Tier> tier = tierFor(spend(userId), tiers());
+        return tier.map(t -> new Quote(t, memberAmount(t.discountPercent(), regularItems, saleLines))).orElse(Quote.NONE);
+    }
+
+    /** Tiền giảm thành viên theo quy tắc ở {@link #quote(String, BigDecimal, List)} (đồng, làm tròn). */
+    static BigDecimal memberAmount(BigDecimal percent, BigDecimal regularItems, List<SaleLine> saleLines) {
+        BigDecimal hundred = BigDecimal.valueOf(100);
+        BigDecimal regular = regularItems.multiply(percent).divide(hundred, 0, RoundingMode.HALF_UP).min(regularItems);
+        BigDecimal extra = BigDecimal.ZERO;
+        BigDecimal keep = hundred.subtract(percent);
+        for (SaleLine l : saleLines) {
+            BigDecimal memberPrice = l.listPrice().multiply(keep).divide(hundred, 4, RoundingMode.HALF_UP);
+            BigDecimal gain = l.salePrice().subtract(memberPrice);
+            if (gain.signum() > 0) extra = extra.add(gain.multiply(BigDecimal.valueOf(l.qty())));
+        }
+        return regular.add(extra.setScale(0, RoundingMode.HALF_UP)).setScale(2);
+    }
+
     /** Thẻ thành viên: tổng chi tiêu, hạng hiện tại, hạng kế tiếp, số tiền còn thiếu, % tiến độ trong khoảng hạng. */
     @Transactional(readOnly = true)
     public Map<String, Object> summary(String userId) {

@@ -54,6 +54,28 @@ public class ShopTools {
         this.knowledgeBase = knowledgeBase;
     }
 
+    /** Giá chương trình khuyến mãi đang chạy (gắn qua setter: test cũ không cần). */
+    private com.mamais01.backend.promotion.service.PromotionPricing promotions;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setPromotions(com.mamais01.backend.promotion.service.PromotionPricing promotions) {
+        this.promotions = promotions;
+    }
+
+    /**
+     * Áp giá khuyến mãi đang chạy vào sản phẩm vừa đọc (bản sao mới từ CSDL, không bao giờ được lưu lại) → chatbot báo
+     * đúng giá khách thấy trên website và giá khi đặt hàng.
+     */
+    private Product withPromotion(Product p) {
+        if (promotions == null || p == null || p.getPrice() == null) return p;
+        var q = promotions.quote(p.getId(), p.getPrice(), p.getOriginalPrice());
+        if (q.onPromotion()) {
+            p.setOriginalPrice(q.listPrice().doubleValue());
+            p.setPrice(q.price().doubleValue());
+        }
+        return p;
+    }
+
     // ===================== Sản phẩm =====================
 
     @Tool(description = "Tìm sản phẩm của shop theo từ khóa, danh mục, size, giới tính, khoảng giá, tình trạng kho. "
@@ -88,6 +110,7 @@ public class ShopTools {
                     maxPrice == null ? null : String.valueOf(maxPrice.longValue()),
                     blankToNull(sizes), sortField, sortOrder, 1, SEARCH_LIMIT, null, null
             ).getContent();
+            products.forEach(this::withPromotion);
 
             if (products.isEmpty()) return Map.of("message", "Không tìm thấy sản phẩm phù hợp.");
             products.forEach(p -> turn(toolContext).products().add(ProductCard.from(p)));
@@ -116,7 +139,7 @@ public class ShopTools {
             for (KnowledgeBaseService.ProductMatch match : knowledgeBase.searchProducts(need, 5)) {
                 Product p;
                 try {
-                    p = productService.getProductById(match.productId());
+                    p = withPromotion(productService.getProductById(match.productId()));
                 } catch (ApiException e) {
                     continue; // sản phẩm đã bị xóa, chờ đồng bộ
                 }
@@ -148,7 +171,7 @@ public class ShopTools {
         turn(toolContext).recordTool("getProductDetails");
         if (slug == null || slug.isBlank()) return Map.of("error", "Thiếu slug sản phẩm.");
         try {
-            Product p = productService.getProductBySlug(slug.replaceFirst("^/?products/", "").trim());
+            Product p = withPromotion(productService.getProductBySlug(slug.replaceFirst("^/?products/", "").trim()));
             if (!p.isActive()) return Map.of("error", "Sản phẩm không còn kinh doanh.");
             turn(toolContext).products().add(ProductCard.from(p));
 

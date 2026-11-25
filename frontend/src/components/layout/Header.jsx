@@ -19,6 +19,8 @@ import ShopMenu from '@/components/layout/ShopMenu';
 import FullMenu from '@/components/layout/FullMenu';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
+import PromoMarquee from '@/components/layout/PromoMarquee';
+import { usePromotions, promotionHref } from '@/lib/promotions';
 
 const subscribeNothing = () => () => {};
 const readGuestCookie = () => document.cookie.includes('guestMode=true');
@@ -130,6 +132,15 @@ const Header = () => {
   // Check if we are on the homepage
   const isHomePage = location === '/';
 
+  // Chương trình khuyến mãi đang chạy (admin đặt). Trang chủ có chương trình → thanh chữ chạy nằm TRÊN CÙNG, thanh menu
+  // dịch xuống ngay dưới nó (cao 28px điện thoại / 32px từ sm) → mọi vị trí tính theo thanh menu cộng thêm độ cao này.
+  const { promotions } = usePromotions();
+  // Trang chương trình khuyến mãi (/promotions/<slug>): thanh chữ chạy + thanh menu trong suốt trên ảnh banner như trang chủ
+  const promoSlug = location.startsWith('/promotions/') ? decodeURIComponent(location.split('/')[2] || '') : null;
+  // Thanh chữ chạy: trang chủ, Shop, The New và trang chương trình
+  const showMarquee = (isHomePage || location === '/shop' || location === '/the-new' || Boolean(promoSlug)) && promotions.length > 0;
+  const marqueeH = showMarquee ? (windowWidth >= 640 ? 32 : 28) : 0;
+
   // Quay lại trang chủ (đang ở đầu trang) → logo lớn lại hiện giữa màn hình như lúc mới vào
   const [introPage, setIntroPage] = useState(location);
   if (introPage !== location) {
@@ -171,7 +182,7 @@ const Header = () => {
   // Trang chủ và /the-new: thanh menu trong suốt mỗi khi nó đang nằm trên ảnh / video (không chỉ ở đầu trang).
   // Dò 3 điểm (trái / giữa / phải) ngay dưới thanh menu: cả 3 đều có ảnh / video → trong suốt; chạm nền trắng → nền trắng.
   // Vùng gắn data-nav-solid (vd dải ảnh sản phẩm nền sáng) không tính là ảnh.
-  const mediaAware = isHomePage || location === '/the-new';
+  const mediaAware = isHomePage || location === '/the-new' || Boolean(promoSlug);
   const [mediaUnder, setMediaUnder] = useState(false);
   useEffect(() => {
     if (!mediaAware) return undefined;
@@ -180,7 +191,7 @@ const Header = () => {
     const check = () => {
       raf = 0;
       const w = window.innerWidth;
-      const y = 16; // giữa thanh menu (cao 32px)
+      const y = marqueeH + 16; // giữa thanh menu (cao 32px, nằm dưới thanh chữ chạy nếu có)
       setMediaUnder([24, w / 2, w - 24].every((x) => document.elementsFromPoint(x, y).some(isMedia)));
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(check); };
@@ -194,7 +205,7 @@ const Header = () => {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
     };
-  }, [mediaAware, location]);
+  }, [mediaAware, location, marqueeH]);
 
   // Lock body scroll when mobile menu is open
   useEffect(() => {
@@ -207,6 +218,12 @@ const Header = () => {
       document.body.style.overflow = 'unset';
     };
   }, [isMobileMenuOpen]);
+
+  // Chương trình khuyến mãi đang chạy (admin đặt) → mục riêng trên menu, đứng trước SHOP. Không có → menu như cũ.
+  // Máy tính: 1–2 chương trình hiện thẳng tên; từ 3 trở lên gộp thành 1 mục SALE có danh sách (menu không bị tràn).
+  const promoLinks = promotions.map((p) => ({ id: `PROMO-${p.id}`, to: promotionHref(p), label: p.name.toUpperCase() }));
+  const promoGrouped = promoLinks.length > 2;
+  const [isPromoOpen, setIsPromoOpen] = useState(false);
 
   const navLinks = [
     { id: 'SHOP', to: '/shop', label: t('nav.shop') },
@@ -226,13 +243,13 @@ const Header = () => {
    * Chưa đo được màn hình (lúc tải trang) → ẩn logo lớn để không thấy logo trượt từ chỗ sai về giữa.
    */
   const heroLogo = isHomePage && !introDone && !megaOpen; // mở menu lớn → logo về thanh menu
-  const heroY = windowHeight / 2 - 16;
+  const heroY = windowHeight / 2 - 16 - marqueeH;
   const LOGO_W_DESKTOP = 125; // bề ngang logo cỡ md trên máy tính (24px × 5.2)
   const LOGO_W_MOBILE = 104;  // cỡ md trên điện thoại (20px × 5.2)
   const desktopScale = Math.min(5, (windowWidth * 0.55) / LOGO_W_DESKTOP);
   const mobileScale = Math.min(4, (windowWidth * 0.8) / LOGO_W_MOBILE);
   const logoTransition = { duration: 0.35, ease: [0.33, 1, 0.68, 1] }; // nhanh, êm cuối đường
-  const closeMega = () => { setIsShopHovered(false); setIsCollectionsOpen(false); };
+  const closeMega = () => { setIsShopHovered(false); setIsCollectionsOpen(false); setIsPromoOpen(false); };
   useEffect(() => {
     if (!megaOpen) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') { setIsShopHovered(false); setIsCollectionsOpen(false); } };
@@ -241,6 +258,7 @@ const Header = () => {
   }, [megaOpen]);
   // Mỗi lúc chỉ mở 1 phần: rê vào SHOP / COLLECTIONS thì đóng ô tìm kiếm (và ngược lại, xem nút SEARCH)
   const onNavEnter = (label) => {
+    setIsPromoOpen(label === 'SALE');
     setIsShopHovered(label === 'SHOP');
     setIsCollectionsOpen(label === 'COLLECTIONS');
     cancelCloseSearch();
@@ -297,6 +315,11 @@ const Header = () => {
         onPointerEnter={cancelCloseSearch}
         className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible || megaOpen || (isSearchOpen && searchPinned) ? 'translate-y-0' : '-translate-y-full'}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
+        {/* Thanh chữ chạy chương trình khuyến mãi — trang chủ, TRÊN CÙNG (trên thanh menu), ẩn / hiện cùng thanh menu */}
+        {showMarquee && <PromoMarquee slug={promoSlug} />}
+
+        {/* Phần thanh menu: menu lớn / ô tìm kiếm định vị theo khung này → luôn nằm dưới thanh chữ chạy */}
+        <div className="relative">
         {isTransparent && !megaOpen && <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent pointer-events-none z-0" />}
 
         <ShopMenu open={isShopHovered} glass={overMedia} onClose={() => setIsShopHovered(false)} />
@@ -339,6 +362,36 @@ const Header = () => {
 
               {/* Desktop Nav */}
               <nav className="hidden lg:flex items-center gap-10 h-8">
+                {promoGrouped ? (
+                  <div className="relative h-full flex items-center" onMouseEnter={() => onNavEnter('SALE')}>
+                    <button type="button" aria-expanded={isPromoOpen} aria-haspopup="true"
+                      onClick={() => setIsPromoOpen((o) => !o)}
+                      className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}>
+                      <span className={isPromoOpen ? 'underline underline-offset-4' : ''}>{t('promo.sale')}</span>
+                    </button>
+                    {isPromoOpen && (
+                      <div className="absolute left-0 top-full min-w-[220px] bg-white border border-[#E5E5E5] shadow-lg py-2">
+                        {promoLinks.map((link) => (
+                          <Link key={link.id} href={link.to} onClick={closeMega}
+                            className="block px-4 py-2 text-[11px] uppercase tracking-normal text-[#111] hover:bg-[#F5F5F5] truncate">
+                            {link.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : promoLinks.map((link) => (
+                  <Link
+                    key={link.id}
+                    href={link.to}
+                    title={link.label}
+                    className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}
+                    onMouseEnter={() => onNavEnter(link.id)}
+                    onClick={closeMega}
+                  >
+                    <span className={`block max-w-[160px] truncate ${location === link.to ? 'underline underline-offset-4' : ''}`}>{link.label}</span>
+                  </Link>
+                ))}
                 {navLinks.map((link) => (
                   <Link
                     key={link.to + link.label}
@@ -522,6 +575,7 @@ const Header = () => {
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
       </header>
 
       <FullMenu open={isFullMenuOpen} onClose={closeFullMenu}
@@ -566,6 +620,20 @@ const Header = () => {
             </button>
 
             <nav className="flex flex-col items-center space-y-8 z-10">
+              {promoLinks.length > 0 && (
+                <div className="flex flex-col items-center gap-3">
+                  {promoLinks.map((link) => (
+                    <Link
+                      key={link.id}
+                      href={link.to}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={`max-w-[80vw] truncate text-white uppercase tracking-normal hover:text-gray-300 active:scale-95 transition-all duration-200 ${promoLinks.length > 2 ? 'text-lg font-medium' : 'text-3xl font-bold'}`}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
               {navLinks.map((link) => (
                 <Link
                   key={link.to + link.label}

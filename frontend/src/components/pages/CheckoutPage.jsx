@@ -12,6 +12,7 @@ import CouponInput from '@/components/CouponInput';
 import { orderCode } from '@/utils/orderCode';
 import DiscountRows from '@/components/DiscountRows';
 import useMemberPricing from '@/hooks/useMemberPricing';
+import useCartPriceSync, { syncCartPrices } from '@/hooks/useCartPriceSync';
 import Logo from '@/components/ui/Logo';
 import Modal from '@/components/ui/Modal';
 import { formatVND } from '@/utils/formatCurrency';
@@ -51,6 +52,7 @@ const CheckoutContent = () => {
   const pricing = useMemberPricing();
   const { shippingPrice, totalPrice } = pricing;
   const discountAmount = pricing.memberAmount + pricing.couponAmount;
+  useCartPriceSync(true); // vào trang thanh toán → giá trong giỏ khớp giá hiện tại (khuyến mãi vừa bắt đầu / kết thúc)
   const { user, fetchMe } = useAuthStore();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
@@ -220,6 +222,8 @@ const CheckoutContent = () => {
       // Mất mạng / hết thời gian chờ → GIỮ khóa: bấm lại sẽ nhận đúng đơn đã tạo (nếu có), không tạo đơn thứ 2.
       if ([400, 422].includes(error.response?.status)) idempotencyKeyRef.current = null;
       toast.error(error.response?.data?.message || t('checkout.failed'));
+      // Giá vừa đổi (vd chương trình khuyến mãi vừa kết thúc) → cập nhật giỏ theo giá mới để khách xem lại rồi đặt tiếp
+      if (error.response?.status === 400) syncCartPrices(t);
     } finally {
       setIsLoading(false);
     }

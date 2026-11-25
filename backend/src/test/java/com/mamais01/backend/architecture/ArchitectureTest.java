@@ -20,7 +20,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 class ArchitectureTest {
 
     private static final String BASE = "com.mamais01.backend.";
-    private static final List<String> MODULES = List.of("user", "catalog", "inventory", "order", "coupon");
+    private static final List<String> MODULES = List.of("user", "catalog", "inventory", "order", "coupon", "promotion");
 
     /** D2: module khác chỉ được dùng module X qua service; repository của X là nội bộ. */
     @ArchTest

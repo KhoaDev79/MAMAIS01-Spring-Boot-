@@ -31,9 +31,26 @@ public class ProductController {
         this.cache = cache;
     }
 
+    /** Giá chương trình khuyến mãi (gắn qua setter: test cũ dựng controller không cần). */
+    private com.mamais01.backend.promotion.service.PromotionPricing promotions;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setPromotions(com.mamais01.backend.promotion.service.PromotionPricing promotions) {
+        this.promotions = promotions;
+    }
+
     /** Trả phản hồi kèm header X-Cache (HIT / MISS) để theo dõi hiệu quả cache. */
     private static ResponseEntity<Object> cached(com.mamais01.backend.common.cache.CatalogCache.Result r) {
         return ResponseEntity.ok().header("X-Cache", r.hit() ? "HIT" : "MISS").body(r.body());
+    }
+
+    /**
+     * Như {@link #cached} nhưng áp giá khuyến mãi đang chạy vào sản phẩm (SAU cache: cache luôn giữ giá gốc → chương
+     * trình vừa kết thúc là giá trở lại ngay, không chờ cache hết hạn). Chỉ dùng cho API công khai, không cho admin.
+     */
+    private ResponseEntity<Object> priced(com.mamais01.backend.common.cache.CatalogCache.Result r) {
+        Object body = promotions == null ? r.body() : promotions.overlay(r.body());
+        return ResponseEntity.ok().header("X-Cache", r.hit() ? "HIT" : "MISS").body(body);
     }
 
     // GET /api/products
@@ -70,7 +87,7 @@ public class ProductController {
         params.put("maxPrice", maxPrice); params.put("sizes", sizes); params.put("sort", sort); params.put("order", order);
         params.put("page", p); params.put("limit", l); params.put("featured", featured);
         params.put("collection", collection);
-        return cached(cache.get("products", params, load));
+        return priced(cache.get("products", params, load));
     }
 
     private Map<String, Object> listBody(String search, String category, String gender, String condition, String availability,
@@ -157,7 +174,7 @@ public class ProductController {
     // GET /api/products/featured
     @GetMapping("/featured")
     public ResponseEntity<Object> getFeaturedProducts() {
-        return cached(cache.get("featured", Map.of(), this::featuredBody));
+        return priced(cache.get("featured", Map.of(), this::featuredBody));
     }
 
     private Map<String, Object> featuredBody() {
@@ -184,21 +201,21 @@ public class ProductController {
     // GET /api/products/slug/{slug}
     @GetMapping("/slug/{slug}")
     public ResponseEntity<Object> getProductBySlug(@PathVariable String slug) {
-        return cached(cache.get("product-slug", Map.of("slug", slug),
+        return priced(cache.get("product-slug", Map.of("slug", slug),
                 () -> Map.of("success", true, "product", productService.getProductBySlug(slug))));
     }
 
     // GET /api/products/{id}
     @GetMapping("/{id}")
     public ResponseEntity<Object> getProductById(@PathVariable String id) {
-        return cached(cache.get("product-id", Map.of("id", id),
+        return priced(cache.get("product-id", Map.of("id", id),
                 () -> Map.of("success", true, "product", productService.getProductById(id))));
     }
 
     // GET /api/products/{id}/related
     @GetMapping("/{id}/related")
     public ResponseEntity<Object> getRelatedProducts(@PathVariable String id) {
-        return cached(cache.get("related", Map.of("id", id), () -> relatedBody(id)));
+        return priced(cache.get("related", Map.of("id", id), () -> relatedBody(id)));
     }
 
     /** Số sản phẩm trong mục "Sản phẩm tương tự". */

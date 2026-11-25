@@ -146,6 +146,7 @@ const en = {
     others: 'Other collections',
   },
   cart: {
+    pricesUpdated: 'Prices were updated to the current promotion: {names}',
     signInToCheckout: 'SIGN IN TO CHECKOUT',
     title: 'BAG',
     empty: 'YOUR BAG IS EMPTY',
@@ -243,6 +244,7 @@ const en = {
     placeholder: 'DISCOUNT CODE', apply: 'APPLY', remove: 'Remove discount code',
     enterCode: 'Please enter a discount code', applied: 'Code "{code}" applied!', invalid: 'Invalid discount code', removed: 'Discount code removed',
     memberDiscount: 'Member discount', discount: 'Discount ({code})', code: 'Code {code}', notApplied: 'Not applied',
+    saleExcluded: 'Discount codes do not apply to items on promotion',
   },
   meta: {
     shop: 'Shop', checkout: 'Checkout', collections: 'Collections', product: 'Product details',
@@ -385,6 +387,21 @@ const en = {
     contactIntro: 'You can reach MAMAÉ Atelier staff through the channels below:',
     andMore: ' and {n} more items', chooseSize: 'Please choose a size', left: '{n} left', soldOut: 'Sold out', add: 'Add to bag', outOfStock: 'Out of stock',
     errConn: 'Connection error. Please try again.', errBusy: 'The AI is busy right now. Please try again in a few minutes!',
+  },
+  promo: {
+    marqueeUpTo: 'UP TO {n}% OFF',
+    upToLabel: 'Up to',
+    limited: 'Limited time', allShort: 'All', unit: { d: 'Days', h: 'Hours', m: 'Min', s: 'Sec' },
+    searchPh: 'What are you looking for?', searchClear: 'Clear search', noMatch: 'No matching products', clearFilters: 'Clear filters',
+    filterBy: 'Discount', allLevels: 'All discounts', level: '{n}% off', countOf: '{n} / {total} items',
+    sale: 'SALE', offerPercent: '{n}% OFF', offerSpecial: 'SPECIAL OFFER', upTo: 'Up to {n}% off',
+    offer: 'Offer', period: 'Period', endsIn: 'Ends in', daysShort: 'd',
+    count: '{n} items', sortBy: 'Sort by', noProducts: 'No products in this promotion yet',
+    sort: { default: 'Featured', discount: 'Biggest discount', priceAsc: 'Price low → high', priceDesc: 'Price high → low' },
+    endedEyebrow: 'Promotion', endedTitle: 'This promotion has ended',
+    endedText: 'This promotion is no longer available. Prices are back to normal.', backToShop: 'Continue shopping',
+    previewBanner: 'Preview — not visible to customers',
+    types: { OUTLET: 'Outlet', BLACK_FRIDAY: 'Black Friday', SEASONAL: 'Seasonal Sale', FLASH: 'Flash Sale', HOLIDAY: 'Holiday Sale', CUSTOM: 'Special offer' },
   },
 };
 export default en;

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { getProductByIdAPI } from '@/api/productApi';
 import useCartStore from '@/store/useCartStore';
 import { track } from '@/lib/tracking/tracker';
+import { cartPromoFields } from '@/utils/cartPricing';
 
 /**
  * Mua lại: lấy GIÁ và TỒN KHO HIỆN TẠI của từng món rồi thêm vào giỏ; bỏ qua món đã ngừng bán / hết size và báo cho khách.
@@ -40,6 +41,7 @@ export function useRebuy() {
           name: p.name,
           image: p.images?.[0] || item.image || '',
           price: p.price,
+          ...cartPromoFields(p),
           size: item.size,
           qty: canAdd,
           stock: variant.stock,

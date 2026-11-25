@@ -52,6 +52,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/collections/**", "/api/site-images", "/api/shop-layout", "/api/page-layouts/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/coupons/validate", "/api/chat", "/api/events").permitAll()
+                        // Chương trình khuyến mãi: đang chạy, trang chương trình, giá hiện tại cho giỏ hàng (chỉ đọc)
+                        .requestMatchers(HttpMethod.GET, "/api/promotions/active", "/api/promotions/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/promotions/prices").permitAll()
 
                         // === Admin endpoints ===
                         // === Health check: công khai chỉ trạng thái UP/DOWN; chi tiết chỉ ADMIN (management.endpoint.health) ===

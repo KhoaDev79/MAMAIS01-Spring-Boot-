@@ -38,4 +38,21 @@ class MembershipRulesTest {
         assertThat(MembershipService.progress(new BigDecimal("0"), null, TIERS.get(0))).isEqualTo(0.0);
         assertThat(MembershipService.progress(new BigDecimal("60000000"), TIERS.get(3), null)).as("hạng cao nhất").isEqualTo(100.0);
     }
+
+    /** Hàng khuyến mãi: mỗi món chỉ hưởng mức giảm CAO NHẤT giữa giá khuyến mãi và % hạng, không cộng dồn. */
+    @Test
+    void hangKhuyenMai_chiApPhanChenhKhiHangCoLoiHon() {
+        BigDecimal ten = new BigDecimal("10");
+        // Giá thường 1.000.000 → giảm 10% = 100.000 (như trước)
+        assertThat(MembershipService.memberAmount(ten, new BigDecimal("1000000"), List.of())).isEqualByComparingTo("100000");
+        // Sale 30% (1.000.000 → 700.000) tốt hơn hạng 10% (900.000) → không giảm thêm
+        assertThat(MembershipService.memberAmount(ten, BigDecimal.ZERO,
+                List.of(new MembershipService.SaleLine(new BigDecimal("1000000"), new BigDecimal("700000"), 1)))).isEqualByComparingTo("0");
+        // Sale 5% (950.000) kém hạng 10% (900.000) → giảm thêm phần chênh 50.000 × 2 món
+        assertThat(MembershipService.memberAmount(ten, BigDecimal.ZERO,
+                List.of(new MembershipService.SaleLine(new BigDecimal("1000000"), new BigDecimal("950000"), 2)))).isEqualByComparingTo("100000");
+        // Đơn trộn: 500.000 giá thường (−50.000) + món sale 30% (không giảm thêm)
+        assertThat(MembershipService.memberAmount(ten, new BigDecimal("500000"),
+                List.of(new MembershipService.SaleLine(new BigDecimal("1000000"), new BigDecimal("700000"), 1)))).isEqualByComparingTo("50000");
+    }
 }

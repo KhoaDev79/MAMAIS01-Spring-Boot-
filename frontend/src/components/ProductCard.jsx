@@ -1,7 +1,8 @@
 "use client";
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { formatVND } from '@/utils/formatCurrency';
+import { formatVND, calcDiscount } from '@/utils/formatCurrency';
+import { cartPromoFields } from '@/utils/cartPricing';
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useT } from '@/i18n/LanguageProvider';
@@ -61,6 +62,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
       name: product.name,
       image: product.images?.[0] || '',
       price: product.price,
+      ...cartPromoFields(product),
       size: variant.size,
       qty: 1,
       stock: Number(variant.stock) || 0,
@@ -168,6 +170,13 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
             </span>
           )}
 
+          {/* Đang trong chương trình khuyến mãi: badge % tiết kiệm ở góc trên trái khung ảnh (không làm dòng giá xuống hàng) */}
+          {product.promotion && product.originalPrice > product.price && (
+            <span className="absolute top-2 left-2 sm:top-3 sm:left-3 z-10 inline-flex items-center bg-[#D0021B] px-1.5 sm:px-2 py-[3px] sm:py-1 text-[10px] sm:text-[11px] font-medium leading-none text-white tabular-nums pointer-events-none">
+              -{calcDiscount(product.price, product.originalPrice)}%
+            </span>
+          )}
+
           {/* Sold Out Overlay */}
           {product.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) === 0 && isHovered && (
             <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center z-10 transition-all duration-300 pointer-events-none">
@@ -184,7 +193,15 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
           <h3 className={`text-[11px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-2 sm:line-clamp-1 ${quickAdd && inStock ? 'pr-7' : ''}`}>
             {product.name}
           </h3>
-          <p className="mt-1 text-[10px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
+          {product.promotion && product.originalPrice > product.price ? (
+            // Đang trong chương trình khuyến mãi: giá gốc gạch ngang → giá sau giảm (đen); % tiết kiệm nằm trên góc ảnh
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[10px] sm:text-[13px]">
+              <span className="text-[#9E9E9E] line-through">{formatVND(product.originalPrice)}</span>
+              <span className="text-[#111]">{formatVND(product.price)}</span>
+            </p>
+          ) : (
+            <p className="mt-1 text-[10px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
+          )}
           {product.hasSizes !== false && product.variants?.length > 0 && (
             // size chỉ hiện khi rê chuột → điện thoại / máy tính bảng (không rê chuột) không chừa dòng trống
             <p className={`mt-1 h-4 hidden lg:flex gap-2 text-[11px] text-[#6B6B6B] uppercase transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>

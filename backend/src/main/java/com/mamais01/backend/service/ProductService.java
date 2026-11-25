@@ -262,6 +262,23 @@ public class ProductService {
         return product;
     }
 
+    /**
+     * Nhiều sản phẩm theo id, GIỮ thứ tự của {@code ids}; bỏ qua id không tồn tại / đã xóa mềm. Kèm tồn kho (PostgreSQL).
+     * Dùng cho chương trình khuyến mãi (danh sách sản phẩm của chương trình, đồng bộ giá giỏ hàng).
+     */
+    public List<Product> findLiveByIds(java.util.Collection<String> ids) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        java.util.Map<String, Product> byId = new java.util.HashMap<>();
+        productRepository.findAllById(ids).forEach(p -> { if (p.getDeletedAt() == null) byId.put(p.getId(), p); });
+        List<Product> out = new java.util.ArrayList<>();
+        for (String id : new java.util.LinkedHashSet<>(ids)) {
+            Product p = byId.get(id);
+            if (p != null) out.add(p);
+        }
+        if (inventoryService != null && !out.isEmpty()) inventoryService.hydrateVariantsBatch(out);
+        return out;
+    }
+
     public Product getProductBySlug(String slug) {
         Product product = productRepository.findBySlug(slug).filter(p -> p.getDeletedAt() == null)
                 .orElseThrow(() -> ApiException.notFound("Product not found"));

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { validateCouponAPI } from '../api/couponApi.js';
+import { couponBase } from '../utils/cartPricing.js';
 
 const subtotal = (items) => items.reduce((acc, i) => acc + i.price * i.qty, 0);
 
@@ -21,11 +22,14 @@ let revalidateSeq = 0;
 const useCartStore = create(
   persist(
     (set, get) => {
-      /** Giỏ đổi → tính lại tiền giảm ngay, rồi hỏi server (mức tối thiểu / trần giảm); server từ chối thì gỡ mã. */
+      /**
+       * Giỏ đổi → tính lại tiền giảm ngay, rồi hỏi server (mức tối thiểu / trần giảm); server từ chối thì gỡ mã.
+       * Mã chỉ tính trên tiền hàng GIÁ THƯỜNG (hàng khuyến mãi không áp mã) → giỏ chỉ còn hàng khuyến mãi thì gỡ mã.
+       */
       const afterItemsChange = () => {
         const { coupon, discountAmount, items } = get();
         if (!coupon) return;
-        const itemsPrice = subtotal(items);
+        const itemsPrice = couponBase(items);
         if (itemsPrice <= 0) { set({ coupon: null, discountAmount: 0 }); return; }
         set({ discountAmount: estimateDiscount(coupon, discountAmount, itemsPrice) });
         const seq = ++revalidateSeq;
@@ -93,6 +97,34 @@ const useCartStore = create(
           ),
         });
         afterItemsChange();
+      },
+
+      /**
+       * Cập nhật giá theo server (chương trình khuyến mãi vừa bắt đầu / kết thúc, admin đổi giá). `prices`: { productId:
+       * { price, originalPrice, promotion } } từ /promotions/prices. Sản phẩm không có trong kết quả (đã xóa) giữ nguyên
+       * để server báo lỗi rõ ràng khi đặt. Trả về tên các món đã đổi giá.
+       */
+      syncPrices: (prices) => {
+        const changed = [];
+        const items = get().items.map((i) => {
+          const p = prices?.[i.product];
+          if (!p || typeof p.price !== 'number') return i;
+          const promotionId = p.promotion?.id ?? null;
+          if (p.price === i.price && promotionId === (i.promotionId ?? null)) return i;
+          if (p.price !== i.price) changed.push(i.name);
+          return {
+            ...i,
+            price: p.price,
+            promotionId,
+            promotionName: p.promotion?.name ?? null,
+            listPrice: p.promotion ? p.originalPrice ?? null : null,
+          };
+        });
+        if (items.some((i, idx) => i !== get().items[idx])) {
+          set({ items });
+          afterItemsChange();
+        }
+        return changed;
       },
 
       // Clear cart

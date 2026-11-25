@@ -146,6 +146,7 @@ const vi = {
     others: 'Bộ sưu tập khác',
   },
   cart: {
+    pricesUpdated: 'Giá đã được cập nhật theo chương trình khuyến mãi hiện tại: {names}',
     signInToCheckout: 'ĐĂNG NHẬP ĐỂ THANH TOÁN',
     title: 'GIỎ HÀNG',
     empty: 'GIỎ HÀNG TRỐNG',
@@ -243,6 +244,7 @@ const vi = {
     placeholder: 'MÃ GIẢM GIÁ', apply: 'ÁP DỤNG', remove: 'Bỏ mã giảm giá',
     enterCode: 'Vui lòng nhập mã giảm giá', applied: 'Áp dụng mã "{code}" thành công!', invalid: 'Mã giảm giá không hợp lệ', removed: 'Đã xóa mã giảm giá',
     memberDiscount: 'Chiết khấu', discount: 'Giảm giá ({code})', code: 'Mã {code}', notApplied: 'Không áp dụng',
+    saleExcluded: 'Mã giảm giá không áp dụng cho sản phẩm đang khuyến mãi',
   },
   meta: {
     shop: 'Cửa hàng', checkout: 'Thanh toán', collections: 'Bộ sưu tập', product: 'Chi tiết sản phẩm',
@@ -385,6 +387,21 @@ const vi = {
     contactIntro: 'Bạn có thể liên hệ nhân viên MAMAÉ Atelier qua các kênh dưới đây nhé:',
     andMore: ' và {n} sản phẩm khác', chooseSize: 'Vui lòng chọn size', left: 'Còn {n}', soldOut: 'Hết hàng', add: 'Thêm vào giỏ', outOfStock: 'Tạm hết hàng',
     errConn: 'Lỗi kết nối. Vui lòng thử lại.', errBusy: 'AI đang quá tải. Vui lòng thử lại sau ít phút!',
+  },
+  promo: {
+    marqueeUpTo: 'UP TO {n}% OFF',
+    upToLabel: 'Giảm đến',
+    limited: 'Ưu đãi có hạn', allShort: 'Tất cả', unit: { d: 'Ngày', h: 'Giờ', m: 'Phút', s: 'Giây' },
+    searchPh: 'Bạn cần tìm gì?', searchClear: 'Xóa tìm kiếm', noMatch: 'Không có sản phẩm phù hợp', clearFilters: 'Xóa bộ lọc',
+    filterBy: 'Mức giảm', allLevels: 'Tất cả mức giảm', level: 'Giảm {n}%', countOf: '{n} / {total} sản phẩm',
+    sale: 'SALE', offerPercent: 'GIẢM {n}%', offerSpecial: 'ƯU ĐÃI ĐẶC BIỆT', upTo: 'Giảm đến {n}%',
+    offer: 'Ưu đãi', period: 'Thời gian', endsIn: 'Kết thúc sau', daysShort: ' ngày',
+    count: '{n} sản phẩm', sortBy: 'Sắp xếp', noProducts: 'Chưa có sản phẩm trong chương trình',
+    sort: { default: 'Nổi bật', discount: 'Giảm nhiều nhất', priceAsc: 'Giá thấp → cao', priceDesc: 'Giá cao → thấp' },
+    endedEyebrow: 'Chương trình khuyến mãi', endedTitle: 'Chương trình đã kết thúc',
+    endedText: 'Chương trình không còn hiệu lực. Giá sản phẩm đã trở về giá thường.', backToShop: 'Tiếp tục mua sắm',
+    previewBanner: 'Bản xem trước — khách chưa thấy',
+    types: { OUTLET: 'Outlet', BLACK_FRIDAY: 'Black Friday', SEASONAL: 'Seasonal Sale', FLASH: 'Flash Sale', HOLIDAY: 'Holiday Sale', CUSTOM: 'Ưu đãi' },
   },
 };
 export default vi;

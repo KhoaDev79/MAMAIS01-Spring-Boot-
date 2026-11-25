@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { validateCouponAPI } from '../api/couponApi.js';
 import useCartStore from '../store/useCartStore.js';
+import { couponBase, hasSaleItems } from '../utils/cartPricing.js';
 import toast from 'react-hot-toast';
 import { useT } from '@/i18n/LanguageProvider';
 
@@ -12,16 +13,22 @@ const useCoupon = () => {
   const [code, setCode] = useState('');
   const { t } = useT();
   const [isLoading, setIsLoading] = useState(false);
-  const { coupon, discountAmount, applyCoupon, removeCoupon, itemsPrice } = useCartStore();
+  const { coupon, discountAmount, applyCoupon, removeCoupon, items } = useCartStore();
 
   const apply = async () => {
     if (!code.trim()) {
       toast.error(t('coupon.enterCode'));
       return;
     }
+    // Hàng khuyến mãi không áp mã giảm giá: mã chỉ tính trên tiền hàng giá thường (giống server)
+    const orderTotal = couponBase(items);
+    if (orderTotal <= 0 && hasSaleItems(items)) {
+      toast.error(t('coupon.saleExcluded'));
+      return;
+    }
     setIsLoading(true);
     try {
-      const { data } = await validateCouponAPI({ code: code.trim(), orderTotal: itemsPrice() });
+      const { data } = await validateCouponAPI({ code: code.trim(), orderTotal });
       applyCoupon(data.coupon, data.discountAmount);
       toast.success(t('coupon.applied', { code: data.coupon.code }), { icon: '🎉' });
       setCode('');

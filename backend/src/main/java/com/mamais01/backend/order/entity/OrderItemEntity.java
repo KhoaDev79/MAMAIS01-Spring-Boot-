@@ -69,6 +69,10 @@ public class OrderItemEntity {
     @Column(nullable = false)
     private int qty;
 
+    /** Chương trình khuyến mãi áp cho món lúc mua (null = giá thường) — báo cáo doanh thu theo chương trình. */
+    @Column(name = "promotion_id")
+    private Long promotionId;
+
     /** Thành tiền dòng = giá × số lượng. */
     public BigDecimal lineTotal() {
         return price.multiply(BigDecimal.valueOf(qty));
