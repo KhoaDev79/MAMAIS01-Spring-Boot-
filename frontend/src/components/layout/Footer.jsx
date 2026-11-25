@@ -32,7 +32,7 @@ const Footer = () => {
       <div className="-mx-4 overflow-x-auto no-scrollbar sm:mx-0 sm:overflow-visible">
       <nav aria-label={t('footer.aria')} className="flex w-max mx-auto px-4 gap-x-5 whitespace-nowrap sm:w-auto sm:px-0 sm:flex-wrap sm:justify-center sm:gap-x-6 sm:gap-y-3 sm:whitespace-normal text-center">
         <Link href="/help" className={linkCls}>{t('footer.help')}</Link>
-        <Link href="/track-order" className={linkCls}>{t('footer.track')}</Link>
+        <Link href="/track-order" className={`${linkCls} hidden sm:inline`}>{t('footer.track')}</Link>
         <Link href="/contact" className={linkCls}>{t('footer.contact')}</Link>
         <Link href="/privacy#chatbot" className={`${linkCls} hidden sm:inline`}>{t('footer.ai')}</Link>
         <Link href="/privacy" className={linkCls}>{t('footer.privacy')}</Link>

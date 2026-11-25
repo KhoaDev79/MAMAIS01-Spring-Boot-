@@ -189,17 +189,18 @@ export default function CookieConsent({ showBanner, consent }) {
     <>
       {showBanner && !settingsOpen && (
         <div role="region" aria-label={t('cookie.bannerAria')}
-          className="fixed inset-x-0 bottom-0 z-[10001] bg-white text-[#111] shadow-[0_-4px_24px_rgba(0,0,0,0.08)]">
+          className="fixed inset-x-0 bottom-0 z-[10001] bg-white text-[#111] shadow-[0_-4px_24px_rgba(0,0,0,0.08)] lg:inset-x-auto lg:left-6 lg:bottom-6 lg:w-[400px] lg:border lg:border-[#E5E5E5] lg:shadow-[0_12px_40px_rgba(0,0,0,0.12)]">
+          {/* màn hình lớn: thẻ vuông góc gọn ở góc dưới bên trái (điện thoại / máy tính bảng: thanh ngang dưới cùng) */}
           {/* X: đóng = từ chối cookie không bắt buộc (chỉ dùng cookie cần thiết), không hỏi lại — đúng NĐ 13/2023 / GDPR */}
           {/* hàng riêng trên cùng: X ở góc phải banner (không nằm ngang hàng nội dung) */}
-          <div className="flex justify-end px-2 sm:px-3 pt-2 sm:pt-3">
+          <div className="flex justify-end px-2 sm:px-3 pt-2 sm:pt-3 lg:px-2 lg:pt-2">
             <button type="button" onClick={() => setConsent('denied')} aria-label={t('cookie.bannerClose')} title={t('cookie.bannerClose')}
               className="p-2 text-[#111] hover:opacity-60 transition-opacity">
               <X className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2} />
             </button>
           </div>
-          <div className="px-4 sm:px-5 pt-1 pb-4 sm:pb-5">
-            <div className="max-w-[1180px] space-y-2.5 sm:space-y-3 text-[11px] sm:text-sm leading-[1.6] max-h-[45vh] overflow-y-auto">
+          <div className="px-4 sm:px-5 pt-1 pb-4 sm:pb-5 lg:px-6 lg:pb-6">
+            <div className="max-w-[1180px] space-y-2.5 sm:space-y-3 text-[11px] sm:text-sm lg:text-[13px] leading-[1.6] max-h-[45vh] overflow-y-auto">
               {/* 1 đoạn ngắn: mục đích + link chính sách */}
               <p>
                 {t('cookie.banner1')}{' '}
@@ -209,13 +210,13 @@ export default function CookieConsent({ showBanner, consent }) {
                 </button>{t('cookie.bannerEnd')}.
               </p>
             </div>
-            <div className="mt-5 flex items-center justify-end gap-6 sm:gap-8">
+            <div className="mt-5 flex items-center justify-end gap-6 sm:gap-8 lg:mt-6 lg:flex-col-reverse lg:items-stretch lg:gap-3">
               <button type="button" onClick={() => setSettingsOpen('privacy')}
-                className="text-[10px] sm:text-sm uppercase tracking-[0.02em] hover:text-[#6B6B6B] transition-colors">
+                className="text-[10px] sm:text-sm uppercase tracking-[0.02em] hover:text-[#6B6B6B] transition-colors lg:h-11 lg:border lg:border-[#111] lg:text-[12px] lg:hover:bg-[#F5F5F5] lg:hover:text-[#111]">
                 {t('cookie.settings')}
               </button>
               <button type="button" onClick={() => setConsent('granted')}
-                className="h-11 sm:h-12 px-5 sm:px-7 rounded-[5px] bg-[#111] text-white text-[10px] sm:text-sm uppercase tracking-[0.02em] hover:bg-[#333] transition-colors">
+                className="h-11 sm:h-12 px-5 sm:px-7 rounded-[5px] lg:rounded-none lg:h-11 bg-[#111] text-white text-[10px] sm:text-sm lg:text-[12px] uppercase tracking-[0.02em] hover:bg-[#333] transition-colors">
                 {t('cookie.acceptAll')}
               </button>
             </div>
