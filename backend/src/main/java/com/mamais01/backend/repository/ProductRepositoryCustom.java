@@ -56,4 +56,22 @@ public interface ProductRepositoryCustom {
             Boolean isAdmin,
             Pageable pageable
     );
+
+    /** Như trên, thêm {@code onlyIds}: chỉ lấy sản phẩm có id trong danh sách (vd thuộc 1 chương trình khuyến mãi); null = không lọc. */
+    Page<Product> findProductsWithFilters(
+            String search,
+            List<String> semanticIds,
+            String collectionId,
+            java.util.Collection<String> onlyIds,
+            List<String> categories,
+            List<String> genders,
+            List<String> conditions,
+            String availability,
+            Double minPrice,
+            Double maxPrice,
+            List<String> sizes,
+            Boolean isFeatured,
+            Boolean isAdmin,
+            Pageable pageable
+    );
 }

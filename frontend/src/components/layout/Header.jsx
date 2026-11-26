@@ -16,6 +16,7 @@ import { useHasMounted } from '@/hooks/useHasMounted';
 import { useSiteImages } from '@/lib/siteImages';
 import CollectionsMenu from '@/components/layout/CollectionsMenu';
 import ShopMenu from '@/components/layout/ShopMenu';
+import PromoMenu from '@/components/layout/PromoMenu';
 import FullMenu from '@/components/layout/FullMenu';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
@@ -223,7 +224,10 @@ const Header = () => {
   // Máy tính: 1–2 chương trình hiện thẳng tên; từ 3 trở lên gộp thành 1 mục SALE có danh sách (menu không bị tràn).
   const promoLinks = promotions.map((p) => ({ id: `PROMO-${p.id}`, to: promotionHref(p), label: p.name.toUpperCase() }));
   const promoGrouped = promoLinks.length > 2;
-  const [isPromoOpen, setIsPromoOpen] = useState(false);
+  // Menu lớn của chương trình đang mở: id mục menu (`PROMO-<id>`), 'SALE' (gộp tất cả) hoặc null
+  const [promoMenu, setPromoMenu] = useState(null);
+  const isPromoOpen = promoMenu !== null;
+  const promoMenuItems = promoMenu === 'SALE' ? promotions : promotions.filter((p) => `PROMO-${p.id}` === promoMenu);
 
   const navLinks = [
     { id: 'SHOP', to: '/shop', label: t('nav.shop') },
@@ -234,7 +238,7 @@ const Header = () => {
   // Menu lớn SHOP / COLLECTIONS: mở khi rê chuột vào chữ, đóng khi chuột rời thanh menu,
   // rê sang mục khác / SEARCH, bấm Esc hoặc chọn 1 link
   const [isCollectionsOpen, setIsCollectionsOpen] = useState(false);
-  const megaOpen = isShopHovered || isCollectionsOpen;
+  const megaOpen = isShopHovered || isCollectionsOpen || isPromoOpen;
 
   /**
    * Logo lớn đầu trang chủ: vừa vào trang → logo nằm GIỮA màn hình, phóng to; cuộn xuống → bay nhanh lên giữa thanh menu.
@@ -249,16 +253,16 @@ const Header = () => {
   const desktopScale = Math.min(5, (windowWidth * 0.55) / LOGO_W_DESKTOP);
   const mobileScale = Math.min(4, (windowWidth * 0.8) / LOGO_W_MOBILE);
   const logoTransition = { duration: 0.35, ease: [0.33, 1, 0.68, 1] }; // nhanh, êm cuối đường
-  const closeMega = () => { setIsShopHovered(false); setIsCollectionsOpen(false); setIsPromoOpen(false); };
+  const closeMega = () => { setIsShopHovered(false); setIsCollectionsOpen(false); setPromoMenu(null); };
   useEffect(() => {
     if (!megaOpen) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') { setIsShopHovered(false); setIsCollectionsOpen(false); } };
+    const onKey = (e) => { if (e.key === 'Escape') { setIsShopHovered(false); setIsCollectionsOpen(false); setPromoMenu(null); } };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [megaOpen]);
   // Mỗi lúc chỉ mở 1 phần: rê vào SHOP / COLLECTIONS thì đóng ô tìm kiếm (và ngược lại, xem nút SEARCH)
   const onNavEnter = (label) => {
-    setIsPromoOpen(label === 'SALE');
+    setPromoMenu(label === 'SALE' || String(label).startsWith('PROMO-') ? label : null);
     setIsShopHovered(label === 'SHOP');
     setIsCollectionsOpen(label === 'COLLECTIONS');
     cancelCloseSearch();
@@ -324,6 +328,7 @@ const Header = () => {
 
         <ShopMenu open={isShopHovered} glass={overMedia} onClose={() => setIsShopHovered(false)} />
         <CollectionsMenu open={isCollectionsOpen} glass={overMedia} onClose={() => setIsCollectionsOpen(false)} />
+        <PromoMenu open={isPromoOpen} glass={overMedia} promotions={promoMenuItems} onClose={() => setPromoMenu(null)} />
 
         {isHelpPage ? (
           /* Trang Trợ giúp: thanh tối giản — nút menu 2 gạch bên trái, TÌM KIẾM có gạch chân bên phải
@@ -362,34 +367,25 @@ const Header = () => {
 
               {/* Desktop Nav */}
               <nav className="hidden lg:flex items-center gap-10 h-8">
+                {/* Chương trình khuyến mãi: rê chuột → menu lớn (tên + các mức giảm), cùng kiểu SHOP / COLLECTIONS */}
                 {promoGrouped ? (
-                  <div className="relative h-full flex items-center" onMouseEnter={() => onNavEnter('SALE')}>
-                    <button type="button" aria-expanded={isPromoOpen} aria-haspopup="true"
-                      onClick={() => setIsPromoOpen((o) => !o)}
-                      className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}>
-                      <span className={isPromoOpen ? 'underline underline-offset-4' : ''}>{t('promo.sale')}</span>
-                    </button>
-                    {isPromoOpen && (
-                      <div className="absolute left-0 top-full min-w-[220px] bg-white border border-[#E5E5E5] shadow-lg py-2">
-                        {promoLinks.map((link) => (
-                          <Link key={link.id} href={link.to} onClick={closeMega}
-                            className="block px-4 py-2 text-[11px] uppercase tracking-normal text-[#111] hover:bg-[#F5F5F5] truncate">
-                            {link.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  <button type="button" aria-expanded={promoMenu === 'SALE'} aria-haspopup="true"
+                    onMouseEnter={() => onNavEnter('SALE')}
+                    onClick={() => setPromoMenu((m) => (m === 'SALE' ? null : 'SALE'))}
+                    className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}>
+                    <span className={promoMenu === 'SALE' ? 'underline underline-offset-4' : ''}>{t('promo.sale')}</span>
+                  </button>
                 ) : promoLinks.map((link) => (
                   <Link
                     key={link.id}
                     href={link.to}
-                    title={link.label}
+                    aria-haspopup="true"
+                    aria-expanded={promoMenu === link.id}
                     className={`text-[11px] font-normal uppercase tracking-normal transition-colors duration-300 ${textColor} ${hoverColor} h-full flex items-center`}
                     onMouseEnter={() => onNavEnter(link.id)}
                     onClick={closeMega}
                   >
-                    <span className={`block max-w-[160px] truncate ${location === link.to ? 'underline underline-offset-4' : ''}`}>{link.label}</span>
+                    <span className={`block max-w-[160px] truncate ${promoMenu === link.id || location === link.to ? 'underline underline-offset-4' : ''}`}>{link.label}</span>
                   </Link>
                 ))}
                 {navLinks.map((link) => (

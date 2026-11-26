@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import ProductCard from '@/components/ProductCard';
 import SiteImage from '@/components/ui/SiteImage';
 import Spinner from '@/components/ui/Spinner';
-import Dropdown from '@/components/ui/Dropdown';
+import SideDrawer from '@/components/ui/SideDrawer';
+import FilterSidebar from '@/components/FilterSidebar';
+import SortSidebar from '@/components/SortSidebar';
+import { filterProducts } from '@/utils/productFilters';
 import { GAP_X } from '@/components/shop/ShopBlocks';
 import { getPromotionAPI, previewPromotionAPI } from '@/api/promotionApi';
 import { calcDiscount } from '@/utils/formatCurrency';
@@ -19,7 +22,8 @@ const formatVnTime = (iso, lang) => new Intl.DateTimeFormat(lang === 'en' ? 'en-
   timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric',
 }).format(new Date(iso));
 
-const SORTS = ['default', 'discount', 'priceAsc', 'priceDesc'];
+/** Bộ lọc ban đầu — cùng khóa với trang Shop (FilterSidebar / SortSidebar). */
+const NO_FILTERS = { discount: '', gender: '', category: '', sizes: '', availability: '', sort: '', order: '' };
 
 /** Chuẩn hóa để tìm kiếm không phân biệt dấu / hoa thường: "HÔTEL Đen" → "hotel den". */
 const fold = (s = '') => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
@@ -72,16 +76,26 @@ function Countdown({ endsAt, onEnd, live }) {
  * Trang chương trình khuyến mãi — phong cách tạp chí tối giản: banner tràn màn hình, chữ lớn, lưới sản phẩm thoáng.
  * Hết giờ khi khách đang xem → tự chuyển sang thông báo "đã kết thúc" (giá khuyến mãi không còn hiệu lực).
  */
-export default function PromotionPage({ slug, previewId, initial, initialStatus }) {
+export default function PromotionPage({ slug, previewId, initial, initialStatus, initialDiscount = '' }) {
   const { t, lang } = useT();
   const router = useRouter();
   const mounted = useHasMounted();
   const [data, setData] = useState(initial);
   const [status, setStatus] = useState(initialStatus);
   const [ended, setEnded] = useState(false);
-  const [sort, setSort] = useState('default');
-  const [pct, setPct] = useState('all'); // lọc theo mức giảm: 'all' | số %
-  const [query, setQuery] = useState(''); // tìm theo tên sản phẩm trong chương trình
+  // Lọc / sắp xếp dùng chung khung với trang Shop; lọc ngay trên trình duyệt (đã có đủ sản phẩm của chương trình)
+  const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, discount: initialDiscount })); // ?discount=50 từ menu
+  const [showFilter, setShowFilter] = useState(false);
+  const [showSort, setShowSort] = useState(false);
+  const [query, setQuery] = useState(''); // ô tìm kiếm bên trái thanh Lọc · Sắp xếp (theo tên sản phẩm)
+  const [searchOpen, setSearchOpen] = useState(false); // ban đầu chỉ chữ "TÌM KIẾM"; bấm vào mới hiện ô nhập
+  const setFilter = (k, v) => setFilters((f) => ({ ...f, [k]: v }));
+  const clearFilters = () => setFilters(NO_FILTERS);
+  const sortValue = filters.sort ? `${filters.sort}-${filters.order}` : 'position-asc';
+  const onSortChange = (val, extra = {}) => {
+    const [sort, order] = val.split('-');
+    setFilters((f) => ({ ...f, sort, order, ...extra }));
+  };
 
   // Xem trước (admin) hoặc server không lấy được (backend chậm) → tải ở trình duyệt
   const needsClientLoad = Boolean(previewId) || (!initial && initialStatus !== 404);
@@ -95,7 +109,6 @@ export default function PromotionPage({ slug, previewId, initial, initialStatus 
   }, [needsClientLoad, previewId, slug]);
 
   const promo = data?.promotion;
-  const off = (p) => calcDiscount(p.price, p.originalPrice);
   // Các mức giảm THỰC CÓ trong chương trình (vd 50%, 30%, 10%) → lựa chọn lọc, cao trước
   const levels = useMemo(
     () => [...new Set((data?.products || []).map((p) => calcDiscount(p.price, p.originalPrice)).filter((n) => n > 0))].sort((a, b) => b - a),
@@ -104,14 +117,8 @@ export default function PromotionPage({ slug, previewId, initial, initialStatus 
   const total = data?.products?.length || 0;
   const products = useMemo(() => {
     const words = fold(query).split(/\s+/).filter(Boolean);
-    const list = (data?.products || [])
-      .filter((p) => pct === 'all' || calcDiscount(p.price, p.originalPrice) === Number(pct))
-      .filter((p) => { const name = fold(p.name); return words.every((w) => name.includes(w)); });
-    if (sort === 'discount') list.sort((a, b) => off(b) - off(a));
-    if (sort === 'priceAsc') list.sort((a, b) => a.price - b.price);
-    if (sort === 'priceDesc') list.sort((a, b) => b.price - a.price);
-    return list;
-  }, [data, sort, pct, query]);
+    return filterProducts(data?.products || [], filters).filter((p) => { const name = fold(p.name); return words.every((w) => name.includes(w)); });
+  }, [data, filters, query]);
 
   const onEnd = useCallback(() => {
     if (previewId) return;
@@ -201,65 +208,63 @@ export default function PromotionPage({ slug, previewId, initial, initialStatus 
       </section>
 
 
-      {/* Thanh công cụ: nút bo tròn viền xám nhạt (rê / chọn → đậm) — lọc mức giảm (bấm lại để bỏ) · tìm kiếm · sắp xếp */}
-      <div className="px-1.5 sm:px-2 lg:px-[11vw] py-5 lg:py-7 flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-6">
-        {levels.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <span className="shrink-0 mr-2 text-[11px] uppercase tracking-[0.08em] text-[#8A8A8A]">{t('promo.filterBy')}</span>
-            {levels.map((n) => {
-              const on = String(pct) === String(n);
-              return (
-                <button key={n} type="button" aria-pressed={on} onClick={() => setPct(on ? 'all' : String(n))}
-                  className={`h-10 shrink-0 inline-flex items-center gap-2 rounded-full border px-5 text-[11px] font-medium uppercase tracking-[0.08em] transition-colors ${
-                    on ? 'border-[#111] bg-[#111] text-white' : 'border-[#DADADA] bg-white text-[#111] hover:border-[#111]'}`}>
-                  -{n}%
-                  {on && (
-                    <svg width="8" height="8" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                      <path d="M1 1l8 8M9 1l-8 8" />
-                    </svg>
-                  )}
-                </button>
-              );
-            })}
+      {/* Thanh Lọc · Sắp xếp — giống trang Shop; bên trái là ô tìm kiếm sản phẩm trong chương trình */}
+      <div className="px-1.5 sm:px-2 lg:px-[11vw]">
+          <div className="flex items-center justify-between py-4 border-b border-gray-200">
+          {!searchOpen && !query ? (
+          <div className="min-w-0 flex-1 mr-6">
+            <button type="button" onClick={() => setSearchOpen(true)}
+              className="text-[10px] font-bold text-black uppercase tracking-normal hover:opacity-70 transition-colors">
+              {t('side.search')}
+            </button>
           </div>
-        )}
-
-        <div className="flex items-center gap-2 lg:ml-auto">
-          <label className="group flex h-10 flex-1 lg:flex-none lg:w-72 items-center gap-2.5 rounded-full border border-[#DADADA] bg-white px-5 transition-colors hover:border-[#111] focus-within:border-[#111]">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" className="-ml-0.5 shrink-0 text-[#8A8A8A] group-focus-within:text-[#111] transition-colors">
+          ) : (
+          <label className="flex min-w-0 flex-1 items-center gap-2 mr-6">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="shrink-0 text-black">
               <circle cx="11" cy="11" r="6" /><line x1="15.5" y1="15.5" x2="19" y2="19" />
             </svg>
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('promo.searchPh')} aria-label={t('promo.searchPh')}
-              className="w-full bg-transparent text-[12px] text-[#111] placeholder:uppercase placeholder:text-[11px] placeholder:tracking-[0.08em] placeholder:text-[#8A8A8A] focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
+            {/* Bỏ trống rồi bấm ra ngoài → thu lại thành chữ "TÌM KIẾM" */}
+            <input type="search" autoFocus value={query} onBlur={() => { if (!query.trim()) { setQuery(''); setSearchOpen(false); } }} onChange={(e) => setQuery(e.target.value)} placeholder={t('promo.searchPh')} aria-label={t('promo.searchPh')}
+              className="w-full min-w-0 bg-transparent text-[10px] font-bold uppercase tracking-normal text-black placeholder:text-[#8A8A8A] focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
             {query && (
-              <button type="button" onClick={() => setQuery('')} aria-label={t('promo.searchClear')} className="shrink-0 p-0.5 text-[#111] hover:opacity-60">
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { setQuery(''); setSearchOpen(false); }} aria-label={t('promo.searchClear')} className="shrink-0 p-0.5 text-black hover:opacity-60">
                 <svg width="9" height="9" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M1 1l8 8M9 1l-8 8" /></svg>
               </button>
             )}
           </label>
-          <Dropdown variant="pill" label={t('promo.sortBy')} prefix={`${t('promo.sortBy')}:`} value={sort} onChange={setSort}
-            options={SORTS.map((x) => ({ value: x, label: t(`promo.sort.${x}`) }))} />
+          )}
+          <div className="flex shrink-0 items-center gap-6">
+            <button type="button" onClick={() => setShowFilter(true)}
+              className="text-[10px] font-bold text-black uppercase tracking-normal hover:opacity-70 transition-colors">
+              {t('shopPage.filter')}
+            </button>
+            <button type="button" onClick={() => setShowSort(true)}
+              className="text-[10px] font-bold text-black uppercase tracking-normal hover:opacity-70 transition-colors">
+              {t('shopPage.sortBy')}
+            </button>
+          </div>
         </div>
-      </div>
+        </div>
 
-      {(query.trim() || pct !== 'all') && products.length > 0 && (
-        <p className="px-1.5 sm:px-2 lg:px-[11vw] text-[11px] sm:text-[12px] uppercase tracking-[0.06em] text-[#111]">
-          {t('promo.countOf', { n: products.length, total })}
-        </p>
-      )}
+      <SideDrawer open={showFilter} onClose={() => setShowFilter(false)}>
+        <FilterSidebar filters={filters} setFilter={setFilter} clearFilters={clearFilters} discount={{ title: promo.name, levels }} onClose={() => setShowFilter(false)} />
+      </SideDrawer>
+      <SideDrawer open={showSort} onClose={() => setShowSort(false)}>
+        <SortSidebar sortValue={sortValue} onSortChange={onSortChange} filters={filters} setFilter={setFilter} onClose={() => setShowSort(false)} />
+      </SideDrawer>
 
       {products.length === 0 ? (
         <div className="px-4 py-20 text-center text-[11px] uppercase tracking-[0.04em] text-[#6B6B6B]">
           <p>{total === 0 ? t('promo.noProducts') : t('promo.noMatch')}</p>
           {total > 0 && (
-            <button type="button" onClick={() => { setQuery(''); setPct('all'); }}
+            <button type="button" onClick={() => { clearFilters(); setQuery(''); setSearchOpen(false); }}
               className="mt-4 border-b border-[#111] pb-0.5 text-[#111] hover:opacity-60 transition-opacity">
               {t('promo.clearFilters')}
             </button>
           )}
         </div>
       ) : (
-        <div className={`px-1.5 sm:px-2 lg:px-[11vw] pt-4 lg:pt-[1.5vw] grid grid-cols-2 lg:grid-cols-4 ${GAP_X} gap-y-6 lg:gap-y-[3vw]`}>
+        <div className={`px-1.5 sm:px-2 lg:px-[11vw] pt-5 lg:pt-[3vw] grid grid-cols-2 lg:grid-cols-4 ${GAP_X} gap-y-6 lg:gap-y-[3vw]`}>
           {products.map((p) => (
             <ProductCard key={p._id} product={p} tone="studio" fit="contain"
               imageSizes="(min-width: 1024px) 20vw, 50vw" />

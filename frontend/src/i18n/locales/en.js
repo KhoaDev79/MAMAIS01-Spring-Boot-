@@ -100,7 +100,7 @@ const en = {
     contact: 'Contact',
   },
   shop: {
-    filter: { title: 'FILTER', gender: 'GENDER', category: 'CATEGORY', size: 'SIZE', clear: 'CLEAR', apply: 'APPLY' },
+    filter: { title: 'FILTER', promotion: 'PROMOTION', gender: 'GENDER', category: 'CATEGORY', size: 'SIZE', clear: 'CLEAR', apply: 'APPLY' },
     sortPanel: { title: 'SORT BY', availability: 'AVAILABILITY', options: 'SORT OPTIONS' },
     genders: { nam: 'Men', nu: 'Women', unisex: 'Unisex' },
     productCategories: { TEES: 'Tees', SHORTS: 'Shorts', SHIRTS: 'Shirts', PANTS: 'Trousers', HOODIES: 'Hoodies', SWEATERS: 'Sweaters', OUTERWEAR: 'Outerwear', ACCESSORIES: 'Accessories' },

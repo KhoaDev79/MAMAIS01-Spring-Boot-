@@ -100,7 +100,7 @@ const vi = {
     contact: 'Liên hệ',
   },
   shop: {
-    filter: { title: 'BỘ LỌC', gender: 'GIỚI TÍNH', category: 'DANH MỤC', size: 'SIZE', clear: 'XÓA', apply: 'ÁP DỤNG' },
+    filter: { title: 'BỘ LỌC', promotion: 'CHƯƠNG TRÌNH', gender: 'GIỚI TÍNH', category: 'DANH MỤC', size: 'SIZE', clear: 'XÓA', apply: 'ÁP DỤNG' },
     sortPanel: { title: 'SẮP XẾP', availability: 'TÌNH TRẠNG', options: 'SẮP XẾP THEO' },
     genders: { nam: 'Nam', nu: 'Nữ', unisex: 'Unisex' },
     productCategories: { TEES: 'Áo thun', SHORTS: 'Quần short', SHIRTS: 'Áo sơ mi', PANTS: 'Quần dài', HOODIES: 'Hoodie', SWEATERS: 'Áo len', OUTERWEAR: 'Áo khoác', ACCESSORIES: 'Phụ kiện' },

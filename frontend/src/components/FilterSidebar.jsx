@@ -2,7 +2,11 @@
 import { SIZES, CATEGORIES, GENDERS, AVAILABILITY } from '@/utils/constants';
 import { useT } from '@/i18n/LanguageProvider';
 
-const FilterSidebar = ({ filters, setFilter, clearFilters, onClose }) => {
+/**
+ * promotions: chương trình khuyến mãi đang chạy → thêm mục lọc "Chương trình" (trang Shop; bấm → mở trang chương trình). Rỗng → ẩn.
+ * discount: { title, levels } — trang 1 chương trình: tên chương trình + các mức giảm thực có (chọn nhiều, khóa 'discount').
+ */
+const FilterSidebar = ({ filters, setFilter, clearFilters, onClose, promotions = [], discount = null }) => {
   const { t } = useT();
   return (
     <>
@@ -22,7 +26,57 @@ const FilterSidebar = ({ filters, setFilter, clearFilters, onClose }) => {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
+        {/* Trang chương trình: tên chương trình + các mức giảm (vd -60%, -50%) */}
+        {discount?.levels?.length > 0 && (
+          <div className="px-5 py-6 sm:p-8 border-b border-black text-center">
+            <p className="text-[11px] font-semibold sm:font-bold text-black uppercase tracking-normal mb-4 sm:mb-6">{discount.title}</p>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {discount.levels.map((n) => {
+                const current = filters.discount ? filters.discount.split(',') : [];
+                const active = current.includes(String(n));
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFilter('discount', (active ? current.filter((x) => x !== String(n)) : [...current, String(n)]).join(','))}
+                    className={`py-2.5 sm:py-3 text-[10px] font-medium sm:font-bold border transition-all duration-300 ${
+                      active ? 'border-black bg-black text-white shadow-md' : 'border-gray-200 text-black hover:border-black'
+                    }`}
+                  >
+                    -{n}%
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
+        {/* PROMOTION — chỉ hiện khi đang có chương trình khuyến mãi */}
+        {promotions.length > 0 && (
+          <div className="px-5 py-6 sm:p-8 border-b border-black text-center">
+            <p className="text-[11px] font-semibold sm:font-bold text-black uppercase tracking-normal mb-4 sm:mb-6">{t('shop.filter.promotion')}</p>
+            <div className="flex flex-col gap-2">
+              {promotions.map((p) => {
+                const active = filters.promotion === p.slug;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFilter('promotion', active ? '' : p.slug)}
+                    className={`flex items-center justify-between gap-3 px-3 py-2.5 sm:p-3 border text-left transition-all duration-300 ${
+                      active ? 'border-black bg-black text-white shadow-sm' : 'border-gray-200 text-black hover:border-black'
+                    }`}
+                  >
+                    <span className="text-[10px] uppercase font-medium sm:font-semibold tracking-normal truncate">{p.name}</span>
+                    {p.maxPercent > 0 && <span className={`shrink-0 text-[10px] font-semibold ${active ? 'text-white' : 'text-[#D0021B]'}`}>-{p.maxPercent}%</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* GENDER */}
         <div className="px-5 py-6 sm:p-8 border-b border-black text-center">

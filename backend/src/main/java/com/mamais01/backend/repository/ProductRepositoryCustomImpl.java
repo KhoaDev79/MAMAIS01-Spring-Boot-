@@ -75,11 +75,34 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
             Boolean isFeatured,
             Boolean isAdmin,
             Pageable pageable) {
+        return findProductsWithFilters(search, semanticIds, collectionId, null, categories, genders, conditions, availability,
+                minPrice, maxPrice, sizes, isFeatured, isAdmin, pageable);
+    }
+
+    @Override
+    public Page<Product> findProductsWithFilters(
+            String search,
+            List<String> semanticIds,
+            String collectionId,
+            java.util.Collection<String> onlyIds,
+            List<String> categories,
+            List<String> genders,
+            List<String> conditions,
+            String availability,
+            Double minPrice,
+            Double maxPrice,
+            List<String> sizes,
+            Boolean isFeatured,
+            Boolean isAdmin,
+            Pageable pageable) {
 
         Query query = new Query();
         query.addCriteria(Criteria.where("deletedAt").is(null)); // xóa mềm (7.2): không hiện ở đâu, kể cả trang quản trị
         if (collectionId != null && !collectionId.isBlank()) {
             query.addCriteria(Criteria.where("collectionIds").is(collectionId.trim())); // sản phẩm thuộc bộ sưu tập
+        }
+        if (onlyIds != null) {
+            query.addCriteria(Criteria.where("id").in(onlyIds)); // vd sản phẩm thuộc 1 chương trình khuyến mãi
         }
 
         if (isAdmin == null || !isAdmin) {

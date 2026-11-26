@@ -54,6 +54,16 @@ public class ProductService {
             String availability, String minPrice, String maxPrice, String sizes,
             String sort, String order, int page, int limit,
             String featured, String admin, String collection) {
+        return getProducts(search, category, gender, condition, availability, minPrice, maxPrice, sizes, sort, order,
+                page, limit, featured, admin, collection, null);
+    }
+
+    /** Như trên, thêm {@code onlyIds}: chỉ lấy sản phẩm có id trong danh sách (null = không lọc). */
+    public Page<Product> getProducts(
+            String search, String category, String gender, String condition,
+            String availability, String minPrice, String maxPrice, String sizes,
+            String sort, String order, int page, int limit,
+            String featured, String admin, String collection, java.util.Collection<String> onlyIds) {
 
         List<String> categoryList = category != null ? List.of(category.split(",")) : null;
         List<String> genderList = gender != null ? List.of(gender.split(",")) : null;
@@ -69,7 +79,7 @@ public class ProductService {
         Pageable pageable = PageRequest.of(page - 1, limit, sortObj);
 
         Page<Product> pageResult = productRepository.findProductsWithFilters(
-                search, null, collection, categoryList, genderList, conditionList, availability, minP, maxP, sizeList,
+                search, null, collection, onlyIds, categoryList, genderList, conditionList, availability, minP, maxP, sizeList,
                 isFeatured, isAdmin, pageable
         );
         if (inventoryService != null) {

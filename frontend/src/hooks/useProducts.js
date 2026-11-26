@@ -23,6 +23,7 @@ const useProducts = () => {
   const filters = {
     search: searchParams.get('search') || '',
     collection: searchParams.get('collection') || '', // id bộ sưu tập (chỉ hiện sản phẩm của bộ sưu tập đó)
+    promotion: searchParams.get('promotion') || '', // slug chương trình khuyến mãi đang chạy (chỉ sản phẩm thuộc chương trình)
     category: searchParams.get('category') || '',
     gender: searchParams.get('gender') || '',
     availability: searchParams.get('availability') || '',

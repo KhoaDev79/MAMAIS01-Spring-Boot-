@@ -71,6 +71,7 @@ public class ProductController {
             @RequestParam(required = false) String featured,
             @RequestParam(required = false) String admin,
             @RequestParam(required = false) String collection,
+            @RequestParam(required = false) String promotion,
             @AuthenticationPrincipal User viewer) {
         // ?admin=… (hiện cả sản phẩm ẩn, bỏ qua cache) chỉ dành cho admin; khách gửi lên thì bỏ qua
         if (!isAdmin(viewer)) admin = null;
@@ -78,8 +79,11 @@ public class ProductController {
 
         int p = Pagination.page(page);   // A10: page < 1 → 1
         int l = Pagination.limit(limit); // A10: limit trong khoảng 1..100
+        // ?promotion=<slug>: chỉ sản phẩm thuộc chương trình khuyến mãi đang chạy (hết giờ / không có → 0 sản phẩm)
+        final List<String> promoIds = promotion == null || promotion.isBlank() ? null
+                : promotions == null ? List.of() : promotions.activeProductIds(promotion.trim());
         java.util.function.Supplier<Object> load = () -> listBody(search, category, gender, condition, availability,
-                minPrice, maxPrice, sizes, sort, order, p, l, featured, adminParam, collection);
+                minPrice, maxPrice, sizes, sort, order, p, l, featured, adminParam, collection, promoIds);
         if (adminParam != null) return ResponseEntity.ok(load.get()); // trang quản trị: luôn đọc dữ liệu mới nhất
         Map<String, Object> params = new java.util.HashMap<>();
         params.put("search", search); params.put("category", category); params.put("gender", gender);
@@ -87,14 +91,18 @@ public class ProductController {
         params.put("maxPrice", maxPrice); params.put("sizes", sizes); params.put("sort", sort); params.put("order", order);
         params.put("page", p); params.put("limit", l); params.put("featured", featured);
         params.put("collection", collection);
+        // Khóa cache theo DANH SÁCH id (không theo slug): admin đổi sản phẩm / chương trình kết thúc → khóa mới
+        params.put("promotionIds", promoIds);
         return priced(cache.get("products", params, load));
     }
 
     private Map<String, Object> listBody(String search, String category, String gender, String condition, String availability,
                                          String minPrice, String maxPrice, String sizes, String sort, String order,
-                                         int page, int limit, String featured, String admin, String collection) {
+                                         int page, int limit, String featured, String admin, String collection,
+                                         List<String> onlyIds) {
         // Ô tìm kiếm của cửa hàng (có từ khóa, không phải trang quản trị / mục nổi bật): tìm kiếm thông minh (khớp chữ + ý nghĩa)
-        boolean smart = search != null && !search.isBlank() && admin == null && featured == null && collection == null;
+        boolean smart = search != null && !search.isBlank() && admin == null && featured == null && collection == null
+                && onlyIds == null;
         List<String> aiMatchIds = List.of();
         Page<Product> productPage;
         if (smart) {
@@ -105,7 +113,7 @@ public class ProductController {
         } else {
             productPage = productService.getProducts(
                     search, category, gender, condition, availability,
-                    minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin, collection
+                    minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin, collection, onlyIds
             );
         }
 

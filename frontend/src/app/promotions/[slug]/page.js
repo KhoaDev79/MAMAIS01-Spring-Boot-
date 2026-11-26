@@ -23,15 +23,19 @@ export async function generateMetadata({ params }) {
 /**
  * Trang chương trình khuyến mãi: banner, tên, mô tả, thời gian, sản phẩm với giá gốc / giá sau giảm / % tiết kiệm.
  * Chương trình chưa chạy / đã kết thúc → thông báo kết thúc (không còn giá khuyến mãi).
+ * `?discount=50`: lọc sẵn các món giảm 50% (bấm từ menu chương trình trên thanh điều hướng).
  * `?preview=<id>`: admin xem trước chương trình ở mọi trạng thái (trình duyệt gọi API admin bằng phiên đăng nhập).
  */
 export default async function Page({ params, searchParams }) {
   const { slug } = await params;
-  const { preview } = await searchParams;
+  const { preview, discount } = await searchParams;
   const { status, data } = preview ? { status: 0, data: null } : await getPromotion(slug);
   return (
     <PromotionPage
+      // key: bấm mức giảm khác trên menu (cùng trang) → dựng lại trang với bộ lọc mới
+      key={`${slug}:${discount || ''}`}
       slug={slug}
+      initialDiscount={/^\d+(,\d+)*$/.test(discount || '') ? discount : ''}
       previewId={preview || null}
       initial={data}
       initialStatus={status}

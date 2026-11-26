@@ -28,7 +28,7 @@ const HomePage = ({ initialLayout }) => {
   return (
     <div className="bg-white">
       {/* đang tải bố cục → nền tối 1 màn hình (như video bìa) thay vì nháy bố cục mặc định */}
-      {ready ? <PageBlocks label="MAMAÉ Atelier" blocks={blocks} naturalBanner /> : <div className="h-[100svh] bg-[#111]" />}
+      {ready ? <PageBlocks label="MAMAÉ Atelier" blocks={blocks} naturalBanner hideBannerOnMobile /> : <div className="h-[100svh] bg-[#111]" />}
       <TheNewSection href={STORY_PATH} />
     </div>
   );

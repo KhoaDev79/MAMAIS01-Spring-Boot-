@@ -453,12 +453,15 @@ const RENDER = {
  */
 /** `naturalHero`: ảnh bìa (khối hero) hiện theo tỷ lệ gốc, không giới hạn chiều cao (trang The New). */
 /** `naturalBanner`: khối banner hiện theo tỷ lệ gốc, tràn ngang, không giới hạn chiều cao (trang chủ, The New). */
-export default function PageBlocks({ blocks, label, id, naturalHero = false, naturalBanner = false }) {
+/** `hideBannerOnMobile`: ẩn các khối banner trên điện thoại (từ sm vẫn hiện) — trang chủ: điện thoại chỉ còn video bìa. */
+export default function PageBlocks({ blocks, label, id, naturalHero = false, naturalBanner = false, hideBannerOnMobile = false }) {
   return (
     <div id={id} aria-label={label} className={`${storyMono.className} bg-white text-[#111] antialiased`}>
       {blocks.map((s, i) => {
         const Block = RENDER[s.type];
-        return Block ? <Block key={`${i}-${s.type}`} s={s} type={s.type} first={i === 0} natural={naturalHero} naturalBanner={naturalBanner} /> : null;
+        if (!Block) return null;
+        const el = <Block key={`${i}-${s.type}`} s={s} type={s.type} first={i === 0} natural={naturalHero} naturalBanner={naturalBanner} />;
+        return hideBannerOnMobile && s.type === 'banner' ? <div key={`${i}-${s.type}`} className="hidden sm:block">{el}</div> : el;
       })}
     </div>
   );

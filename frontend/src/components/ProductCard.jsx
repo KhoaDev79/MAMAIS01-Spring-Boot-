@@ -190,7 +190,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
 
         {/* Thông tin: căn trái dưới khung ảnh — tên, giá (xám); rê chuột hiện các size */}
         <div className="pt-2 sm:pt-3 pb-2 text-left flex-1">
-          <h3 className={`text-[11px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal line-clamp-2 sm:line-clamp-1 ${quickAdd && inStock ? 'pr-7' : ''}`}>
+          <h3 className={`text-[11px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal truncate ${quickAdd && inStock ? 'pr-7' : ''}`}>
             {product.name}
           </h3>
           {product.promotion && product.originalPrice > product.price ? (

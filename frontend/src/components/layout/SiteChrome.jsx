@@ -21,19 +21,22 @@ const NO_CHROME = ['/contact', '/privacy'];
 /** Giữ thanh menu nhưng bỏ footer + thanh cuối (mọi màn hình; gồm cả trang con): thanh toán (không link thoát ra lúc
  * đang trả tiền), khu vực tài khoản. */
 const NO_FOOTER = ['/checkout', '/account'];
-/** Bỏ footer + thanh cuối CHỈ trên điện thoại (từ sm vẫn hiện). Hiện chưa có trang nào. */
-const NO_FOOTER_MOBILE = [];
+/** Trên điện thoại CHỈ hiện footer + thanh cuối ở các trang này (trang chủ, Trợ giúp); trang khác ẩn (từ sm vẫn hiện). */
+const FOOTER_MOBILE = ['/', '/help'];
 export default function SiteChrome({ children }) {
   const pathname = usePathname();
   if (BARE.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return <main className="flex-grow">{children}</main>;
   const noChrome = NO_CHROME.includes(pathname);
   const noFooter = noChrome || NO_FOOTER.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  const footerWrap = NO_FOOTER_MOBILE.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ? 'hidden sm:block' : 'contents';
+  const footerMobile = FOOTER_MOBILE.includes(pathname);
+  const footerWrap = footerMobile ? 'contents' : 'hidden sm:block';
+  // Điện thoại không có footer → chừa khoảng trống cuối trang để ảnh / sản phẩm không dính sát đáy màn hình
+  const mainCls = !noFooter && !footerMobile ? 'flex-grow pb-16 sm:pb-0' : 'flex-grow';
 
   return (
     <>
       {!noChrome && <Header />}
-      <main className="flex-grow">{children}</main>
+      <main className={mainCls}>{children}</main>
       {/* Trang chủ tự có khối chân trang kiểu tạp chí (THE NEW, bản tin, pháp lý) */}
       {!noFooter && (
         <div className={footerWrap}>

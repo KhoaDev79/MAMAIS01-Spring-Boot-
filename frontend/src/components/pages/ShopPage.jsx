@@ -1,9 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import useProducts from '@/hooks/useProducts';
 import FilterSidebar from '@/components/FilterSidebar';
 import SortSidebar from '@/components/SortSidebar';
+import SideDrawer from '@/components/ui/SideDrawer';
+import { useRouter } from 'next/navigation';
+import { usePromotions, promotionHref } from '@/lib/promotions';
 import { Sparkles } from 'lucide-react';
 import { track } from '@/lib/tracking/tracker';
 import { ShopGridSkeleton } from '@/components/ui/Skeleton';
@@ -42,6 +44,14 @@ const ShopPage = () => {
   const searchTerm = filters.search?.trim();
   // Đang xem 1 bộ sưu tập (bấm từ menu COLLECTIONS / trang /collections)
   const collections = useCollections();
+  const { promotions } = usePromotions(); // chương trình đang chạy → mục "Chương trình" trong khung Lọc
+  const router = useRouter();
+  // Chọn 1 chương trình trong khung Lọc → mở trang của chương trình đó (banner, đếm ngược, lọc mức giảm)
+  const filterOrOpenPromo = (k, v) => {
+    const promo = k === 'promotion' && promotions.find((p) => p.slug === v);
+    if (promo) { setShowFilter(false); router.push(promotionHref(promo)); return; }
+    setFilter(k, v);
+  };
   const currentCollection = filters.collection ? collections.find((c) => c._id === filters.collection) : null;
 
   // Ghi nhận từ khóa đã tìm (1 lần mỗi từ khóa, sau khi có kết quả) → thống kê + mục "Most searched".
@@ -65,7 +75,7 @@ const ShopPage = () => {
   // bố cục tự động để đúng kết quả khách chọn. Lỗi tải / chưa xếp → bố cục tự động.
   const loadLayout = useCallback(() => getShopLayoutAPI().then(({ data }) => data?.layout || null).catch(() => null), []);
   const { data: adminLayout } = useAsyncData(loadLayout);
-  const defaultView = sortValue === 'position-asc' && !searchTerm && !filters.collection && !filters.category && !filters.gender
+  const defaultView = sortValue === 'position-asc' && !searchTerm && !filters.collection && !filters.promotion && !filters.category && !filters.gender
     && !filters.availability && !filters.minPrice && !filters.maxPrice && !filters.sizes && !filters.colors;
 
   // extra: bộ lọc khác đổi cùng lúc (vd. nút "Xóa" của khung sắp xếp bỏ luôn lọc tình trạng hàng)
@@ -73,15 +83,6 @@ const ShopPage = () => {
     const [field, order] = val.split('-');
     setFilters({ sort: field, order, ...extra });
   };
-
-  useEffect(() => {
-    if (showFilter || showSort) {
-      document.body.classList.add('hide-chatbot');
-    } else {
-      document.body.classList.remove('hide-chatbot');
-    }
-    return () => document.body.classList.remove('hide-chatbot');
-  }, [showFilter, showSort]);
 
   return (
     <div className="min-h-screen bg-white text-black">
@@ -105,92 +106,59 @@ const ShopPage = () => {
 
       <div className="w-full">
         {/* Top Bar (Filter & Sort) */}
-        <div ref={listTopRef} className="flex items-center justify-between px-4 py-4 border-b border-gray-200 scroll-mt-20">
-          <div className="text-[10px] font-bold text-black uppercase tracking-normal min-w-0">
-            {searchTerm ? (
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="truncate">{t('shopPage.resultsFor', { q: searchTerm, n: pagination.total })}</span>
-                {aiMatchIds.length > 0 && (
-                  <span className="inline-flex items-center gap-1 font-medium normal-case text-[#6B6B6B]" title={t('shopPage.aiTitle')}>
-                    <Sparkles size={12} strokeWidth={1.75} /> {t('shopPage.aiNote')}
-                  </span>
-                )}
-              </span>
-            ) : filters.collection ? (
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="truncate">{currentCollection?.title || t('shopPage.collection')} · {t('shopPage.count', { n: pagination.total })}</span>
-                <button type="button" onClick={() => setFilter('collection', '')} className="font-medium normal-case text-[#6B6B6B] underline underline-offset-2 hover:text-black">
-                  {t('shopPage.viewAllProducts')}
-                </button>
-              </span>
-            ) : t('shopPage.count', { n: pagination.total || 0 })}
-          </div>
+        <div ref={listTopRef} className="px-1.5 sm:px-2 lg:px-[11vw] scroll-mt-20">
+          <div className="flex items-center justify-between py-4 border-b border-gray-200">
+            <div className="text-[10px] font-bold text-black uppercase tracking-normal min-w-0">
+              {searchTerm ? (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="truncate">{t('shopPage.resultsFor', { q: searchTerm, n: pagination.total })}</span>
+                  {aiMatchIds.length > 0 && (
+                    <span className="inline-flex items-center gap-1 font-medium normal-case text-[#6B6B6B]" title={t('shopPage.aiTitle')}>
+                      <Sparkles size={12} strokeWidth={1.75} /> {t('shopPage.aiNote')}
+                    </span>
+                  )}
+                </span>
+              ) : filters.collection ? (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="truncate">{currentCollection?.title || t('shopPage.collection')} · {t('shopPage.count', { n: pagination.total })}</span>
+                  <button type="button" onClick={() => setFilter('collection', '')} className="font-medium normal-case text-[#6B6B6B] underline underline-offset-2 hover:text-black">
+                    {t('shopPage.viewAllProducts')}
+                  </button>
+                </span>
+              ) : filters.promotion ? (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="truncate">{promotions.find((p) => p.slug === filters.promotion)?.name || filters.promotion} · {t('shopPage.count', { n: pagination.total || 0 })}</span>
+                  <button type="button" onClick={() => setFilter('promotion', '')} className="font-medium normal-case text-[#6B6B6B] underline underline-offset-2 hover:text-black">
+                    {t('shopPage.viewAllProducts')}
+                  </button>
+                </span>
+              ) : t('shopPage.count', { n: pagination.total || 0 })}
+            </div>
 
-          <div className="flex items-center gap-6">
-            <button
-              onClick={() => setShowFilter(true)}
-              className="text-[10px] font-bold text-black uppercase tracking-normal flex items-center gap-2 hover:opacity-70 transition-colors"
-            >
-              {t('shopPage.filter')}
-            </button>
-            <button
-              onClick={() => setShowSort(true)}
-              className="text-[10px] font-bold text-black uppercase tracking-normal flex items-center gap-2 hover:opacity-70 transition-colors"
-            >
-              {t('shopPage.sortBy')}
-            </button>
+            <div className="flex items-center gap-6">
+              <button
+                onClick={() => setShowFilter(true)}
+                className="text-[10px] font-bold text-black uppercase tracking-normal flex items-center gap-2 hover:opacity-70 transition-colors"
+              >
+                {t('shopPage.filter')}
+              </button>
+              <button
+                onClick={() => setShowSort(true)}
+                className="text-[10px] font-bold text-black uppercase tracking-normal flex items-center gap-2 hover:opacity-70 transition-colors"
+              >
+                {t('shopPage.sortBy')}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Filter Drawer */}
-        <AnimatePresence>
-          {showFilter && (
-            <>
-              {/* Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowFilter(false)}
-                className="fixed inset-0 bg-black/30 z-[60]"
-              />
-              {/* Drawer */}
-              <motion.div
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'tween', duration: 0.3 }}
-                className="fixed top-0 right-0 h-full w-[400px] max-w-full bg-white z-[70] flex flex-col shadow-2xl"
-              >
-                 <FilterSidebar filters={filters} setFilter={setFilter} clearFilters={clearFilters} onClose={() => setShowFilter(false)} />
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
-
-        {/* Sort Drawer */}
-        <AnimatePresence>
-          {showSort && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setShowSort(false)}
-                className="fixed inset-0 bg-black/30 z-[60]"
-              />
-              <motion.div
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'tween', duration: 0.3 }}
-                className="fixed top-0 right-0 h-full w-[400px] max-w-full bg-white z-[70] flex flex-col shadow-2xl"
-              >
-                 <SortSidebar sortValue={sortValue} onSortChange={handleSortChange} filters={filters} setFilter={setFilter} onClose={() => setShowSort(false)} />
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+        {/* Khung trượt Lọc / Sắp xếp (dùng chung với trang khuyến mãi) */}
+        <SideDrawer open={showFilter} onClose={() => setShowFilter(false)}>
+          <FilterSidebar filters={filters} setFilter={filterOrOpenPromo} clearFilters={clearFilters} promotions={promotions} onClose={() => setShowFilter(false)} />
+        </SideDrawer>
+        <SideDrawer open={showSort} onClose={() => setShowSort(false)}>
+          <SortSidebar sortValue={sortValue} onSortChange={handleSortChange} filters={filters} setFilter={setFilter} onClose={() => setShowSort(false)} />
+        </SideDrawer>
 
         {/* Main content */}
         <div className="w-full">

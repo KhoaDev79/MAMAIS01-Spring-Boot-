@@ -196,6 +196,19 @@ public class PromotionPricing {
         return out;
     }
 
+    /**
+     * Id sản phẩm thuộc chương trình đang ACTIVE có slug này (bộ lọc "Chương trình" ở trang Shop), đã sắp xếp.
+     * Chương trình không tồn tại / chưa bắt đầu / đã kết thúc → danh sách rỗng (lọc ra 0 sản phẩm).
+     */
+    public List<String> activeProductIds(String slug) {
+        Instant now = Instant.now();
+        return liveRules().stream()
+                .filter(r -> r.slug() != null && r.slug().equals(slug) && r.status(now) == PromotionStatus.ACTIVE)
+                .findFirst()
+                .map(r -> r.items().keySet().stream().sorted().toList())
+                .orElse(List.of());
+    }
+
     public static Map<String, Object> publicView(Rule r) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", r.id());
