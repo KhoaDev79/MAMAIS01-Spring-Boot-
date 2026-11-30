@@ -12,6 +12,8 @@ import { track } from '@/lib/tracking/tracker';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
 import SizeSelector from '@/components/SizeSelector';
+import FieldError from '@/components/ui/FieldError';
+import { focusInvalid } from '@/utils/fieldErrors';
 import ProductLoading from '@/components/product/ProductLoading';
 import { getPreview } from '@/lib/productPreview';
 import Button from '@/components/ui/Button';
@@ -47,17 +49,21 @@ const Accordion = ({ title, children }) => {
   );
 };
 
-const CustomSizeSelector = ({ variants, selectedSize, onChange }) => {
+/** isOpen / setIsOpen do trang giữ: bấm Thêm vào giỏ khi chưa chọn size → tự mở danh sách size. */
+const CustomSizeSelector = ({ variants, selectedSize, onChange, isOpen, setIsOpen, invalid, errorId }) => {
   const { t } = useT();
-  const [isOpen, setIsOpen] = useState(false);
   
   return (
     <div className="relative w-full h-full">
       <button 
+        type="button"
+        id="pdp-size"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full h-full border border-gray-200 p-3 sm:p-4 flex justify-between items-center bg-white"
+        aria-expanded={isOpen}
+        aria-describedby={invalid ? errorId : undefined}
+        className={`w-full h-full border p-3 sm:p-4 flex justify-between items-center bg-white transition-colors ${invalid ? 'field-invalid' : 'border-gray-200'}`}
       >
-        <span className="text-[10px] uppercase tracking-normal text-gray-700">
+        <span className={`text-[10px] uppercase tracking-normal ${invalid ? 'text-[#DC2626]' : 'text-gray-700'}`}>
           {selectedSize || t('product.selectSize')}
         </span>
         <svg 
@@ -157,7 +163,16 @@ const ProductDetailPage = ({ initialProduct = null }) => {
   const [preview] = useState(() => getPreview(slug));
   // Đã chạy trên trình duyệt chưa: trên server + lần vẽ đầu (hydrate) chưa biết danh sách yêu thích (lưu ở localStorage)
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
-  const [selectedSize, setSelectedSize] = useState('');
+  const [selectedSize, setSelectedSizeState] = useState('');
+  const [sizeOpen, setSizeOpen] = useState(false);
+  const [sizeError, setSizeError] = useState('');
+  const setSelectedSize = (v) => { setSelectedSizeState(v); setSizeError(''); };
+  // Chưa chọn size → ô size tô đỏ + rung + mở sẵn danh sách size, kèm dòng nhắc ngay dưới
+  const requireSize = () => {
+    setSizeError(t('product.selectSizeFirst'));
+    setSizeOpen(true);
+    requestAnimationFrame(() => focusInvalid('pdp-size'));
+  };
   const [qty, setQty] = useState(1);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [showCartModal, setShowCartModal] = useState(false);
@@ -235,7 +250,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
 
   const handleIncrease = () => {
     if (!selectedVariant) {
-      toast.error(t('product.selectSizeFirst'));
+      requireSize();
       return;
     }
     if (qty < selectedVariant.stock) {
@@ -262,7 +277,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
   };
 
   const handleAddToCart = () => {
-    if (!size) { toast.error(t('product.selectSizeFirst')); return; }
+    if (!size) { requireSize(); return; }
     if (!isVariantInStock) { toast.error(noSize ? t('product.soldOutItem') : t('product.soldOutSize')); return; }
     
     const addedItem = {
@@ -283,7 +298,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
   };
 
   const handleBuyNow = () => {
-    if (!size) { toast.error(t('product.selectSizeFirst')); return; }
+    if (!size) { requireSize(); return; }
     if (!isVariantInStock) { toast.error(noSize ? t('product.soldOutItem') : t('product.soldOutSize')); return; }
     
     const added = addToCart({
@@ -366,6 +381,10 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                       variants={product.variants} 
                       selectedSize={selectedSize} 
                       onChange={setSelectedSize} 
+                      isOpen={sizeOpen}
+                      setIsOpen={setSizeOpen}
+                      invalid={!!sizeError}
+                      errorId="pdp-size-error"
                     />
                   </div>
                 )}
@@ -380,6 +399,8 @@ const ProductDetailPage = ({ initialProduct = null }) => {
                   </div>
                 </div>
               </div>
+
+              <FieldError id="pdp-size-error">{sizeError}</FieldError>
 
               {/* Action buttons */}
               <div className="flex flex-col gap-3 mt-8 mb-8">

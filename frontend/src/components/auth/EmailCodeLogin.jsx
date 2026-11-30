@@ -7,6 +7,8 @@ import { emailCodeAPI, verifyEmailCodeAPI, updateMeAPI } from '@/api/authApi';
 import useAuthStore from '@/store/useAuthStore';
 import CodeInput from '@/components/auth/CodeInput';
 import { GOOGLE_ENABLED } from '@/components/GoogleProvider';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 
 const RESEND_SECONDS = 60;
 
@@ -43,7 +45,8 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
   const [lastName, setLastName] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''); // lỗi chung (Google, lưu họ tên) → hộp đỏ trên form
+  const fe = useFieldErrors('login');     // lỗi từng ô (email, mã, tên, họ) → khung đỏ + focus ô đó
   const [wait, setWait] = useState(0);
   const codeRef = useRef(null);
   const firstNameRef = useRef(null);
@@ -66,7 +69,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
   const sendCode = async (e) => {
     e?.preventDefault();
     const value = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) { setError(t('auth.invalidEmail')); return; }
+    if (!fe.show({ email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? '' : t('auth.invalidEmail') })) return;
     setBusy(true); setError('');
     try {
       await emailCodeAPI(value);
@@ -75,7 +78,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (err) {
-      setError(err.response?.data?.message || t('auth.sendFail'));
+      fe.show({ email: err.response?.data?.message || t('auth.sendFail') });
     } finally {
       setBusy(false);
     }
@@ -86,8 +89,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
     e?.preventDefault();
     const fn = firstName.trim();
     const ln = lastName.trim();
-    if (!fn) { setError(t('auth.needFirst')); return; }
-    if (!ln) { setError(t('auth.needLast')); return; }
+    if (!fe.show({ firstname: fn ? '' : t('auth.needFirst'), lastname: ln ? '' : t('auth.needLast') })) return;
     setBusy(true); setError('');
     try {
       const name = `${ln} ${fn}`; // kiểu Việt Nam: Họ Tên
@@ -104,21 +106,21 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
   // Gửi lại mã (từ màn nhập mã)
   const resendCode = async (e) => {
     e?.preventDefault();
-    setBusy(true); setError('');
+    setBusy(true); setError(''); fe.reset();
     try {
       await emailCodeAPI(email.trim());
       setCode('');
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (err) {
-      setError(err.response?.data?.message || t('auth.sendFail'));
+      fe.show({ code: err.response?.data?.message || t('auth.sendFail') });
     } finally {
       setBusy(false);
     }
   };
 
   const verify = async (value) => {
-    if (!/^\d{6}$/.test(value)) { setError(t('auth.needCode')); return; }
+    if (!fe.show({ code: /^\d{6}$/.test(value) ? '' : t('auth.needCode') })) return;
     setBusy(true); setError('');
     try {
       const { data } = await verifyEmailCodeAPI({ email: email.trim(), code: value });
@@ -131,9 +133,9 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
       }
       onDone(data);
     } catch (err) {
-      setError(err.response?.data?.message || t('auth.loginFail'));
+      // Mã sai / hết hạn → báo ngay dưới 6 ô, xóa mã cũ, focus lại để nhập lại
       setCode('');
-      setTimeout(() => codeRef.current?.focus(), 50);
+      fe.show({ code: err.response?.data?.message || t('auth.loginFail') });
     } finally {
       setBusy(false);
     }
@@ -141,7 +143,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
 
   const onCodeChange = (value) => {
     setCode(value);
-    setError('');
+    setError(''); fe.clear('code');
     if (value.length === 6 && !busy) verify(value); // đủ 6 số thì tự đăng nhập
   };
 
@@ -149,7 +151,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
   if (step === 'code') {
     return (
       <div>
-        <button type="button" onClick={() => { setStep('email'); setError(''); }} className={authUi.back}>
+        <button type="button" onClick={() => { setStep('email'); setError(''); fe.reset(); }} className={authUi.back}>
           <ArrowLeft size={14} strokeWidth={1.5} /> {t('auth.changeEmail')}
         </button>
         <h1 className={authUi.title}>{t('auth.codeTitle')}</h1>
@@ -160,7 +162,9 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
         {shown && <div role="alert" className={authUi.error}>{shown}</div>}
 
         <form onSubmit={(e) => { e.preventDefault(); verify(code); }} noValidate>
-          <CodeInput ref={codeRef} id="login-code" label={t('auth.codeLabel')} value={code} onChange={onCodeChange} disabled={busy} />
+          <CodeInput ref={codeRef} id={fe.idOf('code')} label={t('auth.codeLabel')} value={code} onChange={onCodeChange} disabled={busy}
+            invalid={!!fe.errors.code} describedBy={fe.field('code')['aria-describedby']} />
+          <FieldError id={fe.errorId('code')} className="mt-3">{fe.errors.code}</FieldError>
           <button type="submit" disabled={busy || code.length !== 6} className={`${authUi.primary} mt-10`}>
             {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.signingIn')}</> : t('auth.signIn')}
           </button>
@@ -197,18 +201,20 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
 
           {/* Tên */}
           <div className="mb-8">
-            <label htmlFor="reg-firstname" className="sr-only">{t('auth.firstName')}</label>
-            <input ref={firstNameRef} id="reg-firstname" type="text" autoComplete="given-name" value={firstName}
-              onChange={(e) => { setFirstName(e.target.value); setError(''); }} placeholder={t('auth.firstNamePh')}
+            <label htmlFor={fe.idOf('firstname')} className="sr-only">{t('auth.firstName')}</label>
+            <input ref={firstNameRef} {...fe.field('firstname')} type="text" autoComplete="given-name" value={firstName}
+              onChange={(e) => { setFirstName(e.target.value); setError(''); fe.clear('firstname'); }} placeholder={t('auth.firstNamePh')}
               maxLength={50} className={authUi.input} />
+            <FieldError id={fe.errorId('firstname')}>{fe.errors.firstname}</FieldError>
           </div>
 
           {/* Họ */}
           <div className="mb-8">
-            <label htmlFor="reg-lastname" className="sr-only">{t('auth.lastName')}</label>
-            <input id="reg-lastname" type="text" autoComplete="family-name" value={lastName}
-              onChange={(e) => { setLastName(e.target.value); setError(''); }} placeholder={t('auth.lastNamePh')}
+            <label htmlFor={fe.idOf('lastname')} className="sr-only">{t('auth.lastName')}</label>
+            <input {...fe.field('lastname')} type="text" autoComplete="family-name" value={lastName}
+              onChange={(e) => { setLastName(e.target.value); setError(''); fe.clear('lastname'); }} placeholder={t('auth.lastNamePh')}
               maxLength={50} className={authUi.input} />
+            <FieldError id={fe.errorId('lastname')}>{fe.errors.lastname}</FieldError>
           </div>
 
           <button type="submit" disabled={busy} className={`${authUi.primary} mt-2`}>
@@ -230,9 +236,10 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
       {shown && <div role="alert" className={authUi.error}>{shown}</div>}
 
       <form onSubmit={sendCode} noValidate>
-        <label htmlFor="login-email" className="sr-only">Email</label>
-        <input id="login-email" type="email" autoComplete="email" value={email} placeholder="EMAIL"
-          onChange={(e) => { setEmail(e.target.value); setError(''); }} className={authUi.input} />
+        <label htmlFor={fe.idOf('email')} className="sr-only">Email</label>
+        <input {...fe.field('email')} type="email" autoComplete="email" value={email} placeholder="EMAIL"
+          onChange={(e) => { setEmail(e.target.value); setError(''); fe.clear('email'); }} className={authUi.input} />
+        <FieldError id={fe.errorId('email')}>{fe.errors.email}</FieldError>
 
         <button type="submit" disabled={busy} className={`${authUi.primary} mt-10`}>
           {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.checking')}</> : t('auth.continue')}

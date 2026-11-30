@@ -309,7 +309,7 @@ const en = {
       emailMorePre: 'Want a password too? Sign out, choose', emailMoreSteps: 'Sign in with password → Forgot your password?', emailMorePost: 'and follow the steps.',
       googleTitle: 'Google account', googleText: "You sign in with Google, so you don't have a separate MAMAÉ Atelier password. Manage your password and 2-step verification in your Google account.",
       googleLink: 'Open Google account security', current: 'Current password', needCurrent: 'Enter your current password', next: 'New password', confirm: 'Confirm new password',
-      mismatch: 'Passwords do not match', ruleLen: 'At least 8 characters', ruleDiff: 'Different from your current password', ruleMatch: 'Matches the new password', submit: 'Update password',
+      errLen: 'New password must be at least 8 characters', errDiff: 'New password must differ from your current one', needConfirm: 'Please confirm your new password', mismatch: 'Passwords do not match', ruleLen: 'At least 8 characters', ruleDiff: 'Different from your current password', ruleMatch: 'Matches the new password', submit: 'Update password',
     },
     addr: {
       title: 'Saved addresses', add: 'Add address', addNew: 'Add new address', edit: 'Edit address', save: 'Save address', name: "Recipient's name", phone: 'Phone number',

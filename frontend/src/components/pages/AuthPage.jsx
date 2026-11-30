@@ -12,6 +12,8 @@ import { useSiteImages } from '@/lib/siteImages';
 import ForgotPasswordPanel from '@/components/auth/ForgotPasswordPanel';
 import EmailCodeLogin, { authUi } from '@/components/auth/EmailCodeLogin';
 import SiteImage from '@/components/ui/SiteImage';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 
 /**
  * Trang đăng nhập — bố cục chia đôi: trái nền trắng (logo lớn + form tối giản), phải ảnh lớn trọn chiều cao
@@ -30,6 +32,7 @@ const AuthPage = () => {
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const fe = useFieldErrors('pw'); // form mật khẩu: lỗi từng ô (email / mật khẩu trống, email sai định dạng)
   const { login, googleLogin, isLoading, token } = useAuthStore();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -75,17 +78,23 @@ const AuthPage = () => {
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!form.email || !form.password) { setErrorMsg(t('auth.needEmailPw')); return; }
+    if (!fe.show({
+      email: !form.email.trim() ? t('auth.needEmailPw') : /^\S+@\S+\.\S+$/.test(form.email.trim()) ? '' : t('auth.invalidEmail'),
+      password: form.password ? '' : t('auth.needEmailPw'),
+    })) return;
     const result = await login({ email: form.email, password: form.password });
     if (result.success) {
       toast.success(t('auth.loginOk'));
       router.replace(afterLogin());
     } else {
       setErrorMsg(result.message === 'Invalid email or password' || !result.message ? t('auth.wrongPw') : result.message);
+      // Sai email / mật khẩu: không nói ô nào sai (tránh dò tài khoản) → focus lại ô mật khẩu để nhập lại
+      setForm((f) => ({ ...f, password: '' }));
+      requestAnimationFrame(() => document.getElementById(fe.idOf('password'))?.focus());
     }
   };
 
-  const setField = (key) => (e) => { setForm((f) => ({ ...f, [key]: e.target.value })); setErrorMsg(''); };
+  const setField = (key) => (e) => { setForm((f) => ({ ...f, [key]: e.target.value })); setErrorMsg(''); fe.clear(key); };
 
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-2">
@@ -113,25 +122,27 @@ const AuthPage = () => {
             />
           ) : view === 'password' ? (
             <form onSubmit={handleLogin} noValidate>
-              <button type="button" onClick={() => { setErrorMsg(''); setView('code'); }} className={authUi.back}>
+              <button type="button" onClick={() => { setErrorMsg(''); fe.reset(); setView('code'); }} className={authUi.back}>
                 <ArrowLeft size={14} strokeWidth={1.5} /> {t('auth.passwordless')}
               </button>
               <h1 className={authUi.title}>{t('auth.pwTitle')}</h1>
 
               {errorMsg && <div role="alert" className={authUi.error}>{errorMsg}</div>}
 
-              <label htmlFor="pw-email" className="sr-only">Email</label>
-              <input id="pw-email" type="email" autoComplete="email" placeholder="EMAIL" value={form.email}
+              <label htmlFor={fe.idOf('email')} className="sr-only">Email</label>
+              <input {...fe.field('email')} type="email" autoComplete="email" placeholder="EMAIL" value={form.email}
                 onChange={setField('email')} className={authUi.input} />
+              <FieldError id={fe.errorId('email')}>{fe.errors.email}</FieldError>
               <div className="relative mt-6">
-                <label htmlFor="pw-password" className="sr-only">{t('auth.password')}</label>
-                <input id="pw-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder={t('auth.passwordPh')}
+                <label htmlFor={fe.idOf('password')} className="sr-only">{t('auth.password')}</label>
+                <input {...fe.field('password')} type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder={t('auth.passwordPh')}
                   value={form.password} onChange={setField('password')} className={`${authUi.input} pr-10`} />
                 <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? t('auth.hidePw') : t('auth.showPw')}
                   className="absolute right-0 bottom-2 p-1.5 text-[#8A8A8A] hover:text-[#111]">
                   {showPassword ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                 </button>
               </div>
+              <FieldError id={fe.errorId('password')}>{fe.errors.password}</FieldError>
 
               <button type="submit" disabled={isLoading} className={`${authUi.primary} mt-10`}>
                 {isLoading ? t('auth.signingIn') : t('auth.signIn')}

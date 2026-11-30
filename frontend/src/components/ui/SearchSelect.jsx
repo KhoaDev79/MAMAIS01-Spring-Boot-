@@ -14,7 +14,7 @@ const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd
  */
 export default function SearchSelect({
   name, id, value, options, onChange, placeholder, emptyText, disabled = false,
-  className = '', chevronClassName = 'right-0',
+  className = '', chevronClassName = 'right-0', ...rest // aria-invalid, aria-describedby… → gắn lên ô nhập
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -61,6 +61,7 @@ export default function SearchSelect({
   return (
     <div className="relative">
       <input
+        {...rest}
         id={id}
         name={name}
         type="text"

@@ -8,6 +8,8 @@ import { Card, SectionHeader } from './AccountShell';
 import Sheet, { SheetButton } from './Sheet';
 import SearchSelect from '@/components/ui/SearchSelect';
 import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/vnAddress';
+import FieldError from '@/components/ui/FieldError';
+import { focusInvalid } from '@/utils/fieldErrors';
 
 const MAX_ADDRESSES = 20;
 const EMPTY = { fullName: '', phone: '', street: '', province: '', district: '', ward: '', isDefault: false };
@@ -33,20 +35,31 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
   const outdated = !isNew && provinces.length > 0 && !!initial.province && !isCurrentAddress(provinces, initial.province, initial.ward);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  // Thứ tự = thứ tự ô trên form (focus ô lỗi đầu tiên)
   const errors = {
     fullName: form.fullName.trim().length < 2 ? t('account.addr.errName') : '',
     phone: PHONE_RE.test(normPhone(form.phone)) ? '' : t('account.addr.errPhone'),
-    street: form.street.trim() ? '' : t('account.addr.errStreet'),
     province: provinceValue ? '' : t('account.addr.chooseProvince'),
     ward: wardValue ? '' : t('account.addr.chooseWard'),
+    street: form.street.trim() ? '' : t('account.addr.errStreet'),
   };
+  const IDS = { fullName: 'ad-name', phone: 'ad-phone', province: 'ad-province', ward: 'ad-ward', street: 'ad-street' };
   const valid = Object.values(errors).every((e) => !e);
-  const err = (k) => touched && errors[k] && <p className="mt-1 text-xs text-[#DC2626]">{errors[k]}</p>;
+  const bad = (k) => touched && !!errors[k];
+  // gắn lên ô: khung đỏ + trình đọc màn hình đọc lỗi
+  const aria = (k) => ({ 'aria-invalid': bad(k) || undefined, 'aria-describedby': bad(k) ? `${IDS[k]}-error` : undefined });
+  const err = (k) => <FieldError id={`${IDS[k]}-error`}>{bad(k) ? errors[k] : ''}</FieldError>;
 
   const submit = async (e) => {
     e?.preventDefault();
     setTouched(true);
-    if (!valid || saving) return;
+    if (!valid) {
+      const first = Object.keys(errors).find((k) => errors[k]);
+      // ô phường bị khóa khi chưa chọn tỉnh → focus ô tỉnh
+      requestAnimationFrame(() => focusInvalid(first === 'ward' && !selectedProvince ? IDS.province : IDS[first]));
+      return;
+    }
+    if (saving) return;
     setSaving(true);
     const ok = await onSave({
       ...form,
@@ -74,12 +87,12 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className={labelCls} htmlFor="ad-name">{t('account.addr.name')}</label>
-            <input id="ad-name" className={inputCls} value={form.fullName} onChange={set('fullName')} maxLength={100} autoComplete="name" />
+            <input id="ad-name" {...aria('fullName')} className={inputCls} value={form.fullName} onChange={set('fullName')} maxLength={100} autoComplete="name" />
             {err('fullName')}
           </div>
           <div>
             <label className={labelCls} htmlFor="ad-phone">{t('account.addr.phone')}</label>
-            <input id="ad-phone" className={inputCls} value={form.phone} onChange={set('phone')} inputMode="tel" maxLength={16} autoComplete="tel" />
+            <input id="ad-phone" {...aria('phone')} className={inputCls} value={form.phone} onChange={set('phone')} inputMode="tel" maxLength={16} autoComplete="tel" />
             {err('phone')}
           </div>
         </div>
@@ -91,7 +104,7 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
             <label className={labelCls} htmlFor="ad-province">{t('account.addr.province')}</label>
-            <SearchSelect id="ad-province" className={inputCls} chevronClassName="right-4" value={provinceValue}
+            <SearchSelect id="ad-province" {...aria('province')} className={inputCls} chevronClassName="right-4" value={provinceValue}
               options={provinces.map((p) => p.n)} emptyText={t('account.addr.noMatch')}
               placeholder={provinces.length ? t('account.addr.chooseProvince') : t('account.addr.loading')}
               onChange={(province) => setForm((f) => (f.province === province ? f : { ...f, province, district: '', ward: '' }))} />
@@ -99,7 +112,7 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
           </div>
           <div>
             <label className={labelCls} htmlFor="ad-ward">{t('account.addr.ward')}</label>
-            <SearchSelect id="ad-ward" className={inputCls} chevronClassName="right-4" value={wardValue} disabled={!selectedProvince}
+            <SearchSelect id="ad-ward" {...aria('ward')} className={inputCls} chevronClassName="right-4" value={wardValue} disabled={!selectedProvince}
               options={wardOptions} emptyText={t('account.addr.noMatch')} placeholder={t('account.addr.chooseWard')}
               onChange={(ward) => setForm((f) => ({ ...f, ward, district: '' }))} />
             {err('ward')}
@@ -107,7 +120,7 @@ function AddressSheet({ initial, isNew, forceDefault, onClose, onSave }) {
         </div>
         <div>
           <label className={labelCls} htmlFor="ad-street">{t('account.addr.street')}</label>
-          <input id="ad-street" className={inputCls} value={form.street} onChange={set('street')} maxLength={255} autoComplete="street-address" placeholder={t('account.addr.streetPh')} />
+          <input id="ad-street" {...aria('street')} className={inputCls} value={form.street} onChange={set('street')} maxLength={255} autoComplete="street-address" placeholder={t('account.addr.streetPh')} />
           {err('street')}
         </div>
         {!forceDefault && (

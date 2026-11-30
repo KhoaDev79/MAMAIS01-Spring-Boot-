@@ -1,12 +1,24 @@
 "use client";
-import { X } from 'lucide-react';
+import { useId, useRef } from 'react';
+import { X, Loader2 } from 'lucide-react';
+import FieldError from '@/components/ui/FieldError';
+import { focusInvalid } from '@/utils/fieldErrors';
 import useCoupon from '@/hooks/useCoupon';
 import { formatVND } from '@/utils/formatCurrency';
 import { useT } from '@/i18n/LanguageProvider';
 
 const CouponInput = () => {
   const { t } = useT();
-  const { code, setCode, isLoading, coupon, discountAmount, apply, remove } = useCoupon();
+  const { code, setCode, error, isLoading, coupon, discountAmount, apply, remove } = useCoupon();
+  const inputRef = useRef(null);
+  const uid = useId(); // CouponInput có ở cả giỏ hàng và trang thanh toán → id riêng cho mỗi chỗ
+  const errorId = `${uid}-error`;
+
+  // Mã rỗng / sai → ô tô đỏ, focus lại ô và rung nhẹ để khách sửa ngay
+  const submit = async () => {
+    const ok = await apply();
+    if (!ok) requestAnimationFrame(() => focusInvalid(inputRef));
+  };
 
   if (coupon) {
     return (
@@ -27,16 +39,21 @@ const CouponInput = () => {
   }
 
   return (
+    <div>
     <div className="flex items-end gap-3">
       <input
-        id="coupon-input"
+        ref={inputRef}
+        id={`${uid}-code`}
         type="text"
         value={code}
+        aria-label={t('coupon.placeholder')}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
         onChange={(e) => setCode(e.target.value.toUpperCase())}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             e.preventDefault(); // Enter trong ô mã chỉ áp mã, không gửi form đặt hàng
-            apply();
+            submit();
           }
         }}
         placeholder={t('coupon.placeholder')}
@@ -44,13 +61,16 @@ const CouponInput = () => {
       />
       <button
         type="button" /* nằm trong form đặt hàng: bấm Áp dụng không được đặt hàng */
-        onClick={apply}
+        onClick={submit}
         disabled={isLoading}
-        className="text-[10px] sm:text-xs uppercase tracking-normal text-[#111] px-5 py-2 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150 flex-shrink-0"
+        className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs uppercase tracking-normal text-[#111] px-5 py-2 hover:bg-[#F5F5F5] disabled:opacity-50 transition-colors duration-150 flex-shrink-0"
         style={{ border: '1px solid #111' }}
       >
+        {isLoading && <Loader2 size={12} className="animate-spin" />}
         {t('coupon.apply')}
       </button>
+    </div>
+    <FieldError id={errorId}>{error}</FieldError>
     </div>
   );
 };

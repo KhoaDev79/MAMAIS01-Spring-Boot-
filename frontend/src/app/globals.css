@@ -256,3 +256,50 @@ body.hide-chatbot #chatbot-wrapper {
   -webkit-user-drag: none;
   user-select: none;
 }
+
+/* ─── Lỗi nhập liệu (dùng chung mọi form) ─────────────────────────
+   Ô có aria-invalid="true": viền đỏ. Ô dạng hộp → thêm quầng đỏ nhạt; ô gạch chân (class border-0) → gạch đỏ đậm 2px.
+   .field-shake: rung nhẹ 1 lần khi bấm gửi mà ô còn lỗi (thêm bởi utils/fieldErrors.js). */
+:is(input, textarea, select)[aria-invalid="true"],
+.field-invalid {
+  border-color: #DC2626 !important;
+}
+:is(input, textarea, select)[aria-invalid="true"]:not(.border-0),
+.field-invalid:not(.border-0) {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+:is(input, textarea, select)[aria-invalid="true"].border-0 {
+  box-shadow: inset 0 -1px 0 #DC2626;
+}
+:is(input, textarea)[aria-invalid="true"]::placeholder {
+  color: #E58A8A;
+}
+.field-shake {
+  animation: field-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes field-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #DC2626;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  animation: field-error-in 0.18s ease-out;
+}
+@keyframes field-error-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field-shake, .field-error { animation: none; }
+}

@@ -7,6 +7,8 @@ import SiteImage from '@/components/ui/SiteImage';
 import ImageUploader from '@/components/admin/components/ImageUploader';
 import ConfirmModal from '@/components/admin/promotions/ConfirmModal';
 import Dropdown from '@/components/ui/Dropdown';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 import { getProductsAPI } from '@/api/productApi';
 import {
   checkPromotionConflictsAPI, createPromotionAPI, promotionActionAPI, updatePromotionAPI,
@@ -54,6 +56,7 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
   const [conflicts, setConflicts] = useState([]);
   const [takeOver, setTakeOver] = useState(false);
   const [confirm, setConfirm] = useState(null); // { title, message, confirmLabel, run }
+  const fe = useFieldErrors('promo'); // lỗi từng ô: khung đỏ + focus ô sai
 
   // Mở modal / đổi chương trình đang sửa → nạp lại form (điều chỉnh state khi render, như CouponFormModal)
   const [prev, setPrev] = useState({ promotion, isOpen });
@@ -63,9 +66,15 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
     setItems(itemsOf(promotion));
     setConflicts([]);
     setTakeOver(false);
+    fe.reset();
   }
 
-  const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
+  const set = (name, value) => {
+    setForm((f) => ({ ...f, [name]: value }));
+    fe.clear(name);
+    if (name === 'startsAt' || name === 'endsAt') { fe.clear('startsAt'); fe.clear('endsAt'); }
+    if (name === 'discountType') { fe.clear('discountValue'); fe.clear('items'); }
+  };
   const onChange = (e) => set(e.target.name, e.target.value);
 
   // ===== Bộ chọn sản phẩm: tìm kiếm + lọc danh mục, chọn nhiều (giá gốc từ trang quản trị: không có giá khuyến mãi)
@@ -98,15 +107,17 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
     productId: p._id, name: p.name, image: p.images?.[0], category: p.category, isActive: p.isActive !== false,
     price: p.price, listPrice: listPriceOf(p.price, p.originalPrice), customPrice: '',
   });
-  const toggle = (p) => setItems((list) => (selectedIds.has(p._id)
+  // sửa danh sách sản phẩm → bỏ lỗi đang báo ở mục Sản phẩm
+  const changeItems = (fn) => { setItems(fn); fe.clear('items'); };
+  const toggle = (p) => changeItems((list) => (selectedIds.has(p._id)
     ? list.filter((i) => i.productId !== p._id) : [...list, toItem(p)]));
   const unselected = results.products.filter((p) => !selectedIds.has(p._id));
-  const addAll = () => setItems((list) => [...list, ...unselected.map(toItem)]);
-  const removeItem = (id) => setItems((list) => list.filter((i) => i.productId !== id));
+  const addAll = () => changeItems((list) => [...list, ...unselected.map(toItem)]);
+  const removeItem = (id) => changeItems((list) => list.filter((i) => i.productId !== id));
   // Giảm riêng cho từng sản phẩm: chọn mức % (5–70%) → lưu thành giá riêng = giá gốc × (100 − %) làm tròn 1.000đ
-  const setItemPercent = (id, pct) => setItems((list) => list.map((i) => (i.productId === id
+  const setItemPercent = (id, pct) => changeItems((list) => list.map((i) => (i.productId === id
     ? { ...i, customPrice: pct ? String(priceForPercent(i.listPrice, Number(pct))) : '' } : i)));
-  const setAllPercent = (pct) => setItems((list) => list.map((i) => ({
+  const setAllPercent = (pct) => changeItems((list) => list.map((i) => ({
     ...i, customPrice: pct ? String(priceForPercent(i.listPrice, Number(pct))) : '',
   })));
 
@@ -129,22 +140,24 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
   const nameOf = (id) => items.find((i) => i.productId === id)?.name || id;
 
   // ===== Kiểm tra trên trình duyệt (server kiểm tra lại toàn bộ)
+  // Trả về [tên ô, lỗi] để tô đỏ + focus đúng ô; null = hợp lệ
   const validate = (publishing) => {
-    if (form.name.trim().length < 2) return 'Vui lòng nhập tên chương trình (2–80 ký tự)';
-    if (!startsIso || !endsIso) return 'Vui lòng chọn thời gian bắt đầu và kết thúc';
-    if (new Date(endsIso) <= new Date(startsIso)) return 'Thời gian kết thúc phải sau thời gian bắt đầu';
+    if (form.name.trim().length < 2) return ['name', 'Vui lòng nhập tên chương trình (2–80 ký tự)'];
+    if (!startsIso) return ['startsAt', 'Vui lòng chọn thời gian bắt đầu'];
+    if (!endsIso) return ['endsAt', 'Vui lòng chọn thời gian kết thúc'];
+    if (new Date(endsIso) <= new Date(startsIso)) return ['endsAt', 'Thời gian kết thúc phải sau thời gian bắt đầu'];
     const v = Number(form.discountValue);
-    if (form.discountType === 'PERCENT' && !(v >= 1 && v <= 90)) return 'Mức giảm phần trăm phải từ 1% đến 90%';
-    if (form.discountType === 'FIXED' && !(Number.isInteger(v) && v >= 1000)) return 'Số tiền giảm phải là số nguyên từ 1.000đ';
-    if (form.discountType === 'CUSTOM' && items.some((i) => !i.customPrice)) return 'Kiểu "giảm riêng": chọn mức % cho từng sản phẩm';
+    if (form.discountType === 'PERCENT' && !(v >= 1 && v <= 90)) return ['discountValue', 'Mức giảm phần trăm phải từ 1% đến 90%'];
+    if (form.discountType === 'FIXED' && !(Number.isInteger(v) && v >= 1000)) return ['discountValue', 'Số tiền giảm phải là số nguyên từ 1.000đ'];
+    if (form.discountType === 'CUSTOM' && items.some((i) => !i.customPrice)) return ['items', 'Kiểu "giảm riêng": chọn mức % cho từng sản phẩm'];
     const bad = items.find((i) => i.customPrice && (Number(i.customPrice) < 1000 || Number(i.customPrice) >= i.listPrice));
-    if (bad) return `Mức giảm riêng của "${bad.name}" không hợp lệ (giá sau giảm phải từ 1.000đ và thấp hơn giá gốc)`;
+    if (bad) return ['items', `Mức giảm riêng của "${bad.name}" không hợp lệ (giá sau giảm phải từ 1.000đ và thấp hơn giá gốc)`];
     if (form.discountType === 'FIXED') {
       const over = items.find((i) => !i.customPrice && i.listPrice - v < 1000);
-      if (over) return `Số tiền giảm lớn hơn giá của "${over.name}"`;
+      if (over) return ['discountValue', `Số tiền giảm lớn hơn giá của "${over.name}"`];
     }
-    if (publishing && items.length === 0) return 'Chương trình cần ít nhất 1 sản phẩm để công khai';
-    if (publishing && new Date(endsIso) <= new Date()) return 'Thời gian kết thúc đã qua';
+    if (publishing && items.length === 0) return ['items', 'Chương trình cần ít nhất 1 sản phẩm để công khai'];
+    if (publishing && new Date(endsIso) <= new Date()) return ['endsAt', 'Thời gian kết thúc đã qua'];
     return null;
   };
 
@@ -179,7 +192,7 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
 
   const submit = (publish) => {
     const error = validate(publish);
-    if (error) { toast.error(error); return; }
+    if (error) { fe.show({ [error[0]]: error[1] }); return; }
     if (takeOver && conflicts.length > 0) {
       setConfirm({
         title: 'Gỡ sản phẩm khỏi chương trình cũ?',
@@ -223,8 +236,9 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
           <h3 className={section}><span className={num}>1</span>Thông tin chương trình</h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
-              <label className={label}>Tên chương trình *</label>
-              <input name="name" value={form.name} onChange={onChange} disabled={readOnly} maxLength={80} className={input} placeholder="Black Friday" />
+              <label className={label} htmlFor={fe.idOf('name')}>Tên chương trình *</label>
+              <input {...fe.field('name')} name="name" value={form.name} onChange={onChange} disabled={readOnly} maxLength={80} className={input} placeholder="Black Friday" />
+              <FieldError id={fe.errorId('name')}>{fe.errors.name}</FieldError>
             </div>
             <div>
               <label className={label}>Loại</label>
@@ -255,12 +269,14 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
           <h3 className={section}><span className={num}>2</span>Thời gian <span className="ml-2 normal-case tracking-normal font-normal text-[#9E9E9E]">giờ Việt Nam</span></h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className={label}>Bắt đầu *</label>
-              <input type="datetime-local" name="startsAt" value={form.startsAt} onChange={onChange} disabled={readOnly} className={input} />
+              <label className={label} htmlFor={fe.idOf('startsAt')}>Bắt đầu *</label>
+              <input {...fe.field('startsAt')} type="datetime-local" name="startsAt" value={form.startsAt} onChange={onChange} disabled={readOnly} className={input} />
+              <FieldError id={fe.errorId('startsAt')}>{fe.errors.startsAt}</FieldError>
             </div>
             <div>
-              <label className={label}>Kết thúc *</label>
-              <input type="datetime-local" name="endsAt" value={form.endsAt} onChange={onChange} disabled={readOnly} className={input} />
+              <label className={label} htmlFor={fe.idOf('endsAt')}>Kết thúc *</label>
+              <input {...fe.field('endsAt')} type="datetime-local" name="endsAt" value={form.endsAt} onChange={onChange} disabled={readOnly} className={input} />
+              <FieldError id={fe.errorId('endsAt')}>{fe.errors.endsAt}</FieldError>
             </div>
           </div>
           <p className={hint}>Website tự hiển thị lúc bắt đầu và tự gỡ lúc kết thúc.</p>
@@ -282,7 +298,7 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
             </div>
             {form.discountType !== 'CUSTOM' && (
               <div className="relative w-40">
-                <input type="number" name="discountValue" min={1} step={form.discountType === 'PERCENT' ? 1 : 1000} aria-label="Mức giảm"
+                <input {...fe.field('discountValue')} type="number" name="discountValue" min={1} step={form.discountType === 'PERCENT' ? 1 : 1000} aria-label="Mức giảm"
                   value={form.discountValue} onChange={onChange} disabled={readOnly} className={`${input} pr-9`}
                   placeholder={form.discountType === 'PERCENT' ? '30' : '100000'} />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-[#6B6B6B]">
@@ -291,6 +307,7 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
               </div>
             )}
           </div>
+          <FieldError id={fe.errorId('discountValue')}>{fe.errors.discountValue}</FieldError>
           <p className={hint}>
             {form.discountType === 'CUSTOM'
               ? 'Chọn mức giảm (5–70%) cho từng sản phẩm ở bảng bên dưới.'
@@ -301,13 +318,14 @@ export default function PromotionFormModal({ isOpen, onClose, promotion, onSaved
         {/* 4. Sản phẩm */}
         <section>
           <h3 className={section}><span className={num}>4</span>Sản phẩm áp dụng <span className="ml-2 font-normal text-[#9E9E9E]">{items.length}</span></h3>
+          <FieldError id={fe.errorId('items')} className="mb-3">{fe.errors.items}</FieldError>
 
           {!readOnly && (
             <div className="mb-5 border border-[#E5E5E5]">
               <div className="flex flex-wrap items-center gap-3 p-3 border-b border-[#E5E5E5]">
                 <div className="relative flex-1 min-w-[200px]">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#6B6B6B]" strokeWidth={1.5} />
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm sản phẩm theo tên…" className={`${input} pl-8`} />
+                  <input {...fe.field('items')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm sản phẩm theo tên…" className={`${input} pl-8`} />
                 </div>
                 <Dropdown variant="box" align="left" className="w-48" label="Danh mục" value={category} onChange={setCategory}
                   options={[{ value: '', label: 'Tất cả danh mục' }, ...CATEGORIES]} />

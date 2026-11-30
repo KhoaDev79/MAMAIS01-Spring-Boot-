@@ -309,7 +309,7 @@ const vi = {
       emailMorePre: 'Muốn có thêm mật khẩu? Đăng xuất, chọn', emailMoreSteps: 'Đăng nhập bằng mật khẩu → Quên mật khẩu?', emailMorePost: 'và làm theo hướng dẫn.',
       googleTitle: 'Tài khoản đăng nhập bằng Google', googleText: 'Bạn đăng nhập bằng tài khoản Google nên không có mật khẩu riêng tại MAMAÉ Atelier. Để bảo mật, hãy quản lý mật khẩu và xác minh 2 bước trong tài khoản Google của bạn.',
       googleLink: 'Mở bảo mật tài khoản Google', current: 'Mật khẩu hiện tại', needCurrent: 'Nhập mật khẩu hiện tại', next: 'Mật khẩu mới', confirm: 'Nhập lại mật khẩu mới',
-      mismatch: 'Mật khẩu nhập lại không khớp', ruleLen: 'Ít nhất 8 ký tự', ruleDiff: 'Khác mật khẩu hiện tại', ruleMatch: 'Nhập lại khớp mật khẩu mới', submit: 'Cập nhật mật khẩu',
+      errLen: 'Mật khẩu mới cần ít nhất 8 ký tự', errDiff: 'Mật khẩu mới phải khác mật khẩu hiện tại', needConfirm: 'Vui lòng nhập lại mật khẩu mới', mismatch: 'Mật khẩu nhập lại không khớp', ruleLen: 'Ít nhất 8 ký tự', ruleDiff: 'Khác mật khẩu hiện tại', ruleMatch: 'Nhập lại khớp mật khẩu mới', submit: 'Cập nhật mật khẩu',
     },
     addr: {
       title: 'Địa chỉ đã lưu', add: 'Thêm địa chỉ', addNew: 'Thêm địa chỉ mới', edit: 'Sửa địa chỉ', save: 'Lưu địa chỉ', name: 'Họ tên người nhận', phone: 'Số điện thoại',

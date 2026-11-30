@@ -24,6 +24,8 @@ import { useVnProvinces, findProvince, wardsOf, isCurrentAddress } from '@/lib/v
 import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 
 const PAYMENT_ICONS = {
   cod: '/money.svg',
@@ -61,6 +63,7 @@ const CheckoutContent = () => {
   const idempotencyKeyRef = useRef(null);
   const [showCodModal, setShowCodModal] = useState(false);
   const [guestOrderSuccess, setGuestOrderSuccess] = useState(null);
+  const fe = useFieldErrors('co'); // lỗi từng ô: khung đỏ + chữ đỏ dưới ô, focus ô lỗi đầu tiên
 
   const defaultAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
   const [form, setForm] = useState({
@@ -106,15 +109,18 @@ const CheckoutContent = () => {
   }, [items, itemsPrice]);
 
   const handleProvinceChange = (province) => {
+    fe.clear('province');
     setForm((f) => (f.province === province ? f : { ...f, province, district: '', ward: '' }));
   };
 
   const handleWardChange = (ward) => {
+    fe.clear('ward');
     setForm((f) => ({ ...f, ward, district: '' }));
   };
 
   const handleChange = (e) => {
     setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+    fe.clear(e.target.name);
     // Chọn COD → nhắc khách để lại số Zalo trong ghi chú (chỉ nhắc, KHÔNG bắt buộc khi đặt hàng)
     if (e.target.name === 'paymentMethod' && e.target.value === 'cod') {
       setShowCodModal(true);
@@ -124,33 +130,20 @@ const CheckoutContent = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const requiredFields = [
-      { key: 'fullName', label: t('checkout.fullName'), name: 'fullName' },
-      { key: 'email', label: 'Email', name: 'email' }, // nhãn có dấu * — cần để gửi xác nhận đơn
-      { key: 'phone', label: t('checkout.phone'), name: 'phone' },
-      { key: 'street', label: t('checkout.street'), name: 'street' },
-      { key: 'province', label: t('checkout.province'), name: 'province' },
-      { key: 'ward', label: t('checkout.ward'), name: 'ward' },
-    ];
-
-    // Tỉnh / phường phải đúng danh sách MỚI (địa chỉ cũ theo 63 tỉnh coi như chưa chọn)
-    const fieldValue = { province: provinceValue, ward: wardValue };
-    for (const field of requiredFields) {
-      if (!(field.key in fieldValue ? fieldValue[field.key] : form[field.key])) {
-        toast.error(t('checkout.requireField', { field: field.label }));
-        const el = document.querySelector(`[name="${field.name}"]`);
-        if (el) el.focus();
-        return;
-      }
-    }
-    const invalid = (name, message) => {
-      toast.error(message);
-      document.querySelector(`[name="${name}"]`)?.focus();
-    };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) { invalid('email', t('auth.invalidEmail')); return; }
+    // Kiểm tra TẤT CẢ ô cùng lúc → tô đỏ mọi ô sai, focus + cuộn tới ô sai đầu tiên (theo thứ tự trên form)
+    const required = (value, label) => (String(value || '').trim() ? '' : t('checkout.requireField', { field: label }));
     // SĐT Việt Nam: 10 số bắt đầu bằng 0 (chấp nhận +84 / 84, dấu cách, dấu chấm)
     const phoneDigits = form.phone.replace(/\D/g, '').replace(/^84(?=\d{9}$)/, '0');
-    if (!/^0\d{9}$/.test(phoneDigits)) { invalid('phone', t('checkout.invalidPhone')); return; }
+    const ok = fe.show({
+      fullName: required(form.fullName, t('checkout.fullName')),
+      phone: required(form.phone, t('checkout.phone')) || (/^0\d{9}$/.test(phoneDigits) ? '' : t('checkout.invalidPhone')),
+      email: required(form.email, 'Email') || (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim()) ? '' : t('auth.invalidEmail')),
+      street: required(form.street, t('checkout.street')),
+      // Tỉnh / phường phải đúng danh sách MỚI (địa chỉ cũ theo 63 tỉnh coi như chưa chọn)
+      province: required(provinceValue, t('checkout.province')),
+      ward: required(wardValue, t('checkout.ward')),
+    });
+    if (!ok) return;
 
     const orderItems = items.map((item) => ({
       product: item.product,
@@ -237,7 +230,7 @@ const CheckoutContent = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <h1 className="text-[14px] sm:text-xl font-semibold tracking-tight text-[#111] mb-8 sm:mb-10 text-center">{t('checkout.title')}</h1>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 sm:gap-12">
             {/* ─── Left: Shipping + Payment ─── */}
             <div className="lg:col-span-2 space-y-0">
@@ -246,20 +239,24 @@ const CheckoutContent = () => {
                 <h2 className="text-[11px] sm:text-xs uppercase tracking-normal font-medium text-[#111] mb-6">{t('checkout.address')}</h2>
                 <div className="grid grid-cols-2 gap-x-8 gap-y-5">
                   <div>
-                    <label className={labelClass}>{t('checkout.fullName')} <span className="text-[#DC2626]">*</span></label>
-                    <input name="fullName" value={form.fullName} onChange={handleChange} className={inputClass} placeholder={t('checkout.fullNamePh')} />
+                    <label className={labelClass} htmlFor={fe.idOf('fullName')}>{t('checkout.fullName')} <span className="text-[#DC2626]">*</span></label>
+                    <input {...fe.field('fullName')} name="fullName" autoComplete="name" value={form.fullName} onChange={handleChange} className={inputClass} placeholder={t('checkout.fullNamePh')} />
+                    <FieldError id={fe.errorId('fullName')}>{fe.errors.fullName}</FieldError>
                   </div>
                   <div>
-                    <label className={labelClass}>{t('checkout.phone')} <span className="text-[#DC2626]">*</span></label>
-                    <input name="phone" value={form.phone} onChange={handleChange} className={inputClass} placeholder="0901234567" />
+                    <label className={labelClass} htmlFor={fe.idOf('phone')}>{t('checkout.phone')} <span className="text-[#DC2626]">*</span></label>
+                    <input {...fe.field('phone')} name="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={handleChange} className={inputClass} placeholder="0901234567" />
+                    <FieldError id={fe.errorId('phone')}>{fe.errors.phone}</FieldError>
                   </div>
                   <div className="col-span-2">
-                    <label className={labelClass}>Email <span className="text-[#DC2626]">*</span></label>
-                    <input type="email" name="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="example@gmail.com" />
+                    <label className={labelClass} htmlFor={fe.idOf('email')}>Email <span className="text-[#DC2626]">*</span></label>
+                    <input {...fe.field('email')} type="email" name="email" autoComplete="email" value={form.email} onChange={handleChange} className={inputClass} placeholder="example@gmail.com" />
+                    <FieldError id={fe.errorId('email')}>{fe.errors.email}</FieldError>
                   </div>
                   <div className="col-span-2">
-                    <label className={labelClass}>{t('checkout.street')} <span className="text-[#DC2626]">*</span></label>
-                    <input name="street" value={form.street} onChange={handleChange} className={inputClass} placeholder={t('checkout.streetPh')} />
+                    <label className={labelClass} htmlFor={fe.idOf('street')}>{t('checkout.street')} <span className="text-[#DC2626]">*</span></label>
+                    <input {...fe.field('street')} name="street" autoComplete="street-address" value={form.street} onChange={handleChange} className={inputClass} placeholder={t('checkout.streetPh')} />
+                    <FieldError id={fe.errorId('street')}>{fe.errors.street}</FieldError>
                   </div>
 
                   <div className="col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
@@ -269,16 +266,18 @@ const CheckoutContent = () => {
                       </p>
                     )}
                     <div>
-                      <label className={labelClass} htmlFor="co-province">{t('checkout.province')} <span className="text-[#DC2626]">*</span></label>
-                      <SearchSelect id="co-province" name="province" value={provinceValue} onChange={handleProvinceChange}
+                      <label className={labelClass} htmlFor={fe.idOf('province')}>{t('checkout.province')} <span className="text-[#DC2626]">*</span></label>
+                      <SearchSelect {...fe.field('province')} name="province" value={provinceValue} onChange={handleProvinceChange}
                         options={provinces.map((p) => p.n)} className={inputClass}
                         placeholder={provinces.length ? t('checkout.chooseProvince') : t('checkout.loading')} emptyText={t('checkout.noMatch')} />
+                      <FieldError id={fe.errorId('province')}>{fe.errors.province}</FieldError>
                     </div>
                     <div>
-                      <label className={labelClass} htmlFor="co-ward">{t('checkout.ward')} <span className="text-[#DC2626]">*</span></label>
-                      <SearchSelect id="co-ward" name="ward" value={wardValue} onChange={handleWardChange} disabled={!selectedProvince}
+                      <label className={labelClass} htmlFor={fe.idOf('ward')}>{t('checkout.ward')} <span className="text-[#DC2626]">*</span></label>
+                      <SearchSelect {...fe.field('ward')} name="ward" value={wardValue} onChange={handleWardChange} disabled={!selectedProvince}
                         options={wardOptions} className={`${inputClass} disabled:opacity-50 disabled:cursor-not-allowed`}
                         placeholder={t('checkout.chooseWard')} emptyText={t('checkout.noMatch')} />
+                      <FieldError id={fe.errorId('ward')}>{fe.errors.ward}</FieldError>
                     </div>
                   </div>
 

@@ -5,6 +5,8 @@ import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import { createCouponAPI, updateCouponAPI } from '@/api/couponApi';
 import { COUPON_TYPES } from '@/utils/constants';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 
 const defaultForm = {
   code: '', description: '', discountType: 'percent',
@@ -28,25 +30,32 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
   const isEdit = !!coupon;
   const [form, setForm] = useState(() => formFromCoupon(coupon));
   const [isLoading, setIsLoading] = useState(false);
+  const fe = useFieldErrors('coupon-form');
 
   // Mở modal / đổi coupon đang sửa → nạp lại form (điều chỉnh state ngay khi render, không cần effect)
   const [prev, setPrev] = useState({ coupon, isOpen });
   if (prev.coupon !== coupon || prev.isOpen !== isOpen) {
     setPrev({ coupon, isOpen });
     setForm(formFromCoupon(coupon));
+    fe.reset();
   }
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }));
+    fe.clear(name);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.code || !form.discountValue) {
-      toast.error('Vui lòng điền mã và giá trị giảm giá');
-      return;
-    }
+    const value = Number(form.discountValue);
+    const ok = fe.show({
+      code: !form.code.trim() ? 'Vui lòng nhập mã coupon' : /^[A-Za-z0-9_-]+$/.test(form.code.trim()) ? '' : 'Mã chỉ gồm chữ, số, - và _',
+      discountValue: !form.discountValue ? 'Vui lòng nhập giá trị giảm'
+        : !(value > 0) ? 'Giá trị giảm phải lớn hơn 0'
+        : form.discountType === 'percent' && value > 100 ? 'Phần trăm giảm tối đa 100%' : '',
+    });
+    if (!ok) return;
     setIsLoading(true);
     try {
       const payload = {
@@ -76,10 +85,11 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEdit ? 'Chỉnh sửa coupon' : 'Tạo coupon mới'} size="md">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
-          <label className="block text-sm text-gray-400 mb-2">Mã coupon *</label>
-          <input name="code" value={form.code} onChange={handleChange} className="input-field uppercase" placeholder="SUMMER20" />
+          <label className="block text-sm text-gray-400 mb-2" htmlFor={fe.idOf('code')}>Mã coupon *</label>
+          <input {...fe.field('code')} name="code" value={form.code} onChange={handleChange} className="input-field uppercase" placeholder="SUMMER20" />
+          <FieldError id={fe.errorId('code')}>{fe.errors.code}</FieldError>
         </div>
         <div>
           <label className="block text-sm text-gray-400 mb-2">Mô tả</label>
@@ -94,9 +104,10 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">
-              Giá trị {form.discountType === 'percent' ? '(%)' : '(đ)'}
+              Giá trị {form.discountType === 'percent' ? '(%)' : '(đ)'} *
             </label>
-            <input type="number" name="discountValue" value={form.discountValue} onChange={handleChange} className="input-field" placeholder={form.discountType === 'percent' ? '20' : '50000'} />
+            <input {...fe.field('discountValue')} type="number" name="discountValue" value={form.discountValue} onChange={handleChange} className="input-field" placeholder={form.discountType === 'percent' ? '20' : '50000'} />
+            <FieldError id={fe.errorId('discountValue')}>{fe.errors.discountValue}</FieldError>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
