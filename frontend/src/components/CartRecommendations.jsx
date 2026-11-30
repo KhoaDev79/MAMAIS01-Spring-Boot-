@@ -8,16 +8,16 @@ import { useT } from '@/i18n/LanguageProvider';
 import ProductCard from '@/components/ProductCard';
 
 const TITLE = 'text-[10px] sm:text-[11px] uppercase tracking-[0.04em] font-medium text-[#111]';
-// Trang thanh toán: mỗi thẻ ~30% bề rộng khung → thấy 3 thẻ trọn + 1 phần thẻ thứ 4 (gợi ý "còn nữa, lướt sang");
-// ảnh nhỏ gọn (~100px trên điện thoại), không lấn át danh sách hàng và nút đặt hàng
-const STRIP_ITEM = 'shrink-0 snap-start w-[30%]';
-// Lưới trong giỏ hàng: điện thoại 3 ô/dòng (ảnh ~105px), từ tablet 4 ô/dòng
-const GRID = 'grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-4';
+// Trang thanh toán: mỗi thẻ ~23% bề rộng khung → thấy 4 thẻ trọn + 1 phần thẻ thứ 5 (gợi ý "còn nữa, lướt sang");
+// ảnh nhỏ gọn (~75px trên điện thoại), không lấn át danh sách hàng và nút đặt hàng
+const STRIP_ITEM = 'shrink-0 snap-start w-[23%]';
+// Lưới trong giỏ hàng: 4 ô/dòng ở mọi màn hình (điện thoại ảnh ~80px)
+const GRID = 'grid grid-cols-4 gap-x-2 gap-y-4';
 
 /**
  * "Có thể bạn cũng thích" — gợi ý theo giỏ hàng (server chọn: xem CartRecommendationService).
  * Cả 2 nơi dùng ĐÚNG thẻ sản phẩm của trang Shop (nền studio, ảnh hiện trọn, nút "+" thêm nhanh chọn size trên ảnh):
- *  - placement="cart": lưới trong giỏ hàng — 3 ô/dòng trên điện thoại, 4 ô/dòng từ tablet.
+ *  - placement="cart": lưới 4 ô/dòng trong giỏ hàng (mọi màn hình).
  *  - placement="checkout": dải lướt ngang trong khung tóm tắt đơn, có nút ‹ › (máy tính) và lớp mờ ở mép phải.
  * Đo hiệu quả: rec_impression (khối hiện trên màn hình), rec_click (mở sản phẩm), add_to_cart source=<placement>_recs.
  */
@@ -54,11 +54,11 @@ export default function CartRecommendations({ placement = 'cart', onNavigate }) 
 
   // Đang lấy gợi ý mới (vừa thêm món gợi ý cuối cùng): giữ chỗ bằng ô xám cùng kích thước → phần bên dưới không giật
   if (refilling) {
-    const cells = checkout ? 4 : 3;
+    const cells = checkout ? 5 : 4;
     return (
       <section aria-busy="true" aria-labelledby={titleId} className={checkout ? 'mb-6 pb-6 border-b border-[#E5E5E5]' : 'px-4 sm:px-6 pt-6 pb-5'}>
         <h3 id={titleId} className={`${TITLE} mb-3`}>{title}</h3>
-        <div className={checkout ? 'flex gap-2.5 overflow-hidden' : GRID}>
+        <div className={checkout ? 'flex gap-2 overflow-hidden' : GRID}>
           {Array.from({ length: cells }, (_, i) => (
             <div key={i} className={checkout ? STRIP_ITEM : ''}>
               <div className="aspect-[4/5] bg-[#F2F2F2] animate-pulse" />
@@ -78,13 +78,11 @@ export default function CartRecommendations({ placement = 'cart', onNavigate }) 
       source={`${placement}_recs`} onNavigate={() => onOpen(p, i)} />
   );
 
-  const fullRows = Math.max(3, Math.floor(products.length / 3) * 3); // số món hiện trên điện thoại
-
   if (checkout) {
     return (
       <CheckoutStrip sectionRef={ref} titleId={titleId} title={title} t={t}>
         {products.map((p, i) => (
-          <li key={p._id} className={STRIP_ITEM}>{card(p, i, '(min-width: 1024px) 110px, 30vw')}</li>
+          <li key={p._id} className={STRIP_ITEM}>{card(p, i, '(min-width: 1024px) 90px, 23vw')}</li>
         ))}
       </CheckoutStrip>
     );
@@ -95,8 +93,7 @@ export default function CartRecommendations({ placement = 'cart', onNavigate }) 
       <h3 id={titleId} className={`${TITLE} mb-3`}>{title}</h3>
       <ul className={GRID}>
         {products.map((p, i) => (
-          // điện thoại 3 ô/dòng: ẩn món lẻ ở dòng cuối (4 → 3, 8 → 6) để các dòng luôn đủ ô
-          <li key={p._id} className={`min-w-0 ${i >= fullRows ? 'hidden sm:block' : ''}`}>{card(p, i, '(min-width: 640px) 110px, 32vw')}</li>
+          <li key={p._id} className="min-w-0">{card(p, i, '(min-width: 640px) 110px, 24vw')}</li>
         ))}
       </ul>
     </section>
@@ -153,7 +150,7 @@ function CheckoutStrip({ sectionRef, titleId, title, t, children }) {
         )}
       </div>
       <div className="relative">
-        <ul ref={scroller} onScroll={update} className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory">
+        <ul ref={scroller} onScroll={update} className="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory">
           {children}
         </ul>
         {/* còn thẻ phía sau → mép phải mờ dần thay vì cắt ngang thẻ */}
