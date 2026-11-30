@@ -167,10 +167,10 @@ const ProductDetailPage = ({ initialProduct = null }) => {
   const [sizeOpen, setSizeOpen] = useState(false);
   const [sizeError, setSizeError] = useState('');
   const setSelectedSize = (v) => { setSelectedSizeState(v); setSizeError(''); };
-  // Chưa chọn size → ô size tô đỏ + rung + mở sẵn danh sách size, kèm dòng nhắc ngay dưới
+  // Chưa chọn size → ô size tô đỏ + rung + focus, kèm dòng nhắc ngay dưới. KHÔNG tự mở danh sách size:
+  // khách sẽ bấm "Chọn size" ngay sau đó → nếu đã mở sẵn thì cú bấm lại ĐÓNG danh sách (gây khó hiểu)
   const requireSize = () => {
     setSizeError(t('product.selectSizeFirst'));
-    setSizeOpen(true);
     requestAnimationFrame(() => focusInvalid('pdp-size'));
   };
   const [qty, setQty] = useState(1);
