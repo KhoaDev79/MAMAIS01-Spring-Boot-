@@ -89,7 +89,41 @@ jobs:
           rsync -az --delete \
             --exclude '.env' --exclude 'target/' \
             backend docker deploy "$TARGET:mamais01/"
-      - name: Build + chạy lại
+      # VM nhỏ (đĩa 10 GB, ít RAM) không build Java nữa: build image ở đây rồi chuyển lên VM qua SSH.
+      - name: Dọn đĩa VM trước khi nhận image
         env:
           TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
-        run: ssh "$TARGET" 'cd ~/mamais01 && bash deploy/deploy.sh --no-pull'
+        run: ssh "$TARGET" 'cd ~/mamais01 && bash deploy/deploy.sh --prepare'
+      - name: Xác định kiến trúc CPU của VM
+        id: arch
+        env:
+          TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+        run: |
+          case "$(ssh "$TARGET" uname -m)" in
+            x86_64) echo "platform=linux/amd64" >> "$GITHUB_OUTPUT" ;;
+            aarch64|arm64) echo "platform=linux/arm64" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Kiến trúc CPU của VM không hỗ trợ"; exit 1 ;;
+          esac
+      - name: Giả lập ARM (chỉ khi VM dùng CPU ARM)
+        if: steps.arch.outputs.platform == 'linux/arm64'
+        uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image backend (trên GitHub, cache thư viện Maven giữa các lần)
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: ${{ steps.arch.outputs.platform }}
+          tags: mamais01-backend:latest
+          load: true
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+      - name: Chuyển image lên VM
+        env:
+          TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+        run: |
+          docker image ls mamais01-backend:latest
+          docker save mamais01-backend:latest | gzip -1 | ssh "$TARGET" 'gunzip | docker load'
+      - name: Chạy lại bằng image mới
+        env:
+          TARGET: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+        run: ssh "$TARGET" 'cd ~/mamais01 && bash deploy/deploy.sh --no-pull --no-build'
