@@ -12,6 +12,7 @@ import TrackingLinkModal from '@/components/admin/components/TrackingLinkModal';
 import { formatVND, formatDate } from '@/utils/formatCurrency';
 import { ORDER_STATUS } from '@/utils/constants';
 import { orderCode } from '@/utils/orderCode';
+import SiteImage from '@/components/ui/SiteImage';
 
 const STATUS_OPTIONS = ['', 'pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
 const STATUS_LABELS = { '': 'Tất cả', ...Object.fromEntries(Object.entries(ORDER_STATUS).map(([k, v]) => [k, v.label])) };
@@ -427,7 +428,7 @@ const AdminOrdersPage = () => {
                 <div className="space-y-4">
                   {selectedOrder.items?.map((item, i) => (
                     <div key={i} className="flex gap-4 items-center">
-                      <img src={item.image} alt={item.name} className="w-12 h-12 object-cover bg-[#F5F5F5] flex-shrink-0" />
+                      <SiteImage src={item.image} alt={item.name} width={48} height={48} sizes="48px" className="w-12 h-12 object-cover bg-[#F5F5F5] flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-semibold text-[#111] uppercase tracking-normal">{item.name}</p>
                         <p className="text-xs text-[#6B6B6B]">Size: {item.size} · SL: {item.qty}</p>

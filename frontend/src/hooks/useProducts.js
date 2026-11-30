@@ -12,6 +12,23 @@ import { useAsyncData } from './useAsyncData';
 /** Số sản phẩm mỗi trang Shop: lấy hết trong 1 lần (API cho tối đa 100). */
 const ALL_IN_ONE_PAGE = 100;
 
+/** Bộ lọc đọc từ URL (chia sẻ / lưu link được): searchParams → object bộ lọc. */
+const readFilters = (searchParams) => ({
+  search: searchParams.get('search') || '',
+  collection: searchParams.get('collection') || '', // id bộ sưu tập (chỉ hiện sản phẩm của bộ sưu tập đó)
+  promotion: searchParams.get('promotion') || '', // slug chương trình khuyến mãi đang chạy (chỉ sản phẩm thuộc chương trình)
+  category: searchParams.get('category') || '',
+  gender: searchParams.get('gender') || '',
+  availability: searchParams.get('availability') || '',
+  minPrice: searchParams.get('minPrice') || '',
+  maxPrice: searchParams.get('maxPrice') || '',
+  sizes: searchParams.get('sizes') || '',
+  colors: searchParams.get('colors') || '',
+  sort: searchParams.get('sort') || 'position',
+  order: searchParams.get('order') || 'asc',
+  page: parseInt(searchParams.get('page')) || 1,
+});
+
 const useProducts = () => {
   const { t } = useT();
   const searchParams = useSearchParams();
@@ -20,25 +37,11 @@ const useProducts = () => {
   
 
   // Read filters from URL params (makes filters shareable/bookmarkable)
-  const filters = {
-    search: searchParams.get('search') || '',
-    collection: searchParams.get('collection') || '', // id bộ sưu tập (chỉ hiện sản phẩm của bộ sưu tập đó)
-    promotion: searchParams.get('promotion') || '', // slug chương trình khuyến mãi đang chạy (chỉ sản phẩm thuộc chương trình)
-    category: searchParams.get('category') || '',
-    gender: searchParams.get('gender') || '',
-    availability: searchParams.get('availability') || '',
-    minPrice: searchParams.get('minPrice') || '',
-    maxPrice: searchParams.get('maxPrice') || '',
-    sizes: searchParams.get('sizes') || '',
-    colors: searchParams.get('colors') || '',
-    sort: searchParams.get('sort') || 'position',
-    order: searchParams.get('order') || 'asc',
-    page: parseInt(searchParams.get('page')) || 1,
-  };
+  const filters = readFilters(searchParams);
 
   const loadProducts = useCallback(async () => {
     const params = Object.fromEntries(
-      Object.entries(filters).filter(([, v]) => v !== '' && v !== null && !Number.isNaN(v))
+      Object.entries(readFilters(searchParams)).filter(([, v]) => v !== '' && v !== null && !Number.isNaN(v))
     );
     // Hiện tất cả sản phẩm trong 1 trang (tối đa 100 — giới hạn của API; vượt quá thì thanh phân trang tự hiện)
     params.limit = ALL_IN_ONE_PAGE;

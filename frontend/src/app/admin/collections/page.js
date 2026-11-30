@@ -7,6 +7,7 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import ImageUploader from '@/components/admin/components/ImageUploader';
 import FieldError from '@/components/ui/FieldError';
 import useFieldErrors from '@/hooks/useFieldErrors';
+import SiteImage from '@/components/ui/SiteImage';
 
 export default function CollectionsAdminPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -193,7 +194,7 @@ export default function CollectionsAdminPage() {
                     collections.map((item) => (
                       <tr key={item._id} className="border-b border-[#E5E5E5] hover:bg-[#FAFAFA] transition-colors">
                         <td className="p-4">
-                          <img src={item.imageUrl} alt={item.title} className="w-16 h-16 object-cover border border-gray-200" />
+                          <SiteImage src={item.imageUrl} alt={item.title} width={64} height={64} sizes="64px" className="w-16 h-16 object-cover border border-gray-200" />
                         </td>
                         <td className="p-4 font-medium">{item.title}</td>
                         <td className="p-4 text-gray-500">{item.link}</td>

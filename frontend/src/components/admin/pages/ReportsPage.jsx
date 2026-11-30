@@ -8,6 +8,7 @@ import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
 import { getDetailedReportsAPI } from '@/api/orderApi';
 import { formatVND } from '@/utils/formatCurrency';
+import SiteImage from '@/components/ui/SiteImage';
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -144,7 +145,7 @@ const AdminReportsPage = () => {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <img src={p.image} alt={p.name} className="w-10 h-10 object-cover bg-[#F5F5F5]" />
+                            <SiteImage src={p.image} alt={p.name} width={40} height={40} sizes="40px" className="w-10 h-10 object-cover bg-[#F5F5F5]" />
                             <span className="text-sm text-[#111]">{p.name}</span>
                           </div>
                         </td>

@@ -329,7 +329,9 @@ const CheckoutContent = () => {
                                   {t('checkout.scanToPay')}
                                 </h3>
                                 <div className="bg-white p-2 w-fit mb-5" style={{ border: '1px solid #E5E5E5' }}>
-                                  <img
+                                  {/* mã QR tạo động theo số tiền → ảnh ngoài, SiteImage hiện bằng <img> thường */}
+                                  <SiteImage
+                                    width={128} height={128}
                                     src={`https://vietqr.app/img?acc=1024460156&bank=Vietcombank&holder=TRAN+NAM+MINH+KHOA&template=compact&showinfo=false&amount=${totalPrice}&addInfo=${encodeURIComponent(items.length > 0 ? items[0].name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D') : 'THANH TOAN')}`}
                                     alt="VietQR Payment"
                                     className="w-32 h-32 object-contain"
@@ -373,7 +375,7 @@ const CheckoutContent = () => {
                                 </div>
                                 <div className="text-[11px] sm:text-[13px] text-[#111] space-y-2 leading-relaxed">
                                   <p><span className="font-bold">{t('checkout.step', { n: 1 })}</span> {t('checkout.step1')}</p>
-                                  <p><span className="font-bold">{t('checkout.step', { n: 2 })}</span> {t('checkout.step2')} <span className="whitespace-nowrap">Zalo<img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span>.</p>
+                                  <p><span className="font-bold">{t('checkout.step', { n: 2 })}</span> {t('checkout.step2')} <span className="whitespace-nowrap">Zalo<SiteImage src="/Icon_of_Zalo.svg.webp" alt="Zalo" width={16} height={16} className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span>.</p>
                                   <p><span className="font-bold">{t('checkout.step', { n: 3 })}</span> {t('checkout.step3')}</p>
                                 </div>
                               </div>
@@ -530,7 +532,7 @@ const CheckoutContent = () => {
                 <p className="text-[11px] sm:text-sm text-[#6B6B6B] mb-6 leading-[1.8] max-w-[280px] mx-auto text-center px-2">
                   {form.paymentMethod === 'cod' && t('checkout.noteCod')}
                   {t('checkout.noteZaloBefore')} <span className="whitespace-nowrap">Zalo
-                  <img src="/Icon_of_Zalo.svg.webp" alt="Zalo" className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span> {t('checkout.noteZaloAfter')}
+                  <SiteImage src="/Icon_of_Zalo.svg.webp" alt="Zalo" width={16} height={16} className="inline-block w-4 h-4 ml-1 translate-y-[-1px]" /></span> {t('checkout.noteZaloAfter')}
                 </p>
                 <div className="flex items-center justify-center gap-2 opacity-80 mb-6 pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
                   <Logo variant="dark" size="inherit" className="text-[16px] sm:text-[18px]" />

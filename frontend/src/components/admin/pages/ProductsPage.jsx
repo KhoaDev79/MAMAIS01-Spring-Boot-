@@ -7,6 +7,7 @@ import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import { getProductsAPI, deleteProductAPI, updateProductAPI } from '@/api/productApi';
 import { formatVND } from '@/utils/formatCurrency';
+import SiteImage from '@/components/ui/SiteImage';
 
 const STATUS_DOT = {
   true: 'bg-green-500',
@@ -135,9 +136,10 @@ const AdminProductsPage = () => {
                   <tr key={product._id} className="hover:bg-[#FAFAFA] transition-colors duration-100" style={{ borderBottom: '1px solid #F0F0F0' }}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <img
+                        <SiteImage
                           src={product.images?.[0] || 'https://via.placeholder.com/40'}
                           alt={product.name}
+                          width={40} height={40} sizes="40px"
                           className="w-10 h-10 object-cover flex-shrink-0 bg-[#F5F5F5]"
                         />
                         <div className="min-w-0">

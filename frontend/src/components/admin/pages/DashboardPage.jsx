@@ -9,6 +9,7 @@ import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
 import { getAdminStatsAPI, getDetailedReportsAPI } from '@/api/orderApi';
 import { formatVND } from '@/utils/formatCurrency';
+import SiteImage from '@/components/ui/SiteImage';
 
 const StatCard = ({ label, value, sub }) => (
   <div className="bg-white p-6" style={{ border: '1px solid #E5E5E5' }}>
@@ -129,7 +130,7 @@ const DashboardPage = () => {
                     #{i + 1}
                   </span>
                   <div className="w-10 h-10 bg-[#F5F5F5] flex-shrink-0">
-                    <img src={p.image} alt={p.name} className="w-full h-full object-contain mix-blend-multiply" />
+                    <SiteImage src={p.image} alt={p.name} width={40} height={40} sizes="40px" className="w-full h-full object-contain mix-blend-multiply" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-[#111] truncate">{p.name}</p>

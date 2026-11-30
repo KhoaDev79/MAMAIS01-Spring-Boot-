@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ImagePlus, X, ChevronLeft, ChevronRight, Star, Link2, Loader2 } from 'lucide-react';
 import { uploadImageAPI } from '@/api/uploadApi';
+import SiteImage from '@/components/ui/SiteImage';
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
 const MAX_MB = 10;
@@ -92,7 +93,7 @@ export default function ImageUploader({ value, onChange, multiple = false, folde
       <div className="flex flex-wrap gap-3">
         {images.map((url, i) => (
           <div key={`${url}-${i}`} className={`relative group ${tile} rounded-xl overflow-hidden bg-[#F5F5F5] border border-[#E5E5E5]`}>
-            <img src={url} alt="" className="w-full h-full object-cover" />
+            <SiteImage src={url} alt="" fill sizes="160px" className="object-cover" />
             {multiple && i === 0 && (
               <span className="absolute top-1 left-1 bg-black/75 text-white text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded">Bìa</span>
             )}
