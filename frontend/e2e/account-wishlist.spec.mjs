@@ -1,5 +1,5 @@
 // Trang tài khoản: hồ sơ, địa chỉ, đổi mật khẩu; Yêu thích (trái tim + /wishlist).
-import { test, expect, createProduct, registerUser, seedLogin, openProduct, apiCall } from './helpers.mjs';
+import { test, expect, createProduct, registerUser, seedLogin, openProduct, apiCall, pickFirstOption } from './helpers.mjs';
 
 test.describe('Tài khoản & Yêu thích', () => {
   test('Sửa họ tên + thêm số điện thoại → lưu, tải lại vẫn còn', async ({ page }) => {
@@ -35,9 +35,8 @@ test.describe('Tài khoản & Yêu thích', () => {
       const d = page.getByRole('dialog');
       await d.locator('#ad-name').fill('Nguoi Nhan Test');
       await d.locator('#ad-phone').fill('0909000111');
-      await expect.poll(() => d.locator('#ad-province option').count(), { timeout: 20_000 }).toBeGreaterThan(30);
-      await d.locator('#ad-province').selectOption({ index: 1 });
-      await d.locator('#ad-ward').selectOption({ index: 1 });
+      await pickFirstOption(page, d.locator('#ad-province'));
+      await pickFirstOption(page, d.locator('#ad-ward'));
       await d.locator('#ad-street').fill(street);
       await d.getByRole('button', { name: 'Lưu địa chỉ' }).click();
       await expect(d).toBeHidden();

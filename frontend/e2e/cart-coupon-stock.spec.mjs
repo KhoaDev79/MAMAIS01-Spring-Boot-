@@ -1,5 +1,5 @@
 // Giỏ hàng: mã giảm giá + đổi số lượng, giới hạn tồn kho, size hết hàng.
-import { test, expect, createProduct, createCoupon, openProduct, chooseSize, cartState, registerUser, seedLogin } from './helpers.mjs';
+import { test, expect, createProduct, createCoupon, openProduct, chooseSize, cartState, registerUser, seedLogin, waitProvinces, pickFirstOption } from './helpers.mjs';
 
 const vnd = (n) => new RegExp(n.toLocaleString('vi-VN').replace(/\./g, '[.,]'));
 const money = (s) => Number(String(s).replace(/[^\d]/g, ''));
@@ -125,13 +125,13 @@ test.describe('Giỏ hàng, mã giảm giá, tồn kho', () => {
     }, product);
     await page.goto('/checkout');
     const province = page.locator('[name="province"]');
-    await expect.poll(() => province.locator('option').count(), { timeout: 20_000 }).toBeGreaterThan(30);
+    await waitProvinces(page, province);
     await page.locator('[name="fullName"]').fill('Nguyen Van Kho');
     await page.locator('[name="phone"]').fill('0901112223');
     await page.locator('[name="email"]').fill('stock-e2e@example.test');
     await page.locator('[name="street"]').fill('1 Test');
-    await province.selectOption({ index: 1 });
-    await page.locator('[name="ward"]').selectOption({ index: 1 });
+    await pickFirstOption(page, province);
+    await pickFirstOption(page, page.locator('[name="ward"]'));
     await page.getByRole('button', { name: 'ĐẶT HÀNG NGAY' }).click();
     await page.waitForTimeout(3000);
     await expect(page.getByText('Cảm ơn bạn đã đặt hàng!')).toHaveCount(0);
