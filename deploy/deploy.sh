@@ -16,6 +16,14 @@ if [ "${1:-}" != "--no-pull" ]; then
   git pull --ff-only
 fi
 
+# Dọn trước khi build: image/build cache cũ của các lần deploy trước tích lại làm đầy đĩa VM
+# ("no space left on device"). Chỉ xóa image không dùng + build cache không dùng > 3 ngày
+# (cache thư viện Maven dùng mỗi lần build nên vẫn được giữ). KHÔNG đụng tới volume (dữ liệu DB).
+echo "==> Dọn image / build cache cũ"
+docker image prune -f >/dev/null || true
+docker builder prune -af --filter until=72h >/dev/null || true
+df -h / | tail -1
+
 echo "==> Build image backend"
 "${COMPOSE[@]}" build backend
 
