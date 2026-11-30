@@ -128,7 +128,8 @@ function CheckoutStrip({ sectionRef, titleId, title, t, children }) {
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  const arrow = 'h-7 w-7 flex items-center justify-center border border-[#E5E5E5] text-[#111] transition-colors hover:border-[#111] disabled:opacity-30 disabled:hover:border-[#E5E5E5] disabled:cursor-default';
+  // mũi tên trơn (không khung), mờ khi tới đầu / cuối dải
+  const arrow = 'h-7 w-6 flex items-center justify-center text-[#111] transition-opacity hover:opacity-50 disabled:opacity-20 disabled:hover:opacity-20 disabled:cursor-default';
   const scrollable = !(edge.start && edge.end);
 
   return (
@@ -138,10 +139,10 @@ function CheckoutStrip({ sectionRef, titleId, title, t, children }) {
         {scrollable && (
           <div className="hidden sm:flex gap-1">
             <button type="button" onClick={() => go(-1)} disabled={edge.start} aria-label={t('recs.prev')} className={arrow}>
-              <ChevronLeft size={14} strokeWidth={1.5} />
+              <ChevronLeft size={16} strokeWidth={1.25} />
             </button>
             <button type="button" onClick={() => go(1)} disabled={edge.end} aria-label={t('recs.next')} className={arrow}>
-              <ChevronRight size={14} strokeWidth={1.5} />
+              <ChevronRight size={16} strokeWidth={1.25} />
             </button>
           </div>
         )}
