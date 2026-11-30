@@ -40,16 +40,49 @@ function contentSecurityPolicy(nonce) {
   ].join('; ');
 }
 
-/** Trả về trang kèm CSP (header cho trình duyệt + header request để Next gắn nonce vào script). */
-function withCsp(request) {
+/**
+ * Trả về trang kèm CSP (header cho trình duyệt + header request để Next gắn nonce vào script).
+ * `rewriteTo`: vẽ trang ở đường dẫn khác (URL trên trình duyệt giữ nguyên) — dùng cho trang 404.
+ */
+function withCsp(request, rewriteTo) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const csp = contentSecurityPolicy(nonce);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const response = rewriteTo
+    ? NextResponse.rewrite(rewriteTo, { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
   return response;
+}
+
+/**
+ * Trang sản phẩm có loading.js → Next stream trang ngay với mã 200, notFound() trong trang không đổi được thành 404
+ * (xem docs: streaming → "The HTTP contract"). Nên với lượt TẢI TRANG TRỰC TIẾP (gõ link, Google, link chia sẻ) kiểm tra
+ * trước ở đây: backend báo 404 → vẽ trang 404 với mã 404 thật. Chuyển trang trong web (yêu cầu RSC / prefetch) không
+ * kiểm tra → không chậm thêm. Backend lỗi / chậm quá 1,5 giây → bỏ qua, trang tự xử lý như cũ.
+ */
+const PRODUCT_PATH = /^\/products\/([^/]+)\/?$/;
+
+function productApiBase() {
+  const base = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
+  return /^https?:\/\//.test(base) ? base.replace(/\/$/, '') : null; // '/api' tương đối: proxy không gọi được → bỏ qua
+}
+
+async function isMissingProduct(request, pathname) {
+  const m = PRODUCT_PATH.exec(pathname);
+  if (!m || request.method !== 'GET') return false;
+  const h = request.headers;
+  if (h.get('rsc') || h.get('next-router-prefetch') || h.get('next-router-state-tree')) return false; // chuyển trang trong web
+  const base = productApiBase();
+  if (!base) return false;
+  try {
+    const res = await fetch(`${base}/products/slug/${m[1]}`, { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+    return res.status === 404;
+  } catch {
+    return false;
+  }
 }
 
 
@@ -104,6 +137,11 @@ export async function proxy(request) {
   // Backend now runs on port 8080 and handles its own JWT validation via Spring Security.
   if (pathname.startsWith('/api/')) {
     return NextResponse.next();
+  }
+
+  if (await isMissingProduct(request, pathname)) {
+    // đường dẫn không có route nào → Next vẽ app/not-found.js với mã 404 (URL trên trình duyệt giữ nguyên)
+    return withCsp(request, new URL('/_missing-product', request.url));
   }
 
   return withCsp(request);
