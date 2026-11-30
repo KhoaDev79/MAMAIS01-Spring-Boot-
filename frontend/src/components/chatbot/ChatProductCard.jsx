@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import toast from 'react-hot-toast';
+import { focusInvalid } from '@/utils/fieldErrors';
 import { ShoppingBag } from 'lucide-react';
 import useCart from '@/hooks/useCart';
 import { formatVND } from '@/utils/formatCurrency';
@@ -14,13 +14,18 @@ export default function ChatProductCard({ product, onNavigate }) {
   const { addToCart, openCart } = useCart();
   const { t } = useT();
   const inStockSizes = product.sizes.filter((s) => s.stock > 0);
-  const [size, setSize] = useState(inStockSizes.length === 1 ? inStockSizes[0].size : '');
+  const [size, setSizeState] = useState(inStockSizes.length === 1 ? inStockSizes[0].size : '');
+  const [sizeError, setSizeError] = useState(false);
+  const sizesRef = useRef(null);
+  const setSize = (v) => { setSizeState(v); setSizeError(false); };
   const href = `/products/${product.slug}`;
 
   const handleAdd = () => {
     const variant = product.sizes.find((s) => s.size === size);
     if (!variant) {
-      toast.error(t('chat.chooseSize'));
+      // chưa chọn size → các ô size viền đỏ + rung, nhắc ngay dưới (thẻ nhỏ: không dùng toast che khung chat)
+      setSizeError(true);
+      requestAnimationFrame(() => focusInvalid(sizesRef.current?.querySelector('button:not(:disabled)')));
       return;
     }
     const added = addToCart({
@@ -58,24 +63,26 @@ export default function ChatProductCard({ product, onNavigate }) {
 
         {inStockSizes.length > 0 ? (
           <>
-            <div className="flex flex-wrap gap-1">
+            <div ref={sizesRef} role="group" aria-label={t('chat.chooseSize')} className="flex flex-wrap gap-1">
               {product.sizes.map((s) => (
                 <button
                   key={s.size}
                   type="button"
                   disabled={s.stock <= 0}
                   onClick={() => setSize(s.size)}
+                  data-shake-target="[role=group]"
                   title={s.stock > 0 ? t('chat.left', { n: s.stock }) : t('chat.soldOut')}
                   className={`min-w-[30px] px-1.5 py-1 text-[10px] sm:text-[11px] border rounded transition-colors ${
                     size === s.size
                       ? 'bg-[#111] text-white border-[#111]'
-                      : 'border-[#E5E5E5] hover:border-[#111]'
+                      : sizeError ? 'border-[#DC2626] text-[#DC2626]' : 'border-[#E5E5E5] hover:border-[#111]'
                   } disabled:opacity-30 disabled:line-through disabled:cursor-not-allowed disabled:hover:border-[#E5E5E5]`}
                 >
                   {s.size}
                 </button>
               ))}
             </div>
+            {sizeError && <p role="alert" className="text-[10px] leading-tight text-[#DC2626]">{t('chat.chooseSize')}</p>}
             <button
               type="button"
               onClick={handleAdd}

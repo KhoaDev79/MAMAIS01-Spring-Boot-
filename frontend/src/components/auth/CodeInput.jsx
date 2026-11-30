@@ -8,17 +8,20 @@ import { forwardRef, useState } from 'react';
  * mà 6 input rời hay làm hỏng: dán cả mã 1 lần, iPhone / Android tự điền mã từ Mail / SMS (autocomplete="one-time-code"),
  * xóa lùi / di chuyển tự nhiên, trình đọc màn hình đọc được như 1 ô nhập.
  */
-const CodeInput = forwardRef(function CodeInput({ id, value, onChange, disabled, length = 6, label }, ref) {
+const CodeInput = forwardRef(function CodeInput({ id, value, onChange, disabled, length = 6, label, invalid = false, describedBy }, ref) {
   const [focused, setFocused] = useState(false);
   const digits = value.split('');
   const active = Math.min(value.length, length - 1); // ô đang nhập (đủ số thì ở ô cuối)
 
   return (
-    <div className="relative">
+    <div className="relative code-input">
       <input
         ref={ref}
         id={id}
         aria-label={label}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={describedBy}
+        data-shake-target=".code-input" /* ô thật trong suốt → khi lỗi rung cả hàng 6 ô */
         inputMode="numeric"
         autoComplete="one-time-code"
         pattern="[0-9]*"
@@ -39,8 +42,8 @@ const CodeInput = forwardRef(function CodeInput({ id, value, onChange, disabled,
             <div
               key={i}
               className={`h-14 flex items-end justify-center pb-2 border-b transition-colors ${
-                isActive || (focused && filled) ? 'border-[#111]' : filled ? 'border-[#111]' : 'border-[#8A8A8A]'
-              } ${isActive ? 'border-b-2' : ''}`}
+                invalid ? 'border-[#DC2626]' : isActive || filled ? 'border-[#111]' : 'border-[#8A8A8A]'
+              } ${invalid ? 'border-b-2' : ''} ${isActive ? 'border-b-2' : ''}`}
             >
               {filled ? (
                 <span className="text-[16px] sm:text-2xl font-medium text-[#111] leading-none">{digits[i]}</span>

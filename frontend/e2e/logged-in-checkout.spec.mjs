@@ -1,5 +1,5 @@
 // Khách đã đăng nhập: tự điền địa chỉ / SĐT, đặt hàng, xem đơn, shop hủy đơn → hoàn kho.
-import { test, expect, createProduct, registerUser, seedLogin, openProduct, chooseSize, apiCall, stockOf, setOrderStatus, cartState } from './helpers.mjs';
+import { test, expect, createProduct, registerUser, seedLogin, openProduct, chooseSize, apiCall, stockOf, setOrderStatus, cartState, waitProvinces, pickFirstOption } from './helpers.mjs';
 
 const ADDRESS = { fullName: 'Tran Thi Kiem Thu', phone: '0912345678', street: '99 Pho Test', ward: 'Phường Ba Đình', district: '', province: 'Thành phố Hà Nội', isDefault: true };
 
@@ -87,13 +87,13 @@ test.describe('Thanh toán khi đã đăng nhập', () => {
     await page.goto('/checkout');
     await expect(page.getByRole('heading', { name: 'THANH TOÁN', exact: true })).toBeVisible();
     const province = page.locator('[name="province"]');
-    await expect.poll(() => province.locator('option').count(), { timeout: 20_000 }).toBeGreaterThan(30);
+    await waitProvinces(page, province);
     await page.locator('[name="fullName"]').fill('Nguyen Van Het Han');
     await page.locator('[name="phone"]').fill('0987654321');
     await page.locator('[name="email"]').fill(u.email);
     await page.locator('[name="street"]').fill('1 Test');
-    await province.selectOption({ index: 1 });
-    await page.locator('[name="ward"]').selectOption({ index: 1 });
+    await pickFirstOption(page, province);
+    await pickFirstOption(page, page.locator('[name="ward"]'));
     await page.getByRole('button', { name: 'ĐẶT HÀNG NGAY' }).click();
 
     // Đơn phải được tạo (khách vãng lai) hoặc báo lỗi rõ ràng — tuyệt đối không bị đẩy sang /auth sau khi đặt thành công

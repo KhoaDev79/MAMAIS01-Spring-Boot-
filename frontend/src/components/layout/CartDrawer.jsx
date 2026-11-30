@@ -13,6 +13,7 @@ import DiscountRows from '@/components/DiscountRows';
 import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
+import CartRecommendations from '@/components/CartRecommendations';
 
 const CartDrawer = () => {
   const { t } = useT();
@@ -66,7 +67,8 @@ const CartDrawer = () => {
             {/* Items */}
             <div className="flex-1 overflow-y-auto">
               {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full">
+                <>
+                <div className="flex flex-col items-center justify-center pt-20 pb-10">
                   <ShoppingBag size={32} strokeWidth={1.5} className="text-[#D4D4D4]" />
                   <p className="text-[11px] sm:text-sm uppercase tracking-normal text-[#6B6B6B] mt-4">{t('cart.empty')}</p>
                   <p className="text-[10px] sm:text-xs text-[#6B6B6B] mt-1">{t('cart.emptyText')}</p>
@@ -79,15 +81,22 @@ const CartDrawer = () => {
                     {t('cart.continue')}
                   </Link>
                 </div>
+                {/* Giỏ trống: vẫn gợi ý (bán chạy, hoặc theo sở thích nếu khách đồng ý cookie) */}
+                <CartRecommendations placement="cart" onNavigate={closeCart} />
+                </>
               ) : (
-                items.map((item) => (
-                  <CartItem
-                    key={`${item.product}-${item.size}-${item.color}`}
-                    item={item}
-                    onRemove={removeFromCart}
-                    onQtyChange={updateQuantity}
-                  />
-                ))
+                <>
+                  {items.map((item) => (
+                    <CartItem
+                      key={`${item.product}-${item.size}-${item.color}`}
+                      item={item}
+                      onRemove={removeFromCart}
+                      onQtyChange={updateQuantity}
+                    />
+                  ))}
+                  {/* Gợi ý phối cùng: cuộn theo danh sách hàng, không chen vào phần tổng tiền / nút thanh toán */}
+                  <CartRecommendations placement="cart" onNavigate={closeCart} />
+                </>
               )}
             </div>
 

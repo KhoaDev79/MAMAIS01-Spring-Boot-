@@ -36,8 +36,13 @@ const SIZE_ORDER = { S: 1, M: 2, L: 3, XL: 4, XXL: 5 };
  * Thẻ sản phẩm. Nút "+" dưới ảnh, cạnh tên: thêm nhanh vào giỏ —
  * món có size → mở bảng chọn size ở đáy ảnh (size hết hàng gạch đi, không bấm được); món 1 size → thêm luôn;
  * hết hàng → không có nút. `quickAdd={false}` để tắt.
+ * `compact`: chữ nhỏ, ẩn dòng size (ô hẹp như lưới 4 ô trong giỏ hàng). `onNavigate`: gọi khi bấm mở sản phẩm
+ * (vd. đóng giỏ hàng, ghi tracking). `source`: nguồn ghi vào sự kiện add_to_cart khi thêm nhanh.
  */
-const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', imageSizes = '(min-width: 1024px) 33vw, 50vw', quickAdd = true }) => {
+const ProductCard = ({
+  product, aiMatch = false, tone = 'light', fit = 'cover', imageSizes = '(min-width: 1024px) 33vw, 50vw', quickAdd = true,
+  compact = false, onNavigate, source = 'quick_add',
+}) => {
   const bg = TONES[tone] || TONES.light;
   const { t } = useT();
   const [isHovered, setIsHovered] = useState(false);
@@ -66,7 +71,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
       size: variant.size,
       qty: 1,
       stock: Number(variant.stock) || 0,
-    }, { showToast: true, source: 'quick_add' });
+    }, { showToast: true, source });
     if (ok) setSizesOpen(false);
   };
   const onPlus = () => {
@@ -106,6 +111,7 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
   useEffect(() => () => clearTimeout(intent.current), []);
   // Bấm mở sản phẩm: nhớ tên, giá + đúng ảnh thẻ đang hiện (đã có trong cache) → trang sản phẩm hiện ngay, không khung xám
   const onOpen = () => {
+    onNavigate?.();
     const img = cardRef.current?.querySelector('img');
     rememberPreview(product.slug || product._id, {
       name: product.name,
@@ -190,19 +196,19 @@ const ProductCard = ({ product, aiMatch = false, tone = 'light', fit = 'cover', 
 
         {/* Thông tin: căn trái dưới khung ảnh — tên, giá (xám); rê chuột hiện các size */}
         <div className="pt-2 sm:pt-3 pb-2 text-left flex-1">
-          <h3 className={`text-[11px] sm:text-[13px] font-normal text-[#111] uppercase tracking-normal truncate ${quickAdd && inStock ? 'pr-7' : ''}`}>
+          <h3 className={`${compact ? 'text-[10px] sm:text-[11px]' : 'text-[11px] sm:text-[13px]'} font-normal text-[#111] uppercase tracking-normal truncate ${quickAdd && inStock ? 'pr-7' : ''}`}>
             {product.name}
           </h3>
           {product.promotion && product.originalPrice > product.price ? (
             // Đang trong chương trình khuyến mãi: giá gốc gạch ngang → giá sau giảm (đen); % tiết kiệm nằm trên góc ảnh
-            <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[10px] sm:text-[13px]">
+            <p className={`mt-1 flex flex-wrap items-baseline gap-x-2 ${compact ? 'text-[10px] sm:text-[11px]' : 'text-[10px] sm:text-[13px]'}`}>
               <span className="text-[#9E9E9E] line-through">{formatVND(product.originalPrice)}</span>
               <span className="text-[#111]">{formatVND(product.price)}</span>
             </p>
           ) : (
-            <p className="mt-1 text-[10px] sm:text-[13px] text-[#6B6B6B]">{formatVND(product.price)}</p>
+            <p className={`mt-1 ${compact ? 'text-[10px] sm:text-[11px]' : 'text-[10px] sm:text-[13px]'} text-[#6B6B6B] whitespace-nowrap`}>{formatVND(product.price)}</p>
           )}
-          {product.hasSizes !== false && product.variants?.length > 0 && (
+          {!compact && product.hasSizes !== false && product.variants?.length > 0 && (
             // size chỉ hiện khi rê chuột → điện thoại / máy tính bảng (không rê chuột) không chừa dòng trống
             <p className={`mt-1 h-4 hidden lg:flex gap-2 text-[11px] text-[#6B6B6B] uppercase transition-opacity duration-300 ${isHovered ? 'opacity-100' : 'opacity-0'}`}>
               {[...new Set(variants.map(v => v.size))].map(size => <span key={size}>{size}</span>)}

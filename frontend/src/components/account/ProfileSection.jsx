@@ -8,6 +8,8 @@ import { getMeAPI } from '@/api/authApi';
 import { Card, SectionHeader } from './AccountShell';
 import Sheet, { SheetButton } from './Sheet';
 import { GENDER_OPTIONS } from './accountConfig';
+import FieldError from '@/components/ui/FieldError';
+import { focusInvalid } from '@/utils/fieldErrors';
 
 /* ─── Quy tắc kiểm tra (server kiểm tra lại, đây chỉ để báo lỗi sớm) ─── */
 const NAME_RE = /^[\p{L}][\p{L}\s.'-]*$/u;
@@ -92,7 +94,7 @@ function EditSheet({ field, user, onClose, save }) {
     payload = { name: normalizeName(name) };
   } else if (field === 'phone') {
     error = phoneError(phone);
-    changed = phone.trim() !== '';
+    changed = true; // để trống mà bấm Lưu → báo lỗi ngay dưới ô (thay vì nút bị khóa không rõ lý do)
     payload = { phone: normalizePhone(phone) };
   } else if (field === 'gender') {
     changed = !!gender && gender !== user?.gender;
@@ -103,13 +105,23 @@ function EditSheet({ field, user, onClose, save }) {
     payload = { birthDate: `${birth.y}-${pad(birth.m)}-${pad(birth.d)}` };
   }
 
-  // Ngày sinh: báo lỗi khi đã chọn đủ 3 ô; ô chữ: báo sau khi rời ô hoặc bấm Lưu
-  const showError = !!error && (field === 'birthDate' ? !!(birth.d && birth.m && birth.y) : touched);
+  // Ngày sinh: báo lỗi khi đã chọn đủ 3 ô hoặc bấm Lưu; ô chữ: báo sau khi rời ô hoặc bấm Lưu
+  const showError = !!error && (field === 'birthDate' ? touched || !!(birth.d && birth.m && birth.y) : touched);
+  const errorId = `profile-${field}-error`;
+  const invalid = showError ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
+  // ngày sinh: ô chưa chọn → chỉ tô đỏ ô đó; chọn đủ mà sai (tuổi, ngày không có) → tô cả 3
+  const birthInvalid = (k) => (showError && (!birth[k] || (birth.d && birth.m && birth.y)) ? invalid : {});
 
   const submit = async (e) => {
     e?.preventDefault();
     setTouched(true);
-    if (error || !changed || saving) return;
+    if (error) {
+      // đưa khách tới ô sai: ô chữ, hoặc ô ngày / tháng / năm đầu tiên còn trống
+      const target = field === 'birthDate' ? `profile-birth-${['d', 'm', 'y'].find((k) => !birth[k]) || 'd'}` : `profile-${field}`;
+      requestAnimationFrame(() => focusInvalid(target));
+      return;
+    }
+    if (!changed || saving) return;
     setSaving(true);
     const ok = await save(payload);
     setSaving(false);
@@ -134,16 +146,16 @@ function EditSheet({ field, user, onClose, save }) {
       description={meta.desc}
       footer={<>
         <SheetButton variant="secondary" onClick={onClose}>{t('account.cancel')}</SheetButton>
-        <SheetButton onClick={submit} disabled={!changed || !!error || saving}>{saving ? t('account.saving') : t('account.save')}</SheetButton>
+        <SheetButton onClick={submit} disabled={!changed || saving}>{saving ? t('account.saving') : t('account.save')}</SheetButton>
       </>}
     >
       <form onSubmit={submit} noValidate>
         {field === 'name' && (
-          <input autoFocus className={inputCls} value={name} maxLength={100} autoComplete="name"
+          <input id="profile-name" {...invalid} autoFocus className={inputCls} value={name} maxLength={100} autoComplete="name"
             onChange={(e) => setName(e.target.value)} onBlur={() => setTouched(true)} aria-label={t('account.profile.name')} />
         )}
         {field === 'phone' && (
-          <input autoFocus className={inputCls} value={phone} inputMode="tel" autoComplete="tel" placeholder={t('account.profile.phonePh')} maxLength={16}
+          <input id="profile-phone" {...invalid} autoFocus className={inputCls} value={phone} inputMode="tel" autoComplete="tel" placeholder={t('account.profile.phonePh')} maxLength={16}
             onChange={(e) => setPhone(e.target.value)} onBlur={() => setTouched(true)} aria-label={t('account.profile.phone')} />
         )}
         {field === 'gender' && (
@@ -164,23 +176,23 @@ function EditSheet({ field, user, onClose, save }) {
         )}
         {field === 'birthDate' && (
           <div className="grid grid-cols-[1fr_1fr_1.3fr] gap-2">
-            <select className={selectCls} value={birth.d} onChange={(e) => setBirth({ ...birth, d: +e.target.value })} aria-label={t('account.profile.day')}>
+            <select id="profile-birth-d" {...birthInvalid('d')} className={selectCls} value={birth.d} onChange={(e) => setBirth({ ...birth, d: +e.target.value })} aria-label={t('account.profile.day')}>
               <option value={0}>{t('account.profile.day')}</option>
               {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{pad(i + 1)}</option>)}
             </select>
-            <select className={selectCls} value={birth.m} onChange={(e) => setBirth({ ...birth, m: +e.target.value })} aria-label={t('account.profile.month')}>
+            <select id="profile-birth-m" {...birthInvalid('m')} className={selectCls} value={birth.m} onChange={(e) => setBirth({ ...birth, m: +e.target.value })} aria-label={t('account.profile.month')}>
               <option value={0}>{t('account.profile.month')}</option>
               {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{t('account.profile.monthOpt', { m: pad(i + 1) })}</option>)}
             </select>
-            <select className={selectCls} value={birth.y} onChange={(e) => setBirth({ ...birth, y: +e.target.value })} aria-label={t('account.profile.year')}>
+            <select id="profile-birth-y" {...birthInvalid('y')} className={selectCls} value={birth.y} onChange={(e) => setBirth({ ...birth, y: +e.target.value })} aria-label={t('account.profile.year')}>
               <option value={0}>{t('account.profile.year')}</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
         )}
-        <p className="mt-2 min-h-[20px] text-[12px] sm:text-[13px] text-[#DC2626]" role={showError ? 'alert' : undefined}>
-          {showError ? t(error) : ''}
-        </p>
+        <div className="min-h-[24px]">
+          <FieldError id={errorId}>{showError ? t(error) : ''}</FieldError>
+        </div>
         {field === 'birthDate' && (
           <div className="flex gap-2 rounded-xl bg-[#FFF8E6] px-3.5 py-3 text-[12px] sm:text-[13px] text-[#7A5B00]">
             <Info size={16} strokeWidth={1.5} className="shrink-0 mt-0.5" />

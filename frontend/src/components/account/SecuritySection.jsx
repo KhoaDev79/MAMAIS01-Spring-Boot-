@@ -6,6 +6,8 @@ import { Eye, EyeOff, Check, ShieldCheck } from 'lucide-react';
 import { changePasswordAPI } from '@/api/authApi';
 import useAuthStore from '@/store/useAuthStore';
 import { Card, SectionHeader } from './AccountShell';
+import FieldError from '@/components/ui/FieldError';
+import { focusInvalid } from '@/utils/fieldErrors';
 
 const MESSAGES = { 'Current password is incorrect': 'account.security.wrongCurrent' };
 
@@ -23,8 +25,9 @@ function PasswordInput({ id, label, value, onChange, autoComplete, error }) {
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           maxLength={72}
-          aria-invalid={!!error}
-          className={`w-full h-12 rounded-xl border px-4 pr-12 text-sm text-[#111] outline-none transition-colors ${error ? 'border-[#DC2626]' : 'border-[#E5E5E5] focus:border-[#111]'}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className="w-full h-12 rounded-xl border border-[#E5E5E5] focus:border-[#111] px-4 pr-12 text-sm text-[#111] outline-none transition-colors"
         />
         <button
           type="button"
@@ -35,7 +38,7 @@ function PasswordInput({ id, label, value, onChange, autoComplete, error }) {
           {show ? <EyeOff size={17} strokeWidth={1.5} /> : <Eye size={17} strokeWidth={1.5} />}
         </button>
       </div>
-      {error && <p className="mt-1 text-xs text-[#DC2626]">{error}</p>}
+      <FieldError id={`${id}-error`}>{error}</FieldError>
     </div>
   );
 }
@@ -57,6 +60,7 @@ export default function SecuritySection() {
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState(''); // vd. mật khẩu hiện tại sai → báo ngay dưới ô đó
 
   useEffect(() => { document.title = `${t('meta.security')} — MAMAÉ Atelier`; }, [t]);
 
@@ -66,11 +70,24 @@ export default function SecuritySection() {
     match: !!form.confirm && form.next === form.confirm,
   };
   const valid = !!form.current && rules.length && rules.differs && rules.match;
+  // Lỗi từng ô (chỉ hiện sau lần bấm đầu tiên), theo thứ tự trên form
+  const errors = {
+    'pw-current': !form.current ? t('account.security.needCurrent') : serverError,
+    'pw-new': !rules.length ? t('account.security.errLen') : !rules.differs ? t('account.security.errDiff') : '',
+    'pw-confirm': !form.confirm ? t('account.security.needConfirm') : !rules.match ? t('account.security.mismatch') : '',
+  };
+  const shown = (id) => (submitted ? errors[id] : '');
+  const update = (k) => (v) => { setForm((f) => ({ ...f, [k]: v })); if (k === 'current') setServerError(''); };
 
   const submit = async (e) => {
     e.preventDefault();
     setSubmitted(true);
-    if (!valid || saving) return;
+    if (!valid) {
+      const first = Object.keys(errors).find((k) => errors[k]);
+      requestAnimationFrame(() => focusInvalid(first));
+      return;
+    }
+    if (saving) return;
     setSaving(true);
     try {
       const { data } = await changePasswordAPI({ currentPassword: form.current, newPassword: form.next });
@@ -81,7 +98,10 @@ export default function SecuritySection() {
       setSubmitted(false);
     } catch (err) {
       const msg = err.response?.data?.message;
-      toast.error(MESSAGES[msg] ? t(MESSAGES[msg]) : msg || t('account.security.fail'));
+      if (MESSAGES[msg]) {
+        setServerError(t(MESSAGES[msg]));
+        requestAnimationFrame(() => focusInvalid('pw-current'));
+      } else toast.error(msg || t('account.security.fail'));
     } finally {
       setSaving(false);
     }
@@ -133,13 +153,11 @@ export default function SecuritySection() {
         <form onSubmit={submit} noValidate className="space-y-4">
           <input type="text" name="username" autoComplete="username" value={user?.email || ''} readOnly hidden />
           <PasswordInput id="pw-current" label={t('account.security.current')} value={form.current} autoComplete="current-password"
-            onChange={(v) => setForm((f) => ({ ...f, current: v }))}
-            error={submitted && !form.current ? t('account.security.needCurrent') : ''} />
+            onChange={update('current')} error={shown('pw-current') || serverError} />
           <PasswordInput id="pw-new" label={t('account.security.next')} value={form.next} autoComplete="new-password"
-            onChange={(v) => setForm((f) => ({ ...f, next: v }))} />
+            onChange={update('next')} error={shown('pw-new')} />
           <PasswordInput id="pw-confirm" label={t('account.security.confirm')} value={form.confirm} autoComplete="new-password"
-            onChange={(v) => setForm((f) => ({ ...f, confirm: v }))}
-            error={submitted && form.confirm && !rules.match ? t('account.security.mismatch') : ''} />
+            onChange={update('confirm')} error={shown('pw-confirm')} />
           <ul className="space-y-1.5 py-1">
             <Rule ok={rules.length}>{t('account.security.ruleLen')}</Rule>
             <Rule ok={rules.differs}>{t('account.security.ruleDiff')}</Rule>

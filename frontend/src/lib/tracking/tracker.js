@@ -72,6 +72,19 @@ function getAnonymousId() {
   return id;
 }
 
+/**
+ * Định danh để CÁ NHÂN HOÁ gợi ý (gửi kèm API gợi ý): chỉ có khi khách đã đồng ý cookie phân tích, ngược lại null
+ * → server trả gợi ý chung, không đọc lịch sử xem hàng.
+ */
+export function personalizationId() {
+  if (!hasConsent()) return null;
+  try {
+    return getAnonymousId();
+  } catch {
+    return null;
+  }
+}
+
 function getSessionId() {
   const now = Date.now();
   let session = null;

@@ -1,5 +1,5 @@
 // Khách vãng lai mua hàng: (A) chế độ khách (cookie guestMode qua /shop?guest=1), (B) khách thường không cookie.
-import { test, expect, createProduct, openProduct, chooseSize, fillCheckout, cartState, stockOf } from './helpers.mjs';
+import { test, expect, createProduct, openProduct, chooseSize, fillCheckout, cartState, stockOf, waitProvinces } from './helpers.mjs';
 
 test.describe('Khách vãng lai đặt hàng COD', () => {
   test('A. guestMode (/shop?guest=1): xem shop → sản phẩm → chọn size → mua → đặt COD thành công', async ({ page, context }) => {
@@ -71,7 +71,7 @@ test.describe('Khách vãng lai đặt hàng COD', () => {
 
     // Tỉnh / phường tải được
     const province = page.locator('[name="province"]');
-    await expect.poll(() => province.locator('option').count(), { timeout: 20_000 }).toBeGreaterThan(30);
+    await waitProvinces(page, province);
 
     // Thiếu thông tin → báo lỗi, không tạo đơn
     await page.getByRole('button', { name: 'ĐẶT HÀNG NGAY' }).click();

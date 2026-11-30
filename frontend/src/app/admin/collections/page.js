@@ -5,6 +5,8 @@ import { getCollectionsAPI, createCollectionAPI, updateCollectionAPI, deleteColl
 import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
 import ImageUploader from '@/components/admin/components/ImageUploader';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 
 export default function CollectionsAdminPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -15,6 +17,8 @@ export default function CollectionsAdminPage() {
   const [imageUrl, setImageUrl] = useState('');
   const [link, setLink] = useState('/shop');
   const [position, setPosition] = useState(0);
+  const fe = useFieldErrors('collection'); // lỗi từng ô: khung đỏ + focus ô sai
+
 
   const loadCollections = useCallback(
     () => getCollectionsAPI({ admin: true })
@@ -28,7 +32,11 @@ export default function CollectionsAdminPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title || !imageUrl) return toast.error('Vui lòng nhập tiêu đề và tải ảnh lên');
+    const ok = fe.show({
+      title: title.trim() ? '' : 'Vui lòng nhập tiêu đề',
+      image: imageUrl ? '' : 'Vui lòng tải ảnh album lên',
+    });
+    if (!ok) return;
 
     setIsSubmitting(true);
     try {
@@ -57,6 +65,7 @@ export default function CollectionsAdminPage() {
   };
 
   const resetForm = () => {
+    fe.reset();
     setEditingId(null);
     setTitle('');
     setImageUrl('');
@@ -93,21 +102,28 @@ export default function CollectionsAdminPage() {
             <h2 className="text-lg font-bold mb-4 uppercase tracking-normal">
               {editingId ? 'Sửa Bộ Sưu Tập' : 'Thêm Bộ Sưu Tập Mới'}
             </h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-normal mb-1">Tiêu đề *</label>
+                <label className="block text-xs font-bold uppercase tracking-normal mb-1" htmlFor={fe.idOf('title')}>Tiêu đề *</label>
                 <input
+                  {...fe.field('title')}
                   type="text"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => { setTitle(e.target.value); fe.clear('title'); }}
                   className="w-full border border-gray-300 p-2 text-sm focus:outline-none focus:border-black transition-colors"
                   placeholder="VD: Mùa Hè 2026"
                 />
+                <FieldError id={fe.errorId('title')}>{fe.errors.title}</FieldError>
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-normal mb-1">Ảnh album *</label>
                 {/* Tải thẳng lên Cloudinary, không cần dán URL */}
-                <ImageUploader folder="collections" aspect="aspect-[4/5]" value={imageUrl} onChange={setImageUrl} />
+                {/* tabIndex -1: chưa có ảnh mà bấm lưu → focus + cuộn tới khung ảnh (viền đỏ) */}
+                <div id={fe.idOf('image')} tabIndex={-1} aria-invalid={fe.errors.image ? true : undefined} aria-describedby={fe.errors.image ? fe.errorId('image') : undefined}
+                  className={`outline-none ${fe.errors.image ? 'ring-2 ring-[#DC2626]/70 ring-offset-2' : ''}`}>
+                  <ImageUploader folder="collections" aspect="aspect-[4/5]" value={imageUrl} onChange={(url) => { setImageUrl(url); fe.clear('image'); }} />
+                </div>
+                <FieldError id={fe.errorId('image')}>{fe.errors.image}</FieldError>
               </div>
               <div>
                 <label className="block text-xs font-bold uppercase tracking-normal mb-1">Đường dẫn Link</label>

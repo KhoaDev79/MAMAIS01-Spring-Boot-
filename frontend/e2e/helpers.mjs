@@ -128,13 +128,27 @@ export async function fillCheckout(page, { fullName = 'Nguyen Van Test', phone =
   await f('phone').fill(phone);
   if (email !== undefined) await f('email').fill(email);
   await f('street').fill(street);
-  const province = f('province');
-  await expect(province.locator('option')).not.toHaveCount(1, { timeout: 20_000 });
-  await province.selectOption({ index: 1 });
-  const ward = f('ward');
-  await expect(ward).toBeEnabled();
-  await expect.poll(() => ward.locator('option').count()).toBeGreaterThan(1);
-  await ward.selectOption({ index: 1 });
+  await pickFirstOption(page, f('province'));
+  await pickFirstOption(page, f('ward'));
+}
+
+/**
+ * Ô tỉnh / phường là ô gõ tìm (SearchSelect, role=combobox), không phải <select>: bấm mở danh sách, chờ danh sách tải
+ * (tỉnh lấy từ API), chọn mục đầu. SearchSelect chọn ở sự kiện mousedown (trước khi ô nhập mất focus).
+ */
+export async function pickFirstOption(page, input) {
+  await expect(input).toBeEnabled({ timeout: 20_000 });
+  await input.click();
+  const options = page.getByRole('listbox').getByRole('option');
+  await expect.poll(() => options.count(), { timeout: 20_000 }).toBeGreaterThan(0);
+  await options.first().dispatchEvent('mousedown');
+  await expect(input).not.toHaveValue('');
+}
+
+/** Danh sách tỉnh đã tải xong (ô tỉnh hết chữ "Đang tải…"). */
+export async function waitProvinces(page, input) {
+  await expect(input).toBeEnabled({ timeout: 20_000 });
+  await expect(input).not.toHaveAttribute('placeholder', /tải/i, { timeout: 20_000 });
 }
 
 export const cartState = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('cart-store') || '{"state":{"items":[]}}').state);

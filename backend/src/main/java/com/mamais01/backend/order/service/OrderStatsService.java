@@ -156,4 +156,47 @@ public class OrderStatsService {
         return current.subtract(previous).multiply(BigDecimal.valueOf(100))
                 .divide(previous, 1, RoundingMode.HALF_UP).doubleValue();
     }
+
+    /**
+     * "Hay được mua cùng" (gợi ý ở giỏ hàng): sản phẩm KHÁC nằm chung đơn (chưa hủy) với bất kỳ sản phẩm nào trong
+     * {@code productIds}, kèm số đơn mua chung, nhiều nhất trước. Không gồm chính các sản phẩm truyền vào.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Long> boughtTogether(java.util.Collection<String> productIds, int limit) {
+        if (productIds == null || productIds.isEmpty()) return Map.of();
+        String sql = """
+                SELECT b.product_id AS pid, COUNT(DISTINCT b.order_id) AS n
+                FROM order_items a
+                JOIN order_items b ON b.order_id = a.order_id AND b.product_id NOT IN (:ids)
+                JOIN orders o ON o.id = a.order_id
+                WHERE a.product_id IN (:ids) AND %s
+                GROUP BY b.product_id
+                ORDER BY n DESC, b.product_id
+                LIMIT :limit
+                """.formatted(NOT_CANCELLED);
+        Map<String, Long> out = new LinkedHashMap<>();
+        jdbc.query(sql, new MapSqlParameterSource().addValue("ids", productIds).addValue("limit", limit),
+                rs -> { out.put(rs.getString("pid"), rs.getLong("n")); });
+        return out;
+    }
+
+    /**
+     * Sản phẩm 1 khách đã mua (đơn chưa hủy) trong {@code days} ngày gần nhất → số lượng đã mua.
+     * Dùng cho gợi ý cá nhân: hiểu gu của khách và KHÔNG gợi ý lại món vừa mua.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Long> recentPurchases(String userId, int days) {
+        if (userId == null || userId.isBlank()) return Map.of();
+        String sql = """
+                SELECT i.product_id AS pid, SUM(i.qty) AS n
+                FROM order_items i JOIN orders o ON o.id = i.order_id
+                WHERE o.user_id = :uid AND o.created_at >= :since AND %s
+                GROUP BY i.product_id
+                """.formatted(NOT_CANCELLED);
+        Timestamp since = Timestamp.from(clock.instant().minus(java.time.Duration.ofDays(days)));
+        Map<String, Long> out = new LinkedHashMap<>();
+        jdbc.query(sql, new MapSqlParameterSource().addValue("uid", userId).addValue("since", since),
+                rs -> { out.put(rs.getString("pid"), rs.getLong("n")); });
+        return out;
+    }
 }

@@ -7,6 +7,8 @@ import { createProductAPI, updateProductAPI } from '@/api/productApi';
 import { CATEGORIES, GENDERS, SIZES } from '@/utils/constants';
 import ImageUploader from '@/components/admin/components/ImageUploader';
 import { useCollections } from '@/lib/collections';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 
 /** Biến thể duy nhất của sản phẩm không chia size (khớp Product.ONE_SIZE ở backend). */
 const ONE_SIZE = 'ONE SIZE';
@@ -78,6 +80,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   // Tồn kho ONE SIZE lúc mở form (undefined nếu trước đó sản phẩm chia size) → server chỉ áp phần chênh lệch
   const oneBaseStock = (product?.variants || []).find((v) => v.size === ONE_SIZE)?.stock;
   const collections = useCollections();
+  const fe = useFieldErrors('product-form'); // lỗi từng ô: khung đỏ + focus ô sai đầu tiên
 
   // Mở modal / đổi sản phẩm đang sửa → nạp lại form (điều chỉnh state ngay khi render, không cần effect)
   const [prev, setPrev] = useState({ product, isOpen });
@@ -89,6 +92,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
     setSizeGuide(next.sizeGuide);
     setDiscount(next.discount);
     setOneStock(next.oneStock);
+    fe.reset();
   }
 
   // Chọn danh mục phụ kiện → mặc định không chia size (vẫn bật lại được); danh mục khác → có size
@@ -103,6 +107,7 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
   }));
 
   const handleChange = (e) => {
+    fe.clear(e.target.name);
     const { name, value, type, checked } = e.target;
     setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }));
   };
@@ -189,10 +194,14 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name || !form.price || !form.description) {
-      toast.error('Vui lòng điền tên, giá và mô tả sản phẩm');
-      return;
-    }
+    const ok = fe.show({
+      name: form.name.trim() ? '' : 'Vui lòng nhập tên sản phẩm',
+      originalPrice: form.originalPrice ? '' : 'Vui lòng nhập giá gốc',
+      price: !form.price ? 'Vui lòng nhập giá bán'
+        : form.originalPrice && Number(form.price) > Number(form.originalPrice) ? 'Giá bán không được cao hơn giá gốc' : '',
+      description: form.description.trim() ? '' : 'Vui lòng nhập mô tả sản phẩm',
+    });
+    if (!ok) return;
     
     const finalImages = [...form.images];
 
@@ -227,16 +236,18 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'} size="xl">
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {/* Basic info */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-sm text-gray-400 mb-2">Tên sản phẩm *</label>
-            <input name="name" value={form.name} onChange={handleChange} className="input-field" placeholder="Áo Thun Basic..." />
+            <label className="block text-sm text-gray-400 mb-2" htmlFor={fe.idOf('name')}>Tên sản phẩm *</label>
+            <input {...fe.field('name')} name="name" value={form.name} onChange={handleChange} className="input-field" placeholder="Áo Thun Basic..." />
+            <FieldError id={fe.errorId('name')}>{fe.errors.name}</FieldError>
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Giá gốc (đ) *</label>
-            <input type="text" name="originalPrice" value={form.originalPrice ? new Intl.NumberFormat('vi-VN').format(form.originalPrice) : ''} onChange={handlePriceChange} className="input-field" placeholder="199.000" required />
+            <input {...fe.field('originalPrice')} type="text" inputMode="numeric" name="originalPrice" value={form.originalPrice ? new Intl.NumberFormat('vi-VN').format(form.originalPrice) : ''} onChange={(e) => { fe.clear('originalPrice'); fe.clear('price'); handlePriceChange(e); }} className="input-field" placeholder="199.000" />
+            <FieldError id={fe.errorId('originalPrice')}>{fe.errors.originalPrice}</FieldError>
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Giảm giá (%)</label>
@@ -253,12 +264,14 @@ const ProductFormModal = ({ isOpen, onClose, product, onSuccess }) => {
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Giá bán (đ)</label>
-            <input type="text" name="price" value={form.price ? new Intl.NumberFormat('vi-VN').format(form.price) : ''} onChange={handleSellingPriceChange} className="input-field" placeholder="Nhập giá bán" required />
+            <input {...fe.field('price')} type="text" inputMode="numeric" name="price" value={form.price ? new Intl.NumberFormat('vi-VN').format(form.price) : ''} onChange={(e) => { fe.clear('price'); handleSellingPriceChange(e); }} className="input-field" placeholder="Nhập giá bán" />
+            <FieldError id={fe.errorId('price')}>{fe.errors.price}</FieldError>
           </div>
 
           <div className="sm:col-span-2">
             <label className="block text-sm text-gray-400 mb-2">Mô tả *</label>
-            <textarea name="description" value={form.description} onChange={handleChange} rows={4} className="input-field resize-none" placeholder="Mô tả chi tiết sản phẩm..." />
+            <textarea {...fe.field('description')} name="description" value={form.description} onChange={handleChange} rows={4} className="input-field resize-none" placeholder="Mô tả chi tiết sản phẩm..." />
+            <FieldError id={fe.errorId('description')}>{fe.errors.description}</FieldError>
           </div>
           <div>
             <label className="block text-sm text-gray-400 mb-2">Danh mục (Category)</label>

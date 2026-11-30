@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { forgotPasswordAPI, resetPasswordAPI } from '@/api/authApi';
 import { authUi } from '@/components/auth/EmailCodeLogin';
 import CodeInput from '@/components/auth/CodeInput';
+import FieldError from '@/components/ui/FieldError';
+import useFieldErrors from '@/hooks/useFieldErrors';
 
 const RESEND_SECONDS = 60;
 
@@ -26,7 +28,8 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
   const [confirm, setConfirm] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''); // lỗi từ server → hộp đỏ trên form
+  const fe = useFieldErrors('reset');     // lỗi từng ô → khung đỏ + focus ô đó
   const [info, setInfo] = useState('');
   const [wait, setWait] = useState(0);
   const codeRef = useRef(null);
@@ -40,7 +43,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
   const sendCode = async (e) => {
     e?.preventDefault();
     const value = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(value)) { setError(t('auth.invalidEmail')); return; }
+    if (!fe.show({ email: /^\S+@\S+\.\S+$/.test(value) ? '' : t('auth.invalidEmail') })) return;
     setBusy(true); setError('');
     try {
       const { data } = await forgotPasswordAPI(value);
@@ -57,17 +60,22 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
 
   const submitReset = async (e) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code)) { setError(t('auth.needCode')); return; }
-    if (password.length < 8) { setError(t('auth.pwShort')); return; }
-    if (password !== confirm) { setError(t('auth.pwMismatch')); return; }
+    if (!fe.show({
+      code: /^\d{6}$/.test(code) ? '' : t('auth.needCode'),
+      password: password.length >= 8 ? '' : t('auth.pwShort'),
+      confirm: password.length >= 8 && password !== confirm ? t('auth.pwMismatch') : '',
+    })) return;
     setBusy(true); setError('');
     try {
       const { data } = await resetPasswordAPI({ email: email.trim(), code, newPassword: password });
       onDone(data);
     } catch (err) {
-      setError(err.response?.data?.message || t('auth.resetFail'));
-      // Mã bị hủy / hết hạn → xóa ô mã để khách xin mã mới
-      if (/hủy|hết hạn/.test(err.response?.data?.message || '')) setCode('');
+      const msg = err.response?.data?.message || '';
+      // Lỗi về mã (sai / hết hạn / bị hủy) → báo ngay dưới ô mã và focus lại; lỗi khác → hộp đỏ chung
+      if (/mã|code|hủy|hết hạn/i.test(msg)) {
+        if (/hủy|hết hạn/.test(msg)) setCode(''); // mã bị hủy / hết hạn → xóa để khách xin mã mới
+        fe.show({ code: msg });
+      } else setError(msg || t('auth.resetFail'));
     } finally {
       setBusy(false);
     }
@@ -75,7 +83,7 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
 
   return (
     <div>
-      <button type="button" onClick={step === 'code' ? () => { setStep('email'); setError(''); setInfo(''); } : onBack}
+      <button type="button" onClick={step === 'code' ? () => { setStep('email'); setError(''); setInfo(''); fe.reset(); } : onBack}
         className={authUi.back}>
         <ArrowLeft size={14} strokeWidth={1.5} /> {step === 'code' ? t('auth.changeEmail') : t('auth.backToLogin')}
       </button>
@@ -97,8 +105,9 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
         <form onSubmit={sendCode} className="space-y-8" noValidate>
           <label className="block">
             <span className="sr-only">Email</span>
-            <input type="email" autoFocus autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }}
+            <input {...fe.field('email')} type="email" autoFocus autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); fe.clear('email'); }}
               placeholder="EMAIL" className={inputCls} />
+            <FieldError id={fe.errorId('email')}>{fe.errors.email}</FieldError>
           </label>
           <button type="submit" disabled={busy} className={btnCls}>
             {busy ? t('auth.sending') : <>{t('auth.sendCode')} <ArrowRight size={14} strokeWidth={1.5} className="transition-transform group-hover:translate-x-1" /></>}
@@ -108,24 +117,28 @@ export default function ForgotPasswordPanel({ initialEmail = '', onBack, onDone 
         <form onSubmit={submitReset} className="space-y-6" noValidate>
           <div>
             <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.codeField')}</span>
-            <CodeInput ref={codeRef} id="reset-code" label={t('auth.codeField')} value={code}
-              onChange={(v) => { setCode(v); setError(''); }} />
+            <CodeInput ref={codeRef} id={fe.idOf('code')} label={t('auth.codeField')} value={code}
+              invalid={!!fe.errors.code} describedBy={fe.field('code')['aria-describedby']}
+              onChange={(v) => { setCode(v); setError(''); fe.clear('code'); }} />
+            <FieldError id={fe.errorId('code')} className="mt-3">{fe.errors.code}</FieldError>
           </div>
           <label className="block">
             <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.newPw')}</span>
             <div className="relative">
-              <input type={showPw ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={password}
-                onChange={(e) => { setPassword(e.target.value); setError(''); }} placeholder={t('auth.newPwPh')} className={`${inputCls} pr-10`} />
+              <input {...fe.field('password')} type={showPw ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={password}
+                onChange={(e) => { setPassword(e.target.value); setError(''); fe.clear('password'); }} placeholder={t('auth.newPwPh')} className={`${inputCls} pr-10`} />
               <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t('auth.hidePw') : t('auth.showPw')}
                 className="absolute right-0 top-1/2 -translate-y-1/2 p-2 text-[#BBBBBB] hover:text-[#111]">
                 {showPw ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
               </button>
             </div>
+            <FieldError id={fe.errorId('password')}>{fe.errors.password}</FieldError>
           </label>
           <label className="block">
             <span className="block text-[11px] uppercase text-[#6B6B6B] mb-1">{t('auth.confirmPw')}</span>
-            <input type={showPw ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={confirm}
-              onChange={(e) => { setConfirm(e.target.value); setError(''); }} className={inputCls} />
+            <input {...fe.field('confirm')} type={showPw ? 'text' : 'password'} autoComplete="new-password" maxLength={72} value={confirm}
+              onChange={(e) => { setConfirm(e.target.value); setError(''); fe.clear('confirm'); }} className={inputCls} />
+            <FieldError id={fe.errorId('confirm')}>{fe.errors.confirm}</FieldError>
           </label>
           <button type="submit" disabled={busy} className={`${btnCls} mt-2`}>
             {busy ? t('auth.processing') : <>{t('auth.resetPw')} <ArrowRight size={14} strokeWidth={1.5} className="transition-transform group-hover:translate-x-1" /></>}
