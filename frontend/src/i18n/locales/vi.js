@@ -203,7 +203,7 @@ const vi = {
   },
   recs: {
     cartTitle: 'Có thể bạn cũng thích', checkoutTitle: 'Có thể bạn cũng thích',
-    add: 'Thêm', chooseSize: 'Chọn size', cancel: 'Đóng', soldOut: 'Hết hàng',
+    prev: 'Xem gợi ý trước', next: 'Xem gợi ý tiếp',
   },
   checkout: {
     docTitle: 'Thanh toán — MAMAÉ Atelier',

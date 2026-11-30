@@ -203,7 +203,7 @@ const en = {
   },
   recs: {
     cartTitle: 'You may also like', checkoutTitle: 'You may also like',
-    add: 'Add', chooseSize: 'Select size', cancel: 'Close', soldOut: 'Sold out',
+    prev: 'Previous suggestions', next: 'Next suggestions',
   },
   checkout: {
     docTitle: 'Checkout — MAMAÉ Atelier',

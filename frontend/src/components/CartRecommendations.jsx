@@ -1,37 +1,34 @@
 "use client";
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { Plus, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import useCart from '@/hooks/useCart';
 import useCartRecommendations from '@/hooks/useCartRecommendations';
-import { cartPromoFields } from '@/utils/cartPricing';
-import { formatVND } from '@/utils/formatCurrency';
 import { track } from '@/lib/tracking/tracker';
 import { useT } from '@/i18n/LanguageProvider';
-import SiteImage from '@/components/ui/SiteImage';
 import ProductCard from '@/components/ProductCard';
 
-const SIZE_ORDER = { S: 1, M: 2, L: 3, XL: 4, XXL: 5 };
-const sortedVariants = (p) => [...(p.variants || [])].sort((a, b) => (SIZE_ORDER[a.size] || 99) - (SIZE_ORDER[b.size] || 99));
-const stockOf = (v) => Number(v.stock) || 0;
-const isOneSize = (p, variants) => p.hasSizes === false || (variants.length === 1 && variants[0].size === 'ONE SIZE');
+const TITLE = 'text-[10px] sm:text-[11px] uppercase tracking-[0.04em] font-medium text-[#111]';
+// Trang thanh toán: mỗi thẻ ~ 1/2,4 bề rộng khung → thấy 2 thẻ trọn + 1 phần thẻ thứ 3 (gợi ý "còn nữa, lướt sang")
+const STRIP_ITEM = 'shrink-0 snap-start w-[calc((100%-24px)/2.4)]';
 
 /**
- * "Hoàn thiện set đồ" — gợi ý món phối được với đồ trong giỏ (server chọn: xem CartRecommendationService).
- *  - placement="cart": lưới 4 ô (thẻ sản phẩm kiểu trang Shop) trong giỏ hàng — cả khi giỏ đang trống.
- *  - placement="checkout": dải thẻ vuốt ngang trong khung tóm tắt đơn, 6 món.
- * Thêm ngay tại chỗ: món 1 size thêm luôn; món nhiều size → hiện các ô size để chọn (size hết hàng bị gạch).
+ * "Có thể bạn cũng thích" — gợi ý theo giỏ hàng (server chọn: xem CartRecommendationService).
+ * Cả 2 nơi dùng ĐÚNG thẻ sản phẩm của trang Shop (nền studio, ảnh hiện trọn, nút "+" thêm nhanh chọn size trên ảnh):
+ *  - placement="cart": lưới trong giỏ hàng — 2 ô/dòng trên điện thoại, 4 ô/dòng từ tablet; giỏ trống thì 2 dòng.
+ *  - placement="checkout": dải lướt ngang trong khung tóm tắt đơn, có nút ‹ › (máy tính) và lớp mờ ở mép phải.
  * Đo hiệu quả: rec_impression (khối hiện trên màn hình), rec_click (mở sản phẩm), add_to_cart source=<placement>_recs.
  */
 export default function CartRecommendations({ placement = 'cart', onNavigate }) {
   const { t } = useT();
-  const { items, addToCart } = useCart();
-  // trang thanh toán: 6 (lướt ngang) · giỏ có hàng: 1 dòng 4 ô · giỏ trống: 2 dòng (8 ô) — gợi ý thay cho danh sách hàng
-  const limit = placement === 'checkout' ? 6 : items.length === 0 ? 8 : 4;
+  const { items } = useCart();
+  const checkout = placement === 'checkout';
+  // trang thanh toán: 6 (lướt ngang) · giỏ có hàng: 1 dòng 4 ô · giỏ trống: 2 dòng (8 ô)
+  const limit = checkout ? 6 : items.length === 0 ? 8 : 4;
   const { products, strategy, refilling } = useCartRecommendations(items, { limit });
-  const [picking, setPicking] = useState(null); // id sản phẩm đang mở bảng chọn size
   const ref = useRef(null);
   const seen = useRef('');
+  const titleId = `${placement}-recs-title`;
+  const title = checkout ? t('recs.checkoutTitle') : t('recs.cartTitle');
 
   // Ghi "đã hiển thị" 1 lần cho mỗi bộ gợi ý, khi khối thật sự vào màn hình
   const shownKey = products.map((p) => p._id).join(',');
@@ -47,21 +44,21 @@ export default function CartRecommendations({ placement = 'cart', onNavigate }) 
     return () => io.disconnect();
   }, [shownKey, placement, strategy, products.length]);
 
-  const checkout = placement === 'checkout';
-  const titleId = `${placement}-recs-title`;
+  const onOpen = (p, index) => {
+    track('rec_click', { placement, strategy, productId: p._id, position: index + 1 });
+    onNavigate?.();
+  };
 
-  // Đang lấy gợi ý mới (vừa thêm món gợi ý cuối cùng): giữ chỗ bằng các ô xám, cùng kích thước ô thật
+  // Đang lấy gợi ý mới (vừa thêm món gợi ý cuối cùng): giữ chỗ bằng ô xám cùng kích thước → phần bên dưới không giật
   if (refilling) {
-    const cells = checkout ? 4 : Math.min(limit, 4);
+    const cells = checkout ? 3 : 4;
     return (
-      <section aria-busy="true" aria-labelledby={titleId} className={checkout ? 'mb-6 pt-1' : 'px-4 sm:px-6 pt-6 pb-5'}>
-        <h3 id={titleId} className="text-[10px] sm:text-[11px] uppercase tracking-[0.04em] font-medium text-[#111] mb-3">
-          {checkout ? t('recs.checkoutTitle') : t('recs.cartTitle')}
-        </h3>
-        <div className={checkout ? 'flex gap-3 overflow-hidden' : 'grid grid-cols-2 sm:grid-cols-4 gap-x-2 gap-y-4'}>
+      <section aria-busy="true" aria-labelledby={titleId} className={checkout ? 'mb-6 pb-6 border-b border-[#E5E5E5]' : 'px-4 sm:px-6 pt-6 pb-5'}>
+        <h3 id={titleId} className={`${TITLE} mb-3`}>{title}</h3>
+        <div className={checkout ? 'flex gap-3 overflow-hidden' : 'grid grid-cols-2 sm:grid-cols-4 gap-x-3 sm:gap-x-2 gap-y-4'}>
           {Array.from({ length: cells }, (_, i) => (
-            <div key={i} className={checkout ? 'w-24 shrink-0' : ''}>
-              <div className={`${checkout ? 'aspect-square' : 'aspect-[4/5]'} bg-[#F2F2F2] animate-pulse`} />
+            <div key={i} className={checkout ? STRIP_ITEM : ''}>
+              <div className="aspect-[4/5] bg-[#F2F2F2] animate-pulse" />
               <div className="mt-2 h-2.5 w-4/5 bg-[#F2F2F2] animate-pulse" />
               <div className="mt-1.5 h-2.5 w-1/2 bg-[#F2F2F2] animate-pulse" />
             </div>
@@ -73,111 +70,90 @@ export default function CartRecommendations({ placement = 'cart', onNavigate }) 
 
   if (products.length === 0) return null;
 
-  const add = (p, v) => {
-    const ok = addToCart({
-      product: p._id,
-      name: p.name,
-      image: p.images?.[0] || '',
-      price: p.price,
-      ...cartPromoFields(p),
-      size: v.size,
-      qty: 1,
-      stock: stockOf(v),
-    }, { showToast: placement === 'checkout', source: `${placement}_recs` });
-    if (ok) setPicking(null);
-  };
-  const onAdd = (p) => {
-    const variants = sortedVariants(p);
-    const inStock = variants.filter((v) => stockOf(v) > 0);
-    // 1 size, hoặc chỉ còn đúng 1 size → thêm luôn, khỏi bắt khách chọn
-    if (isOneSize(p, variants) || inStock.length === 1) { if (inStock[0]) add(p, inStock[0]); return; }
-    setPicking((cur) => (cur === p._id ? null : p._id));
-  };
-  const onOpen = (p, index) => {
-    track('rec_click', { placement, strategy, productId: p._id, position: index + 1 });
-    onNavigate?.();
-  };
-
-  const sizePicker = (p) => (
-    <div role="group" aria-label={t('recs.chooseSize')} className="flex flex-wrap items-center gap-1 mt-1.5">
-      {sortedVariants(p).map((v) => {
-        const out = stockOf(v) <= 0;
-        return (
-          <button key={v.size} type="button" disabled={out} onClick={() => add(p, v)}
-            aria-label={out ? `${v.size} — ${t('recs.soldOut')}` : `${t('recs.add')} ${v.size}`}
-            className={`min-w-6 h-6 px-1 text-[10px] leading-none uppercase border transition-colors ${out
-              ? 'border-[#E5E5E5] text-[#BDBDBD] line-through cursor-not-allowed'
-              : 'border-[#D4D4D4] text-[#111] hover:border-[#111] hover:bg-[#111] hover:text-white'}`}>
-            {v.size}
-          </button>
-        );
-      })}
-      <button type="button" onClick={() => setPicking(null)} aria-label={t('recs.cancel')}
-        className="h-6 w-6 flex items-center justify-center text-[#6B6B6B] hover:text-[#111]">
-        <X size={13} strokeWidth={1.5} />
-      </button>
-    </div>
+  const card = (p, i, sizes) => (
+    <ProductCard product={p} tone="studio" fit="contain" compact imageSizes={sizes}
+      source={`${placement}_recs`} onNavigate={() => onOpen(p, i)} />
   );
 
-  const price = (p) => (
-    <p className="text-[10px] sm:text-[11px] text-[#111] mt-0.5 whitespace-nowrap">
-      {p.promotion && p.originalPrice > p.price && (
-        <span className="mr-1.5 text-[#9E9E9E] line-through">{formatVND(p.originalPrice)}</span>
-      )}
-      {formatVND(p.price)}
-    </p>
-  );
-
-  // Cả giỏ hàng và trang thanh toán: dải thẻ vuốt ngang. Giỏ hàng: dải chạm 2 mép drawer, ảnh đầu cách lề như các món
-  // trong giỏ; trang thanh toán: nằm gọn trong khung tóm tắt đơn (khung đã có lề sẵn).
-  // Giỏ hàng (có hàng hoặc trống): lưới 4 ô nằm ngang, cách lề như danh sách hàng — dùng đúng thẻ sản phẩm của trang Shop
-  // (nền studio, ảnh hiện trọn, nút "+" thêm nhanh chọn size ngay trên ảnh)
-  if (!checkout) {
+  if (checkout) {
     return (
-      <section ref={ref} aria-labelledby={titleId} className="px-4 sm:px-6 pt-6 pb-5">
-        <h3 id={titleId} className="text-[10px] sm:text-[11px] uppercase tracking-[0.04em] font-medium text-[#111] mb-3">
-          {t('recs.cartTitle')}
-        </h3>
-        {/* Điện thoại: giỏ gần như full màn hình → 2 ô/dòng cho dễ nhìn, dễ bấm "+"; từ tablet: 4 ô/dòng */}
-        <ul className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 sm:gap-x-2 gap-y-4">
-          {products.map((p, i) => (
-            <li key={p._id} className="min-w-0">
-              <ProductCard product={p} tone="studio" fit="contain" compact imageSizes="(min-width: 640px) 110px, 45vw"
-                source={`${placement}_recs`} onNavigate={() => onOpen(p, i)} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <CheckoutStrip sectionRef={ref} titleId={titleId} title={title} t={t}>
+        {products.map((p, i) => (
+          <li key={p._id} className={STRIP_ITEM}>{card(p, i, '(min-width: 1024px) 150px, 40vw')}</li>
+        ))}
+      </CheckoutStrip>
     );
   }
 
   return (
-    <section ref={ref} aria-labelledby={titleId} className={checkout ? 'mb-6 pt-1' : 'px-4 sm:px-6 pt-6 pb-5'}>
-      <h3 id={titleId} className="text-[10px] sm:text-[11px] uppercase tracking-[0.04em] font-medium text-[#111] mb-3">
-        {checkout ? t('recs.checkoutTitle') : t('recs.cartTitle')}
-      </h3>
-      <ul className={`flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory ${checkout ? '' : '-mx-4 px-4 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6'}`}>
+    <section ref={ref} aria-labelledby={titleId} className="px-4 sm:px-6 pt-6 pb-5">
+      <h3 id={titleId} className={`${TITLE} mb-3`}>{title}</h3>
+      {/* Điện thoại: giỏ gần như full màn hình → 2 ô/dòng cho dễ nhìn, dễ bấm "+"; từ tablet: 4 ô/dòng */}
+      <ul className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 sm:gap-x-2 gap-y-4">
         {products.map((p, i) => (
-          // Thẻ dọc: ảnh vuông (104px giỏ hàng / 96px thanh toán) → tên → giá → nút Thêm
-          <li key={p._id} className={`${checkout ? 'w-24' : 'w-[104px]'} shrink-0 snap-start`}>
-            <Link href={`/products/${p.slug}`} onClick={() => onOpen(p, i)} className="block bg-[#F5F5F5] aspect-square overflow-hidden">
-              <SiteImage src={p.images?.[0]} alt={p.name} width={208} height={208} sizes={checkout ? '96px' : '104px'}
-                className="w-full h-full object-cover" />
-            </Link>
-            <Link href={`/products/${p.slug}`} onClick={() => onOpen(p, i)}
-              className="block mt-2 text-[10px] sm:text-[11px] uppercase text-[#111] truncate hover:underline underline-offset-2">
-              {p.name}
-            </Link>
-            {price(p)}
-            {picking === p._id ? sizePicker(p) : (
-              <button type="button" onClick={() => onAdd(p)} aria-label={`${t('recs.add')} ${p.name}`}
-                className="mt-2 w-full h-7 inline-flex items-center justify-center gap-1 text-[10px] uppercase tracking-normal text-[#111] border border-[#D4D4D4] hover:border-[#111] transition-colors">
-                <Plus size={12} strokeWidth={1.5} /> {t('recs.add')}
-              </button>
-            )}
-          </li>
+          <li key={p._id} className="min-w-0">{card(p, i, '(min-width: 640px) 110px, 45vw')}</li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+/**
+ * Dải lướt ngang ở trang thanh toán: tiêu đề + nút ‹ › bên phải (ẩn trên điện thoại — vuốt bằng tay), lớp mờ ở mép
+ * phải khi còn thẻ phía sau, tách khỏi ô mã giảm giá bằng 1 đường kẻ mảnh.
+ */
+function CheckoutStrip({ sectionRef, titleId, title, t, children }) {
+  const scroller = useRef(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  const update = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    setEdge({ start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
+  }, []);
+
+  useEffect(() => {
+    update();
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [update, children]);
+
+  const go = (dir) => {
+    const el = scroller.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
+  const arrow = 'h-7 w-7 flex items-center justify-center border border-[#E5E5E5] text-[#111] transition-colors hover:border-[#111] disabled:opacity-30 disabled:hover:border-[#E5E5E5] disabled:cursor-default';
+  const scrollable = !(edge.start && edge.end);
+
+  return (
+    <section ref={sectionRef} aria-labelledby={titleId} className="mb-6 pb-6 border-b border-[#E5E5E5]">
+      <div className="flex items-center justify-between mb-3">
+        <h3 id={titleId} className={TITLE}>{title}</h3>
+        {scrollable && (
+          <div className="hidden sm:flex gap-1">
+            <button type="button" onClick={() => go(-1)} disabled={edge.start} aria-label={t('recs.prev')} className={arrow}>
+              <ChevronLeft size={14} strokeWidth={1.5} />
+            </button>
+            <button type="button" onClick={() => go(1)} disabled={edge.end} aria-label={t('recs.next')} className={arrow}>
+              <ChevronRight size={14} strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="relative">
+        <ul ref={scroller} onScroll={update} className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory">
+          {children}
+        </ul>
+        {/* còn thẻ phía sau → mép phải mờ dần thay vì cắt ngang thẻ */}
+        <div aria-hidden="true"
+          className={`pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent transition-opacity duration-200 ${edge.end ? 'opacity-0' : 'opacity-100'}`} />
+      </div>
     </section>
   );
 }
