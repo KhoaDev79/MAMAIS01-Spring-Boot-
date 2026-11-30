@@ -36,7 +36,8 @@ public class TrackingService {
     /** Các sự kiện giao diện được phép gửi lên. */
     public static final Set<String> CLIENT_EVENTS = Set.of(
             "page_view", "view_product", "search", "add_to_cart", "remove_from_cart",
-            "begin_checkout", "purchase", "chat_open", "chat_message");
+            "begin_checkout", "purchase", "chat_open", "chat_message",
+            "rec_impression", "rec_click"); // gợi ý ở giỏ hàng / thanh toán: hiển thị, bấm xem
 
     public static final int MAX_EVENTS_PER_BATCH = 50;
     private static final int MAX_PROPERTIES = 15;

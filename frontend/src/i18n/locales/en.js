@@ -200,6 +200,10 @@ const en = {
     continue: 'CONTINUE SHOPPING',
     close: 'Close',
   },
+  recs: {
+    cartTitle: 'You may also like', checkoutTitle: 'You may also like',
+    add: 'Add', chooseSize: 'Select size', cancel: 'Close', soldOut: 'Sold out',
+  },
   checkout: {
     docTitle: 'Checkout — MAMAÉ Atelier',
     title: 'CHECKOUT',

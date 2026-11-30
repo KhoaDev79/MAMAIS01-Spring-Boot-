@@ -31,6 +31,14 @@ public class ProductController {
         this.cache = cache;
     }
 
+    /** Gợi ý ở giỏ hàng / thanh toán (gắn qua setter: test cũ dựng controller không cần). */
+    private com.mamais01.backend.service.CartRecommendationService cartRecs;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCartRecs(com.mamais01.backend.service.CartRecommendationService cartRecs) {
+        this.cartRecs = cartRecs;
+    }
+
     /** Giá chương trình khuyến mãi (gắn qua setter: test cũ dựng controller không cần). */
     private com.mamais01.backend.promotion.service.PromotionPricing promotions;
 
@@ -218,6 +226,46 @@ public class ProductController {
     public ResponseEntity<Object> getProductById(@PathVariable String id) {
         return priced(cache.get("product-id", Map.of("id", id),
                 () -> Map.of("success", true, "product", productService.getProductById(id))));
+    }
+
+    // GET /api/products/recommendations/cart?ids=a,b&sizes=M,L&limit=4
+    /**
+     * "Hoàn thiện set đồ" ở giỏ hàng và trang thanh toán: món phối được với đồ trong giỏ (xem CartRecommendationService).
+     * Cache theo bộ id + size đã sắp xếp (giỏ giống nhau → dùng chung kết quả), giá khuyến mãi áp sau cache như API khác.
+     */
+    @GetMapping("/recommendations/cart")
+    public ResponseEntity<Object> getCartRecommendations(
+            @RequestParam(required = false) String ids,
+            @RequestParam(required = false) String sizes,
+            @RequestParam(defaultValue = "4") int limit,
+            // aid: định danh ẩn danh của trình duyệt — giao diện CHỈ gửi khi khách đồng ý cookie phân tích.
+            // Có aid → cá nhân hoá theo lịch sử xem / thêm giỏ (+ đơn đã mua nếu đăng nhập); không có → gợi ý chung.
+            @RequestParam(required = false) String aid,
+            @AuthenticationPrincipal User viewer) {
+        List<String> idList = splitSorted(ids);
+        List<String> sizeList = splitSorted(sizes);
+        int l = Math.max(1, Math.min(limit, 12));
+        if (cartRecs == null) return ResponseEntity.ok(Map.of("success", true, "products", List.of(), "strategy", "none"));
+        if (aid != null && !aid.isBlank()) {
+            var shopper = cartRecs.shopperFor(viewer == null ? null : viewer.getId(), aid);
+            if (!shopper.isEmpty()) {
+                // Kết quả riêng của từng khách: KHÔNG lưu cache chung (khách khác không được thấy gợi ý theo lịch sử của người này)
+                var r = cartRecs.forCart(idList, sizeList, l, shopper);
+                return priced(new com.mamais01.backend.common.cache.CatalogCache.Result(
+                        Map.of("success", true, "products", r.products(), "strategy", r.strategy()), false));
+            }
+        }
+        return priced(cache.get("cart-recs", Map.of("ids", idList, "sizes", sizeList, "limit", l), () -> {
+            var r = cartRecs.forCart(idList, sizeList, l);
+            return Map.of("success", true, "products", r.products(), "strategy", r.strategy());
+        }));
+    }
+
+    /** "b,a,,a" → ["a","b"] (bỏ trống, trùng; tối đa 20) — khóa cache ổn định theo nội dung giỏ. */
+    private static List<String> splitSorted(String csv) {
+        if (csv == null || csv.isBlank()) return List.of();
+        return java.util.Arrays.stream(csv.split(",")).map(String::trim).filter(s -> !s.isEmpty() && s.length() <= 40)
+                .distinct().sorted().limit(20).toList();
     }
 
     // GET /api/products/{id}/related

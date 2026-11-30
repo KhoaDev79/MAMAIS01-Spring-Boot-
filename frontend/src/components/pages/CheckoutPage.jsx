@@ -25,6 +25,7 @@ import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
 import FieldError from '@/components/ui/FieldError';
+import CartRecommendations from '@/components/CartRecommendations';
 import useFieldErrors from '@/hooks/useFieldErrors';
 
 const PAYMENT_ICONS = {
@@ -458,6 +459,9 @@ const CheckoutContent = () => {
                     </div>
                   ))}
                 </div>
+
+                {/* Gợi ý phối cùng (tối đa 3, thêm ngay tại chỗ) */}
+                <CartRecommendations placement="checkout" />
 
                 {/* Coupon */}
                 <div className="mb-6">

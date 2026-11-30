@@ -200,6 +200,10 @@ const vi = {
     continue: 'TIẾP TỤC MUA SẮM',
     close: 'Đóng',
   },
+  recs: {
+    cartTitle: 'Có thể bạn cũng thích', checkoutTitle: 'Có thể bạn cũng thích',
+    add: 'Thêm', chooseSize: 'Chọn size', cancel: 'Đóng', soldOut: 'Hết hàng',
+  },
   checkout: {
     docTitle: 'Thanh toán — MAMAÉ Atelier',
     title: 'THANH TOÁN',
