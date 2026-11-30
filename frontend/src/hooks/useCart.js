@@ -3,6 +3,7 @@ import useCartStore from '../store/useCartStore.js';
 import toast from 'react-hot-toast';
 import { track } from '@/lib/tracking/tracker';
 import { useT } from '@/i18n/LanguageProvider';
+import { showAddedToCart } from '@/components/AddedToCartToast';
 
 const MAX_QTY_PER_ITEM = 99;
 
@@ -38,10 +39,7 @@ const useCart = () => {
     });
     
     if (options.showToast) {
-      toast.success(t('cart.added', { name: item.name }), {
-        icon: '🛍️',
-        duration: 2000,
-      });
+      showAddedToCart(item, { title: t('cart.addedTitle'), viewCart: t('cart.viewCart'), close: t('cart.close') });
     }
     return true;
   };

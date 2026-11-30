@@ -163,6 +163,7 @@ const en = {
     onlyLeft: 'Only {n} left in stock',
     stockLimit: 'Sorry, only {n} left in stock',
     added: 'Added "{name}" to your bag',
+    addedTitle: 'Added to your bag',
     removed: 'Removed "{name}" from your bag',
   },
   product: {

@@ -163,6 +163,7 @@ const vi = {
     onlyLeft: 'Chỉ còn {n} sản phẩm',
     stockLimit: 'Rất tiếc, kho chỉ còn {n} sản phẩm',
     added: 'Đã thêm "{name}" vào giỏ hàng!',
+    addedTitle: 'Đã thêm vào giỏ hàng',
     removed: 'Đã xóa "{name}" khỏi giỏ hàng',
   },
   product: {
