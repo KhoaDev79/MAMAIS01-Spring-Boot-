@@ -71,7 +71,7 @@ const ProductCard = ({
       size: variant.size,
       qty: 1,
       stock: Number(variant.stock) || 0,
-    }, { showToast: true, source });
+    }, { showToast: !source.endsWith('_recs'), source }); // món gợi ý trong giỏ / thanh toán: thêm lặng lẽ
     if (ok) setSizesOpen(false);
   };
   const onPlus = () => {
@@ -221,7 +221,28 @@ const ProductCard = ({
           bảng chọn size ở đáy ảnh, nút "+" ngay dưới ảnh bên phải tên. */}
       {quickAdd && inStock && (
         <div className="absolute inset-x-0 top-0 aspect-[4/5] pointer-events-none z-20">
-          {sizesOpen && !oneSize && (
+          {sizesOpen && !oneSize && compact && (
+            // Thẻ hẹp (gợi ý trong giỏ / trang thanh toán): khung trắng phủ trọn ảnh, size xếp dọc ở giữa
+            // → không tràn sang thẻ bên cạnh
+            <div className="absolute inset-0 pointer-events-auto bg-white border border-[#111] flex flex-col"
+              role="group" aria-label={t('productCard.chooseSize')}>
+              <div className="flex-1 min-h-0 flex flex-col items-center justify-evenly py-1">
+                {variants.map((v) => {
+                  const out = (Number(v.stock) || 0) <= 0;
+                  return (
+                    <button key={v.size} type="button" disabled={out} onClick={() => add(v)}
+                      aria-label={out ? `${v.size} — ${t('productCard.soldOut')}` : `${t('productCard.addSize', { size: v.size })}`}
+                      className={`w-full text-[11px] sm:text-[12px] leading-none uppercase transition-colors ${out
+                        ? 'text-[#BDBDBD] line-through cursor-not-allowed'
+                        : 'text-[#111] hover:underline underline-offset-4'}`}>
+                      {v.size}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          {sizesOpen && !oneSize && !compact && (
             // Dải mỏng ở đáy ảnh: chữ "Chọn size" + các ô size nhỏ trên CÙNG 1 hàng (chiếm ít diện tích ảnh)
             <div className="absolute inset-x-0 bottom-0 pointer-events-auto bg-white/55 backdrop-blur-md px-2 py-1.5 flex items-center gap-2"
               role="group" aria-label={t('productCard.chooseSize')}>

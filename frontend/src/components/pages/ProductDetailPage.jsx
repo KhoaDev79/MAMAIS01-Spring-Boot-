@@ -16,12 +16,8 @@ import FieldError from '@/components/ui/FieldError';
 import { focusInvalid } from '@/utils/fieldErrors';
 import ProductLoading from '@/components/product/ProductLoading';
 import { getPreview } from '@/lib/productPreview';
-import Button from '@/components/ui/Button';
-import Modal from '@/components/ui/Modal';
 import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
 import { cartPromoFields } from '@/utils/cartPricing';
-import { sizeText } from '@/utils/sizeLabel';
-import SiteImage from '@/components/ui/SiteImage';
 import ProductGallery from '@/components/product/ProductGallery';
 
 const Accordion = ({ title, children }) => {
@@ -175,8 +171,6 @@ const ProductDetailPage = ({ initialProduct = null }) => {
   };
   const [qty, setQty] = useState(1);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
-  const [showCartModal, setShowCartModal] = useState(false);
-  const [addedItemInfo, setAddedItemInfo] = useState(null);
   // Chế độ khách (đọc cookie trên trình duyệt; trên server = false như trước)
   const isGuestMode = useSyncExternalStore(subscribeNothing, readGuestCookie, () => false);
 
@@ -187,7 +181,7 @@ const ProductDetailPage = ({ initialProduct = null }) => {
     setIsLoading(true);
   }
 
-  const { addToCart, openCart } = useCart();
+  const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist, token } = useAuthStore();
   const [wishBusy, setWishBusy] = useState(false);
 
@@ -291,10 +285,8 @@ const ProductDetailPage = ({ initialProduct = null }) => {
       stock: selectedVariant?.stock || 0,
     };
     
-    if (!addToCart(addedItem, { showToast: false, source: 'product_page' })) return;
-    
-    setAddedItemInfo(addedItem);
-    setShowCartModal(true);
+    // thêm thành công → giỏ hàng tự mở rồi tự đóng sau vài giây (useCart → peekCart)
+    addToCart(addedItem, { showToast: true, source: 'product_page' });
   };
 
   const handleBuyNow = () => {
@@ -548,36 +540,6 @@ const ProductDetailPage = ({ initialProduct = null }) => {
         )}
       </AnimatePresence>
 
-      {/* Added to Cart Modal */}
-      <Modal isOpen={showCartModal} onClose={() => setShowCartModal(false)} title={t('product.addedTitle')} size="md">
-        {addedItemInfo && (
-          <div className="flex flex-col gap-5 sm:gap-6">
-            <div className="flex gap-4">
-              <SiteImage src={addedItemInfo.image} alt={addedItemInfo.name} width={80} height={96} className="w-16 h-20 sm:w-20 sm:h-24 object-cover" />
-              <div className="flex flex-col gap-1 flex-1">
-                <h4 className="text-[11px] font-bold uppercase tracking-normal text-[#111] leading-relaxed line-clamp-2">{addedItemInfo.name}</h4>
-                {sizeText(addedItemInfo.size) && <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal mt-1">{sizeText(addedItemInfo.size, 'SIZE: ')}</p>}
-                <p className="text-[10px] uppercase text-[#6B6B6B] tracking-normal">{t('product.qty', { n: addedItemInfo.qty })}</p>
-                <p className="text-[11px] font-bold mt-auto text-[#111]">{formatVND(addedItemInfo.price * addedItemInfo.qty)}</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-3 pt-4 sm:pt-5" style={{ borderTop: '1px solid #E5E5E5' }}>
-              <Button 
-                onClick={() => {
-                  setShowCartModal(false);
-                  openCart();
-                }} 
-                variant="outline" fullWidth className="py-4 font-bold tracking-normal text-[10px]"
-              >
-                {t('product.viewCart')}
-              </Button>
-              <Button onClick={() => setShowCartModal(false)} variant="primary" fullWidth className="py-4 font-bold tracking-normal text-[10px]">
-                {t('product.continue')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 };

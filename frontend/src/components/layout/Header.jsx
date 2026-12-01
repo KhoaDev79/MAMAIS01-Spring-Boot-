@@ -35,7 +35,6 @@ const Header = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   // Điện thoại / máy tính bảng (< lg): ô tìm kiếm mở bằng bấm thì CỐ ĐỊNH — không đóng khi chạm ra ngoài hay cuộn trang;
   // chỉ đóng bằng nút X hoặc bấm lại icon kính lúp. Máy tính (chuột) giữ cách cũ.
-  const [searchPinned, setSearchPinned] = useState(false);
   const [isShopHovered, setIsShopHovered] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   // Kết quả tìm nhanh, kèm từ khóa mà kết quả đó thuộc về
@@ -76,9 +75,8 @@ const Header = () => {
   }, [showGuestModal]);
 
   useEffect(() => {
-    // chỉ CHUỘT bấm ra ngoài mới đóng (chạm trên màn hình cảm ứng không đóng — ô tìm kiếm cố định trên điện thoại)
+    // Ô tìm kiếm chỉ đóng khi bấm nút X hoặc bấm / chạm ra ngoài vùng header
     const handleClickOutside = (event) => {
-      if (event.pointerType !== 'mouse') return;
       if (searchRef.current && !searchRef.current.contains(event.target)) {
         setIsSearchOpen(false);
       }
@@ -98,19 +96,11 @@ const Header = () => {
     }
   };
 
-  // Rê chuột: mở ô tìm kiếm ngay; chuột rời vùng tìm kiếm mà CHƯA gõ gì thì đóng (đang gõ thì giữ nguyên)
-  const closeTimer = useRef(null);
-  const cancelCloseSearch = () => clearTimeout(closeTimer.current);
+  // Rê chuột: mở ô tìm kiếm ngay; rời chuột KHÔNG đóng (chỉ nút X / bấm ra ngoài mới đóng)
   // Chỉ chuột mới mở bằng rê (pointerType 'mouse'); màn hình cảm ứng vẫn bấm để mở như cũ
   const openSearchOnHover = () => {
-    cancelCloseSearch();
     setIsSearchOpen(true);
   };
-  const closeSearchOnLeave = () => {
-    if (!isSearchOpen || searchQuery.trim()) return;
-    closeTimer.current = setTimeout(() => setIsSearchOpen(false), 250);
-  };
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
 
 
   // Live search debounced; bỏ qua kết quả của từ khóa cũ nếu người dùng đã gõ tiếp
@@ -260,13 +250,12 @@ const Header = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [megaOpen]);
-  // Mỗi lúc chỉ mở 1 phần: rê vào SHOP / COLLECTIONS thì đóng ô tìm kiếm (và ngược lại, xem nút SEARCH)
+  // Rê vào SHOP / COLLECTIONS / SALE: mở menu tương ứng; ô tìm kiếm đang mở thì giữ nguyên (chỉ nút X / bấm ra ngoài mới đóng)
   const onNavEnter = (label) => {
+    if (isSearchOpen) return; // đang tìm kiếm: không bung menu đè lên ô tìm kiếm
     setPromoMenu(label === 'SALE' || String(label).startsWith('PROMO-') ? label : null);
     setIsShopHovered(label === 'SHOP');
     setIsCollectionsOpen(label === 'COLLECTIONS');
-    cancelCloseSearch();
-    setIsSearchOpen(false);
   };
 
   // Determine styles based on scroll position and route
@@ -315,9 +304,8 @@ const Header = () => {
       </Modal>
 
       <header ref={searchRef}
-        onPointerLeave={(e) => { if (e.pointerType === 'mouse') { closeSearchOnLeave(); closeMega(); } }}
-        onPointerEnter={cancelCloseSearch}
-        className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible || megaOpen || (isSearchOpen && searchPinned) ? 'translate-y-0' : '-translate-y-full'}`}>
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') closeMega(); }}
+        className={`fixed top-0 left-0 right-0 z-40 border-b transition-all duration-300 ${navBg} ${isVisible || megaOpen || isSearchOpen ? 'translate-y-0' : '-translate-y-full'}`}>
         {/* Optional subtle gradient for readability when transparent on homepage */}
         {/* Thanh chữ chạy chương trình khuyến mãi — trang chủ, TRÊN CÙNG (trên thanh menu), ẩn / hiện cùng thanh menu */}
         {showMarquee && <PromoMarquee slug={promoSlug} />}
@@ -339,7 +327,7 @@ const Header = () => {
               <span className="h-px w-full bg-current transition-transform duration-300 group-hover:scale-x-75 origin-left" />
               <span className="h-px w-full bg-current" />
             </button>
-            <button type="button" onClick={() => { closeMega(); setSearchPinned(window.innerWidth < 1024); setIsSearchOpen((v) => !v); }}
+            <button type="button" onClick={() => { closeMega(); setIsSearchOpen((v) => !v); }}
               className="w-32 sm:w-52 border-b border-[#111] pb-2 text-right text-[10px] sm:text-[13px] uppercase tracking-[0.02em] text-[#111] hover:opacity-60 transition-opacity">
               {t('side.search')}
             </button>
@@ -441,7 +429,7 @@ const Header = () => {
 
               {/* Search Trigger */}
               <button
-                onClick={() => { closeMega(); setSearchPinned(window.innerWidth < 1024); setIsSearchOpen(!isSearchOpen); }}
+                onClick={() => { closeMega(); setIsSearchOpen(!isSearchOpen); }}
                 onPointerEnter={(e) => { if (e.pointerType === 'mouse') { closeMega(); openSearchOnHover(); } }}
                 className={`order-2 lg:order-none transition-colors duration-300 ${iconColor} ${hoverColor} p-1 ${isGuestMode ? '-mr-1' : ''} flex items-center text-[11px] font-normal uppercase tracking-normal`}
               >
@@ -512,10 +500,10 @@ const Header = () => {
                     className="w-full bg-transparent border-none outline-none text-black text-[13px] placeholder:uppercase placeholder:text-[11px] placeholder:text-[#8A8A8A] placeholder:tracking-[0.02em]"
                     autoFocus
                   />
-                  {/* điện thoại / máy tính bảng: nút X căn phải để đóng ô tìm kiếm */}
+                  {/* nút X căn phải để đóng ô tìm kiếm (mọi màn hình) */}
                   <button type="button" onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }}
                     aria-label={t('search.close')}
-                    className="lg:hidden shrink-0 -mr-2 ml-2 p-2 text-black hover:opacity-60 transition-opacity">
+                    className="shrink-0 -mr-2 ml-2 p-2 lg:-my-2 text-black hover:opacity-60 transition-opacity">
                     <X className="w-4 h-4" strokeWidth={1.25} />
                   </button>
                 </form>
@@ -575,7 +563,7 @@ const Header = () => {
       </header>
 
       <FullMenu open={isFullMenuOpen} onClose={closeFullMenu}
-        onSearch={() => { setIsFullMenuOpen(false); setSearchPinned(window.innerWidth < 1024); setIsSearchOpen(true); }} />
+        onSearch={() => { setIsFullMenuOpen(false); setIsSearchOpen(true); }} />
 
       {/* Mobile nav (Full screen overlay) */}
       <AnimatePresence>

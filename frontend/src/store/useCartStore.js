@@ -49,11 +49,14 @@ const useCartStore = create(
       coupon: null,        // { code, discountType, discountValue, description }
       discountAmount: 0,
       isOpen: false,       // CartDrawer open state
+      peek: false,         // mở tạm sau khi thêm hàng → tự đóng nếu khách không thao tác (chỉ UI, không lưu)
 
       // Open/close drawer
-      openCart: () => set({ isOpen: true }),
-      closeCart: () => set({ isOpen: false }),
-      toggleCart: () => set((s) => ({ isOpen: !s.isOpen })),
+      openCart: () => set({ isOpen: true, peek: false }),
+      peekCart: () => set({ isOpen: true, peek: true }),
+      stopPeek: () => set({ peek: false }),
+      closeCart: () => set({ isOpen: false, peek: false }),
+      toggleCart: () => set((s) => ({ isOpen: !s.isOpen, peek: false })),
 
       // Add item — merge if same product+size+color
       addItem: (item) => {

@@ -179,7 +179,7 @@ const ShopPage = () => {
             <div className="flex flex-col gap-y-12 lg:gap-y-[15vw] px-1.5 sm:px-2 lg:px-[11vw] pt-5 lg:pt-[6vw] lg:pb-[6vw]">
               {/* Các khối bố cục (xem utils/shopLayout): cách nhau khoảng trống lớn; trong khối 2 hàng các hàng gần hơn.
                   Máy tính 4 cột; điện thoại 2 cột, ô ảnh lớn / thẻ lớn phủ ngang */}
-              {(defaultView && adminLayout ? resolveLayout(adminLayout, products) : buildBlocks(products, !filters.collection))
+              {(defaultView && adminLayout ? resolveLayout(adminLayout, products) : buildBlocks(products, !filters.collection && !searchTerm)) /* đang tìm kiếm / xem bộ sưu tập: không chèn dải 4 ảnh */
                 .map((block, b) => <ShopBlock key={`${block.type}-${b}`} block={block} img={img} aiSet={aiSet} t={t} />)}
             </div>
           )}

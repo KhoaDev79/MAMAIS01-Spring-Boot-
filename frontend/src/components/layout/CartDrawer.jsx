@@ -1,5 +1,6 @@
 "use client";
-import Link from 'next/link';;
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { X, ShoppingBag, Trash2 } from 'lucide-react';
@@ -14,6 +15,9 @@ import { sizeText } from '@/utils/sizeLabel';
 import { useT } from '@/i18n/LanguageProvider';
 import SiteImage from '@/components/ui/SiteImage';
 import CartRecommendations from '@/components/CartRecommendations';
+import useCartStore from '@/store/useCartStore';
+
+const PEEK_MS = 4000; // giỏ tự mở sau khi thêm hàng → tự đóng sau 4 giây nếu khách không thao tác
 
 const CartDrawer = () => {
   const { t } = useT();
@@ -25,6 +29,20 @@ const CartDrawer = () => {
   const { shippingPrice, totalPrice } = pricing;
   const token = useAuthStore((s) => s.token);
   useCartPriceSync(isOpen); // mở giỏ → cập nhật giá nếu chương trình khuyến mãi vừa bắt đầu / kết thúc
+  const peek = useCartStore((s) => s.peek);
+  const stopPeek = useCartStore((s) => s.stopPeek);
+
+  const [hovering, setHovering] = useState(false);
+  if (!isOpen && hovering) setHovering(false); // giỏ đóng khi chuột còn bên trong → lần mở sau đếm giờ bình thường
+
+  // Mở tạm sau khi thêm hàng: hết giờ thì tự đóng. Rê chuột trong giỏ → tạm dừng (rời ra thì đếm lại từ đầu);
+  // bấm, chạm, cuộn, gõ phím trong giỏ → giữ giỏ mở hẳn
+  useEffect(() => {
+    if (!isOpen || !peek || hovering) return undefined;
+    const timer = setTimeout(closeCart, PEEK_MS);
+    return () => clearTimeout(timer);
+  }, [isOpen, peek, hovering, closeCart]);
+  const hold = peek ? stopPeek : undefined;
 
   return (
     <AnimatePresence>
@@ -45,6 +63,7 @@ const CartDrawer = () => {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.25 }}
+            onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)} onPointerDown={hold} onWheel={hold} onTouchStart={hold} onKeyDown={hold} onFocusCapture={hold}
             className="fixed right-0 top-0 h-full w-[460px] max-w-full bg-white z-[70] flex flex-col"
             style={{ borderLeft: '1px solid #E5E5E5' }}
           >

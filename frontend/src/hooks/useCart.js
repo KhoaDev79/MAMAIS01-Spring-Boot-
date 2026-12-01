@@ -3,7 +3,6 @@ import useCartStore from '../store/useCartStore.js';
 import toast from 'react-hot-toast';
 import { track } from '@/lib/tracking/tracker';
 import { useT } from '@/i18n/LanguageProvider';
-import { showAddedToCart } from '@/components/AddedToCartToast';
 
 const MAX_QTY_PER_ITEM = 99;
 
@@ -38,9 +37,8 @@ const useCart = () => {
       source: options.source || 'website',
     });
     
-    if (options.showToast) {
-      showAddedToCart(item, { title: t('cart.addedTitle'), viewCart: t('cart.viewCart'), close: t('cart.close') });
-    }
+    // Thêm thành công → mở giỏ hàng tạm (tự đóng sau vài giây nếu khách không thao tác) thay cho thông báo
+    if (options.showToast) store.peekCart();
     return true;
   };
 
@@ -64,6 +62,7 @@ const useCart = () => {
     shippingPrice: store.shippingPrice(),
     totalPrice: store.totalPrice(),
     openCart: store.openCart,
+    peekCart: store.peekCart,
     closeCart: store.closeCart,
     toggleCart: store.toggleCart,
     addToCart,
