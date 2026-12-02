@@ -7,7 +7,6 @@ import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.OrderItem;
 import com.mamais01.backend.model.ShippingInfo;
 import com.mamais01.backend.order.service.OrderStore;
-import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
@@ -69,7 +68,7 @@ class OrderEmailTest {
     @Test
     void maDon_8KyTuGiongTrangTraCuu() {
         assertThat(OrderNotifier.shortId(ORDER_ID)).isEqualTo("E5F6A0B1");
-        assertThat(OrderService.getShortId(ORDER_ID)).isEqualTo("E5F6A0B1");
+        assertThat(OrderNotifier.shortId(ORDER_ID)).isEqualTo("E5F6A0B1");
     }
 
     @Test
@@ -128,7 +127,7 @@ class OrderEmailTest {
     @Test
     void dichVuDonHang_doiTrangThai_chiGhiSuKien() {
         OrderNotifier n = mock(OrderNotifier.class);
-        OrderService service = new OrderService(orders, mock(ProductRepository.class), mock(CouponService.class), users, n,
+        AdminOrderService service = new AdminOrderService(orders, mock(CouponService.class), users, n,
                 mock(InventoryService.class));
         Order o = order("u1", null, "pending");
         when(orders.update(any(Order.class), anyString(), anyString())).thenAnswer(inv -> inv.getArgument(0));

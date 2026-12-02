@@ -10,7 +10,6 @@ import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.OrderItem;
 import com.mamais01.backend.model.Product;
 import com.mamais01.backend.model.ShippingInfo;
-import com.mamais01.backend.model.User;
 import com.mamais01.backend.order.service.OrderStore;
 import com.mamais01.backend.repository.ProductRepository;
 import com.mamais01.backend.user.service.UserAccountService;
@@ -47,6 +46,8 @@ class OrderCreateTest {
     private final CouponService coupons = mock(CouponService.class);
     private final InventoryService inventory = mock(InventoryService.class);
     private final OrderService service = new OrderService(orders, products, coupons, mock(UserAccountService.class),
+            mock(OrderNotifier.class), inventory);
+    private final AdminOrderService admin = new AdminOrderService(orders, coupons, mock(UserAccountService.class),
             mock(OrderNotifier.class), inventory);
 
     private Product product(int pgStock) {
@@ -153,7 +154,7 @@ class OrderCreateTest {
         when(orders.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
         when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
         // Khách không tự hủy được (15/11) — chỉ admin hủy qua đổi trạng thái
-        service.updateOrderStatus(o.getId(), "cancelled", null, "admin-1");
+        admin.updateOrderStatus(o.getId(), "cancelled", null, "admin-1");
         verify(inventory).releaseStock(eq(PID), eq("M"), eq(2), eq(o.getId()), eq("admin-1"),
                 eq(InventoryMovementReason.ORDER_CANCELLED), anyString());
         verify(coupons).releaseForOrder(o.getId());
@@ -170,7 +171,7 @@ class OrderCreateTest {
         when(orders.findByIdForUpdate(o.getId())).thenReturn(Optional.of(o));
         when(orders.update(any(Order.class), anyString(), any())).thenAnswer(inv -> inv.getArgument(0));
 
-        service.updateOrderStatus(o.getId(), "cancelled", null);
+        admin.updateOrderStatus(o.getId(), "cancelled", null);
         verify(inventory).releaseStock(eq(PID), eq("M"), eq(1), eq(o.getId()), eq("admin"),
                 eq(InventoryMovementReason.DELIVERY_FAILED), anyString());
         verify(coupons, never()).releaseForOrder(anyString()); // E3: đang giao thì không hoàn lượt mã
@@ -269,13 +270,13 @@ class OrderCreateTest {
 
     @Test
     void C3_codGiaoThanhCong_tuDongDaThu_chuyenKhoanThiKhong_adminChiDinhThiTheoAdmin() {
-        assertThat(service.updateOrderStatus(existing("cod", "shipping").getId(), "completed", null).getPaymentStatus()).isEqualTo("paid");
+        assertThat(admin.updateOrderStatus(existing("cod", "shipping").getId(), "completed", null).getPaymentStatus()).isEqualTo("paid");
         // chuyển khoản: tiền xác nhận riêng, không tự đánh dấu; chưa nhận tiền thì không hoàn tất được
-        assertThatThrownBy(() -> service.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", null))
+        assertThatThrownBy(() -> admin.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", null))
                 .isInstanceOf(com.mamais01.backend.exception.ApiException.class).hasMessageContaining("chưa nhận được tiền");
-        assertThat(service.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", "paid").getPaymentStatus())
+        assertThat(admin.updateOrderStatus(existing("bank_transfer", "shipping").getId(), "completed", "paid").getPaymentStatus())
                 .isEqualTo("paid");
-        assertThat(service.updateOrderStatus(existing("cod", "shipping").getId(), "completed", "failed").getPaymentStatus()).isEqualTo("failed");
-        assertThat(service.updateOrderStatus(existing("cod", "confirmed").getId(), "shipping", null).getPaymentStatus()).isEqualTo("pending");
+        assertThat(admin.updateOrderStatus(existing("cod", "shipping").getId(), "completed", "failed").getPaymentStatus()).isEqualTo("failed");
+        assertThat(admin.updateOrderStatus(existing("cod", "confirmed").getId(), "shipping", null).getPaymentStatus()).isEqualTo("pending");
     }
 }

@@ -72,34 +72,34 @@ class InputLimitsTest {
     @Test
     void datHang_soLuongAm_0_100_hoacThieu_bi400() {
         for (Integer qty : new Integer[]{-5, 0, 100, null}) {
-            assert400(() -> OrderService.validateOrderInput(order(List.of(item(qty)))), "Số lượng");
+            assert400(() -> OrderInputRules.validateOrderInput(order(List.of(item(qty)))), "Số lượng");
         }
-        assertThatCode(() -> OrderService.validateOrderInput(order(List.of(item(1), item(99))))).doesNotThrowAnyException();
+        assertThatCode(() -> OrderInputRules.validateOrderInput(order(List.of(item(1), item(99))))).doesNotThrowAnyException();
     }
 
     @Test
     void datHang_qua50SanPham_hoacThieuMaSanPham_bi400() {
         List<OrderItem> many = new ArrayList<>();
         for (int i = 0; i < 51; i++) many.add(item(1));
-        assert400(() -> OrderService.validateOrderInput(order(many)), "tối đa 50");
+        assert400(() -> OrderInputRules.validateOrderInput(order(many)), "tối đa 50");
 
         OrderItem noProduct = item(1);
         noProduct.setProduct(null);
-        assert400(() -> OrderService.validateOrderInput(order(List.of(noProduct))), "không hợp lệ");
+        assert400(() -> OrderInputRules.validateOrderInput(order(List.of(noProduct))), "không hợp lệ");
 
         OrderItem noPrice = item(1);
         noPrice.setPrice(null);
-        assert400(() -> OrderService.validateOrderInput(order(List.of(noPrice))), "Giá sản phẩm");
+        assert400(() -> OrderInputRules.validateOrderInput(order(List.of(noPrice))), "Giá sản phẩm");
     }
 
     @Test
     void datHang_thongTinGiaoHangQuaDai_bi400() {
         Order o = order(List.of(item(1)));
         o.getShippingInfo().setNote("x".repeat(501));
-        assert400(() -> OrderService.validateOrderInput(o), "Ghi chú quá dài");
+        assert400(() -> OrderInputRules.validateOrderInput(o), "Ghi chú quá dài");
         o.getShippingInfo().setNote("x".repeat(500));
         o.getShippingInfo().setPhone("0".repeat(21));
-        assert400(() -> OrderService.validateOrderInput(o), "Số điện thoại quá dài");
+        assert400(() -> OrderInputRules.validateOrderInput(o), "Số điện thoại quá dài");
     }
 
     @Test

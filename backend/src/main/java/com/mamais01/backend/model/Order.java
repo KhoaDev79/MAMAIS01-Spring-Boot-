@@ -77,5 +77,15 @@ public class Order {
         private String id;
         private String name;
         private String email;
+
+        /** Tên + email của chủ đơn (hiện ở trang admin); {@code null} khi không có tài khoản (khách vãng lai / đã xóa). */
+        public static UserDto of(User u) {
+            if (u == null) return null;
+            UserDto dto = new UserDto();
+            dto.setId(u.getId());
+            dto.setName(u.getName());
+            dto.setEmail(u.getEmail());
+            return dto;
+        }
     }
 }

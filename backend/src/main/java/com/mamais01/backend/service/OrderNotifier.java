@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -141,6 +142,13 @@ public class OrderNotifier {
         return "#" + shortId(order.getId());
     }
 
+    /** Tiền hiển thị kiểu Việt Nam: 390.000đ. */
+    static String formatCurrency(Double amount) {
+        if (amount == null) return "0đ";
+        java.text.NumberFormat format = java.text.NumberFormat.getInstance(Locale.forLanguageTag("vi-VN"));
+        return format.format(amount) + "đ";
+    }
+
     /** 8 ký tự cuối của id, viết hoa (mã cũ, vẫn tra cứu được). */
     static String shortId(String id) {
         if (id == null || id.length() < 8) return id;
@@ -175,7 +183,7 @@ public class OrderNotifier {
         vars.put("trackUrl", trackUrl(siteUrl, code));
         vars.put("bankTransfer", "bank_transfer".equals(order.getPaymentMethod()) && !"paid".equals(order.getPaymentStatus()));
         return EmailTemplates.render("order-confirmation", "[MAMAÉ Atelier] Xác nhận đơn hàng " + code,
-                "Cảm ơn bạn! MAMAÉ Atelier đã nhận đơn " + code + " — tổng " + OrderService.formatCurrency(order.getTotalPrice()) + ".",
+                "Cảm ơn bạn! MAMAÉ Atelier đã nhận đơn " + code + " — tổng " + formatCurrency(order.getTotalPrice()) + ".",
                 siteUrl, vars);
     }
 
@@ -221,7 +229,7 @@ public class OrderNotifier {
                 m.put("name", it.getName());
                 m.put("size", it.getSize() == null || "ONE SIZE".equalsIgnoreCase(it.getSize()) ? null : it.getSize());
                 m.put("qty", it.getQty() == null ? 0 : it.getQty());
-                m.put("lineTotal", OrderService.formatCurrency((it.getPrice() == null ? 0 : it.getPrice()) * (it.getQty() == null ? 0 : it.getQty())));
+                m.put("lineTotal", formatCurrency((it.getPrice() == null ? 0 : it.getPrice()) * (it.getQty() == null ? 0 : it.getQty())));
                 String img = it.getImage() != null && it.getImage().startsWith("https://") ? it.getImage() : null;
                 m.put("image", img);
                 hasImages |= img != null;
@@ -232,13 +240,13 @@ public class OrderNotifier {
         v.put("hasImages", hasImages);
         double items$ = order.getItemsPrice() == null ? 0 : order.getItemsPrice();
         double discount = order.getDiscountAmount() == null ? 0 : order.getDiscountAmount();
-        v.put("itemsPrice", OrderService.formatCurrency(items$));
-        v.put("discount", discount > 0 ? OrderService.formatCurrency(discount) : null);
+        v.put("itemsPrice", formatCurrency(items$));
+        v.put("discount", discount > 0 ? formatCurrency(discount) : null);
         v.put("discountLabel", order.getCouponCode() != null && !order.getCouponCode().isBlank()
                 ? "Mã giảm giá (" + order.getCouponCode() + ")" : order.getMemberTier() != null ? "Ưu đãi thành viên" : "Giảm giá");
         v.put("shipping", order.getShippingPrice() == null || order.getShippingPrice() == 0 ? "Shop liên hệ báo phí"
-                : OrderService.formatCurrency(order.getShippingPrice()));
-        v.put("total", OrderService.formatCurrency(order.getTotalPrice()));
+                : formatCurrency(order.getShippingPrice()));
+        v.put("total", formatCurrency(order.getTotalPrice()));
         ShippingInfo ship = order.getShippingInfo();
         v.put("shipName", ship == null || ship.getFullName() == null || ship.getFullName().isBlank() ? "bạn" : ship.getFullName());
         v.put("shipPhone", ship == null ? null : blankToNull(ship.getPhone()));

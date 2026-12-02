@@ -2,7 +2,7 @@ package com.mamais01.backend.controller;
 
 import com.mamais01.backend.common.web.Pagination;
 import com.mamais01.backend.model.Order;
-import com.mamais01.backend.service.OrderService;
+import com.mamais01.backend.service.AdminOrderService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,11 +15,11 @@ import java.util.Map;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminOrderController {
 
-    private final OrderService orderService;
+    private final AdminOrderService orderService;
 
     private final com.mamais01.backend.service.OrderReportService reports;
 
-    public AdminOrderController(OrderService orderService, com.mamais01.backend.service.OrderReportService reports) {
+    public AdminOrderController(AdminOrderService orderService, com.mamais01.backend.service.OrderReportService reports) {
         this.orderService = orderService;
         this.reports = reports;
     }

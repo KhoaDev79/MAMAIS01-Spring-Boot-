@@ -38,6 +38,24 @@ public class UserAccountService {
         return users.findWithAddressesById(id).map(this::toView);
     }
 
+    /**
+     * Tên + email của nhiều tài khoản trong 1 truy vấn (danh sách đơn của admin — tránh N+1).
+     * Chỉ điền id / name / email; không nạp địa chỉ, wishlist. Id không tồn tại thì không có trong kết quả.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, User> findBasicByIds(Collection<String> ids) {
+        List<String> wanted = ids == null ? List.of()
+                : ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (wanted.isEmpty()) return Map.of();
+        return users.findAllById(wanted).stream().collect(Collectors.toMap(UserEntity::getId, e -> {
+            User u = new User();
+            u.setId(e.getId());
+            u.setName(e.getName());
+            u.setEmail(e.getEmail());
+            return u;
+        }));
+    }
+
     /** Email tài khoản (dùng để gửi email đơn hàng). */
     @Transactional(readOnly = true)
     public Optional<String> findEmailById(String id) {
