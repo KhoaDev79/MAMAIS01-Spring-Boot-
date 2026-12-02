@@ -69,6 +69,21 @@ class OutboxAdminRegressionTest extends FullAppTestBase {
                  "paymentMethod":"cod","couponCode":""}""".formatted(saved.getId(), to)), 201).get("order").get("_id").asText();
     }
 
+    /**
+     * Chạy publisher tới khi các sự kiện của test đạt trạng thái mong muốn. Mỗi lượt chỉ nhận 50 sự kiện cũ nhất,
+     * mà các test khác (dùng chung CSDL) cũng để lại sự kiện → 1 lượt có thể chưa tới sự kiện của test này.
+     */
+    private void publishUntil(String status, long... ids) {
+        for (int i = 0; i < 50; i++) {
+            publisher.publishBatch();
+            boolean done = true;
+            for (long id : ids) {
+                done &= status.equals(jdbc.queryForObject("SELECT status FROM outbox_events WHERE id = ?", String.class, id));
+            }
+            if (done) return;
+        }
+    }
+
     private long eventId(String orderId) {
         return jdbc.queryForObject("SELECT id FROM outbox_events WHERE aggregate_id = ? AND event_type = 'OrderConfirmationEmail'",
                 Long.class, orderId);
@@ -86,8 +101,8 @@ class OutboxAdminRegressionTest extends FullAppTestBase {
         String to = "gl" + UUID.randomUUID().toString().substring(0, 6) + "@mail.com";
         doThrow(new MailSendException("Authentication failed")).when(email).send(eq(to), anyString(), anyString());
         String orderId = placeOrder(to);
-        publisher.publishBatch();
         long id = eventId(orderId);
+        publishUntil("FAILED", id);
         jdbc.update("UPDATE outbox_events SET attempts = 10 WHERE id = ?", id); // mô phỏng đã hết 10 lượt tự thử lại
 
         JsonNode r = row(id);
@@ -101,7 +116,7 @@ class OutboxAdminRegressionTest extends FullAppTestBase {
         doNothing().when(email).send(eq(to), anyString(), anyString());
         call(auth(post("/api/admin/outbox/" + id + "/retry"), adminToken), 200);
         assertThat(jdbc.queryForObject("SELECT attempts FROM outbox_events WHERE id = ?", Integer.class, id)).isZero();
-        publisher.publishBatch();
+        publishUntil("DONE", id);
         verify(email, timeout(5000).times(2)).send(eq(to), anyString(), anyString());
         assertThat(jdbc.queryForObject("SELECT status FROM outbox_events WHERE id = ?", String.class, id)).isEqualTo("DONE");
         assertThat(row(id)).as("đã xong → không còn trong danh sách").isNull();
@@ -115,10 +130,10 @@ class OutboxAdminRegressionTest extends FullAppTestBase {
         doThrow(new MailSendException("SMTP down")).when(email).send(eq(to), anyString(), anyString());
         long a = eventId(placeOrder(to));
         long b = eventId(placeOrder(to));
-        publisher.publishBatch();
+        publishUntil("FAILED", a, b);
         doNothing().when(email).send(eq(to), anyString(), anyString());
         assertThat(call(auth(post("/api/admin/outbox/retry-failed"), adminToken), 200).get("requeued").asInt()).isGreaterThanOrEqualTo(2);
-        publisher.publishBatch();
+        publishUntil("DONE", a, b);
         assertThat(jdbc.queryForList("SELECT status FROM outbox_events WHERE id IN (?, ?)", String.class, a, b)).containsOnly("DONE");
 
         String customer = registerJson( "{\"name\":\"Khách\",\"email\":\"" + uniqueEmail()
