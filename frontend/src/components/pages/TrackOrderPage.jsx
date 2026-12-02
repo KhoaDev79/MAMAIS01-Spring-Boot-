@@ -1,35 +1,71 @@
 "use client";
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { trackOrderAPI } from '@/api/orderApi';
 import { formatVND } from '@/utils/formatCurrency';
 import CarrierTracking from '@/components/order/CarrierTracking';
 import { useT } from '@/i18n/LanguageProvider';
+import { useHasMounted } from '@/hooks/useHasMounted';
+
+// Lần tra cứu gần nhất (mã + SĐT) giữ trong sessionStorage: tải lại trang (F5) tự tra lại, không mất kết quả.
+// SĐT KHÔNG đưa lên URL (lộ trong lịch sử trình duyệt / link chia sẻ); sessionStorage tự xóa khi đóng tab.
+const STORAGE_KEY = 'mamais01-track-order';
+
+function readSaved(urlCode) {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
+    if (!v || typeof v.code !== 'string' || typeof v.phone !== 'string') return null;
+    // Link có mã đơn KHÁC lần tra trước (vd. bấm từ email đơn khác) → không tự điền
+    if (urlCode && urlCode.trim().toLowerCase() !== v.code.toLowerCase()) return null;
+    return v;
+  } catch {
+    return null;
+  }
+}
 
 /** Khách (kể cả chưa đăng nhập) tra cứu đơn bằng mã đơn + SĐT đặt hàng — dùng API công khai POST /orders/track. */
 export default function TrackOrderPage() {
-  const { t } = useT();
   const params = useSearchParams();
-  const [code, setCode] = useState(params.get('code') || '');
-  const [phone, setPhone] = useState('');
+  const hasMounted = useHasMounted();
+  // Trên server / lúc hydrate: form trống như cũ. Chạy trên trình duyệt: khôi phục lần tra trước (key đổi → khởi tạo lại).
+  const restore = hasMounted ? readSaved(params.get('code')) : null;
+  return <TrackOrderContent key={hasMounted ? 'client' : 'server'} restore={restore} urlCode={params.get('code') || ''} />;
+}
+
+function TrackOrderContent({ restore, urlCode }) {
+  const { t } = useT();
+  const [code, setCode] = useState(restore?.code ?? urlCode);
+  const [phone, setPhone] = useState(restore?.phone ?? '');
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(restore));
 
-  const submit = async (e) => {
+  const request = (c, p) => trackOrderAPI(c, p).then(({ data }) => {
+    setOrder(data.order);
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ code: c, phone: p })); } catch { /* chế độ riêng tư: bỏ qua */ }
+    // Mã đơn lên URL (không có SĐT): link / lịch sử vẫn mở đúng đơn
+    const url = new URL(window.location.href);
+    url.searchParams.set('code', c);
+    window.history.replaceState(window.history.state, '', url);
+  }).catch((err) => {
+    setError(err.response?.status === 404 ? t('track.notFound') : (err.response?.data?.message || t('track.notFound')));
+    try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* bỏ qua */ }
+  }).finally(() => setLoading(false));
+
+  // Tải lại trang có lần tra trước → tra lại để thấy trạng thái mới nhất
+  useEffect(() => {
+    if (restore) request(restore.code, restore.phone);
+    // chỉ chạy 1 lần khi mở trang
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const submit = (e) => {
     e.preventDefault();
     setError('');
     setOrder(null);
     if (!code.trim() || !phone.trim()) { setError(t('track.required')); return; }
     setLoading(true);
-    try {
-      const { data } = await trackOrderAPI(code.trim(), phone.trim());
-      setOrder(data.order);
-    } catch (err) {
-      setError(err.response?.status === 404 ? t('track.notFound') : (err.response?.data?.message || t('track.notFound')));
-    } finally {
-      setLoading(false);
-    }
+    request(code.trim(), phone.trim());
   };
 
   const input = 'w-full bg-transparent border-0 border-b border-[#E5E5E5] px-0 py-2 text-sm text-[#111] focus:outline-none focus:border-[#111]';

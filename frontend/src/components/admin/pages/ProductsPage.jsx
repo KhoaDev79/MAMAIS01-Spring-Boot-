@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
+import { useUrlState } from '@/hooks/useUrlState';
 import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import ProductFormModal from '@/components/admin/components/ProductFormModal';
@@ -15,8 +16,8 @@ const STATUS_DOT = {
 };
 
 const AdminProductsPage = () => {
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlState('q', ''); // giữ trên URL: F5 không mất ô tìm / trang
+  const [page, setPage] = useUrlState('page', 1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editProduct, setEditProduct] = useState(null);
   const [positionChanges, setPositionChanges] = useState({});

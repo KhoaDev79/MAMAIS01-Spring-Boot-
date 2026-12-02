@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- ảnh sản phẩm nhỏ trong trang quản trị */
 import { useState, useCallback } from 'react';
+import { useUrlState } from '@/hooks/useUrlState';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
 import { useAsyncData } from '@/hooks/useAsyncData';
@@ -13,10 +14,10 @@ import { CATEGORIES } from '@/utils/constants';
  * (Trước đây là tab "Tổng hợp tồn kho" trong Product Grid — Product Grid giờ chỉ lo bố cục + hình ảnh.)
  */
 const InventoryPage = () => {
-  const [page, setPage] = useState(1);
-  const [sizeDisplayMode, setSizeDisplayMode] = useState('max'); // 'all', 'instock', 'max', 'hidden'
-  const [selectedSizeFilter, setSelectedSizeFilter] = useState([]); // array of sizes
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState([]); // array of categories
+  const [page, setPage] = useUrlState('page', 1); // trang + bộ lọc giữ trên URL: F5 không mất
+  const [sizeDisplayMode, setSizeDisplayMode] = useUrlState('view', 'max'); // 'all', 'instock', 'max', 'hidden'
+  const [selectedSizeFilter, setSelectedSizeFilter] = useUrlState('sizes', []); // array of sizes
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useUrlState('categories', []); // array of categories
 
   const loadProducts = useCallback(async () => {
     try {
@@ -209,8 +210,8 @@ const InventoryPage = () => {
                             }
                             if (maxStock === 0) return <span className="text-[9px] text-red-500 font-bold uppercase tracking-normal">Hết hàng</span>;
                             sizesToRender = Object.entries(sizeMap)
-                              .filter(([_, count]) => count === maxStock)
-                              .map(([size, _]) => size);
+                              .filter(([, count]) => count === maxStock)
+                              .map(([size]) => size);
                           }
 
                           return sizesToRender.map((size) => (

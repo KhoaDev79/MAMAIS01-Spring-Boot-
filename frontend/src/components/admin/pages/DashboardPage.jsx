@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from 'react';
-import Link from 'next/link';;
+import Link from 'next/link';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer,
@@ -90,10 +90,22 @@ const DashboardPage = () => {
       <div className="p-8 space-y-8 max-w-7xl mx-auto">
         {/* Stats cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E5E5E5]" style={{ border: '1px solid #E5E5E5' }}>
-          <StatCard label="TOTAL REVENUE" value={formatVND(stats?.totalRevenue || 0)} sub="All time" />
+          <StatCard label="TOTAL REVENUE" value={formatVND(stats?.totalRevenue || 0)} sub="Received · all time" />
           <StatCard label="MONTH REVENUE" value={formatVND(stats?.monthRevenue || 0)} sub={`${stats?.revenueGrowth > 0 ? '+' : ''}${stats?.revenueGrowth}% vs last month`} />
           <StatCard label="TOTAL ORDERS" value={stats?.totalOrders?.toLocaleString() || 0} sub={`${stats?.pendingOrders} pending`} />
           <StatCard label="PRODUCTS" value={stats?.totalProducts?.toLocaleString() || 0} sub="Active" />
+        </div>
+
+        {/* Tiền chưa thu + đơn cần hoàn tiền (API đã trả, trước đây chưa hiện) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-[#E5E5E5]" style={{ border: '1px solid #E5E5E5' }}>
+          <StatCard label="EXPECTED REVENUE" value={formatVND(stats?.expectedRevenue || 0)} sub="Not yet received · excluding cancelled orders" />
+          <Link href="/admin/orders?status=cancelled" className="block hover:bg-[#FAFAFA] transition-colors duration-150">
+            <StatCard
+              label="REFUNDS DUE"
+              value={(stats?.refundPendingOrders || 0).toLocaleString()}
+              sub={stats?.refundPendingOrders > 0 ? 'Cancelled but paid — refund the customer, then mark "Refunded"' : 'Nothing to refund'}
+            />
+          </Link>
         </div>
 
         {/* Revenue chart */}

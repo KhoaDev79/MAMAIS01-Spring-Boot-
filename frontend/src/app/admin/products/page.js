@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import ProductsPage from '@/components/admin/pages/ProductsPage';
 
 export const metadata = {
@@ -5,5 +6,10 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <ProductsPage />;
+  // Suspense: trang đọc trang / bộ lọc từ URL (useSearchParams)
+  return (
+    <Suspense fallback={null}>
+      <ProductsPage />
+    </Suspense>
+  );
 }

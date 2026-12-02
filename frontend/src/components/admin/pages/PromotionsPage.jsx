@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from 'react';
+import { useUrlParams } from '@/hooks/useUrlState';
 import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import PromotionFormModal from '@/components/admin/promotions/PromotionFormModal';
@@ -12,6 +13,8 @@ import {
   deletePromotionAPI, duplicatePromotionAPI, getAdminPromotionAPI, getAdminPromotionsAPI, promotionActionAPI,
 } from '@/api/promotionApi';
 import { PROMO_STATUS, PROMO_TYPES, discountLabel, formatVn, vnInputToIso } from '@/components/admin/promotions/promotionUtils';
+
+const FILTER_DEFAULTS = { status: '', type: '', from: '', to: '' };
 
 const select = 'h-9 px-3 text-[12px] text-[#111] bg-white border border-[#E5E5E5] focus:border-[#111] focus:outline-none';
 const action = 'text-[11px] uppercase tracking-normal text-[#6B6B6B] hover:text-[#111] transition-colors whitespace-nowrap';
@@ -46,7 +49,7 @@ const timeHint = (p) => {
  * tạm dừng, chạy lại, kết thúc, nhân bản, xóa (có xác nhận). Trạng thái do server tính theo đồng hồ.
  */
 export default function PromotionsPage() {
-  const [filters, setFilters] = useState({ status: '', type: '', from: '', to: '' });
+  const [filters, setFilters] = useUrlParams(FILTER_DEFAULTS); // giữ trên URL: F5 không mất bộ lọc
   const [modal, setModal] = useState({ open: false, promotion: null });
   const [confirm, setConfirm] = useState(null);
   const [busyId, setBusyId] = useState(null);

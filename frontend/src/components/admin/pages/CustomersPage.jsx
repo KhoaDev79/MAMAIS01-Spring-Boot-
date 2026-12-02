@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
+import { useUrlState } from '@/hooks/useUrlState';
 import toast from 'react-hot-toast';
 import AdminHeader from '@/components/admin/components/AdminHeader';
 import Spinner from '@/components/ui/Spinner';
@@ -7,9 +8,12 @@ import { useAsyncData } from '@/hooks/useAsyncData';
 import { getAllUsersAPI, toggleUserActiveAPI, updateUserRoleAPI, updateUserInfoAPI } from '@/api/authApi';
 import { formatDate } from '@/utils/formatCurrency';
 
+// Giống nhãn ở trang hồ sơ của khách (i18n vi: account.profile.gender)
+const GENDER_LABELS = { male: 'Nam', female: 'Nữ', other: 'Khác', undisclosed: 'Không muốn tiết lộ' };
+
 const AdminCustomersPage = () => {
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useUrlState('q', ''); // giữ trên URL: F5 không mất ô tìm / trang
+  const [page, setPage] = useUrlState('page', 1);
 
   const [editingUser, setEditingUser] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', email: '', phone: '' });
@@ -25,7 +29,7 @@ const AdminCustomersPage = () => {
       throw error;
     }
   }, [page, search]);
-  const { data, isLoading, reload: fetchUsers, setData } = useAsyncData(loadUsers);
+  const { data, isLoading, reload: fetchUsers } = useAsyncData(loadUsers);
   const users = data?.users ?? [];
   const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
 
@@ -33,43 +37,16 @@ const AdminCustomersPage = () => {
     document.title = 'Quản lý khách hàng — Admin';
   }, []);
 
-  const handleToggleActive = async (user) => {
-    const action = user.isActive ? 'khóa' : 'mở khóa';
-    if (!window.confirm(`${action} tài khoản "${user.name}"?`)) return;
-    try {
-      await toggleUserActiveAPI(user._id);
-      toast.success(`Đã ${action} tài khoản`);
-      fetchUsers();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Thao tác thất bại');
-    }
-  };
-
-  const handleToggleRole = async (user) => {
-    const newRole = user.role === 'admin' ? 'user' : 'admin';
-    if (!window.confirm(`Chuyển "${user.name}" thành ${newRole.toUpperCase()}?`)) return;
-    try {
-      await updateUserRoleAPI(user._id, newRole);
-      toast.success(`Đã cập nhật quyền ${newRole.toUpperCase()}`);
-      fetchUsers();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Thao tác thất bại');
-    }
-  };
-
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     try {
       await updateUserInfoAPI(editingUser._id, editForm);
       
-      let changed = false;
       if (editForm.isActive !== editingUser.isActive) {
         await toggleUserActiveAPI(editingUser._id);
-        changed = true;
       }
       if (editForm.role !== editingUser.role) {
         await updateUserRoleAPI(editingUser._id, editForm.role);
-        changed = true;
       }
       
       toast.success('Đã cập nhật thông tin');
@@ -114,7 +91,7 @@ const AdminCustomersPage = () => {
             <table className="w-full">
               <thead>
                 <tr style={{ borderBottom: '1px solid #E5E5E5' }}>
-                  {['Khách hàng', 'Email', 'SĐT', 'Ngày tạo', 'Thao tác'].map((h) => (
+                  {['Khách hàng', 'Email', 'SĐT', 'Giới tính', 'Ngày tạo', 'Thao tác'].map((h) => (
                     <th key={h} className="text-left px-4 py-3 text-[10px] font-medium text-[#6B6B6B] uppercase tracking-normal">{h}</th>
                   ))}
                 </tr>
@@ -135,6 +112,9 @@ const AdminCustomersPage = () => {
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-xs text-[#6B6B6B]">{user.phone || 'Chưa cập nhật'}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="text-xs text-[#6B6B6B]">{GENDER_LABELS[user.gender] || 'Chưa cập nhật'}</span>
                     </td>
                     <td className="px-4 py-3">
                       <span className="text-xs text-[#6B6B6B]">{formatDate(user.createdAt)}</span>

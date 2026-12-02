@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
+import { useUrlState } from '@/hooks/useUrlState';
 import toast from 'react-hot-toast';
 import { Eye, X, Printer, Truck, ExternalLink } from 'lucide-react';
 import AdminHeader from '@/components/admin/components/AdminHeader';
@@ -26,8 +27,15 @@ const STATUS_DOT = {
 };
 
 const AdminOrdersPage = () => {
-  const [filterStatus, setFilterStatus] = useState('');
-  const [page, setPage] = useState(1);
+  const [filterStatus, setFilterStatus] = useUrlState('status', ''); // giữ trên URL: F5 không mất bộ lọc
+  const [page, setPage] = useUrlState('page', 1);
+  // Ô tìm (mã đơn / DH… / SĐT / tên / email / mã giảm giá) giữ trên URL; chờ 300ms sau khi ngừng gõ mới gọi API
+  const [search, setSearch] = useUrlState('q', '');
+  const [query, setQuery] = useState(search);
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(id);
+  }, [search]);
   const [updatingId, setUpdatingId] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,13 +50,14 @@ const AdminOrdersPage = () => {
     try {
       const params = { page, limit: 20 };
       if (filterStatus) params.status = filterStatus;
+      if (query) params.search = query;
       const { data } = await getAllOrdersAPI(params);
       return data;
     } catch (error) {
       toast.error('Không thể tải đơn hàng');
       throw error;
     }
-  }, [page, filterStatus]);
+  }, [page, filterStatus, query]);
   const { data, isLoading, reload: fetchOrders, setData } = useAsyncData(loadOrders);
   const orders = data?.orders ?? [];
   const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
@@ -88,7 +97,7 @@ const AdminOrdersPage = () => {
     }
     setUpdatingId(orderId);
     try {
-      const { data: res } = await updateOrderStatusAPI(orderId, body);
+      await updateOrderStatusAPI(orderId, body);
       toast.success('Cập nhật trạng thái thành công');
       fetchOrders();
     } catch (error) {
@@ -139,6 +148,17 @@ const AdminOrdersPage = () => {
     <div className="flex-1 overflow-auto bg-white">
       <AdminHeader title="Quản lý đơn hàng" />
       <div className="p-8 max-w-7xl mx-auto">
+        <div className="flex gap-4 mb-6">
+          <input
+            type="search"
+            aria-label="Tìm đơn hàng"
+            placeholder="Tìm theo mã đơn, số điện thoại, tên, email hoặc mã giảm giá..."
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            className="flex-1 bg-transparent border-b border-[#E5E5E5] px-0 py-3 text-sm text-[#111] placeholder-[#6B6B6B] focus:outline-none focus:border-[#111] transition-colors"
+          />
+        </div>
+
         {/* Status filter tabs */}
         <div className="flex flex-wrap gap-6 mb-8" style={{ borderBottom: '1px solid #E5E5E5' }}>
           {STATUS_OPTIONS.map((s) => (
