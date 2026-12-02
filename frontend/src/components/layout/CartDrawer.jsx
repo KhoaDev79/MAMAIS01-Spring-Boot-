@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { X, ShoppingBag, Trash2 } from 'lucide-react';
+import { X, ShoppingBag } from 'lucide-react';
 import useCart from '@/hooks/useCart';
 import { formatVND } from '@/utils/formatCurrency';
 import CouponInput from '@/components/CouponInput';

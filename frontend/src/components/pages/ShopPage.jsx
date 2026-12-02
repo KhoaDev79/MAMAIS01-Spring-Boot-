@@ -9,7 +9,6 @@ import { usePromotions, promotionHref } from '@/lib/promotions';
 import { Sparkles } from 'lucide-react';
 import { track } from '@/lib/tracking/tracker';
 import { ShopGridSkeleton } from '@/components/ui/Skeleton';
-import { SORT_OPTIONS } from '@/utils/constants';
 import { useSiteImages } from '@/lib/siteImages';
 import { useCollections } from '@/lib/collections';
 import CollectionHeader from '@/components/collection/CollectionHeader';

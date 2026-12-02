@@ -1,6 +1,6 @@
 "use client";
 import Link from 'next/link';
-import { usePathname, useSearchParams, useRouter } from 'next/navigation';;
+import { usePathname, useRouter } from 'next/navigation';
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Hand, Settings, ShoppingCart, X } from 'lucide-react';

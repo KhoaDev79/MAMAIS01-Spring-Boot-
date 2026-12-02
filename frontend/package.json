@@ -12,14 +12,8 @@
     "warm-images": "node scripts/warm-images.mjs"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.17",
-    "@ai-sdk/react": "^4.0.32",
-    "@google/generative-ai": "^0.24.1",
     "@react-oauth/google": "^0.13.5",
-    "ai": "^7.0.29",
     "axios": "^1.18.1",
-    "embla-carousel-autoplay": "^8.6.0",
-    "embla-carousel-react": "^8.6.0",
     "framer-motion": "^12.42.2",
     "lucide-react": "^1.23.0",
     "next": "16.2.10",

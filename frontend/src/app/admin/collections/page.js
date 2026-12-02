@@ -80,7 +80,7 @@ export default function CollectionsAdminPage() {
       await deleteCollectionAPI(id);
       toast.success('Xóa bộ sưu tập thành công');
       fetchCollections();
-    } catch (error) {
+    } catch {
       toast.error('Lỗi khi xóa bộ sưu tập');
     }
   };

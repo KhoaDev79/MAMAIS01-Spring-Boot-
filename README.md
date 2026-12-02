@@ -142,14 +142,12 @@ Giao diện: `frontend/src/components/chatbot/`.
 - Backend: `tracking/` có `POST /api/events` (kiểm tra và lưu vào `tracking_events`, tự xóa sau 180 ngày) và `GET /api/admin/analytics`.
 - Trang quản trị: `/admin/analytics` hiển thị phễu chuyển đổi, lượt xem, sản phẩm được quan tâm, từ khóa tìm kiếm, thống kê chatbot và trạng thái Vector Database.
 
-Bản dự phòng: chatbot cũ chạy trên server Next.js (`frontend/src/app/api/chat/route.js`). Bật bằng `NEXT_PUBLIC_CHAT_PROVIDER=next` trong `frontend/.env.local`.
-
 ## Biến môi trường
 
 | File | Dùng cho |
 |------|----------|
 | `backend/.env` | PostgreSQL (`POSTGRES_*`, tài khoản ứng dụng `APP_DB_*`), Redis (`REDIS_*`), MongoDB (`MONGODB_URI`), JWT, Cloudinary, Gmail SMTP (`EMAIL_USER`, `EMAIL_PASS` là **Mật khẩu ứng dụng** của Google), Gemini, CORS. Xem chú thích trong `backend/.env.example` |
-| `frontend/.env.local` | `NEXT_PUBLIC_API_URL` (địa chỉ backend), `GEMINI_API_KEY` (chatbot dự phòng) |
+| `frontend/.env.local` | `NEXT_PUBLIC_API_URL` (địa chỉ backend) |
 
 Khi đưa lên server thật: bật HTTPS, đặt mật khẩu mạnh cho database và Redis, và nếu chạy sau reverse proxy thì khai báo IP proxy trong `security.trusted-proxies`. Xem [việc còn lại](docs/viec-con-lai.md).
 

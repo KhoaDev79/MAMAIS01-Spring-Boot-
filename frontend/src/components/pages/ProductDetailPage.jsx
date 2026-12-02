@@ -11,12 +11,11 @@ import ProductRail from '@/components/ProductRail';
 import { track } from '@/lib/tracking/tracker';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
-import SizeSelector from '@/components/SizeSelector';
 import FieldError from '@/components/ui/FieldError';
 import { focusInvalid } from '@/utils/fieldErrors';
 import ProductLoading from '@/components/product/ProductLoading';
 import { getPreview } from '@/lib/productPreview';
-import { formatVND, calcDiscount, formatDate } from '@/utils/formatCurrency';
+import { formatVND, calcDiscount } from '@/utils/formatCurrency';
 import { cartPromoFields } from '@/utils/cartPricing';
 import ProductGallery from '@/components/product/ProductGallery';
 
@@ -227,9 +226,6 @@ const ProductDetailPage = ({ initialProduct = null }) => {
       <Link href="/shop" className="btn-outline mt-8 inline-block">{t('product.backToShop')}</Link>
     </div>
   );
-
-  // Get unique sizes from variants
-  const availableSizes = [...new Set(product.variants.map((v) => v.size))];
 
   // Sản phẩm không chia size (vd phụ kiện): không có ô chọn size, tự dùng biến thể duy nhất — khách chỉ chọn số lượng
   const noSize = product.hasSizes === false;

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';;
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trash2, ArrowLeft, Banknote, Building2, AlertTriangle, Info } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { createOrderAPI } from '@/api/orderApi';
 import useCart from '@/hooks/useCart';
 import useAuthStore from '@/store/useAuthStore';
@@ -28,11 +28,6 @@ import FieldError from '@/components/ui/FieldError';
 import CartRecommendations from '@/components/CartRecommendations';
 import useFieldErrors from '@/hooks/useFieldErrors';
 import Turnstile, { TURNSTILE_ENABLED } from '@/components/ui/Turnstile';
-
-const PAYMENT_ICONS = {
-  cod: '/money.svg',
-  bank_transfer: '/banking-bill-card.svg',
-};
 
 /**
  * Chỉ vẽ trang thanh toán sau khi đã chạy trên trình duyệt: lúc đó giỏ hàng và tài khoản đã được nạp

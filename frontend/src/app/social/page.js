@@ -10,12 +10,6 @@ export async function generateMetadata() {
 export default async function SocialPage() {
   const lang = await getServerLang();
   const t = (k) => translate(lang, k);
-  const socials = [
-    { name: 'Facebook', url: 'https://www.facebook.com/minh.khoa.908020/' },
-    { name: 'Instagram', url: 'https://www.instagram.com/_oow.kah?igsh=MzlwYXp3YjRhejZo&utm_source=qr' },
-    { name: 'TikTok', url: 'https://www.tiktok.com/@_oow.kah?_r=1&_t=ZS-97hxiIRSJ76' },
-  ];
-
   return (
     <div className="min-h-screen bg-white pt-32 pb-16 px-4 sm:px-6 lg:px-12 text-black">
       <div className="max-w-[1400px] mx-auto">

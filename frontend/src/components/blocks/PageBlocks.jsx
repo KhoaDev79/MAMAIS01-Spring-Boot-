@@ -9,7 +9,7 @@ import { useDragScroll } from '@/hooks/useDragScroll';
 import { storyMono } from '@/components/home/fonts';
 import { isVideoUrl } from '@/lib/siteImages';
 import { BANNER_MOTION } from '@/content/homeContent';
-import { PAD, TEXT, pad3, Media, BlockStrip, heading, useMediaSrc } from './BlockParts';
+import { PAD, TEXT, pad3, Media, BlockStrip, useMediaSrc } from './BlockParts';
 
 /**
  * Các khối của trang nội dung (The New, Trang chủ) — danh mục ở lib/pageBlocks.js (BLOCK_TYPES).

@@ -3,8 +3,6 @@ import { persist } from 'zustand/middleware';
 import { validateCouponAPI } from '../api/couponApi.js';
 import { couponBase } from '../utils/cartPricing.js';
 
-const subtotal = (items) => items.reduce((acc, i) => acc + i.price * i.qty, 0);
-
 /**
  * Tiền giảm ước tính ngay khi giỏ đổi (chưa chờ server): % tính theo tiền hàng mới nhưng không vượt số đã giảm
  * lúc áp mã (trần giảm tối đa của mã); mã cố định không vượt tiền hàng.

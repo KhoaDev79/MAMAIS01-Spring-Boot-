@@ -1,5 +1,5 @@
 "use client";
-import { SIZES, CATEGORIES, GENDERS, AVAILABILITY } from '@/utils/constants';
+import { SIZES, CATEGORIES, GENDERS } from '@/utils/constants';
 import { useT } from '@/i18n/LanguageProvider';
 
 /**

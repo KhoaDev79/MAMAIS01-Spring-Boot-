@@ -1,5 +1,5 @@
 import { MessageCircle, Phone, Mail } from 'lucide-react';
-import { SHOP_CONTACT } from '@/lib/chatbot/knowledge';
+import { SHOP_CONTACT } from '@/lib/shopContact';
 import { useT } from '@/i18n/LanguageProvider';
 
 const BUTTON = 'flex items-center gap-2 px-3 py-2 text-[11px] sm:text-xs font-medium border border-[#E5E5E5] rounded-lg hover:border-[#111] transition-colors';

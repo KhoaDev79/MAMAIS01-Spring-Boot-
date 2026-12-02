@@ -87,10 +87,6 @@ async function isMissingProduct(request, pathname) {
 }
 
 
-// Các route cần bảo vệ
-const protectedRoutes = ['/api/auth/me', '/api/auth/change-password', '/api/orders', '/api/auth/wishlist'];
-const adminRoutes = ['/api/auth/users', '/api/admin']; // Ví dụ các route admin
-
 export async function proxy(request) {
   const { pathname, searchParams } = request.nextUrl;
   

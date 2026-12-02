@@ -6,12 +6,8 @@ import useCartStore from '@/store/useCartStore';
 import useAuthStore from '@/store/useAuthStore';
 import { getTrackingIds } from '@/lib/tracking/tracker';
 
-// Chatbot chạy ở đâu:
-// - 'spring' (mặc định): backend Spring Boot + Spring AI  → POST {NEXT_PUBLIC_API_URL}/chat
-// - 'next': bản cũ chạy trên server Next.js (dự phòng)     → POST /api/chat
-const CHAT_ENDPOINT = process.env.NEXT_PUBLIC_CHAT_PROVIDER === 'next'
-  ? '/api/chat'
-  : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'}/chat`;
+// Chatbot chạy ở backend Spring Boot + Spring AI → POST {NEXT_PUBLIC_API_URL}/chat
+const CHAT_ENDPOINT = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api'}/chat`;
 
 const STORAGE_KEY = 'mamais01-chat';
 const HISTORY_TTL_MS = 24 * 60 * 60 * 1000; // giữ lịch sử chat 24 giờ
@@ -41,7 +37,7 @@ function writeHistory(messages) {
 }
 
 /**
- * Quản lý 1 phiên chat: gửi tin, đọc stream NDJSON từ /api/chat, lưu lịch sử.
+ * Quản lý 1 phiên chat: gửi tin, đọc stream NDJSON từ backend (/api/chat), lưu lịch sử.
  * Tin nhắn: { id, role: 'user'|'assistant', content, products?, orders?, contact?, local? }
  * (local = tin do giao diện tự thêm, không gửi cho AI)
  */

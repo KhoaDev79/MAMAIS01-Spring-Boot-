@@ -2,7 +2,7 @@
 import { useT } from '@/i18n/LanguageProvider';
 import { useEffect } from 'react';
 import { MessageCircle, Phone, Mail, ChevronRight } from 'lucide-react';
-import { SHOP_CONTACT } from '@/lib/chatbot/knowledge';
+import { SHOP_CONTACT } from '@/lib/shopContact';
 import { Card, SectionHeader } from './AccountShell';
 
 /** Liên hệ shop — thông tin lấy từ cấu hình chung của shop (cùng nguồn với chatbot), không ghi cứng ở đây. */

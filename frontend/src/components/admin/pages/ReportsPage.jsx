@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from 'react';
 import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis,
+  LineChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import AdminHeader from '@/components/admin/components/AdminHeader';
