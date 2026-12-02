@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -16,10 +15,13 @@ public class CollectionController {
 
     private final CollectionService collectionService;
     private final com.mamais01.backend.common.cache.CatalogCache cache;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
 
-    public CollectionController(CollectionService collectionService, com.mamais01.backend.common.cache.CatalogCache cache) {
+    public CollectionController(CollectionService collectionService, com.mamais01.backend.common.cache.CatalogCache cache,
+                                com.fasterxml.jackson.databind.ObjectMapper json) {
         this.collectionService = collectionService;
         this.cache = cache;
+        this.json = json;
     }
 
     // GET /api/collections
@@ -54,8 +56,19 @@ public class CollectionController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> updateCollection(
             @PathVariable String id,
-            @RequestBody Collection collection) {
-        Collection updated = collectionService.updateCollection(id, collection);
+            @RequestBody com.fasterxml.jackson.databind.JsonNode body) throws java.io.IOException {
+        if (body == null || !body.isObject()) throw com.mamais01.backend.exception.ApiException.badRequest("Dữ liệu bộ sưu tập không hợp lệ");
+        // Chỉ đổi các trường admin GỬI LÊN: form sửa không gửi trạng thái ẩn / hiện → giữ nguyên (trước đây bị bật lại)
+        Collection collection = json.treeToValue(body, Collection.class);
+        java.util.Set<String> provided = new java.util.HashSet<>();
+        body.fieldNames().forEachRemaining(provided::add);
+        // Nhận cả "isActive" (cách viết của sản phẩm) lẫn "active"; JSON trả về giữ nguyên
+        String activeKey = body.has("isActive") ? "isActive" : body.has("active") ? "active" : null;
+        if (activeKey != null) {
+            if (!body.get(activeKey).isBoolean()) throw com.mamais01.backend.exception.ApiException.badRequest("Trạng thái hiển thị phải là true / false");
+            collection.setActive(body.get(activeKey).asBoolean());
+        }
+        Collection updated = collectionService.updateCollection(id, collection, provided);
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "collection", updated

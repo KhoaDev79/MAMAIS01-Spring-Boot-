@@ -38,7 +38,16 @@ public class CollectionService {
         return saved;
     }
 
+    /** Cập nhật đầy đủ (mọi trường của updateData đều được coi là gửi lên). */
     public Collection updateCollection(String id, Collection updateData) {
+        return updateCollection(id, updateData, null);
+    }
+
+    /**
+     * Chỉ đổi trạng thái ẩn / hiện khi request có gửi ({@code isActive} hoặc {@code active}); {@code provided} = null → mọi
+     * trường. Trước đây form sửa (không gửi trường này) làm bộ sưu tập đang ẩn tự hiện lại.
+     */
+    public Collection updateCollection(String id, Collection updateData, java.util.Set<String> provided) {
         Collection existing = collectionRepository.findById(id).filter(c -> c.getDeletedAt() == null)
                 .orElseThrow(() -> ApiException.notFound("Collection not found"));
 
@@ -47,7 +56,9 @@ public class CollectionService {
         if (updateData.getLink() != null) existing.setLink(updateData.getLink());
         if (updateData.getPosition() != null) existing.setPosition(updateData.getPosition());
 
-        existing.setActive(updateData.isActive());
+        if (provided == null || provided.contains("isActive") || provided.contains("active")) {
+            existing.setActive(updateData.isActive());
+        }
 
         Collection saved = collectionRepository.save(existing);
         changed("sửa bộ sưu tập");

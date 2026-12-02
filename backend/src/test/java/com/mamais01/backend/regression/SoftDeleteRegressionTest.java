@@ -126,6 +126,31 @@ class SoftDeleteRegressionTest extends FullAppTestBase {
         call(auth(delete("/api/collections/" + id), adminToken), 404);
     }
 
+    /** Form sửa bộ sưu tập không gửi trạng thái ẩn / hiện → bộ sưu tập đang ẩn phải VẪN ẨN (trước đây tự hiện lại). */
+    @Test
+    void suaBoSuuTapDangAn_khongGuiTrangThai_vanAn() throws Exception {
+        String title = "BST Ẩn " + UUID.randomUUID().toString().substring(0, 6);
+        String id = call(body(auth(post("/api/collections"), adminToken),
+                "{\"title\":\"" + title + "\",\"imageUrl\":\"https://img\"}"), 201).get("collection").get("_id").asText();
+        // Ẩn (cả 2 cách viết khóa đều nhận)
+        assertThat(call(body(auth(put("/api/collections/" + id), adminToken), "{\"isActive\":false}"), 200)
+                .get("collection").get("active").asBoolean()).isFalse();
+
+        // Sửa như form admin: chỉ gửi tên / ảnh / link / vị trí
+        JsonNode edited = call(body(auth(put("/api/collections/" + id), adminToken),
+                "{\"title\":\"" + title + " mới\",\"imageUrl\":\"https://img2\",\"link\":\"/shop\",\"position\":2}"), 200)
+                .get("collection");
+        assertThat(edited.get("active").asBoolean()).isFalse();
+        assertThat(edited.get("title").asText()).isEqualTo(title + " mới");
+        assertThat(call(get("/api/collections"), 200).toString()).doesNotContain(title);
+
+        // Hiện lại bằng khóa "active"; giá trị không phải true / false → 400
+        assertThat(call(body(auth(put("/api/collections/" + id), adminToken), "{\"active\":true}"), 200)
+                .get("collection").get("active").asBoolean()).isTrue();
+        call(body(auth(put("/api/collections/" + id), adminToken), "{\"isActive\":\"abc\"}"), 400);
+        call(auth(delete("/api/collections/" + id), adminToken), 200);
+    }
+
     @Test
     void doiSoat_donTonKhoMoCoiKhongLichSu_giuLaiNeuCoSoKho() {
         String ghost = new ObjectId().toHexString();
