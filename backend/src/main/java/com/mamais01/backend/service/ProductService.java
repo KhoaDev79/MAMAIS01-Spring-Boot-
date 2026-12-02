@@ -16,8 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class ProductService {
@@ -68,8 +66,8 @@ public class ProductService {
         List<String> categoryList = category != null ? List.of(category.split(",")) : null;
         List<String> genderList = gender != null ? List.of(gender.split(",")) : null;
         List<String> conditionList = condition != null ? List.of(condition.split(",")) : null;
-        Double minP = minPrice != null ? Double.parseDouble(minPrice) : null;
-        Double maxP = maxPrice != null ? Double.parseDouble(maxPrice) : null;
+        Double minP = priceFilter(minPrice, "Giá từ");
+        Double maxP = priceFilter(maxPrice, "Giá đến");
         List<String> sizeList = sizes != null ? List.of(sizes.split(",")) : null;
         Boolean isFeatured = "true".equals(featured) ? true : null;
         Boolean isAdmin = "true".equals(admin);
@@ -120,8 +118,8 @@ public class ProductService {
                 gender != null ? List.of(gender.split(",")) : null,
                 condition != null ? List.of(condition.split(",")) : null,
                 availability,
-                minPrice != null ? Double.parseDouble(minPrice) : null,
-                maxPrice != null ? Double.parseDouble(maxPrice) : null,
+                priceFilter(minPrice, "Giá từ"),
+                priceFilter(maxPrice, "Giá đến"),
                 sizes != null ? List.of(sizes.split(",")) : null,
                 sort, sortOf(sort, order), page, limit);
     }
@@ -161,10 +159,38 @@ public class ProductService {
                 .distinct().limit(20).toList());
     }
 
+    /**
+     * Đọc giá lọc từ query (?minPrice / ?maxPrice). Trống → không lọc; không phải số / âm / NaN → 400
+     * (trước đây Double.parseDouble ném lỗi → 500 khi gõ chữ vào ô "giá từ").
+     */
+    static Double priceFilter(String raw, String label) {
+        if (raw == null || raw.isBlank()) return null;
+        double v;
+        try {
+            v = Double.parseDouble(raw.trim());
+        } catch (NumberFormatException e) {
+            throw ApiException.badRequest(label + " phải là số");
+        }
+        if (!Double.isFinite(v)) throw ApiException.badRequest(label + " phải là số");
+        if (v < 0) throw ApiException.badRequest(label + " không được âm");
+        return v;
+    }
+
+    /** Giá bán phải lớn hơn 0, giá gốc (nếu có) không âm — chặn cả khi gọi API trực tiếp, không chỉ ở form admin. */
+    static void checkPrices(Double price, Double originalPrice) {
+        if (price != null && (!Double.isFinite(price) || price <= 0)) {
+            throw ApiException.badRequest("Giá bán phải lớn hơn 0");
+        }
+        if (originalPrice != null && (!Double.isFinite(originalPrice) || originalPrice < 0)) {
+            throw ApiException.badRequest("Giá gốc không được âm");
+        }
+    }
+
     public Product createProduct(Product product) {
         if (product.getName() == null || product.getPrice() == null || product.getDescription() == null) {
             throw ApiException.badRequest("Vui lòng cung cấp tên, giá và mô tả sản phẩm");
         }
+        checkPrices(product.getPrice(), product.getOriginalPrice());
 
         String slug = generateSlug(product.getName());
         product.setSlug(slug);
@@ -204,6 +230,7 @@ public class ProductService {
             existing.setSlug(generateSlug(updateData.getName()));
         }
         if (has.test("description") && updateData.getDescription() != null) existing.setDescription(updateData.getDescription());
+        checkPrices(has.test("price") ? updateData.getPrice() : null, has.test("originalPrice") ? updateData.getOriginalPrice() : null);
         if (has.test("price") && updateData.getPrice() != null) existing.setPrice(updateData.getPrice());
         if (has.test("originalPrice") && updateData.getOriginalPrice() != null) existing.setOriginalPrice(updateData.getOriginalPrice());
         if (has.test("images") && updateData.getImages() != null) existing.setImages(updateData.getImages());

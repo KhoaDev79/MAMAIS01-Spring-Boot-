@@ -36,4 +36,9 @@ public interface CouponUsageRepository extends JpaRepository<CouponUsageEntity, 
     List<CouponUsageEntity> findActiveByOrderId(@Param("orderId") String orderId);
 
     List<CouponUsageEntity> findByCouponIdOrderByUsedAtAsc(String couponId);
+
+    /** Lượt CÒN HIỆU LỰC của nhiều mã trong 1 truy vấn (danh sách mã của admin — tránh N+1), cũ trước. */
+    @Query("select u from CouponUsageEntity u where u.couponId in :couponIds and u.releasedAt is null "
+            + "order by u.couponId, u.usedAt asc, u.id asc")
+    List<CouponUsageEntity> findActiveByCouponIdIn(@Param("couponIds") java.util.Collection<String> couponIds);
 }

@@ -101,6 +101,7 @@ public class PromotionEntity {
     private long version;
 
     @ElementCollection(fetch = FetchType.EAGER)
+    @org.hibernate.annotations.BatchSize(size = 100) // danh sách admin / dò trùng: nạp sản phẩm của nhiều chương trình trong 1 truy vấn (tránh N+1)
     @CollectionTable(name = "promotion_products", joinColumns = @JoinColumn(name = "promotion_id"))
     private List<PromotionItem> items = new ArrayList<>();
 

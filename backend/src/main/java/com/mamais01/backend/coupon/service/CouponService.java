@@ -23,7 +23,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -296,8 +295,12 @@ public class CouponService {
     }
 
     private Map<String, List<String>> usedByUsers(Collection<String> couponIds) {
-        return couponIds.stream().collect(Collectors.toMap(id -> id, id -> usages.findByCouponIdOrderByUsedAtAsc(id).stream()
-                .filter(CouponUsageEntity::isActive).map(CouponUsageEntity::getUserId).filter(Objects::nonNull).toList()));
+        if (couponIds.isEmpty()) return Map.of();
+        // 1 truy vấn cho mọi mã (trước đây mỗi mã 1 câu → N+1); giữ thứ tự cũ trước trong từng mã
+        return usages.findActiveByCouponIdIn(couponIds).stream()
+                .filter(u -> u.getUserId() != null)
+                .collect(Collectors.groupingBy(CouponUsageEntity::getCouponId, java.util.LinkedHashMap::new,
+                        Collectors.mapping(CouponUsageEntity::getUserId, Collectors.toList())));
     }
 
     /** Dữ liệu API (giữ nguyên JSON cũ của admin / kiểm tra mã; thêm perUserLimit). */
