@@ -11,7 +11,7 @@ import useFieldErrors from '@/hooks/useFieldErrors';
 const defaultForm = {
   code: '', description: '', discountType: 'percent',
   discountValue: '', minOrderValue: '', maxDiscount: '',
-  maxUses: '', expiresAt: '', isActive: true,
+  maxUses: '', perUserLimit: '1', expiresAt: '', isActive: true, // mặc định mỗi khách 1 lượt (C1)
 };
 
 const formFromCoupon = (coupon) => (coupon ? {
@@ -22,6 +22,7 @@ const formFromCoupon = (coupon) => (coupon ? {
   minOrderValue: coupon.minOrderValue || '',
   maxDiscount: coupon.maxDiscount || '',
   maxUses: coupon.maxUses || '',
+  perUserLimit: coupon.perUserLimit ? String(coupon.perUserLimit) : '', // trống = không giới hạn
   expiresAt: coupon.expiresAt ? coupon.expiresAt.slice(0, 10) : '',
   isActive: coupon.isActive ?? true,
 } : defaultForm);
@@ -54,6 +55,8 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
       discountValue: !form.discountValue ? 'Vui lòng nhập giá trị giảm'
         : !(value > 0) ? 'Giá trị giảm phải lớn hơn 0'
         : form.discountType === 'percent' && value > 100 ? 'Phần trăm giảm tối đa 100%' : '',
+      perUserLimit: form.perUserLimit === '' || /^[1-9]\d*$/.test(String(form.perUserLimit).trim()) ? ''
+        : 'Số lượt mỗi khách phải là số nguyên từ 1 (để trống = không giới hạn)',
     });
     if (!ok) return;
     setIsLoading(true);
@@ -65,6 +68,7 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
         minOrderValue: Number(form.minOrderValue) || 0,
         maxDiscount: form.maxDiscount ? Number(form.maxDiscount) : null,
         maxUses: form.maxUses ? Number(form.maxUses) : null,
+        perUserLimit: form.perUserLimit === '' ? 0 : Number(form.perUserLimit), // 0 = không giới hạn (quy ước của API)
         expiresAt: form.expiresAt ? new Date(`${form.expiresAt}T23:59:59`).toISOString() : null,
       };
       if (isEdit) {
@@ -121,6 +125,12 @@ const CouponFormModal = ({ isOpen, onClose, coupon, onSuccess }) => {
               <input type="number" name="maxDiscount" value={form.maxDiscount} onChange={handleChange} className="input-field" placeholder="100000" />
             </div>
           )}
+        </div>
+        <div>
+          <label className="block text-sm text-gray-400 mb-2" htmlFor={fe.idOf('perUserLimit')}>Số lượt mỗi khách</label>
+          <input {...fe.field('perUserLimit')} type="number" min="1" step="1" name="perUserLimit" value={form.perUserLimit} onChange={handleChange} className="input-field" placeholder="Không giới hạn" />
+          <p className="text-xs text-gray-400 mt-1">Mỗi tài khoản / số điện thoại được dùng mã tối đa bấy nhiêu lần. Để trống = không giới hạn.</p>
+          <FieldError id={fe.errorId('perUserLimit')}>{fe.errors.perUserLimit}</FieldError>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>

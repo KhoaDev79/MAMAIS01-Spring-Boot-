@@ -63,6 +63,7 @@ const AdminCustomersPage = () => {
       name: user.name || '', 
       email: user.email || '', 
       phone: user.phone || '', 
+      gender: user.gender || '', // '' = chưa cập nhật (gửi '' khi đang có → xóa, có ghi nhật ký)
       isActive: user.isActive,
       role: user.role
     });
@@ -199,6 +200,18 @@ const AdminCustomersPage = () => {
                   onChange={(e) => setEditForm({...editForm, phone: e.target.value})}
                   className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-2 text-sm focus:outline-none focus:border-[#111] transition-colors"
                 />
+              </div>
+              <div>
+                <label htmlFor="edit-gender" className="block text-xs text-[#6B6B6B] uppercase tracking-normal mb-2">Giới tính</label>
+                <select
+                  id="edit-gender"
+                  value={editForm.gender}
+                  onChange={(e) => setEditForm({...editForm, gender: e.target.value})}
+                  className="w-full bg-transparent border-b border-[#E5E5E5] px-0 py-2 text-sm focus:outline-none focus:border-[#111] transition-colors"
+                >
+                  <option value="">Chưa cập nhật</option>
+                  {Object.entries(GENDER_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
               </div>
               {editingUser?.role !== 'admin' && (
                 <div>
