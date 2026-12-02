@@ -20,9 +20,10 @@ function apiOrigin() {
 
 function contentSecurityPolicy(nonce) {
   const google = 'https://accounts.google.com';
+  const turnstile = 'https://challenges.cloudflare.com'; // Cloudflare Turnstile (xác minh người thật): script + khung widget
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${google}${isDev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${google} ${turnstile}${isDev ? " 'unsafe-eval'" : ''}`,
     // thuộc tính style="" (bố cục, hiệu ứng) cần 'unsafe-inline'; style không chạy được mã nên rủi ro thấp
     `style-src 'self' 'unsafe-inline' ${google}`,
     // ảnh: Cloudinary, ảnh mặc định ở web ngoài, mã QR chuyển khoản…
@@ -31,7 +32,7 @@ function contentSecurityPolicy(nonce) {
     "font-src 'self' data:",
     `connect-src 'self' ${apiOrigin()} ${google}${isDev ? ' ws: http://localhost:*' : ''}`.replace(/\s+/g, ' '),
     // popup / khung đăng nhập Google, bản đồ cửa hàng
-    `frame-src ${google} https://maps.google.com https://www.google.com`,
+    `frame-src ${google} ${turnstile} https://maps.google.com https://www.google.com`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

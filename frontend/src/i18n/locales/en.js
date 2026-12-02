@@ -266,6 +266,7 @@ const en = {
     carrier: 'Shipping · SPX Express', trackingNumber: 'Tracking number', follow: 'Track shipment',
   },
   auth: {
+    humanCheck: 'Please complete the human verification',
     registerFail: 'Sign-up failed',
     back: 'Back', homeAria: 'MAMAÉ Atelier home', loginOk: 'Signed in successfully', resetOk: 'Your password has been reset',
     googleFail: 'Google sign-in failed, please try again', needEmailPw: 'Please enter your email and password', wrongPw: 'Incorrect email or password',

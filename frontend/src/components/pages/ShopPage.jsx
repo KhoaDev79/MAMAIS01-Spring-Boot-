@@ -180,7 +180,7 @@ const ShopPage = () => {
               {/* Các khối bố cục (xem utils/shopLayout): cách nhau khoảng trống lớn; trong khối 2 hàng các hàng gần hơn.
                   Máy tính 4 cột; điện thoại 2 cột, ô ảnh lớn / thẻ lớn phủ ngang */}
               {(defaultView && adminLayout ? resolveLayout(adminLayout, products) : buildBlocks(products, !filters.collection && !searchTerm)) /* đang tìm kiếm / xem bộ sưu tập: không chèn dải 4 ảnh */
-                .map((block, b) => <ShopBlock key={`${block.type}-${b}`} block={block} img={img} aiSet={aiSet} t={t} />)}
+                .map((block, b) => <ShopBlock key={`${block.type}-${b}`} block={block} img={img} aiSet={aiSet} t={t} first={b === 0} />)}
             </div>
           )}
 

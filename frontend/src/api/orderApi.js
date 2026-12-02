@@ -1,8 +1,13 @@
 import axiosClient from './axiosClient.js';
 
 // idempotencyKey: 1 khóa cho mỗi lần đặt hàng — gửi lại (bấm 2 lần, mạng chập chờn) không tạo đơn thứ 2
-export const createOrderAPI = (data, idempotencyKey) =>
-  axiosClient.post('/orders', data, idempotencyKey ? { headers: { 'Idempotency-Key': idempotencyKey } } : undefined);
+// turnstileToken: token Cloudflare Turnstile (chứng minh người thật) — gửi ở header vì body là chính đơn hàng
+export const createOrderAPI = (data, idempotencyKey, turnstileToken) => {
+  const headers = {};
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+  if (turnstileToken) headers['CF-Turnstile-Response'] = turnstileToken;
+  return axiosClient.post('/orders', data, { headers });
+};
 // Khách vãng lai tra cứu đơn bằng mã đơn + SĐT đặt hàng (không cần đăng nhập)
 export const trackOrderAPI = (code, phone) => axiosClient.post('/orders/track', { code, phone });
 export const getMyOrdersAPI = (params) => axiosClient.get('/orders/my', { params });

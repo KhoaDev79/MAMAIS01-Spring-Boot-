@@ -42,6 +42,7 @@ const SIZE_ORDER = { S: 1, M: 2, L: 3, XL: 4, XXL: 5 };
 const ProductCard = ({
   product, aiMatch = false, tone = 'light', fit = 'cover', imageSizes = '(min-width: 1024px) 33vw, 50vw', quickAdd = true,
   compact = false, onNavigate, source = 'quick_add',
+  preload = false, // thẻ ở màn hình đầu (ảnh lớn nhất — LCP): tải ảnh chính ngay, ưu tiên cao
 }) => {
   const bg = TONES[tone] || TONES.light;
   const { t } = useT();
@@ -163,7 +164,7 @@ const ProductCard = ({
             >
               <SiteImage src={src} alt={i === 0 ? product.name : ''} fill sizes={imageSizes}
                 // ảnh sau: tải ngay khi được gắn (không chờ lazy), ưu tiên thấp để không giành băng thông với ảnh chính
-                {...(i > 0 ? { loading: 'eager', fetchPriority: 'low' } : {})}
+                {...(i > 0 ? { loading: 'eager', fetchPriority: 'low' } : { preload })}
                 onLoad={() => markReady(i, isHovered)}
                 className={FITS[fit] || FITS.cover} />
             </div>

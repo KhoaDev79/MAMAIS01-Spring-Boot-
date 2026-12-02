@@ -20,12 +20,18 @@ public class OrderController {
     private final OrderService orderService;
     private final com.mamais01.backend.service.OrderPlacementService placement;
     private final com.mamais01.backend.common.ratelimit.PublicApiLimits limits;
+    private final com.mamais01.backend.common.web.TurnstileVerifier turnstile;
+    private final com.mamais01.backend.common.web.ClientIp clientIp;
 
     public OrderController(OrderService orderService, com.mamais01.backend.service.OrderPlacementService placement,
-                           com.mamais01.backend.common.ratelimit.PublicApiLimits limits) {
+                           com.mamais01.backend.common.ratelimit.PublicApiLimits limits,
+                           com.mamais01.backend.common.web.TurnstileVerifier turnstile,
+                           com.mamais01.backend.common.web.ClientIp clientIp) {
         this.orderService = orderService;
         this.placement = placement;
         this.limits = limits;
+        this.turnstile = turnstile;
+        this.clientIp = clientIp;
     }
 
     // POST /api/orders (Public / Protected mixed)
@@ -34,8 +40,11 @@ public class OrderController {
             @RequestBody Order order,
             @AuthenticationPrincipal User currentUser,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @RequestHeader(value = "CF-Turnstile-Response", required = false) String turnstileToken,
             jakarta.servlet.http.HttpServletRequest http) {
         limits.orderCreate(http); // chống bot đặt đơn ảo giữ hết tồn kho
+        // người thật mới đặt được (Cloudflare Turnstile); token gửi ở header vì body là chính đơn hàng
+        turnstile.verify(turnstileToken, com.mamais01.backend.common.web.TurnstileVerifier.ACTION_CHECKOUT, clientIp.of(http));
         var placed = placement.place(order, currentUser, idempotencyKey);
         // Gửi trùng → trả lại đúng đơn đã tạo (cùng mã 201 như lần đầu), kèm header báo đây là kết quả cũ
         return ResponseEntity.status(HttpStatus.CREATED)

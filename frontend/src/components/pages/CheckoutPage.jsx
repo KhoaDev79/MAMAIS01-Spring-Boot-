@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';;
 import toast from 'react-hot-toast';
@@ -27,6 +27,7 @@ import SiteImage from '@/components/ui/SiteImage';
 import FieldError from '@/components/ui/FieldError';
 import CartRecommendations from '@/components/CartRecommendations';
 import useFieldErrors from '@/hooks/useFieldErrors';
+import Turnstile, { TURNSTILE_ENABLED } from '@/components/ui/Turnstile';
 
 const PAYMENT_ICONS = {
   cod: '/money.svg',
@@ -65,6 +66,11 @@ const CheckoutContent = () => {
   const [showCodModal, setShowCodModal] = useState(false);
   const [guestOrderSuccess, setGuestOrderSuccess] = useState(null);
   const fe = useFieldErrors('co'); // lỗi từng ô: khung đỏ + chữ đỏ dưới ô, focus ô lỗi đầu tiên
+  // Cloudflare Turnstile: token "người thật" bắt buộc khi đặt hàng (chống bot đặt đơn ảo); dùng 1 lần → mỗi lần gửi lấy token mới
+  const [humanToken, setHumanToken] = useState('');
+  const [humanError, setHumanError] = useState(''); // bấm đặt hàng khi chưa xác minh xong → chữ đỏ dưới ô xác minh
+  const turnstileRef = useRef(null);
+  const onHumanToken = useCallback((token) => { setHumanToken(token); if (token) setHumanError(''); }, []);
 
   const defaultAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0] || {};
   const [form, setForm] = useState({
@@ -145,6 +151,11 @@ const CheckoutContent = () => {
       ward: required(wardValue, t('checkout.ward')),
     });
     if (!ok) return;
+    if (TURNSTILE_ENABLED && !humanToken) {
+      setHumanError(t('auth.humanCheck'));
+      turnstileRef.current?.focus(); // cuộn tới ô xác minh (giống ô nhập sai)
+      return;
+    }
 
     const orderItems = items.map((item) => ({
       product: item.product,
@@ -172,7 +183,7 @@ const CheckoutContent = () => {
         },
         paymentMethod: form.paymentMethod,
         couponCode: coupon?.code || '',
-      }, idempotencyKeyRef.current);
+      }, idempotencyKeyRef.current, humanToken);
       idempotencyKeyRef.current = null; // đặt xong → lần đặt sau dùng khóa mới
 
       isOrderPlacedRef.current = true;
@@ -219,6 +230,7 @@ const CheckoutContent = () => {
       // Giá vừa đổi (vd chương trình khuyến mãi vừa kết thúc) → cập nhật giỏ theo giá mới để khách xem lại rồi đặt tiếp
       if (error.response?.status === 400) syncCartPrices(t);
     } finally {
+      turnstileRef.current?.reset(); // token đã dùng → lấy token mới cho lần bấm sau
       setIsLoading(false);
     }
   };
@@ -486,6 +498,9 @@ const CheckoutContent = () => {
                     <span className="text-[12px] sm:text-base font-bold text-[#111]">{formatVND(totalPrice)}</span>
                   </div>
                 </div>
+
+                {/* xác minh người thật (Cloudflare Turnstile) */}
+                <Turnstile ref={turnstileRef} action="checkout" onToken={onHumanToken} error={humanError} className="mt-6" />
 
                 <button
                   type="submit"

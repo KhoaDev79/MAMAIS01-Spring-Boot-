@@ -266,6 +266,7 @@ const vi = {
     carrier: 'Vận chuyển · SPX Express', trackingNumber: 'Mã vận đơn', follow: 'Theo dõi vận chuyển',
   },
   auth: {
+    humanCheck: 'Vui lòng hoàn tất xác minh bạn không phải robot',
     registerFail: 'Đăng ký thất bại',
     back: 'Quay lại', homeAria: 'Về trang chủ MAMAÉ Atelier', loginOk: 'Đăng nhập thành công', resetOk: 'Đã đặt lại mật khẩu',
     googleFail: 'Đăng nhập Google thất bại, vui lòng thử lại', needEmailPw: 'Vui lòng nhập email và mật khẩu', wrongPw: 'Email hoặc mật khẩu không đúng',

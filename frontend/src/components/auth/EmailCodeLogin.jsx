@@ -1,6 +1,6 @@
 "use client";
 import { useT } from '@/i18n/LanguageProvider';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { emailCodeAPI, verifyEmailCodeAPI, updateMeAPI } from '@/api/authApi';
@@ -9,6 +9,7 @@ import CodeInput from '@/components/auth/CodeInput';
 import { GOOGLE_ENABLED } from '@/components/GoogleProvider';
 import FieldError from '@/components/ui/FieldError';
 import useFieldErrors from '@/hooks/useFieldErrors';
+import Turnstile, { TURNSTILE_ENABLED } from '@/components/ui/Turnstile';
 
 const RESEND_SECONDS = 60;
 
@@ -50,6 +51,18 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
   const [wait, setWait] = useState(0);
   const codeRef = useRef(null);
   const firstNameRef = useRef(null);
+  // Cloudflare Turnstile: token "người thật" bắt buộc khi gửi mã (chống bot spam email); dùng 1 lần → gửi xong lấy token mới
+  const [humanToken, setHumanToken] = useState('');
+  const [humanError, setHumanError] = useState(''); // bấm gửi khi chưa xác minh xong → chữ đỏ dưới ô xác minh
+  const turnstileRef = useRef(null);
+  const onHumanToken = useCallback((token) => { setHumanToken(token); if (token) setHumanError(''); }, []);
+  /** Chưa có token → báo dưới ô xác minh + cuộn tới đó; trả về true nếu đã xác minh (hoặc Turnstile tắt). */
+  const humanOk = () => {
+    if (!TURNSTILE_ENABLED || humanToken) return true;
+    setHumanError(t('auth.humanCheck'));
+    turnstileRef.current?.focus();
+    return false;
+  };
   const shown = error || googleError;
 
   // bước "Hoàn tất đăng ký": nút quay lại là mũi tên ở góc trên logo (AuthPage), không phải dòng chữ trong form
@@ -70,9 +83,11 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
     e?.preventDefault();
     const value = email.trim();
     if (!fe.show({ email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? '' : t('auth.invalidEmail') })) return;
+    if (!humanOk()) return;
     setBusy(true); setError('');
     try {
-      await emailCodeAPI(value);
+      await emailCodeAPI(value, { turnstileToken: humanToken });
+      setHumanError('');
       setStep('code');
       setCode('');
       setWait(RESEND_SECONDS);
@@ -80,6 +95,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
     } catch (err) {
       fe.show({ email: err.response?.data?.message || t('auth.sendFail') });
     } finally {
+      turnstileRef.current?.reset();
       setBusy(false);
     }
   };
@@ -106,15 +122,17 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
   // Gửi lại mã (từ màn nhập mã)
   const resendCode = async (e) => {
     e?.preventDefault();
+    if (!humanOk()) return;
     setBusy(true); setError(''); fe.reset();
     try {
-      await emailCodeAPI(email.trim());
+      await emailCodeAPI(email.trim(), { turnstileToken: humanToken });
       setCode('');
       setWait(RESEND_SECONDS);
       setTimeout(() => codeRef.current?.focus(), 50);
     } catch (err) {
       fe.show({ code: err.response?.data?.message || t('auth.sendFail') });
     } finally {
+      turnstileRef.current?.reset();
       setBusy(false);
     }
   };
@@ -151,7 +169,7 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
   if (step === 'code') {
     return (
       <div>
-        <button type="button" onClick={() => { setStep('email'); setError(''); fe.reset(); }} className={authUi.back}>
+        <button type="button" onClick={() => { setStep('email'); setError(''); setHumanError(''); fe.reset(); }} className={authUi.back}>
           <ArrowLeft size={14} strokeWidth={1.5} /> {t('auth.changeEmail')}
         </button>
         <h1 className={authUi.title}>{t('auth.codeTitle')}</h1>
@@ -177,6 +195,8 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
             : <button type="button" onClick={resendCode} disabled={busy} className={authUi.link}>{t('auth.resend')}</button>}
           <span className="block mt-1 text-xs text-[#8A8A8A]">{t('auth.checkSpam')}</span>
         </p>
+        {/* xác minh người thật cho nút "Gửi lại mã" */}
+        <Turnstile ref={turnstileRef} action="login" onToken={onHumanToken} error={humanError} className="mt-4" />
       </div>
     );
   }
@@ -240,6 +260,8 @@ export default function EmailCodeLogin({ initialEmail = '', googleButton, onPass
         <input {...fe.field('email')} type="email" autoComplete="email" value={email} placeholder="EMAIL"
           onChange={(e) => { setEmail(e.target.value); setError(''); fe.clear('email'); }} className={authUi.input} />
         <FieldError id={fe.errorId('email')}>{fe.errors.email}</FieldError>
+        {/* xác minh người thật (Cloudflare Turnstile) */}
+        <Turnstile ref={turnstileRef} action="login" onToken={onHumanToken} error={humanError} className="mt-6" />
 
         <button type="submit" disabled={busy} className={`${authUi.primary} mt-10`}>
           {busy ? <><Loader2 size={14} className="animate-spin" /> {t('auth.checking')}</> : t('auth.continue')}

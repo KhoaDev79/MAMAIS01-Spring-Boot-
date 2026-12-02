@@ -19,5 +19,7 @@ export const resetPasswordAPI = (data) => axiosClient.post('/auth/reset-password
 
 // Đăng nhập không mật khẩu: kiểm tra email → (nhập họ tên nếu mới) → gửi mã 6 số → nhập mã
 export const checkEmailAPI = (email) => axiosClient.post('/auth/email-code/check', { email });
-export const emailCodeAPI = (email, firstName, lastName) => axiosClient.post('/auth/email-code', { email, firstName, lastName });
+// turnstileToken: token Cloudflare Turnstile (chứng minh người thật) — xem components/ui/Turnstile.jsx
+export const emailCodeAPI = (email, { firstName, lastName, turnstileToken } = {}) =>
+  axiosClient.post('/auth/email-code', { email, firstName, lastName, turnstileToken });
 export const verifyEmailCodeAPI = (data) => axiosClient.post('/auth/email-code/verify', data);

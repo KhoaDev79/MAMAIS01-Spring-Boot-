@@ -37,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.ai.google.genai.api-key=",            // tắt chatbot (không gọi Gemini)
         "spring.ai.google.genai.embedding.api-key=",
         "chatbot.knowledge.enabled=false",
+        "security.turnstile.secret-key=",             // tắt Cloudflare Turnstile (backend/.env máy dev có thể đặt key test)
         "jwt.secret=regression-secret-regression-secret-0123456789abcdef",
         "jwt.expiration=3600000",
         "security.login-throttle.max-per-ip=1000",    // nhiều kịch bản dùng chung IP 127.0.0.1; ngưỡng theo email vẫn là 5

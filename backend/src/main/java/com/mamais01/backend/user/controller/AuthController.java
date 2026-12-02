@@ -22,14 +22,17 @@ public class AuthController {
     private final com.mamais01.backend.user.service.PasswordResetService passwordReset;
     private final com.mamais01.backend.user.service.EmailCodeLoginService emailCodeLogin;
     private final com.mamais01.backend.common.web.ClientIp clientIp;
+    private final com.mamais01.backend.common.web.TurnstileVerifier turnstile;
 
     public AuthController(AuthService authService, com.mamais01.backend.user.service.PasswordResetService passwordReset,
                           com.mamais01.backend.user.service.EmailCodeLoginService emailCodeLogin,
-                          com.mamais01.backend.common.web.ClientIp clientIp) {
+                          com.mamais01.backend.common.web.ClientIp clientIp,
+                          com.mamais01.backend.common.web.TurnstileVerifier turnstile) {
         this.authService = authService;
         this.passwordReset = passwordReset;
         this.emailCodeLogin = emailCodeLogin;
         this.clientIp = clientIp;
+        this.turnstile = turnstile;
     }
 
     /** Thông báo chung sau khi đăng ký: giống nhau dù email đã có tài khoản hay chưa (không dò được email). */
@@ -43,9 +46,13 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("exists", exists));
     }
 
-    // POST /api/auth/email-code  { email, firstName?, lastName? } → gửi mã đăng nhập 6 số (email chưa có tài khoản cũng gửi)
+    // POST /api/auth/email-code  { email, firstName?, lastName?, turnstileToken } → gửi mã đăng nhập 6 số
+    // (email chưa có tài khoản cũng gửi). turnstileToken: chứng minh người thật (Cloudflare Turnstile) → bot không spam email được
     @PostMapping("/email-code")
     public ResponseEntity<Map<String, Object>> emailCode(@RequestBody Map<String, Object> body, HttpServletRequest http) {
+        Object token = body.get("turnstileToken");
+        turnstile.verify(token != null ? String.valueOf(token) : null,
+                com.mamais01.backend.common.web.TurnstileVerifier.ACTION_LOGIN, clientIp.of(http));
         emailCodeLogin.requestCode(
                 String.valueOf(body.getOrDefault("email", "")),
                 body.get("firstName") != null ? String.valueOf(body.get("firstName")) : null,

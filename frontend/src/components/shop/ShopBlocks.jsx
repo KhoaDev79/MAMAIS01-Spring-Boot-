@@ -21,10 +21,10 @@ const LOOK_KEYS = ['shop.look1', 'shop.look2', 'shop.look3', 'shop.look4'];
  * chú thích nhỏ bên dưới (nếu có). `frame` = lớp tạo khung (tỉ lệ / chiều cao).
  * `stretch`: máy tính kéo ảnh cao hết ô lưới chứa nó (khối ảnh dọc cao 2 hàng), chú thích vẫn nằm dưới.
  */
-function PromoImage({ image, frame, sizes, alt, stretch = false }) {
+function PromoImage({ image, frame, sizes, alt, stretch = false, preload = false }) {
   const pic = (
     <div className={`relative overflow-hidden bg-[#EBEBEB] ${frame} ${stretch ? 'lg:flex-1 lg:min-h-0' : ''}`}>
-      <SiteImage src={image.url} alt={image.caption || alt} fill sizes={sizes}
+      <SiteImage src={image.url} alt={image.caption || alt} fill sizes={sizes} preload={preload}
         className={`object-cover ${image.link ? 'transition-transform duration-700 ease-out group-hover:scale-[1.03]' : ''}`} />
     </div>
   );
@@ -44,11 +44,11 @@ function PromoImage({ image, frame, sizes, alt, stretch = false }) {
  * Ô ảnh lớn 2 cột cạnh 2 thẻ sản phẩm; cao đúng bằng ảnh 4:5 của thẻ bên cạnh (khung ẩn 2 cột cùng khe tạo chiều cao).
  * Admin tự xếp → ảnh tải lên (+ link); bố cục tự động → ảnh thứ 2 của sản phẩm đầu khối (bấm mở sản phẩm).
  */
-function FeatureTile({ image, product }) {
+function FeatureTile({ image, product, preload = false }) {
   const promo = image || { url: product.images?.[1] || product.images?.[0], link: `/products/${product.slug || product._id}` };
   const spacer = <div className={`grid grid-cols-2 ${GAP_X}`} aria-hidden="true"><div className="aspect-[4/5]" /></div>;
   const pic = promo.url && (
-    <SiteImage src={promo.url} alt={promo.caption || product?.name || ''} fill sizes="(min-width: 1024px) 50vw, 100vw"
+    <SiteImage src={promo.url} alt={promo.caption || product?.name || ''} fill sizes="(min-width: 1024px) 50vw, 100vw" preload={preload}
       className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
   );
   const cls = 'col-span-2 self-start block relative overflow-hidden bg-[#EBEBEB] isolate group';
@@ -97,11 +97,15 @@ function ShopRail({ children, prevLabel, nextLabel }) {
  * @param block { type, items: sản phẩm[], images?: [{ url, link, caption }] }
  * @param img hàm lấy ảnh vị trí website (dải 4 ảnh mặc định) · aiSet: id sản phẩm tìm được nhờ AI · t: dịch
  */
-export default function ShopBlock({ block, img, aiSet, t }) {
+export default function ShopBlock({ block, img, aiSet, t, first = false }) {
   const alt = t('shopPage.bannerAlt');
+  // first: khối đầu trang (màn hình đầu) → ảnh banner / ô ảnh lớn và 4 thẻ sản phẩm đầu tải ngay, ưu tiên cao (LCP).
+  // Các khối sau giữ tải lười (cuộn tới mới tải).
+  let eagerCards = first ? 4 : 0;
   const card = (product, { className = '', sizes } = {}) => (
     <div key={product._id} className={`bg-white ${className}`}>
-      <ProductCard product={product} aiMatch={aiSet.has(product._id)} tone="studio" fit="contain" imageSizes={sizes} />
+      <ProductCard product={product} aiMatch={aiSet.has(product._id)} tone="studio" fit="contain" imageSizes={sizes}
+        preload={eagerCards-- > 0} />
     </div>
   );
   const images = block.images || [];
@@ -114,30 +118,30 @@ export default function ShopBlock({ block, img, aiSet, t }) {
         <div className={`${BLEED} px-1.5 sm:px-2 lg:px-[11vw] py-14 sm:py-20 lg:py-[9vw] bg-[#F5F5F4]`}>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-0">
             {list.map((im, i) => (
-              <PromoImage key={`${im.url}-${i}`} image={im} frame="aspect-[2/3]" sizes="(min-width: 1024px) 25vw, 50vw" alt={`${alt} ${i + 1}`} />
+              <PromoImage preload={first} key={`${im.url}-${i}`} image={im} frame="aspect-[2/3]" sizes="(min-width: 1024px) 25vw, 50vw" alt={`${alt} ${i + 1}`} />
             ))}
           </div>
         </div>
       );
     }
     case 'banner':
-      return <PromoImage image={images[0]} frame="aspect-[4/5] sm:aspect-[16/7]" sizes="(min-width: 1024px) 80vw, 100vw" alt={alt} />;
+      return <PromoImage preload={first} image={images[0]} frame="aspect-[4/5] sm:aspect-[16/7]" sizes="(min-width: 1024px) 80vw, 100vw" alt={alt} />;
     case 'bannerFull':
       return (
         <div className={BLEED}>
-          <PromoImage image={images[0]} frame="aspect-[4/5] sm:aspect-[16/7]" sizes="100vw" alt={alt} />
+          <PromoImage preload={first} image={images[0]} frame="aspect-[4/5] sm:aspect-[16/7]" sizes="100vw" alt={alt} />
         </div>
       );
     case 'duo':
       return (
         <div className={`grid grid-cols-1 sm:grid-cols-2 ${GAP_X} gap-y-6`}>
-          {images.map((im, i) => <PromoImage key={i} image={im} frame="aspect-[4/5]" sizes="(min-width: 640px) 50vw, 100vw" alt={alt} />)}
+          {images.map((im, i) => <PromoImage preload={first} key={i} image={im} frame="aspect-[4/5]" sizes="(min-width: 640px) 50vw, 100vw" alt={alt} />)}
         </div>
       );
     case 'trio':
       return (
         <div className={`grid grid-cols-1 sm:grid-cols-3 ${GAP_X} gap-y-6`}>
-          {images.map((im, i) => <PromoImage key={i} image={im} frame="aspect-[3/4]" sizes="(min-width: 640px) 33vw, 100vw" alt={alt} />)}
+          {images.map((im, i) => <PromoImage preload={first} key={i} image={im} frame="aspect-[3/4]" sizes="(min-width: 640px) 33vw, 100vw" alt={alt} />)}
         </div>
       );
     case 'rail':
@@ -159,7 +163,7 @@ export default function ShopBlock({ block, img, aiSet, t }) {
       // Ảnh nửa trang + 1 sản phẩm lớn; ảnh cao bằng ảnh thẻ sản phẩm (cùng tỉ lệ 4:5)
       return (
         <div className={`grid grid-cols-1 sm:grid-cols-2 ${GAP_X} gap-y-8 items-start`}>
-          <PromoImage image={images[0]} frame="aspect-[4/5]" sizes="(min-width: 640px) 50vw, 100vw" alt={alt} />
+          <PromoImage preload={first} image={images[0]} frame="aspect-[4/5]" sizes="(min-width: 640px) 50vw, 100vw" alt={alt} />
           {card(block.items[0], { sizes: '(min-width: 640px) 50vw, 100vw' })}
         </div>
       );
@@ -170,7 +174,7 @@ export default function ShopBlock({ block, img, aiSet, t }) {
       const tile = (
         // Máy tính: ảnh đặt cố định cột 1–2 (trái) hoặc 3–4 (phải), hàng 1–2 → 4 thẻ tự lấp 2×2 ở phần còn lại
         <div key="tile" className={`col-span-2 lg:row-span-2 lg:row-start-1 ${left ? 'lg:col-start-1' : 'lg:col-start-3'}`}>
-          <PromoImage image={images[0]} frame="aspect-[4/5] lg:aspect-auto" sizes="(min-width: 1024px) 50vw, 100vw" alt={alt} stretch />
+          <PromoImage preload={first} image={images[0]} frame="aspect-[4/5] lg:aspect-auto" sizes="(min-width: 1024px) 50vw, 100vw" alt={alt} stretch />
         </div>
       );
       return (
@@ -186,7 +190,7 @@ export default function ShopBlock({ block, img, aiSet, t }) {
       // 2 thẻ lớn: máy tính mỗi thẻ nửa trang; điện thoại 2 thẻ cạnh nhau như lưới thường (không to hết màn hình)
       const cards = block.items.map((p) => card(p, big ? { className: 'lg:col-span-2', sizes: '(min-width: 1024px) 50vw, 50vw' } : {}));
       const feature = block.type.startsWith('feature')
-        ? <FeatureTile key="feature" image={images[0]} product={block.items[0]} /> : null;
+        ? <FeatureTile preload={first} key="feature" image={images[0]} product={block.items[0]} /> : null;
       return (
         <div className={`grid grid-cols-2 lg:grid-cols-4 ${GAP_X} gap-y-6 lg:gap-y-[7vw]`}>
           {block.type === 'featureLeft' && feature}

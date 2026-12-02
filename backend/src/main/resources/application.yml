@@ -133,6 +133,10 @@ security:
   # Chỉ request đến từ các địa chỉ này mới được đọc IP khách thật từ X-Forwarded-For. Để trống khi trình duyệt gọi
   # thẳng backend. Đặt SAI (để trống khi có proxy) → mọi khách chung 1 IP → 1 người spam làm cả shop bị chặn 429.
   trusted-proxies: ${TRUSTED_PROXIES:}
+  # Cloudflare Turnstile ("xác minh bạn là người thật") ở đăng nhập bằng mã email + đặt hàng.
+  # Secret Key của widget (Cloudflare → Application security → Turnstile). BÍ MẬT: chỉ ở server. Để trống → tắt xác minh.
+  turnstile:
+    secret-key: ${TURNSTILE_SECRET_KEY:}
   # Giới hạn API công khai theo IP (chống bot đặt đơn ảo, dò mã đơn, dò mã giảm giá)
   rate-limit:
     order-create:
