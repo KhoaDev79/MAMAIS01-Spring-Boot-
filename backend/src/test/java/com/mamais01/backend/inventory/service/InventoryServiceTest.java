@@ -1,9 +1,7 @@
 package com.mamais01.backend.inventory.service;
 
 import com.mamais01.backend.exception.ApiException;
-import com.mamais01.backend.inventory.entity.InventoryMovementEntity;
 import com.mamais01.backend.inventory.entity.InventoryMovementReason;
-import com.mamais01.backend.inventory.entity.ProductVariantEntity;
 import com.mamais01.backend.inventory.repository.InventoryMovementJpaRepository;
 import com.mamais01.backend.inventory.repository.ProductSalesJpaRepository;
 import com.mamais01.backend.inventory.repository.ProductVariantJpaRepository;
