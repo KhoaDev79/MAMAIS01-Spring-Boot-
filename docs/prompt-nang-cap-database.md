@@ -228,7 +228,7 @@ quản lý schema bằng Flyway, cache, kết hợp SQL với NoSQL.
 | Mã | Nội dung | Trạng thái | Quyết định của người dùng |
 |---|---|---|---|
 | P1 | Trang Yêu thích (wishlist) | ✅ | **Không làm** (2026-11-13). Không sửa / mở rộng trang Yêu thích; phát sinh 2.5c đóng lại. Dữ liệu wishlist đang có vẫn giữ nguyên trong PostgreSQL, API `/api/auth/wishlist` giữ nguyên (không đổi giao diện) |
-| P2 | Bình luận / đánh giá sản phẩm | ✅ | **Không làm** (2026-11-13). Không xây giao diện, không chuyển dữ liệu đánh giá; API `POST /api/products/{id}/reviews` cũ giữ nguyên (đã có giới hạn đầu vào ở task 2.4) |
+| P2 | Bình luận / đánh giá sản phẩm | ✅ | **Không làm** (2026-11-13). Không xây giao diện, không chuyển dữ liệu đánh giá; API `POST /api/products/{id}/reviews` cũ **đã gỡ** (2026-12-02: ai đăng nhập cũng đánh giá được, không cần đã mua). Trường `reviews` / `rating` trong JSON sản phẩm giữ nguyên |
 | P3 | Màu sắc sản phẩm | ✅ | **Không làm** (2026-11-13). Màu đã nằm trong **tên sản phẩm** (mỗi màu là 1 sản phẩm riêng). Tồn kho chỉ theo **size**: cột `color` trong `product_variants` / `order_items` để trống (NULL), không xây chức năng chọn màu |
 | C1 | Giới hạn mỗi khách dùng mã 1 lần | ✅ | **Có** (2026-11-13): giới hạn lượt dùng / khách, mặc định 1, chỉnh được theo từng mã (`per_user_limit`); khách vãng lai tính theo số điện thoại (chuẩn hóa 0xxxxxxxxx) |
 | C2 | Giữ hàng tạm khi thanh toán online | ✅ | **Chưa làm** (2026-11-14): shop chưa có cổng thanh toán online; chuyển khoản giữ hành vi hiện tại |
@@ -311,7 +311,7 @@ Mỗi giai đoạn trong "KẾ HOẠCH THEO GIAI ĐOẠN" gồm nhiều task.
 |---|---|
 | Auth | `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/auth/google`, `GET/PUT /api/auth/me`, `PUT /api/auth/change-password`, `POST /api/auth/wishlist/{productId}` |
 | Admin users | `GET /api/auth/users` (page, limit, search theo tên/email), `PUT /api/auth/users/{id}/toggle-active`, `PUT /api/auth/users/{id}/role`, `PUT /api/auth/users/{id}` |
-| Products | `GET /api/products` (search, category, gender, condition, availability, minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin), `GET /featured`, `GET /slug/{slug}`, `GET /{id}`, `GET /{id}/related`, `POST/PUT/DELETE` (admin), `POST /{id}/reviews` |
+| Products | `GET /api/products` (search, category, gender, condition, availability, minPrice, maxPrice, sizes, sort, order, page, limit, featured, admin), `GET /featured`, `GET /slug/{slug}`, `GET /{id}`, `GET /{id}/related`, `POST/PUT/DELETE` (admin) |
 | Orders | `POST /api/orders` (khách vãng lai hoặc đã đăng nhập), `GET /api/orders/my`, `POST /api/orders/track`, `GET /api/orders/{id}`, `PUT /api/orders/{id}/cancel` |
 | Admin orders | `GET /api/admin/orders` (status, paymentStatus, search, sort, order, page, limit), `PUT /{id}/status`, `PUT /{id}/shipping`, `GET /stats`, `GET /reports?days=` |
 | Coupons | `POST /api/coupons/validate`, `GET/POST /api/admin/coupons`, `PUT/DELETE /api/admin/coupons/{id}`, `PUT /api/admin/coupons/{id}/toggle` |

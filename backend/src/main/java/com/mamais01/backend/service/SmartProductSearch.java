@@ -193,8 +193,9 @@ public class SmartProductSearch {
         return 2;
     }
 
+    /** Không phân biệt dấu / hoa thường — khớp cùng cách với truy vấn MongoDB (VietnameseText). */
     private static boolean contains(String s, String needle) {
-        return s != null && s.toLowerCase(Locale.ROOT).contains(needle);
+        return com.mamais01.backend.common.text.VietnameseText.containsFolded(s, needle);
     }
 
     /** Mọi biến thể đều hết (theo bản sao tồn kho trong MongoDB, cùng nguồn với bộ lọc "còn hàng"). */

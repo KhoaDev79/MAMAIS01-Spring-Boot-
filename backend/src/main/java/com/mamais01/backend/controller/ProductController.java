@@ -2,7 +2,6 @@ package com.mamais01.backend.controller;
 
 import com.mamais01.backend.common.web.Pagination;
 import com.mamais01.backend.model.Product;
-import com.mamais01.backend.model.Review;
 import com.mamais01.backend.model.User;
 import com.mamais01.backend.service.ProductService;
 import com.mamais01.backend.service.SmartProductSearch;
@@ -311,23 +310,6 @@ public class ProductController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> restoreProduct(@PathVariable String id) {
         return ResponseEntity.ok(Map.of("success", true, "product", productService.restoreProduct(id)));
-    }
-
-    // POST /api/products/{id}/reviews (Protected)
-    @PostMapping("/{id}/reviews")
-    public ResponseEntity<Map<String, Object>> addReview(
-            @PathVariable String id,
-            @RequestBody Review review,
-            @AuthenticationPrincipal User currentUser) {
-        
-        review.setUser(currentUser.getId());
-        review.setName(currentUser.getName());
-        
-        Product updated = productService.addReview(id, review);
-        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
-                "success", true,
-                "product", updated
-        ));
     }
 
     private static boolean isAdmin(User user) {

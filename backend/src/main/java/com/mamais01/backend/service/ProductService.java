@@ -4,7 +4,6 @@ import com.mamais01.backend.event.ProductChangedEvent;
 import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.inventory.service.InventoryService;
 import com.mamais01.backend.model.Product;
-import com.mamais01.backend.model.Review;
 import com.mamais01.backend.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -325,41 +324,16 @@ public class ProductService {
         return product;
     }
 
-    public Product addReview(String productId, Review review) {
-        // A10: điểm 1–5 (trước đây thiếu điểm → lỗi 500, điểm 1000 làm lệch điểm trung bình); bình luận có giới hạn
-        if (review.getRating() == null || review.getRating() < 1 || review.getRating() > 5) {
-            throw ApiException.badRequest("Điểm đánh giá phải từ 1 đến 5");
-        }
-        if (review.getComment() != null && review.getComment().length() > 1000) {
-            throw ApiException.badRequest("Nội dung đánh giá quá dài (tối đa 1000 ký tự)");
-        }
-        Product product = getProductById(productId);
-
-        boolean alreadyReviewed = product.getReviews().stream()
-                .anyMatch(r -> java.util.Objects.equals(r.getUser(), review.getUser()));
-
-        if (alreadyReviewed) {
-            throw ApiException.badRequest("You have already reviewed this product");
-        }
-
-        review.setCreatedAt(Instant.now());
-        review.setUpdatedAt(Instant.now());
-
-        product.getReviews().add(review);
-        product.setNumReviews(product.getReviews().size());
-
-        double avg = product.getReviews().stream().mapToInt(Review::getRating).average().orElse(0.0);
-        product.setRating(avg);
-
-        Product saved = productRepository.save(product);
-        eventPublisher.publishEvent(new com.mamais01.backend.event.CatalogChangedEvent("đánh giá " + productId)); // điểm đánh giá hiển thị → bỏ cache
-        return saved;
-    }
-
-    private String generateSlug(String name) {
-        String base = name.toLowerCase()
+    /**
+     * Slug từ tên: bỏ dấu tiếng Việt trước rồi mới lọc ký tự ("Áo Thun Đen" → "ao-thun-den-<thời điểm>"). Trước đây
+     * chữ có dấu bị xóa mất ("Áo thun" → "o-thun-…"). Chỉ áp dụng khi tạo / đổi tên; slug cũ giữ nguyên.
+     */
+    static String generateSlug(String name) {
+        String base = com.mamais01.backend.common.text.VietnameseText.fold(name)
                 .replaceAll("[^a-z0-9\\s-]", "")
-                .replaceAll("\\s+", "-");
-        return base + "-" + System.currentTimeMillis();
+                .trim()
+                .replaceAll("[\\s-]+", "-")
+                .replaceAll("^-|-$", "");
+        return (base.isEmpty() ? "san-pham" : base) + "-" + System.currentTimeMillis();
     }
 }

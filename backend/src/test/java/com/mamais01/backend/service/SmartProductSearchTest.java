@@ -146,4 +146,15 @@ class SmartProductSearchTest {
 
         assertThat(service(kb).similar(tee, 8)).extracting(Product::getId).containsExactly("t2", "t3");
     }
+
+    /** Khớp tên / mô tả không phân biệt dấu → không bị gắn nhầm nhãn "tìm nhờ AI" (rank 2). */
+    @org.junit.jupiter.api.Test
+    void textRank_khongPhanBietDau() {
+        com.mamais01.backend.model.Product p = new com.mamais01.backend.model.Product();
+        p.setName("Áo Thun Basic");
+        p.setDescription("Chất cotton thoáng mát");
+        org.assertj.core.api.Assertions.assertThat(SmartProductSearch.textRank(p, "ao thun")).isEqualTo(0);
+        org.assertj.core.api.Assertions.assertThat(SmartProductSearch.textRank(p, "thoang mat")).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(SmartProductSearch.textRank(p, "quan jean")).isEqualTo(2);
+    }
 }

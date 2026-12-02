@@ -15,7 +15,6 @@ import org.springframework.data.mongodb.core.query.Query;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
 
@@ -110,8 +109,9 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
         }
 
         if (search != null && !search.trim().isEmpty()) {
-            // Chữ khách gõ được coi là chữ thường, không phải biểu thức regex (gõ "(" hay "*" không còn lỗi 500)
-            String literal = Pattern.quote(search.trim());
+            // Chữ khách gõ được coi là chữ thường, không phải biểu thức regex (gõ "(" hay "*" không còn lỗi 500);
+            // không phân biệt dấu: "ao thun" khớp "Áo thun", "dam" khớp "Đầm"
+            String literal = com.mamais01.backend.common.text.VietnameseText.accentInsensitiveRegex(search);
             List<Criteria> any = new ArrayList<>(List.of(
                     Criteria.where("name").regex(literal, "i"),
                     Criteria.where("description").regex(literal, "i"),

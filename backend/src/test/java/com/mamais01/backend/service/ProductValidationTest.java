@@ -83,4 +83,13 @@ class ProductValidationTest {
         assert400(() -> service.getProducts(null, null, null, null, null, "abc", null, null, null, "asc", 1, 12, null, null),
                 "Giá từ phải là số");
     }
+
+    /** Slug giữ đủ chữ khi tên có dấu (trước đây "Áo thun" → "o-thun-…"). */
+    @Test
+    void slug_boDauTiengViet_khongMatChu() {
+        assertThat(ProductService.generateSlug("Áo Thun Đen")).matches("ao-thun-den-\\d+");
+        assertThat(ProductService.generateSlug("Đầm Suông - Họa Tiết")).matches("dam-suong-hoa-tiet-\\d+");
+        assertThat(ProductService.generateSlug("  Quần  Jean (2026)  ")).matches("quan-jean-2026-\\d+");
+        assertThat(ProductService.generateSlug("★★★")).matches("san-pham-\\d+");
+    }
 }

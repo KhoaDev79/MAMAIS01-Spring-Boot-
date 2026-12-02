@@ -7,14 +7,11 @@ import com.mamais01.backend.exception.ApiException;
 import com.mamais01.backend.model.Address;
 import com.mamais01.backend.model.Order;
 import com.mamais01.backend.model.OrderItem;
-import com.mamais01.backend.model.Review;
 import com.mamais01.backend.model.ShippingInfo;
-import com.mamais01.backend.repository.ProductRepository;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,7 +21,6 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
 
 /** A10: giới hạn đầu vào (phân trang, đơn hàng, đánh giá, độ dài chuỗi). */
 class InputLimitsTest {
@@ -100,20 +96,6 @@ class InputLimitsTest {
         o.getShippingInfo().setNote("x".repeat(500));
         o.getShippingInfo().setPhone("0".repeat(21));
         assert400(() -> OrderInputRules.validateOrderInput(o), "Số điện thoại quá dài");
-    }
-
-    @Test
-    void danhGia_diemNgoai1Den5_hoacBinhLuanQuaDai_bi400() {
-        ProductService products = new ProductService(mock(ProductRepository.class), mock(ApplicationEventPublisher.class));
-        for (Integer rating : new Integer[]{null, 0, 6, 1000}) {
-            Review r = new Review();
-            r.setRating(rating);
-            assert400(() -> products.addReview("p1", r), "Điểm đánh giá");
-        }
-        Review longComment = new Review();
-        longComment.setRating(5);
-        longComment.setComment("x".repeat(1001));
-        assert400(() -> products.addReview("p1", longComment), "quá dài");
     }
 
     private static Set<String> violations(Object o) {
